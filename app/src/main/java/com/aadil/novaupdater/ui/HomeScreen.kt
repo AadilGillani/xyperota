@@ -174,7 +174,7 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
         item {
             SectionHeader("System updates")
             SettingsGroup {
-                SettingRow(Icons.Filled.Language, Color(0xFF3482FF), "Latest for ${d.romBuild.regionName.ifEmpty { "your branch" }}",
+                SettingRow(Icons.Filled.Language, Color(0xFF3482FF), if (d.romBuild.isValid) "Latest for ${d.romBuild.regionName}" else "Latest for your branch",
                     latest?.raw ?: "Not known yet", value = latest?.osLabel?.removePrefix("HyperOS ")?.let { "HyperOS $it" },
                     onClick = { onOpenTool(ToolPage.ROMS) })
                 if (newest != null && newest.raw != latest?.raw) {
