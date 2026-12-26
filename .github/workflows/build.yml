@@ -29,6 +29,16 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "out/NovaUpdater-0.1-test-${GITHUB_RUN_NUMBER}.apk"
           sha256sum out/*.apk | tee out/SHA256.txt
 
+      - name: Check data sources (does not block the build)
+        continue-on-error: true
+        env:
+          LIVE: "1"
+        run: |
+          ./gradlew testDebugUnitTest --tests "com.aadil.novaupdater.LiveSourcesTest" -q || true
+          if [ -f app/build/live-check.txt ]; then
+            while IFS= read -r line; do echo "::notice title=Live check::$line"; done < app/build/live-check.txt
+          fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
