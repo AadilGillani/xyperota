@@ -12,8 +12,8 @@ android {
         applicationId = "com.aadil.turboenhancer"
         minSdk = 28
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.5"
+        versionCode = 7
+        versionName = "0.5.1"
     }
 
     signingConfigs {
@@ -24,6 +24,9 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+            // Sign both ways: some installers and file managers still check the older v1 signature.
+            enableV1Signing = true
+            enableV2Signing = true
         }
     }
 
