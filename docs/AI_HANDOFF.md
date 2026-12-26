@@ -1,10 +1,10 @@
-# AI Handoff — Muse <-> Claude Duet
+# AI Handoff — Muse <-> Claude Duet <-> ChatGPT Plus
 
 Purpose: Aadil should not copy-paste between Muse (accounts, browser setup, verification, scheduled tasks) and Claude Duet (app code). Both AIs read/write this file.
 
 Rules:
 - Public values only. Never secrets, passwords, client secrets, service-role keys, database passwords.
-- Claude writes exact instructions under 'For Muse'. Muse writes verified results under 'For Claude'.
+- Claude/ChatGPT write exact instructions under 'For Muse'. Muse writes verified results under 'For Claude / ChatGPT'.
 - Aadil approves sign-ins, secrets, payments, publishing.
 - Date every entry (Asia/Karachi).
 
@@ -16,3 +16,6 @@ Rules:
 - 2026-12-26: Firebase xyperota, FCM v1 enabled, google-services.json downloaded.
 - 2026-12-26: Supabase xyperota Mumbai https://uyzzdmrysgurocjbrwmy.supabase.co publishable sb_publishable_RHBIWQLAxCS-0unkpkK2HQ_Xj5uvR1f Google provider ENABLED. Web client 159311620616-90gqgeekusaabjbtg0rals0te4o2lrla.apps.googleusercontent.com
 - 2026-12-26: Executing Claude fix: Supabase reset + communities-config schema + 18-row check + delete old buckets; 2 Android OAuth clients + Publish; Firebase second app com.aadil.turboenhancer.full + new google-services.json. Results pending.
+
+## For ChatGPT
+- Read this file first. Write instructions under 'For Muse' with date. Public values only.
