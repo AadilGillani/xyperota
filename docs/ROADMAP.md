@@ -63,3 +63,9 @@ A matching signature means the same developer, not that an update is safe. The a
 - Build 5: home screen widget (update status, patch age, EOL countdown); update size and time estimate for app and ROM updates; changelog digest (plain-English summary of long ROM changelogs, shown on the build page); "Is it safe to update?" score from community reports (needs the reports server switched on); two-phone comparison; camera app finder.
 - Build 6: spec database for many phones (format in docs/SPECS_FORMAT.md, shared with the website); rankings only from data we may use (benchmark and popularity need a licensed source); bootloader and flashing guides matched to the phone (read-only guides, the app never flashes).
 - "More from us" section for future companion apps: plain descriptions, no fear-based ads.
+
+## Build 5 decoder design (Aadil, Dec 26)
+- Colour-coded pills with "?" tooltips: OS and version, Android letter, device code (codename plus every retail name), region (and what differs), channel (unlocked XM vs carrier), and the suffix after the build such as .C07 / .D02 (meaning to be verified before it ships).
+- One shared data file with the website: android_letters, codename_map (codename, device code, marketing names, model numbers), region_codes.
+- Tooltips must warn that flashing another region's ROM can need an unlocked bootloader, wipe data or hit anti-rollback. Never call it safe.
+- Secret codes: only codes verified on Xiaomi/HyperOS; red warning on anything that resets, wipes or changes settings; show and copy only, never dial.
