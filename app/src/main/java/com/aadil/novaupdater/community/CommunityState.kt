@@ -1,0 +1,138 @@
+package com.aadil.novaupdater.community
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.aadil.novaupdater.core.DeviceInfo
+import com.aadil.novaupdater.core.DeviceInfoReader
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/** Who you are in Communities and what you've joined, shared by every Communities screen. */
+class CommunityViewModel(app: Application) : AndroidViewModel(app) {
+
+    val device: DeviceInfo? = runCatching { DeviceInfoReader.read() }.getOrNull()
+    val codename: String get() = device?.codename.orEmpty()
+    val phoneName: String get() = device?.marketName.orEmpty()
+    /** This phone's ROM build, filled in on new posts so others know what you're running. */
+    val build: String get() = device?.romBuild?.raw.orEmpty()
+
+    private val _signedIn = MutableStateFlow(false)
+    val signedIn: StateFlow<Boolean> = _signedIn
+
+    private val _profile = MutableStateFlow<Profile?>(null)
+    val profile: StateFlow<Profile?> = _profile
+
+    private val _members = MutableStateFlow<Map<Long, Membership>>(emptyMap())
+    val members: StateFlow<Map<Long, Membership>> = _members
+
+    private val _myPhone = MutableStateFlow<Community?>(null)
+    val myPhone: StateFlow<Community?> = _myPhone
+
+    private val _unread = MutableStateFlow(0)
+    val unread: StateFlow<Int> = _unread
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message
+
+    /** Set when you've signed in but haven't picked a username yet. */
+    private val _needsUsername = MutableStateFlow(false)
+    val needsUsername: StateFlow<Boolean> = _needsUsername
+
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading
+
+    init {
+        Supa.init(app)
+        refresh()
+    }
+
+    fun say(text: String?) { _message.value = text }
+
+    /** Runs a backend call and shows any error as a message. */
+    fun act(success: String? = null, then: suspend () -> Unit = {}, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+                if (success != null) say(success)
+                then()
+            } catch (e: Exception) {
+                say(e.message ?: "Something went wrong")
+            }
+        }
+    }
+
+    fun refresh() {
+        if (!Supa.configured) return
+        viewModelScope.launch {
+            _loading.value = true
+            try {
+                _signedIn.value = Supa.session != null
+                val p = if (Supa.session != null) CommunityRepo.myProfile() else null
+                _profile.value = p
+                _needsUsername.value = Supa.session != null && p == null
+                _members.value = if (p != null) CommunityRepo.memberships() else emptyMap()
+                if (codename.isNotBlank()) {
+                    _myPhone.value = runCatching { CommunityRepo.deviceCommunity(codename, phoneName) }.getOrNull()
+                }
+                _unread.value = if (p != null) runCatching { CommunityRepo.unreadCount() }.getOrDefault(0) else 0
+                // Your phone's community is joined for you the first time you sign in.
+                val phone = _myPhone.value
+                if (p != null && phone != null && phone.id !in _members.value && !autoJoinDone()) {
+                    runCatching { CommunityRepo.join(phone.id) }
+                    markAutoJoined()
+                    _members.value = CommunityRepo.memberships()
+                }
+            } catch (e: Exception) {
+                say(e.message)
+            } finally {
+                _loading.value = false
+            }
+        }
+    }
+
+    private fun prefs() = getApplication<Application>().getSharedPreferences("community_prefs", 0)
+    private fun autoJoinDone() = prefs().getBoolean("auto_joined_${Supa.session?.userId}", false)
+    private fun markAutoJoined() = prefs().edit().putBoolean("auto_joined_${Supa.session?.userId}", true).apply()
+
+    fun afterSignIn() {
+        refresh()
+        CommunityInboxWorker.schedule(getApplication())
+    }
+
+    fun createProfile(username: String, onDone: () -> Unit) = act(then = { refresh(); onDone() }) {
+        if (!CommunityRepo.usernameAvailable(username)) throw Supa.ApiError(0, "That username is taken or not allowed")
+        CommunityRepo.createProfile(username, codename.ifBlank { null }, phoneName.ifBlank { null })
+    }
+
+    fun toggleJoin(c: Community) {
+        if (Supa.session == null) { say("Sign in to join communities"); return }
+        val joined = c.id in _members.value
+        act(then = { _members.value = CommunityRepo.memberships() }) {
+            if (joined) CommunityRepo.leave(c.id) else CommunityRepo.join(c.id)
+        }
+    }
+
+    fun toggleBell(c: Community) {
+        val m = _members.value[c.id] ?: return
+        act(success = if (m.notify) "You won't hear about new posts here" else "You'll hear about every new post here",
+            then = { _members.value = CommunityRepo.memberships() }) { CommunityRepo.setBell(c.id, !m.notify) }
+    }
+
+    fun signOut() = act(then = { refresh() }) {
+        CommunityInboxWorker.cancel(getApplication())
+        Supa.signOut()
+        _profile.value = null
+        _members.value = emptyMap()
+    }
+
+    fun deleteAccount(onDone: () -> Unit) = act(success = "Your account and everything you posted are deleted", then = { refresh(); onDone() }) {
+        CommunityInboxWorker.cancel(getApplication())
+        CommunityRepo.deleteAccount()
+    }
+
+    fun refreshUnread() = viewModelScope.launch {
+        if (_profile.value != null) _unread.value = runCatching { CommunityRepo.unreadCount() }.getOrDefault(_unread.value)
+    }
+}

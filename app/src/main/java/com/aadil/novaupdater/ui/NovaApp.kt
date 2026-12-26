@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HomeRepairService
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.SystemSecurityUpdate
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.HomeRepairService
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
@@ -66,6 +68,7 @@ enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: Image
     HOME("Overview", Icons.Outlined.Speed, Icons.Rounded.Speed),
     SYSTEM("Updates", Icons.Outlined.SystemSecurityUpdate, Icons.Rounded.SystemSecurityUpdate),
     ALL("Apps", Icons.Outlined.Apps, Icons.Rounded.Apps),
+    COMMUNITY("Community", Icons.Outlined.Groups, Icons.Rounded.Groups),
     TOOLS("Tools", Icons.Outlined.HomeRepairService, Icons.Rounded.HomeRepairService),
     SETTINGS("Settings", Icons.Outlined.Settings, Icons.Rounded.Settings),
 }
@@ -114,6 +117,7 @@ fun NovaApp(vm: MainViewModel) {
                     })
                     Tab.SYSTEM -> SystemAppsScreen(vm)
                     Tab.ALL -> AllAppsScreen(vm)
+                    Tab.COMMUNITY -> CommunityScreen()
                     Tab.TOOLS -> ToolsScreen(vm)
                     Tab.SETTINGS -> SettingsScreen(vm) {
                         expectedPackage = null

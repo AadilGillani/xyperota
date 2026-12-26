@@ -1,3 +1,11 @@
+// Communities backend settings. They are public values (the Supabase project address, its publishable
+// "anon" key and the Google sign-in Web client ID); access is controlled by the database's own rules.
+// Fill them in gradle.properties (see docs/COMMUNITIES_SETUP.md). Never put a secret or service_role key here.
+fun communityProp(name: String, default: String = ""): String =
+    (project.findProperty("community.$name") as String?)?.trim()
+        ?: System.getenv("COMMUNITY_" + name.uppercase())?.trim()
+        ?: default
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,6 +22,14 @@ android {
         targetSdk = 35
         versionCode = 12
         versionName = "0.7"
+
+        buildConfigField("String", "COMMUNITY_URL", "\"${communityProp("url")}\"")
+        buildConfigField("String", "COMMUNITY_KEY", "\"${communityProp("key")}\"")
+        buildConfigField("String", "COMMUNITY_GOOGLE_CLIENT_ID", "\"${communityProp("googleClientId")}\"")
+        buildConfigField("boolean", "COMMUNITY_EMAIL", communityProp("email", "false"))
+        buildConfigField("boolean", "COMMUNITY_PHONE", communityProp("phone", "false"))
+        buildConfigField("boolean", "COMMUNITY_APPLE", communityProp("apple", "false"))
+        buildConfigField("boolean", "COMMUNITY_ANONYMOUS", communityProp("anonymous", "false"))
     }
 
     signingConfigs {
@@ -87,6 +103,10 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    // Communities: Google sign-in through Android's Credential Manager.
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Shizuku is only in the GitHub (full) edition, for the debloater and dialer switch.
     "fullImplementation"("dev.rikka.shizuku:api:13.1.5")
     "fullImplementation"("dev.rikka.shizuku:provider:13.1.5")
