@@ -115,7 +115,9 @@ object Supa {
             connectTimeout = 15_000
             readTimeout = 25_000
             setRequestProperty("apikey", key)
-            setRequestProperty("Authorization", "Bearer $bearer")
+            // A publishable key (sb_publishable_...) isn't a JWT, so it only goes in "apikey".
+            // Authorization carries a signed-in user's token, or an old-style JWT anon key.
+            if (bearer != key || key.startsWith("eyJ")) setRequestProperty("Authorization", "Bearer $bearer")
             setRequestProperty("Accept", "application/json")
             prefer?.let { setRequestProperty("Prefer", it) }
             extraHeaders.forEach { (k, v) -> setRequestProperty(k, v) }

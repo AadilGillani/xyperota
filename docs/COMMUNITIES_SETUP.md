@@ -24,6 +24,11 @@ A free project **pauses after 7 days with no activity**; normal use by the app k
 2. Open `backend/supabase/schema.sql` from this repository, copy all of it, paste it in, press **Run**.
    It should end with "Success. No rows returned". It's safe to run again after updates.
 
+**If a different Communities script was run first** (for example one with a "system profile",
+or buckets called avatars, community-media and post-media), run `backend/supabase/reset_public.sql`
+first, then `schema.sql` as one whole query. The reset deletes only tables, views and functions in
+the public schema of an empty project; sign-in accounts and stored files stay.
+
 This makes every table, the security rules, the picture bucket and the starting communities
 (5 topics and 13 phones; any other phone gets its community the first time an owner signs in).
 
