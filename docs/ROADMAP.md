@@ -1,0 +1,60 @@
+# Roadmap
+
+Working name: Nova Updater. "HyperLens" is a candidate name; its trademark and store availability haven't been checked.
+
+Principles: free, no ads, no account, local-first. Every install is user-confirmed and passes the safety checks. No firmware flashing, no bootloader or anti-rollback tricks, no spoofed requests to Xiaomi's servers.
+
+## Install safety checks (every install)
+1. Source shown (MobileOS Updates, APKMirror, local file)
+2. APK readable and signed
+3. Signing key matches the installed app (Android also enforces this)
+4. Compatible: package, version not lower, min SDK (next: ABI, region, codename)
+5. What changes: permissions, components, trackers, libraries (done in 0.1)
+6. Community reports for that version (needs backend)
+7. Recovery: keep the previous APK where readable (rollback vault, planned)
+8. User confirms; Android confirms again
+
+A matching signature means the same developer, not that an update is safe. The app says so.
+
+## v0.1 (this build)
+- Device and ROM info, system update check by branch
+- System apps vs MobileOS Updates (Global/China)
+- All apps vs APKMirror (search + feed, 3 s between requests)
+- LibChecker-style analysis; pre-install diff; change history
+- Package installer + optional root installer; split bundles (APKS/APKM/XAPK zips)
+- Themes: Nova Dark, Material You, AMOLED
+- Optional community reports (Supabase, off by default)
+
+## v0.2 (next)
+- SHA-256 shown and compared where the source lists one
+- Certificate inspector (fingerprints, signing lineage)
+- Version pinning / ignore a release
+- Warning when the ROM's Android letter doesn't match the running Android version
+- Two flavors: Full (GitHub, QUERY_ALL_PACKAGES) and Play (<queries>, limited inventory)
+- Signed GitHub releases with a private release key (GitHub secret)
+
+## v0.5
+- Update rules: daily background check (WorkManager), Wi-Fi only, notifications
+- Rollback vault: copy current APK and splits before each update
+- Permission timeline per app
+- Backup and restore of settings and app list
+- Shizuku installer as an optional path with a clear fallback when Shizuku can't start
+- Home screen widget: updates available
+
+## v1.0
+- Battery health and thermal info where Android exposes them
+- Offline device database (codename lookup)
+- Tools: hidden settings shortcuts (allowlist per device), safe debloat via Shizuku/ADB with a restore journal
+- News (licensed feeds or source links only), upcoming updates by codename
+- Report moderation and abuse protection; stability view per version (counts only, no scores until there's enough data)
+- Localisation (English, Urdu, Hindi, Chinese, Indonesian, Spanish, Russian, Arabic)
+
+## Later
+- Exported-component audit, dangerous-permission dashboard, accessibility/device-admin audit
+- Diagnostics (sensors, display, touch, audio)
+- App freezer, batch APK export/install (Shizuku/root, journaled)
+- Experimental: "what changed for me" plain-language summary, update risk from report patterns, tracker trend per app
+
+## Requests received (backlog)
+- Signature check, rollback vault, update rules, hash check, permission timeline, split APK support, backup and restore, battery health, widget, offline device database.
+- The 100-feature strategy plan and the technical review are tracked here by phase; claims in them are unverified until checked.
