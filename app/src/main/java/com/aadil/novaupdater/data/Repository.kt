@@ -59,6 +59,9 @@ data class ApkMirrorStatus(
         }
 }
 
+/** The site refused automatic access (HTTP 403/429). We stop asking instead of retrying. */
+class SourceRefused : java.io.IOException("APKMirror refused automatic search")
+
 class Repository(context: Context) {
 
     private val app = context.applicationContext
@@ -101,7 +104,11 @@ class Repository(context: Context) {
     fun checkFirmware(codename: String, current: RomBuild, force: Boolean): FirmwareStatus {
         val page = "${Parsers.MOBILEOS_BASE}/hyperos/$codename"
         val html = http.get(page, force = force)
-        val builds = Parsers.parseFirmware(html)
+        // Device pages also list builds of related phones; keep only this phone's device code.
+        val all = Parsers.parseFirmware(html)
+        val builds = if (current.isValid && current.deviceCode.isNotEmpty()) {
+            all.filter { it.deviceCode == current.deviceCode }
+        } else all
         val stable = builds.filter { it.isStable }
         val mine = stable.filter {
             current.isValid && it.regionCode == current.regionCode &&
@@ -157,7 +164,12 @@ class Repository(context: Context) {
             if (path != "-" && age < 30 * DAY) return path
         }
         ApkMirrorSlugs.map[pkg]?.let { slug -> return "/apk/xiaomi-inc/$slug/" }
-        val html = http.get(apkMirrorSearchUrl(pkg), maxAgeMs = DAY)
+        val html = try {
+            http.get(apkMirrorSearchUrl(pkg), maxAgeMs = DAY)
+        } catch (e: java.io.IOException) {
+            if (e.message?.contains("HTTP 403") == true || e.message?.contains("HTTP 429") == true) throw SourceRefused()
+            throw e
+        }
         var found: String? = null
         for (path in Parsers.apkMirrorAppPaths(html).take(3)) {
             val release = Parsers.apkMirrorFirstRelease(html, path) ?: continue

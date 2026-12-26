@@ -128,6 +128,21 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
             }
         }
 
+        // Android base mismatch: update checks can be wrong when the build's Android letter
+        // doesn't match the Android version the phone runs.
+        val romAndroid = d.romBuild.androidVersion
+        val running = d.androidRelease.substringBefore('.').toIntOrNull()
+        if (romAndroid != null && running != null && romAndroid != running) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                WarningBox(
+                    "Your build name says Android $romAndroid but the phone runs Android $running. " +
+                        "Update checks for your branch may be inaccurate.",
+                    Nova.Amber,
+                )
+            }
+        }
+
         // Quick stats
         item {
             SectionHeader("At a glance")

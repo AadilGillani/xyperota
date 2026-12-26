@@ -163,7 +163,10 @@ object Parsers {
                     ?.let { decodeEntities(it).trim() }
             val title = tag("title") ?: return@mapNotNull null
             val link = tag("link") ?: return@mapNotNull null
-            FeedItem(title, link, tag("pubDate"), tag("description")?.let { stripTags(it) }?.take(1200))
+            val desc = tag("description")?.let { stripTags(it) }
+                ?.takeUnless { it.contains("appeared first on APKMirror", ignoreCase = true) }
+                ?.take(1200)
+            FeedItem(title, link, tag("pubDate"), desc)
         }.toList()
     }
 

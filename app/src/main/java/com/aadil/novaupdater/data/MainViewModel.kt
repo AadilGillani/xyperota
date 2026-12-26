@@ -49,6 +49,7 @@ data class AllAppsUiState(
     val results: Map<String, ApkMirrorStatus> = emptyMap(),
     val includeSystem: Boolean = false,
     val includeBetas: Boolean = false,
+    val notice: String? = null,
 ) {
     val updates: List<ApkMirrorStatus> get() = results.values.filter { it.hasUpdate }.sortedBy { it.app.label.lowercase() }
 }
@@ -276,7 +277,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun scanAllApps(force: Boolean) {
         allJob?.cancel()
         val state = _all.value
-        _all.update { it.copy(scanning = true, progress = 0f) }
+        _all.update { it.copy(scanning = true, progress = 0f, notice = null) }
         allJob = viewModelScope.launch {
             val apps = state.apps
             val results = HashMap(state.results)
@@ -285,11 +286,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(progress = i / apps.size.coerceAtLeast(1).toFloat(), progressLabel = "Checking ${app.label} (${i + 1}/${apps.size})")
                 }
                 val r = withContext(Dispatchers.IO) {
-                    runCatching { repo.apkMirrorStatus(app, state.includeBetas, force) }.getOrElse { e ->
-                        ApkMirrorStatus(app, null, null, error = e.message ?: "Error")
-                    }
+                    runCatching { repo.apkMirrorStatus(app, state.includeBetas, force) }
                 }
-                results[app.packageName] = r
+                if (r.exceptionOrNull() is SourceRefused) {
+                    _all.update {
+                        it.copy(
+                            scanning = false, progressLabel = "",
+                            notice = "APKMirror stopped answering automatic searches, so the scan paused. " +
+                                "Apps already matched still update from their feeds; tap any app to search it in your browser.",
+                        )
+                    }
+                    return@launch
+                }
+                results[app.packageName] = r.getOrElse { e -> ApkMirrorStatus(app, null, null, error = e.message ?: "Error") }
                 _all.update { it.copy(results = HashMap(results)) }
             }
             _all.update { it.copy(scanning = false, progress = 1f, progressLabel = "") }

@@ -162,6 +162,10 @@ fun AllAppsScreen(vm: MainViewModel) {
                     color = Nova.Accent2, trackColor = Nova.CardHigh,
                 )
             }
+            s.notice?.let {
+                Spacer(Modifier.height(10.dp))
+                WarningBox(it, Nova.Amber)
+            }
             Spacer(Modifier.height(12.dp))
             if (s.scanning) {
                 OutlineButton("Stop scan", Modifier.fillMaxWidth(), Icons.Filled.Stop) { vm.stopAllScan() }
