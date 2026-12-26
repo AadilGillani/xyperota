@@ -1,3 +1,14 @@
+## 0.9
+- New HyperOS look by default: Overview laid out like the HyperOS Updater, Settings-style lists, no outlines, HyperOS blue
+- Uses your phone's own font, which is MiSans on HyperOS
+- Appearance: HyperOS or Turbo style; System, Light, Dark or AMOLED; HyperOS blue, Monet (wallpaper colours) or six other colours
+- Tools in six groups, with search and Recently used
+- Going back from a tool keeps your place in the list, and each tab keeps its own scroll position
+- Spec sheet, Support and News moved to Overview, under Your phone
+- Upcoming phones: 14 phones not on sale yet in Device codes and the phone list; codes not made public show as not public yet
+- Turn off ads opens the exact settings screen where your phone allows it, and says when it had to open the nearest place instead
+- Tablets and foldables: tool pages stay a readable width
+
 ## 0.8
 - Build pages: changelogs load reliably (the app now waits while the tracker prepares one), and every ROM type is listed: recovery, incremental OTA, fastboot and firmware
 - Fixed labels that wrapped one letter per line, on the Files card, the flashing guides and other pages
