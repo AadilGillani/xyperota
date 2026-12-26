@@ -1,8 +1,10 @@
 # Turbo Enhancer
 
-A free, ad-free updater and inspector for Xiaomi, Redmi and POCO phones running HyperOS or MIUI.
+A free, ad-free updater and inspector for HyperOS & MIUI phones. Works with Xiaomi, Redmi and POCO phones on HyperOS and MIUI.
 
-> Version 0.1, first test build. Not affiliated with Xiaomi, MobileOS Updates or APKMirror.
+> Version 0.2, test build. Not affiliated with or endorsed by Xiaomi. Xiaomi, HyperOS and MIUI are trademarks of Xiaomi Corporation.
+
+**Editions:** Play (no app installing, no full app list) and Full on GitHub (everything).
 
 ## What it does (v0.1)
 
