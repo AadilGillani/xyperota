@@ -69,3 +69,12 @@ A matching signature means the same developer, not that an update is safe. The a
 - One shared data file with the website: android_letters, codename_map (codename, device code, marketing names, model numbers), region_codes.
 - Tooltips must warn that flashing another region's ROM can need an unlocked bootloader, wipe data or hit anti-rollback. Never call it safe.
 - Secret codes: only codes verified on Xiaomi/HyperOS; red warning on anything that resets, wipes or changes settings; show and copy only, never dial.
+
+## Build 6 (Aadil picked all six, Dec 26)
+- Anti-rollback check before installing an older ROM.
+- ROM download verifier (MD5 against the published value).
+- Bootloader unlock guide for the user's phone, with Xiaomi's waiting period (guide only).
+- Screen and hardware tests: dead pixels, burn-in, touch, speakers, sensors.
+- Heat and throttling test.
+- Rollout alerts by region (notify when HyperOS 4 reaches the user's region).
+- Also carried over: "Is it safe to update?" score (needs reports server), benchmark scores from a source we may use.
