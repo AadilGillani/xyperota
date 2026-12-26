@@ -249,6 +249,17 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                 SettingRow(Icons.Rounded.CleaningServices, Nova.Cyan, "Clear saved pages", "Forces fresh checks next time", onClick = { vm.clearCache() })
             }
 
+            GroupTitle("Help")
+            SettingsGroup {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val crash = remember { com.aadil.novaupdater.core.CrashLog.read(ctx) }
+                SettingRow(
+                    Icons.Rounded.Info, if (crash != null) Nova.Amber else Nova.TextDim, "Share crash report",
+                    if (crash != null) "The app closed unexpectedly before. Tap to share the details." else "No crash recorded",
+                    onClick = { if (!com.aadil.novaupdater.core.CrashLog.share(ctx)) vm.toast("No crash recorded.") },
+                )
+            }
+
             GroupTitle("Community")
             SettingsGroup {
                 SettingRow(

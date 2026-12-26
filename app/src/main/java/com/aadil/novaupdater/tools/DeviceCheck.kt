@@ -31,7 +31,15 @@ object DeviceCheck {
 
     fun run(context: Context): List<CheckItem> {
         val out = mutableListOf<CheckItem>()
-
+        // Each check runs on its own, so one that the phone refuses shows "Couldn't read" instead of crashing.
+        fun section(name: String, category: String, block: () -> Unit) {
+            val before = out.size
+            runCatching(block).onFailure {
+                while (out.size > before) out.removeAt(out.size - 1)
+                out += CheckItem(name, "Couldn't read", CheckLevel.INFO, it.javaClass.simpleName, category)
+            }
+        }
+        section("Bootloader", "Security") {
         val vb = DeviceInfoReader.sysProp("ro.boot.verifiedbootstate")
         val locked = DeviceInfoReader.sysProp("ro.boot.flash.locked")
         out += when {
@@ -39,10 +47,12 @@ object DeviceCheck {
             vb == "orange" || locked == "0" -> CheckItem("Bootloader", "Unlocked", CheckLevel.WARN, "Some banking apps and Google Wallet may not work.")
             else -> CheckItem("Bootloader", "Couldn't read", CheckLevel.INFO)
         }
-
+        }
+        section("Root", "Security") {
         val su = RootInstaller.suPresent()
         out += CheckItem("Root", if (su) "Found" else "Not found", if (su) CheckLevel.WARN else CheckLevel.GOOD)
-
+        }
+        section("Security patch", "Security") {
         val patch = Build.VERSION.SECURITY_PATCH
         val months = runCatching { ChronoUnit.MONTHS.between(LocalDate.parse(patch), LocalDate.now()) }.getOrNull()
         out += CheckItem(
@@ -50,13 +60,15 @@ object DeviceCheck {
             when { months == null -> CheckLevel.INFO; months <= 3 -> CheckLevel.GOOD; else -> CheckLevel.WARN },
             months?.let { "$it months old" },
         )
-
+        }
+        section("Developer options", "System") {
         val dev = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
         val adb = Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
         out += CheckItem("Developer options", if (dev) "On" else "Off", CheckLevel.INFO, category = "System")
         out += CheckItem("USB debugging", if (adb) "On" else "Off", if (adb) CheckLevel.WARN else CheckLevel.GOOD,
             if (adb) "Turn it off when you're not using a computer." else null)
-
+        }
+        section("Battery", "Battery") {
         val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         if (battery != null) {
             val health = when (battery.getIntExtra(BatteryManager.EXTRA_HEALTH, 0)) {
@@ -77,23 +89,28 @@ object DeviceCheck {
                 if (cycles >= 0) out += CheckItem("Charge cycles", "$cycles", CheckLevel.INFO, "Reported by the phone", "Battery")
             }
         }
-
+        }
+        section("Memory", "Storage & memory") {
         val am = context.getSystemService(ActivityManager::class.java)
         val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         out += CheckItem("Memory", "%.1f GB free of %.1f GB".format(mem.availMem / 1e9, mem.totalMem / 1e9), CheckLevel.INFO,
             category = "Storage & memory", fraction = 1f - mem.availMem.toFloat() / mem.totalMem)
-
+        }
+        section("Storage", "Storage & memory") {
         val fs = StatFs(Environment.getDataDirectory().path)
         val free = fs.availableBytes / 1e9
         out += CheckItem("Storage", "%.0f GB free of %.0f GB".format(free, fs.totalBytes / 1e9),
             if (free > 5) CheckLevel.GOOD else CheckLevel.WARN, if (free <= 5) "Updates need free space." else "Enough room for updates",
             "Storage & memory", 1f - fs.availableBytes.toFloat() / fs.totalBytes)
-
+        }
+        section("Screen lock", "Security") {
         // More security features
         val km = context.getSystemService(android.app.KeyguardManager::class.java)
         val secure = km?.isDeviceSecure == true
         out += CheckItem("Screen lock", if (secure) "Set" else "None", if (secure) CheckLevel.GOOD else CheckLevel.WARN,
             if (secure) null else "Set a PIN, pattern or password.")
+        }
+        section("Fingerprint or face", "Security") {
         if (Build.VERSION.SDK_INT >= 30) {
             val bm = context.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
             val bio = bm?.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
@@ -103,12 +120,15 @@ object DeviceCheck {
                 else -> "Not available"
             }, CheckLevel.INFO)
         }
+        }
+        section("Encryption", "Security") {
         val dpm = context.getSystemService(android.app.admin.DevicePolicyManager::class.java)
         val enc = dpm?.storageEncryptionStatus
         val encrypted = enc == android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE ||
             enc == android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER
         out += CheckItem("Encryption", if (encrypted) "On" else "Off", if (encrypted) CheckLevel.GOOD else CheckLevel.WARN)
-
+        }
+        section("VPN", "Network") {
         // Network
         val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
         val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
@@ -124,9 +144,11 @@ object DeviceCheck {
             else -> "Other"
         }
         out += CheckItem("Connection", connection, CheckLevel.INFO, category = "Network")
-
+        }
+        section("Android version", "System") {
         out += CheckItem("Android version", "Android ${Build.VERSION.RELEASE}", CheckLevel.INFO, "API ${Build.VERSION.SDK_INT}", "System")
         out += CheckItem("Processor", Build.SUPPORTED_ABIS.firstOrNull() ?: "?", CheckLevel.INFO, Build.HARDWARE, "System")
+        }
         return out
     }
 

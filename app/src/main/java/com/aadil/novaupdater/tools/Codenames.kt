@@ -53,13 +53,25 @@ object DeviceCodes {
             val o = arr.getJSONObject(i)
             val code = o.getString("code").uppercase()
             val ph = o.optJSONArray("devices")
-            val phones = if (ph == null) emptyList() else (0 until ph.length()).map { j ->
-                val p = ph.getJSONObject(j)
-                CodePhone(
-                    p.optString("codename"), p.optString("name"),
-                    listOf(p.optString("launch"), p.optString("android").takeIf { it.isNotEmpty() }?.let { "Android $it" })
-                        .filter { !it.isNullOrEmpty() }.joinToString(" · ").ifEmpty { null },
-                )
+            val names = o.optJSONArray("codenames")
+            val first = o.optString("first_android"); val last = o.optString("latest_android")
+            val build = o.optString("latest_build")
+            val extra = listOfNotNull(
+                if (first.isNotEmpty()) "Android $first" + (if (last.isNotEmpty() && last != first) " to $last" else "") else null,
+                build.takeIf { it.isNotEmpty() }?.let { "latest $it" },
+                o.optString("confidence").takeIf { it.isNotEmpty() }?.let { "confidence $it" },
+            ).joinToString(" · ").ifEmpty { null }
+            val phones = when {
+                ph == null || ph.length() == 0 -> emptyList()
+                ph.opt(0) is String -> listOf(CodePhone(
+                    (0 until (names?.length() ?: 0)).joinToString(", ") { names!!.getString(it) },
+                    (0 until ph.length()).joinToString(" / ") { ph.getString(it) },
+                    extra,
+                ))
+                else -> (0 until ph.length()).map { j ->
+                    val p = ph.getJSONObject(j)
+                    CodePhone(p.optString("codename"), p.optString("name"), extra)
+                }
             }
             code to DeviceCode(code, phones)
         }

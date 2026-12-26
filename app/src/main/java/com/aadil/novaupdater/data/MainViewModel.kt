@@ -688,7 +688,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _checks.value = withContext(Dispatchers.IO) {
                 runCatching { com.aadil.novaupdater.tools.BatteryLog.record(getApplication()) }
-                com.aadil.novaupdater.tools.DeviceCheck.run(getApplication())
+                runCatching { com.aadil.novaupdater.tools.DeviceCheck.run(getApplication()) }.getOrElse {
+                    listOf(com.aadil.novaupdater.tools.CheckItem("Device check", "Couldn't run", com.aadil.novaupdater.tools.CheckLevel.INFO, it.toString()))
+                }
             }
         }
         loadLifecycle()

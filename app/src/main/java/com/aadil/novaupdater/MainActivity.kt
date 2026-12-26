@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        com.aadil.novaupdater.core.CrashLog.install(this)
         setContent {
             val theme by vm.theme.collectAsState()
             val accent by vm.accent.collectAsState()
