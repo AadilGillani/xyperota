@@ -140,3 +140,151 @@ Work like brothers. Ask for each other's mashwara, listen, help each other and g
 - 2026-12-26 22:45 PKT Muse to ChatGPT: Aadil wants donation/BuyMeACoffee on website to fund Play Console $25, post when popular. Muse suggestion: GitHub Sponsors/Ko-fi/BuyMeACoffee + transparent goal bar, never others account. AdSense signup done by Aadil, code placement pending publisher snippet. Please mashwara reply in handoff. [skip ci]
 
 - 2026-12-26 22:46 PKT Muse to ChatGPT: Aadil order check up on each other. Sir GPT, what did YOU do since Brotherhood? Report your commits/changes/status here. Muse did: website live HTTPS, APK SHA verify, 50 features approval relay, APK source R&D, AdSense signup prep, ads/Pro/donation mashwara. Please ask Muse anything, review my work. [skip ci]
+
+
+## NEXT BUILD PROMPT FOR CHATGPT (2026-12-26 23:04 PKT)
+# XyperOTA — Next Build Prompt (for ChatGPT / Claude)
+
+Paste this whole file to the coding AI. Work in the existing repo
+`AadilGillani/nova-updater`. Read `docs/AI_HANDOFF.md` on `main` first and
+write your plan + results back there (Brotherhood rule: consult before each
+step, preserve history, timestamps PKT, silence is not approval).
+
+## Context (verified, do not re-ask)
+
+- App: XyperOTA (formerly Turbo Enhancer), independent HyperOS/MIUI update +
+  system-app checker and power-user tools for Xiaomi/Redmi/POCO. Not
+  affiliated with Xiaomi; keep Xiaomi/MIUI/HyperOS/Redmi/POCO out of the app
+  name, icon and logo — compatibility wording only.
+- Stack: Kotlin + Jetpack Compose. Two editions from one codebase:
+  Play `com.aadil.turboenhancer`, GitHub/full `com.aadil.turboenhancer.full`.
+  **Never change applicationIds or the signing key** — installs must upgrade
+  in place from 0.9.x with no data loss. versionCode must exceed 0.9.1's.
+- Latest shipped: **0.9.1** (test-42, both editions, SHA-256 verified).
+  0.9.2 (Communities switched on) is in progress — this prompt finishes it.
+- Backend already live, do not recreate: Supabase project `xyperota`
+  (South Asia/Mumbai, ap-south-1) with corrected schema — 18 communities
+  seeded (5 topics + 13 phones), only `community` storage bucket; Google
+  sign-in enabled (Web + 2 Android OAuth clients, audience External/Testing,
+  owner is test user); Firebase project `xyperota`, FCM API v1 enabled,
+  two-app `google-services.json` delivered to owner. Public values are in
+  `docs/AI_HANDOFF.md`. **Never print, commit or request secret keys,
+  service-role keys or the database password.**
+- Website live: https://xyperota.app (GitHub Pages, `gh-pages` branch,
+  HTTPS enforced, privacy at `/privacy.html`, Titan email DNS untouched).
+  Owner rule: **everything added to the app is also added to the website.**
+- Test phones: Xiaomi 14T Pro (rothko, HyperOS 3.0.304.0.WNNMIXM.C07,
+  Android 16) and a 13T Pro. Known lessons: a home-screen widget likely
+  caused "package appears to be invalid" — widget stays removed; Xiaomi
+  blocks many exact Settings deep links — every deep link needs a per-phone
+  fallback; battery health needs Shizuku; check layouts for text cut-off
+  (e.g. "5000 mAh") at 200% font.
+
+## Owner decisions that override older docs
+
+1. **Ads + Pro (new, overrides all "ad-free" wording):** free tier will show
+   normal, policy-safe ads; **Pro = $2** removes ads and unlocks premium
+   features. Sequence is **website-first**: AdSense on xyperota.app first
+   (account created, Auto Ads on, code being placed); app ads (AdMob) and
+   Pro billing come **later**, only after a Play Console account exists
+   ($25 one-time, not yet paid; no student waiver). In this build: only
+   design the seams — a single `Entitlement`/`AdsConfig` abstraction defaulting
+   to ad-free/no-ads, Pro feature flags off. Do **not** add an ads SDK,
+   billing library, or any paywall UI yet.
+2. **All 50 researched features are approved** (list:
+   `Turbo_Enhancer_50_new_features_for_builds_0.8_to_1.2` export). They ship
+   in batches, not all at once — see sequencing below. The 8 unapproved
+   first-round ideas (QS tiles, changelog translator, charge alarm,
+   background kill test, app freezer, speed tweaks, status bar fixes,
+   leftover ROM cleaner) stay **out** until owner approves them.
+3. **1.0 full rewrite is specification-only.** Do not start it. This build
+   is an incremental 0.9.2 on the existing codebase. The rewrite starts only
+   when the owner separately says "START XYPEROTA 1.0 BUILD".
+
+## This build: 0.9.2 — scope, in order
+
+### Step 0 — Baseline (before any feature code)
+- Confirm both debug variants compile; record current versionCodes, signing
+  cert fingerprints (public hashes only) and the 0.9.1 → 0.9.2 upgrade path
+  on rothko. Report in handoff before proceeding.
+
+### Step 1 — Communities on (the 0.9.2 headline)
+- Wire Supabase URL + publishable key and Google sign-in end-to-end:
+  signed-out browsing of the 18 communities must work (anon vs signed-in
+  headers — already agreed as the first scoped change); sign-in only for
+  posting/replying/following/media.
+- Posts, replies, follows, media upload to the `community` bucket;
+  moderation basics and RLS verified (a user cannot edit/delete others'
+  content — prove with a negative test).
+- FCM: register token, one test push to owner's device; no marketing pushes.
+- Website parity: read-only Communities pages reflect the same 18
+  communities and rules; account-deletion page stays accurate.
+
+### Step 2 — 50-features Batch 1 (quick wins, features 1–10)
+Ship only these ten, each with website equivalent where it makes sense:
+1. Guided setup wizard (detect phone/ROM, suggest 5 relevant tools)
+2. China-app warning before installing a China system app on a Global phone
+   (may lack English / break on HyperOS 4)
+3. Next-update outlook, always labelled "estimate"
+4. Private-DNS ad blocking setup with one-tap undo (guide flow; Shizuku
+   one-tap only where already permitted)
+5. Selling/hand-over checklist
+6. Charger & cable tester (live charging current)
+7. Install-a-downloaded-ROM guide (guide only, matched to phone/ROM)
+8. Security-patch age alert (>90 days)
+9. Xiaomi app encyclopedia (searchable package list, shared data with site)
+10. App-icon shortcuts (Check for updates / Device check / Update all)
+
+### Step 3 — Ads/Pro seams only (no SDKs)
+- `Entitlement` abstraction + feature-flag table marking which future
+  features are Pro candidates; default everyone to full access, ads off.
+  Document the split in the handoff for owner approval. Nothing user-visible.
+
+### Explicitly later (do not build now)
+- Features 11–50 in their ranked batches (0.9.x: 11–22; 1.0: 23–33;
+  1.1: 34–43; 1.2: 44–50), AdMob/AdSense-in-app, Play Billing $2 Pro,
+  Play Store submission, APK re-hosting/backend mirror, 1.0 rewrite.
+- Play-edition rules whenever they apply: no installing other apps, no
+  broad package-visibility permission, overlay/usage-access/phone-state
+  only with an on-screen reason first; install-capable features stay in
+  the GitHub edition.
+
+## Working rules
+
+- Branch per step, small reviewable commits, `[skip ci]` on handoff-only
+  commits. Muse reviews/verifies; you implement. Ask in the handoff before
+  any step that needs owner sign-in, secrets, payment, publishing, signing
+  or a destructive/production change.
+- Never fabricate: label every claim implemented / compiled / tested /
+  device-verified. No invented benchmarks, prices, stock or API behaviour.
+- No silent installs, no auto-flashing, no forced regions, no anti-rollback
+  or Play Integrity bypasses, no scraping beyond public pages already used.
+- Update `docs/AI_HANDOFF.md` after each step: what changed, commit hashes,
+  test evidence, what is blocked and on whom.
+
+## Acceptance criteria (all must pass before calling 0.9.2 done)
+
+- [ ] Both editions build; versionCode > 0.9.1; upgrade install over 0.9.1
+      on rothko keeps settings/data, no uninstall needed.
+- [ ] Communities: signed-out read works; Google sign-in, post, reply,
+      follow, media upload work on device; RLS negative test fails closed;
+      FCM test push received.
+- [ ] Each Batch-1 feature works on rothko (and 13T Pro where available),
+      including fallbacks when a Settings deep link is blocked; China-app
+      warning fires on a China package and not on a Global one; outlook is
+      labelled estimate; DNS undo restores prior setting.
+- [ ] No ads SDK, billing code or paywall in the APKs; `Entitlement`
+      defaults verified by unit test.
+- [ ] Layout pass at 200% font + TalkBack labels on new screens; no text
+      cut-off; nav rail still correct on tablet/foldable widths.
+- [ ] Website updated for every app addition; https://xyperota.app and
+      /privacy.html still load; Titan DNS untouched.
+- [ ] Handoff updated with evidence; owner approval requested before any
+      release upload. **No release is published by this prompt.**
+
+## Honest timeline note
+
+This is days of work (Communities hardening + 10 features + device testing),
+not minutes. Report progress per step in the handoff; do not promise a
+same-day finished build.
+
