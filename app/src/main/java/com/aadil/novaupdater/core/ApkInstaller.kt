@@ -1,0 +1,271 @@
+package com.aadil.novaupdater.core
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.io.File
+import java.util.zip.ZipFile
+
+/** What we found when checking a downloaded APK (or APK bundle) against the installed app. */
+data class ApkCheck(
+    val files: List<File>,
+    val packageName: String,
+    val label: String,
+    val newVersionName: String,
+    val newVersionCode: Long,
+    val installedVersionName: String?,
+    val installedVersionCode: Long?,
+    val signatureMatches: Boolean,
+    val newSigner: String?,
+    val installedSigner: String?,
+    val minSdk: Int?,
+    val problems: List<String>,
+    val warnings: List<String>,
+    /** What changes inside the app (components, permissions, trackers, libraries). */
+    val diff: AppDiff? = null,
+    val newAnalysis: AppAnalysis? = null,
+) {
+    val canInstall: Boolean get() = problems.isEmpty()
+}
+
+sealed interface InstallState {
+    data object Idle : InstallState
+    data class Working(val message: String) : InstallState
+    data class Done(val packageName: String) : InstallState
+    data class Failed(val message: String) : InstallState
+}
+
+object ApkInstaller {
+
+    private val _state = MutableStateFlow<InstallState>(InstallState.Idle)
+    val state: StateFlow<InstallState> = _state
+
+    fun reset() {
+        _state.value = InstallState.Idle
+    }
+
+    /**
+     * Copies the picked file into app storage, unpacks it if it's a bundle (.apks/.apkm/.xapk),
+     * and checks it against the installed app: same package, newer version, same signing key,
+     * and supported Android version. Nothing is installed here.
+     */
+    fun inspect(context: Context, uri: Uri, expectedPackage: String?): ApkCheck {
+        val pm = context.packageManager
+        val work = File(context.cacheDir, "incoming").apply { deleteRecursively(); mkdirs() }
+        val raw = File(work, "picked.bin")
+        context.contentResolver.openInputStream(uri).use { input ->
+            requireNotNull(input) { "Couldn't open the file" }
+            raw.outputStream().use { input.copyTo(it) }
+        }
+
+        val apks = unpack(raw, work)
+        require(apks.isNotEmpty()) { "This file doesn't contain an APK." }
+
+        // The base APK is the one that isn't a split.
+        val base: File = apks.firstOrNull { it.name.equals("base.apk", true) }
+            ?: apks.firstOrNull { !it.name.startsWith("split_") && !it.name.contains("config.") }
+            ?: apks.first()
+        val info = archiveInfo(pm, base) ?: throw IllegalArgumentException("Android couldn't read this APK.")
+        val pkg = info.packageName
+        val problems = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
+
+        if (expectedPackage != null && expectedPackage != pkg) {
+            problems += "This file is for $pkg, not $expectedPackage."
+        }
+
+        val installed = AppScanner.installed(pm, pkg, withSignatures = true)
+        val newDigests = AppScanner.signerDigests(info)
+        val oldDigests = installed?.let { AppScanner.signerDigests(it) } ?: emptySet()
+        val certMatch = installed != null && (
+            newDigests.any { it in oldDigests } ||
+                AppScanner.signerCerts(info).any { cert ->
+                    pm.hasSigningCertificate(pkg, cert, PackageManager.CERT_INPUT_RAW_X509)
+                }
+            )
+
+        val newCode = AppScanner.longVersionCode(info)
+        val oldCode = installed?.let { AppScanner.longVersionCode(it) }
+        if (installed == null) {
+            warnings += "This app isn't installed. Nova Updater is meant for updating apps you already have."
+        } else {
+            if (!certMatch) {
+                problems += "The signing key doesn't match the installed app. Android would refuse it, " +
+                    "and a re-signed or modified APK can be unsafe."
+            }
+            if (oldCode != null && newCode < oldCode) {
+                problems += "This is an older version than the one installed. Android doesn't allow downgrading system apps without root."
+            } else if (oldCode != null && newCode == oldCode) {
+                warnings += "This is the same version you already have."
+            }
+        }
+        val minSdk = info.applicationInfo?.minSdkVersion
+        if (minSdk != null && minSdk > Build.VERSION.SDK_INT) {
+            problems += "This version needs Android API $minSdk, and your phone has API ${Build.VERSION.SDK_INT}."
+        }
+        if (newDigests.isEmpty()) {
+            problems += "Couldn't read the APK's signature."
+        }
+        if (apks.size > 1) warnings += "This is a bundle of ${apks.size} APK parts; all of them will be installed together."
+
+        val label = info.applicationInfo?.let {
+            it.sourceDir = base.absolutePath
+            it.publicSourceDir = base.absolutePath
+            it.loadLabel(pm).toString()
+        } ?: pkg
+
+        val newAnalysis = runCatching { AppAnalyzer.analyzeArchive(pm, apks, base) }.getOrNull()
+        val oldAnalysis = if (installed != null) runCatching { AppAnalyzer.analyzeInstalled(pm, pkg) }.getOrNull() else null
+        val diff = if (newAnalysis != null && oldAnalysis != null) AppAnalyzer.diff(oldAnalysis, newAnalysis) else null
+        diff?.addedTrackers?.takeIf { it.isNotEmpty() }?.let {
+            warnings += "This update adds tracker SDKs: ${it.joinToString()}."
+        }
+
+        return ApkCheck(
+            diff = diff,
+            newAnalysis = newAnalysis,
+            files = apks,
+            packageName = pkg,
+            label = label,
+            newVersionName = info.versionName ?: newCode.toString(),
+            newVersionCode = newCode,
+            installedVersionName = installed?.versionName,
+            installedVersionCode = oldCode,
+            signatureMatches = certMatch,
+            newSigner = newDigests.firstOrNull(),
+            installedSigner = oldDigests.firstOrNull(),
+            minSdk = minSdk,
+            problems = problems,
+            warnings = warnings,
+        )
+    }
+
+    private fun archiveInfo(pm: PackageManager, f: File): PackageInfo? =
+        if (Build.VERSION.SDK_INT >= 33) {
+            pm.getPackageArchiveInfo(
+                f.absolutePath,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(f.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        }
+
+    /** A plain APK has AndroidManifest.xml at its root; a bundle is a zip of .apk files. */
+    private fun unpack(raw: File, dir: File): List<File> {
+        val zip = try {
+            ZipFile(raw)
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        zip.use { z ->
+            if (z.getEntry("AndroidManifest.xml") != null) {
+                val apk = File(dir, "base.apk")
+                raw.renameTo(apk)
+                return listOf(apk)
+            }
+            val out = mutableListOf<File>()
+            for (e in z.entries()) {
+                if (e.isDirectory || !e.name.endsWith(".apk", ignoreCase = true)) continue
+                val name = e.name.substringAfterLast('/')
+                // Ignore any path tricks inside the zip; keep only the plain file name.
+                if (name.isBlank() || name.contains("..")) continue
+                val f = File(dir, name)
+                z.getInputStream(e).use { input -> f.outputStream().use { input.copyTo(it) } }
+                out += f
+            }
+            return out
+        }
+    }
+
+    /**
+     * Hands the checked APK(s) to Android's package installer. Android shows its own
+     * confirmation screen, and the user must approve every install.
+     */
+    fun install(context: Context, check: ApkCheck) {
+        require(check.canInstall) { "This APK didn't pass the checks." }
+        _state.value = InstallState.Working("Preparing ${check.label}...")
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(check.packageName)
+            if (Build.VERSION.SDK_INT >= 31) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+            }
+        }
+        val sessionId = installer.createSession(params)
+        try {
+            installer.openSession(sessionId).use { session ->
+                check.files.forEachIndexed { i, f ->
+                    f.inputStream().use { input ->
+                        session.openWrite("part$i.apk", 0, f.length()).use { out ->
+                            input.copyTo(out)
+                            session.fsync(out)
+                        }
+                    }
+                }
+                val intent = Intent(context, InstallResultReceiver::class.java)
+                    .putExtra(InstallResultReceiver.EXTRA_PKG, check.packageName)
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                val pi = PendingIntent.getBroadcast(context, sessionId, intent, flags)
+                _state.value = InstallState.Working("Waiting for your confirmation...")
+                session.commit(pi.intentSender)
+            }
+        } catch (t: Throwable) {
+            installer.abandonSession(sessionId)
+            _state.value = InstallState.Failed(t.message ?: "Install failed")
+        }
+    }
+
+    internal fun report(state: InstallState) {
+        _state.value = state
+    }
+}
+
+class InstallResultReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pkg = intent.getStringExtra(EXTRA_PKG) ?: ""
+        when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                }
+                if (confirm != null) {
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(confirm)
+                }
+            }
+            PackageInstaller.STATUS_SUCCESS -> ApkInstaller.report(InstallState.Done(pkg))
+            else -> {
+                val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                ApkInstaller.report(
+                    InstallState.Failed(
+                        when (status) {
+                            PackageInstaller.STATUS_FAILURE_ABORTED -> "Install cancelled."
+                            PackageInstaller.STATUS_FAILURE_CONFLICT -> "Android refused it: it conflicts with the installed app (usually a signing key mismatch)."
+                            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "This APK isn't compatible with your phone."
+                            PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage."
+                            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Install was blocked by the system."
+                            else -> msg ?: "Install failed (code $status)."
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    companion object {
+        const val EXTRA_PKG = "pkg"
+    }
+}
