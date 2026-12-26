@@ -1,40 +1,112 @@
-# XyperOTA
+<div align="center">
 
-> Independent project, not affiliated with, endorsed or sponsored by Xiaomi, and not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi, used only to describe compatible devices.
+# ⚡ XyperOTA
 
-A free, ad-free app and ROM update checker for Xiaomi, Redmi and POCO phones.
+### The all-in-one HyperOS companion for Xiaomi, Redmi & POCO
 
-**Editions:** Play (no app installing, no full app list) and Full on GitHub (everything).
+**Check updates for any region · Update system apps in one tap · ROM downloads with changelogs · Battery & specs · Debloat · Communities**
 
-## What it does (v0.1)
+[![Version](https://img.shields.io/badge/version-0.9.2-FF6900?style=for-the-badge)](https://github.com/AadilGillani/nova-updater/releases)
+[![Platform](https://img.shields.io/badge/Android-12%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://xyperota.app)
+[![Website](https://img.shields.io/badge/xyperota.app-visit-0F2A44?style=for-the-badge)](https://xyperota.app)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge)](LICENSE)
 
-- **Your phone and ROM:** model, codename, HyperOS/MIUI build, branch (Global, EEA, China…), Android version and security patch.
-- **System update check:** compares your build with the newest stable build for your branch, and shows the newest build seen in any branch.
-- **System apps:** lists your HyperOS/MIUI system apps, compares them with MobileOS Updates (Global or China), and shows what's newer.
-- **All apps:** checks every installed app against APKMirror's public pages and feeds.
-- **Inside each app (LibChecker-style):** native libraries, ABIs, frameworks, activities, services, receivers, providers, permissions and known tracker SDKs.
-- **Safe install flow:** you download the APK on the source site, pick the file, and XyperOTA checks the package name, version and signing key and shows exactly what changes inside the app before Android asks you to confirm. Root installer appears only on rooted phones.
-- **Change history:** records what each app update changed (components, permissions, trackers, libraries).
-- **Community reports (optional):** warn before updating a version others report as broken. Needs your own free Supabase project; see `docs/REPORTS_SETUP.md`.
-- **Themes:** Nova Dark, Material You and AMOLED true black.
+[**⬇️ Download the APK**](https://github.com/AadilGillani/nova-updater/releases) · [**🌐 Website**](https://xyperota.app) · [**💬 Communities**](https://xyperota.app/community/)
 
-## Build
+</div>
 
-GitHub Actions builds a debug APK on every push to `main` (Actions tab → latest run → `NovaUpdater-debug-apk`).
+---
 
-Locally: open the folder in Android Studio (Ladybug or newer, JDK 17) and run, or `./gradlew assembleDebug`.
+> **Independent project.** XyperOTA is not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi, used only to describe compatible devices.
 
-## Safety
+## ✨ Why XyperOTA?
 
-- No root tricks, no silent installs, nothing disables Android's protections.
-- System app updates install only if the APK is signed with the same key as the installed app; Android enforces this too.
-- Installing a modified or wrong-region APK can break apps. Read the check screen before installing.
+Your phone only shows updates for its own region. XyperOTA shows you **everything** — every region, every build, every system app — and helps you decide what to install, safely.
 
-## Data sources
+## 🚀 Features
 
-- [MobileOS Updates](https://mobileosupdates.com) public pages (fan-made site).
-- [APKMirror](https://www.apkmirror.com) public pages and RSS feeds, with at least 3 seconds between requests as its robots.txt asks.
+| | Feature | What it does |
+|---|---|---|
+| 🔄 | **HyperOS update checker** | See the newest stable build for your branch **and** every other region (Global, EEA, China, India…) |
+| 📱 | **System app updates** | One-tap checks for HyperOS/MIUI system apps, with version comparison |
+| 💿 | **ROM downloads** | Recovery/fastboot ROMs with changelogs and step-by-step flashing guides |
+| 🔋 | **Battery & specs** | Battery health, device specifications and codename identification |
+| 🧹 | **Debloat tools** | Safely disable/remove bloatware with undo guidance |
+| 🚫 | **Ad-disable guide** | 12-step walkthrough to turn off system ads + notification fixer |
+| 👥 | **Communities** | Device-specific communities — ask, share and get help from owners of your exact phone |
+| 🏷️ | **Codename database** | 350+ Xiaomi/Redmi/POCO codenames mapped to market names and model numbers |
+| 🔍 | **App inspector** | Native libraries, ABIs, permissions, components and tracker SDKs inside any app |
+| 🎨 | **Themes** | Nova Dark, Material You and AMOLED true black |
 
-## License
+## ⬇️ Download & install
 
-Apache License 2.0. See `LICENSE`.
+1. Go to [**Releases**](https://github.com/AadilGillani/nova-updater/releases) and download the latest **XyperOTA 0.9.2** APK.
+2. Open the APK and allow installation from your browser/file manager when Android asks.
+3. Done — no root required.
+
+> 📱 **Play Store:** coming soon. The $25 Google Play developer fee is being raised through website support — see [Support](#-support) below. Until then, GitHub releases are the official download source.
+
+**Editions:** *Full* (GitHub — everything, including app installing) and *Play* (Play Store build, adjusted for Play policies).
+
+## 🛡️ Safety first
+
+- **No root tricks, no silent installs.** Android always asks you to confirm.
+- System app updates install only if the APK is signed with the **same key** as the installed app — XyperOTA verifies package name, version and signing key before you install, and shows exactly what changes.
+- Installing a modified or wrong-region APK can break apps. Always read the check screen first.
+
+## 👥 Communities
+
+Every device gets its own community inside the app — 13+ phone communities plus topic communities for customisation, help, HyperOS and updates. Sign in with Google to post, reply and follow.
+
+## 🌐 Website
+
+[**xyperota.app**](https://xyperota.app) mirrors the app on the web: ~97 pages of device codenames, ROM builds, flashing guides, EOL dates, secret codes and update news. The website shows normal ads to fund development.
+
+## 💛 Support
+
+XyperOTA is built by one student developer. Current goal: **$25 for the Google Play developer account** so the app can reach the Play Store. A **Pro version ($2)** with ad-free experience and premium features is planned after Play launch.
+
+Support via the website: [**xyperota.app**](https://xyperota.app) · Contact: **legal@xyperota.app**
+
+## ❓ FAQ
+
+**Is XyperOTA free?**
+Yes. The app is free; the website shows ads and an optional $2 Pro is planned.
+
+**Does it need root?**
+No. Root features only appear on already-rooted phones.
+
+**Will it brick my phone?**
+XyperOTA never flashes anything automatically. ROM flashing guides are manual and clearly marked — follow them carefully and back up first.
+
+**Which phones are supported?**
+Xiaomi, Redmi and POCO phones running MIUI/HyperOS.
+
+**Where do update data come from?**
+Public firmware/app sources, cross-checked against the built-in codename database.
+
+## 🛠️ Build from source
+
+Open the project in Android Studio (Ladybug or newer, JDK 17) and run, or:
+
+```bash
+./gradlew assembleDebug
+```
+
+GitHub Actions also builds a debug APK on every push to `main` (Actions tab → latest run → artifact).
+
+## 📜 License
+
+Apache License 2.0 — see [`LICENSE`](LICENSE).
+
+## 👨‍💻 Credits
+
+Created and maintained by **Aadil Gillani** ([@AadilGillani](https://github.com/AadilGillani)).
+
+<div align="center">
+
+**⭐ Star this repo if XyperOTA helped your phone!**
+
+Made with ❤️ in Lahore, Pakistan 🇵🇰
+
+</div>
