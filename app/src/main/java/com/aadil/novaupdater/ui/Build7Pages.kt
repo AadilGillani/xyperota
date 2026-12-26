@@ -211,7 +211,11 @@ fun AdsWizardPage(vm: MainViewModel) {
                     Checkbox(on, { done[p.id] = it; prefs.edit().putBoolean(p.id, it).apply() }, colors = CheckboxDefaults.colors(checkedColor = Nova.Green))
                     Text(p.title, color = if (on) Nova.TextDim else Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Text("Open", color = Nova.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
-                        if (!AdsWizard.open(context, p)) vm.toast("Couldn't open it. Find it by hand using the steps.")
+                        val r = AdsWizard.open(context, p)
+                        when {
+                            !r.opened -> vm.toast("Couldn't open it. Find it by hand using the steps.")
+                            !r.exact -> vm.toast("Your phone doesn't let other apps open that exact screen, so this opened the nearest place. Follow the steps from there.")
+                        }
                     }.padding(8.dp))
                 }
                 Text(p.steps, color = Nova.TextDim, fontSize = 13.sp)

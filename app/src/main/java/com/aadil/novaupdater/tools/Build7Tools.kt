@@ -142,36 +142,112 @@ fun tryStart(context: Context, vararg intents: Intent): Boolean {
 
 // ---------------------------------------------------------------- Turn off ads
 
-data class AdPlace(val id: String, val title: String, val pkg: String?, val steps: String)
+/**
+ * Where to send you for one ad switch. Tried in this order until one opens:
+ * [known] exact screens, [actions] standard Android actions, then an exported settings screen found on
+ * the phone itself in [search] (package to name keywords), then the app, then its app info page.
+ */
+data class AdPlace(
+    val id: String, val title: String, val pkg: String?, val steps: String,
+    val known: List<String> = emptyList(),
+    val actions: List<String> = emptyList(),
+    val search: List<Pair<String, List<String>>> = emptyList(),
+)
+
+/** Opens the most exact screen the phone has, and keeps a log of what opened for problem reports. */
+object DeepLink {
+    data class Result(val opened: Boolean, val what: String, val exact: Boolean)
+
+    private fun startable(context: Context, i: Intent): Boolean {
+        val ri = context.packageManager.resolveActivity(i, 0) ?: return false
+        val ai = ri.activityInfo ?: return false
+        return ai.exported && (ai.permission == null ||
+            context.checkSelfPermission(ai.permission) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+
+    /** Exported screens in [pkg] whose class name contains a keyword, best match first. */
+    fun find(context: Context, pkg: String, keywords: List<String>): List<ComponentName> {
+        val acts = runCatching {
+            context.packageManager.getPackageInfo(pkg, android.content.pm.PackageManager.GET_ACTIVITIES).activities
+        }.getOrNull() ?: return emptyList()
+        return acts.filter { a -> a.exported && a.permission == null && keywords.any { k -> a.name.contains(k, ignoreCase = true) } }
+            .sortedWith(compareBy(
+                { a -> keywords.indexOfFirst { k -> a.name.contains(k, ignoreCase = true) } },
+                { a -> if (a.name.endsWith("SettingsActivity") || a.name.endsWith("SettingActivity")) 0 else 1 },
+                { a -> a.name.substringAfterLast('.').length },
+            ))
+            .map { ComponentName(pkg, it.name) }
+    }
+
+    fun open(context: Context, p: AdPlace): Result {
+        val tries = ArrayList<Pair<String, Intent>>()
+        p.known.forEach { c -> ComponentName.unflattenFromString(c)?.let { tries += c to Intent().setComponent(it) } }
+        p.actions.forEach { a -> tries += a to Intent(a) }
+        p.search.forEach { (pkg, keys) -> find(context, pkg, keys).take(3).forEach { c -> tries += c.flattenToShortString() to Intent().setComponent(c) } }
+        for ((label, i) in tries) {
+            if (startable(context, i) && tryStart(context, i)) return log(context, p, Result(true, label, true))
+        }
+        p.pkg?.let { pkg ->
+            context.packageManager.getLaunchIntentForPackage(pkg)?.let { if (tryStart(context, it)) return log(context, p, Result(true, "app $pkg", false)) }
+            val info = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$pkg"))
+            if (tryStart(context, info)) return log(context, p, Result(true, "app info $pkg", false))
+        }
+        if (p.id == "folders") {
+            if (tryStart(context, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))) return log(context, p, Result(true, "home screen", false))
+        }
+        if (tryStart(context, Intent(Settings.ACTION_SETTINGS))) return log(context, p, Result(true, "Settings", false))
+        return log(context, p, Result(false, "nothing", false))
+    }
+
+    private fun log(context: Context, p: AdPlace, r: Result): Result {
+        val prefs = context.getSharedPreferences("deeplink_log", Context.MODE_PRIVATE)
+        val line = "${java.time.LocalDateTime.now().withNano(0)}  ${p.id}: ${if (r.exact) "exact" else "fallback"} ${r.what}"
+        val old = prefs.getString("log", "").orEmpty().lines().filter { it.isNotBlank() }.take(29)
+        prefs.edit().putString("log", (listOf(line) + old).joinToString("\n")).apply()
+        return r
+    }
+
+    fun readLog(context: Context): String = context.getSharedPreferences("deeplink_log", Context.MODE_PRIVATE).getString("log", "").orEmpty()
+}
 
 object AdsWizard {
+    private const val SEC = "com.miui.securitycenter"
+    private val MSA = listOf("com.miui.msa.global", "com.miui.systemAdSolution")
+    private val SETTINGS_WORDS = listOf("SettingsActivity", "SettingActivity", "Preference", "Setting")
+
     /** Where HyperOS shows ads, with the switch to look for. Menu names vary a little between versions. */
     val places = listOf(
         AdPlace("msa", "System ads service (MSA)", null,
-            "Settings › Passwords & security › Authorization & revocation › turn off msa. If it turns itself back on, try again a few times."),
+            "Settings › Passwords & security › Authorization & revocation › turn off msa. If it turns itself back on, try again a few times.",
+            search = listOf(SEC to listOf("Revocation", "Revoke", "Authoriz"), "com.android.settings" to listOf("Revocation", "Revoke", "Authoriz")) +
+                MSA.map { it to SETTINGS_WORDS }),
         AdPlace("personal", "Personalised ads", null,
-            "Settings › Passwords & security › Privacy › Ad services › turn off Personalised ad recommendations."),
-        AdPlace("security", "Security app", "com.miui.securitycenter", "Open Security › gear icon › turn off Receive recommendations."),
-        AdPlace("files", "File Manager", "com.mi.android.globalFileexplorer", "Open File Manager › menu › Settings › About › turn off Recommendations."),
-        AdPlace("downloads", "Downloads", "com.android.providers.downloads.ui", "Open Downloads › menu › Settings › turn off Show recommended content."),
-        AdPlace("browser", "Mi Browser", "com.mi.globalbrowser", "Open Mi Browser › Settings › Privacy & security › turn off Personalised services, and in Advanced turn off recommendations."),
-        AdPlace("video", "Mi Video", "com.miui.videoplayer", "Open Mi Video › Profile › Settings › turn off Online recommendations and Personalised recommendations."),
-        AdPlace("music", "Music", "com.miui.player", "Open Music › Settings › Advanced settings › turn off Receive recommendations."),
-        AdPlace("themes", "Themes", "com.android.thememanager", "Open Themes › Profile › Settings › turn off Show ads."),
-        AdPlace("vault", "App Vault", "com.mi.android.globalminusscreen", "Swipe right on the home screen › Settings › turn off recommendations and Shortcuts suggestions."),
-        AdPlace("installer", "App installer", "com.miui.packageinstaller", "When you next install an app, tap the gear on the installer screen and turn off Receive recommendations."),
+            "Settings › Passwords & security › Privacy › Ad services › turn off Personalised ad recommendations.",
+            actions = listOf("android.adservices.ui.SETTINGS", "com.google.android.gms.settings.ADS_PRIVACY"),
+            search = listOf("com.android.settings" to listOf("AdService", "AdsSetting", "Advertis", "PersonalizedAd", "PersonalisedAd")) + MSA.map { it to SETTINGS_WORDS }),
+        AdPlace("security", "Security app", SEC, "Open Security › gear icon › turn off Receive recommendations.",
+            known = listOf("$SEC/com.miui.securityscan.ui.settings.SettingsActivity"),
+            search = listOf(SEC to listOf("securityscan.ui.settings", "SecurityScanSetting"))),
+        AdPlace("files", "File Manager", "com.mi.android.globalFileexplorer", "Open File Manager › menu › Settings › About › turn off Recommendations.",
+            search = listOf("com.mi.android.globalFileexplorer" to SETTINGS_WORDS, "com.android.fileexplorer" to SETTINGS_WORDS)),
+        AdPlace("downloads", "Downloads", "com.android.providers.downloads.ui", "Open Downloads › menu › Settings › turn off Show recommended content.",
+            search = listOf("com.android.providers.downloads.ui" to SETTINGS_WORDS)),
+        AdPlace("browser", "Mi Browser", "com.mi.globalbrowser", "Open Mi Browser › Settings › Privacy & security › turn off Personalised services, and in Advanced turn off recommendations.",
+            search = listOf("com.mi.globalbrowser" to SETTINGS_WORDS, "com.android.browser" to SETTINGS_WORDS)),
+        AdPlace("video", "Mi Video", "com.miui.videoplayer", "Open Mi Video › Profile › Settings › turn off Online recommendations and Personalised recommendations.",
+            search = listOf("com.miui.videoplayer" to SETTINGS_WORDS)),
+        AdPlace("music", "Music", "com.miui.player", "Open Music › Settings › Advanced settings › turn off Receive recommendations.",
+            search = listOf("com.miui.player" to SETTINGS_WORDS)),
+        AdPlace("themes", "Themes", "com.android.thememanager", "Open Themes › Profile › Settings › turn off Show ads.",
+            search = listOf("com.android.thememanager" to SETTINGS_WORDS)),
+        AdPlace("vault", "App Vault", "com.mi.android.globalminusscreen", "Swipe right on the home screen › Settings › turn off recommendations and Shortcuts suggestions.",
+            search = listOf("com.mi.android.globalminusscreen" to SETTINGS_WORDS)),
+        AdPlace("installer", "App installer", "com.miui.packageinstaller", "When you next install an app, tap the gear on the installer screen and turn off Receive recommendations.",
+            search = listOf("com.miui.packageinstaller" to SETTINGS_WORDS)),
         AdPlace("folders", "Home screen folders", null, "Open a folder, tap its name, and turn off Recommended apps."),
     )
 
-    fun open(context: Context, p: AdPlace): Boolean {
-        val launch = p.pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
-        return when {
-            launch != null -> tryStart(context, launch)
-            p.pkg == null && p.id != "folders" -> tryStart(context, Intent(Settings.ACTION_SETTINGS))
-            p.pkg == null -> tryStart(context, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
-            else -> false
-        }
-    }
+    fun open(context: Context, p: AdPlace): DeepLink.Result = DeepLink.open(context, p)
 
     fun installed(context: Context, p: AdPlace): Boolean =
         p.pkg == null || runCatching { context.packageManager.getApplicationInfo(p.pkg, 0); true }.getOrDefault(false)

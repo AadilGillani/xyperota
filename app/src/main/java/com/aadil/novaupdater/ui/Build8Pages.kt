@@ -200,6 +200,17 @@ fun DeveloperPage(vm: MainViewModel, onLock: () -> Unit) {
             InfoRow("Font scale", "${context.resources.configuration.fontScale}")
             InfoRow("Screen width", "${context.resources.configuration.screenWidthDp} dp")
         }
+        SectionHeader("Screens the app opened", color = Nova.Accent2)
+        GlassCard {
+            val log = remember { com.aadil.novaupdater.tools.DeepLink.readLog(context) }
+            Text(log.ifEmpty { "Nothing yet. Use Turn off ads, then come back: each line says which screen opened, and whether it was the exact one or a fallback." },
+                color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
+            if (log.isNotEmpty()) Text("Copy", color = Nova.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp).clickable {
+                val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Turbo Enhancer screens", log))
+                vm.toast("Copied.")
+            })
+        }
         SectionHeader("Tools", color = Nova.Amber)
         OutlineButton("Clear cached pages", Modifier.fillMaxWidth()) {
             java.io.File(context.cacheDir, "net").deleteRecursively(); vm.toast("Cached pages cleared.")

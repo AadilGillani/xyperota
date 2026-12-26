@@ -5,6 +5,16 @@
     <!-- Xiaomi apps that the Tools open (needed in the Play edition, which can't list all apps). -->
     <queries>
         <package android:name="com.miui.cit" />
+        <package android:name="com.miui.msa.global" />
+        <package android:name="com.miui.systemAdSolution" />
+        <package android:name="com.android.providers.downloads.ui" />
+        <package android:name="com.mi.globalbrowser" />
+        <package android:name="com.android.browser" />
+        <package android:name="com.miui.videoplayer" />
+        <package android:name="com.miui.player" />
+        <package android:name="com.android.thememanager" />
+        <package android:name="com.mi.android.globalminusscreen" />
+        <package android:name="com.miui.packageinstaller" />
         <package android:name="com.miui.securitycenter" />
         <package android:name="com.miui.powerkeeper" />
         <package android:name="com.android.phone" />
