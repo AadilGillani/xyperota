@@ -59,6 +59,13 @@ class LiveSourcesTest {
                 log("dl hrefs: " + hrefs.joinToString(" , "))
                 val android = Regex("(?i)(android[^.<]{0,40})").findAll(text).map { it.value }.distinct().take(8).toList()
                 log("dl android mentions: " + android.joinToString(" | "))
+                val i = page.indexOf("download.mobileosupdates.com")
+                if (i >= 0) log("dl host ctx: " + page.substring(maxOf(0, i - 300), minOf(page.length, i + 300)).replace(Regex("\\s+"), " "))
+                val b = page.indexOf("<button")
+                if (b >= 0) log("button ctx: " + page.substring(b, minOf(page.length, b + 600)).replace(Regex("\\s+"), " "))
+                val sc = Regex("(?is)<script[^>]*>(.*?)</script>").findAll(page).map { it.groupValues[1] }
+                    .filter { it.contains("download", true) }.map { it.replace(Regex("\\s+"), " ").take(380) }.take(3).toList()
+                sc.forEachIndexed { k, t -> log("script$k: $t") }
                 val btn = Regex("(?is)<(a|button)[^>]*(download|dl-btn|btn)[^>]*>").findAll(page).map { it.value.take(160) }.distinct().take(6).toList()
                 log("dl buttons: " + btn.joinToString(" ## "))
             }

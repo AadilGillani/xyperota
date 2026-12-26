@@ -58,14 +58,25 @@ object ApkInstaller {
      * and supported Android version. Nothing is installed here.
      */
     fun inspect(context: Context, uri: Uri, expectedPackage: String?): ApkCheck {
-        val pm = context.packageManager
         val work = File(context.cacheDir, "incoming").apply { deleteRecursively(); mkdirs() }
         val raw = File(work, "picked.bin")
         context.contentResolver.openInputStream(uri).use { input ->
             requireNotNull(input) { "Couldn't open the file" }
             raw.outputStream().use { input.copyTo(it) }
         }
+        return inspectFile(context, raw, work, expectedPackage)
+    }
 
+    /** Same checks for a file Nova Updater downloaded itself. */
+    fun inspectDownloaded(context: Context, file: File, expectedPackage: String?): ApkCheck {
+        val work = File(context.cacheDir, "incoming_" + file.nameWithoutExtension).apply { deleteRecursively(); mkdirs() }
+        val raw = File(work, "picked.bin")
+        file.copyTo(raw, overwrite = true)
+        return inspectFile(context, raw, work, expectedPackage)
+    }
+
+    private fun inspectFile(context: Context, raw: File, work: File, expectedPackage: String?): ApkCheck {
+        val pm = context.packageManager
         val apks = unpack(raw, work)
         require(apks.isNotEmpty()) { "This file doesn't contain an APK." }
 
