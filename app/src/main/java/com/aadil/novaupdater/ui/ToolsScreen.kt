@@ -104,7 +104,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS }
+private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER }
 
 @Composable
 fun ToolsScreen(vm: MainViewModel) {
@@ -124,6 +124,7 @@ fun ToolsScreen(vm: MainViewModel) {
         ToolPage.BATTERY -> SubPage("Battery history", back) { BatteryPage(vm) }
         ToolPage.SUPPORT -> SubPage("Support & EOL", back) { SupportPage(vm) }
         ToolPage.ROMS -> SubPage("System updates", back) { RomBrowser(vm) }
+        ToolPage.DECODER -> SubPage("Model and build decoder", back) { DecoderPage(vm) }
     }
 }
 
@@ -150,6 +151,7 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
                     vm.toast("Open Home screen, then Arrange items in Recents, and pick Vertically or Horizontally.")
                 }
             }
+            ToolCard(Icons.Rounded.Search, Nova.Accent, "Decoder", "Explains a model number or build number") { open(ToolPage.DECODER) }
             ToolCard(Icons.Rounded.PhoneAndroid, Nova.Green, "Spec sheet", "Your phone's specs, read from the phone") { open(ToolPage.SPECS) }
             ToolCard(Icons.Rounded.PrivacyTip, Nova.Red, "Permission audit", "Which apps can use the camera, mic and location") { open(ToolPage.PERMISSIONS) }
             ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Green, "Battery history", "Level, temperature and cycles over time") { open(ToolPage.BATTERY) }
@@ -900,6 +902,53 @@ private fun BatteryPage(vm: MainViewModel) {
                 MiniBar(e.level / 100f, if (e.charging) Nova.Green else Nova.Accent, Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
                 Text("${e.level}% · " + "%.1f°".format(e.tempC), color = Nova.Text, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------- Decoder
+
+@Composable
+private fun DecoderPage(vm: MainViewModel) {
+    var text by remember { mutableStateOf(vm.device.romBuild.raw) }
+    val build = com.aadil.novaupdater.tools.Decoder.build(text)
+    val model = if (build == null) com.aadil.novaupdater.tools.Decoder.model(text) else null
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+        item {
+            Text("Type a build number like OS3.0.304.0.WNNMIXM, or a model number like M2012K11AG or ${vm.device.model}.",
+                color = Nova.TextDim, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = text, onValueChange = { text = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Model or build number") },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Nova.Text, unfocusedTextColor = Nova.Text,
+                    focusedBorderColor = Nova.Accent, unfocusedBorderColor = Nova.Stroke,
+                    focusedLabelColor = Nova.Accent, unfocusedLabelColor = Nova.TextDim,
+                ),
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterPill("My build", false) { text = vm.device.romBuild.raw }
+                FilterPill("My model", false) { text = vm.device.model }
+            }
+            Spacer(Modifier.height(12.dp))
+            val rows = build ?: model
+            if (rows == null) {
+                if (text.isNotBlank()) NoteBox("That doesn't look like a Xiaomi model or build number.", Nova.Amber)
+            } else {
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                    rows.forEachIndexed { i, (part, meaning) ->
+                        if (i > 0) ThinDivider()
+                        Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(part, color = Nova.Accent, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.width(110.dp))
+                            Text(meaning, color = Nova.Text, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
             }
         }
     }
