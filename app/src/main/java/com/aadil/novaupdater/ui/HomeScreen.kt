@@ -95,46 +95,52 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
     val updateAvailable = fw?.updateAvailable == true
     val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() } ?: fw?.deviceName ?: d.model
 
+    Box(Modifier.fillMaxSize()) {
+    // A soft blue glow at the top, like HyperOS's About phone page.
+    Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(Nova.Accent.copy(alpha = if (Nova.Light) 0.16f else 0.32f), Color.Transparent))))
     LazyColumn(state = androidx.compose.foundation.lazy.rememberLazyListState(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("XyperOTA", color = Nova.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                Spacer(Modifier.weight(1f))
                 IconButton(onClick = { vm.refreshAll() }) { Icon(Icons.Filled.Refresh, "Refresh everything", tint = Nova.Text) }
             }
         }
         item {
-            // The phone: its photo next to its name, like the top of HyperOS's My device page. Tap for the spec sheet.
-            GlassCard(padding = PaddingValues(14.dp), onClick = { onOpenTool(ToolPage.SPECS) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(width = 76.dp, height = 100.dp).clip(RoundedCornerShape(16.dp)).background(Nova.CardHigh),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val photo = life?.photo
-                        if (photo != null) RemoteImage(photo, { vm.screenshotBytes(it) }, Modifier.fillMaxSize().padding(6.dp), androidx.compose.ui.layout.ContentScale.Fit)
-                        else Icon(Icons.Filled.PhoneAndroid, null, tint = Nova.TextFaint, modifier = Modifier.size(40.dp))
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(name, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 26.sp)
-                        Text("${d.codename} · ${d.model}", color = Nova.TextDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            StatusChip("Android ${d.androidRelease}", Nova.Green)
-                            if (d.romBuild.isValid) StatusChip(d.romBuild.regionName, Nova.Accent)
-                        }
-                    }
-                    Icon(Icons.Filled.ChevronRight, null, tint = Nova.TextFaint)
-                }
+            // Like the top of HyperOS's About phone page, with XyperOTA's own wordmark.
+            Column(Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Wordmark(44)
+                Spacer(Modifier.height(10.dp))
+                Text(d.fullVersion.removePrefix("OS").ifEmpty { d.osLabel }, color = Nova.TextDim, fontSize = 14.sp)
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                VersionArt(d.osLabel.substringAfterLast(' ').ifEmpty { "?" })
-                Spacer(Modifier.height(6.dp))
-                Text(d.osLabel, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                Text(d.romBuild.raw.ifEmpty { "Build unknown" }, color = Nova.TextDim, fontSize = 13.sp)
-                Spacer(Modifier.height(18.dp))
+            SettingsGroup {
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpenTool(ToolPage.SPECS) }.padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(width = 54.dp, height = 72.dp).clip(RoundedCornerShape(12.dp)).background(Nova.CardHigh), contentAlignment = Alignment.Center) {
+                        val photo = life?.photo
+                        if (photo != null) RemoteImage(photo, { vm.screenshotBytes(it) }, Modifier.fillMaxSize().padding(4.dp), androidx.compose.ui.layout.ContentScale.Fit)
+                        else Icon(Icons.Filled.PhoneAndroid, null, tint = Nova.TextFaint, modifier = Modifier.size(30.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Device name", color = Nova.TextDim, fontSize = 13.sp)
+                        Text(name, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+                        Text("${d.codename} · ${d.model}", color = Nova.TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = Nova.TextFaint)
+                }
+                val storage = remember { storageText() }
+                if (storage != null) AboutRow("Storage", storage)
+                AboutRow("OS version", d.fullVersion.removePrefix("OS").ifEmpty { "Unknown" })
+                AboutRow("Android version", listOf(d.androidRelease, d.buildId).filter { it.isNotBlank() }.joinToString(" "))
+                AboutRow("Android security update", d.securityPatch.ifEmpty { "Unknown" })
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val (title, sub, color) = when {
                     system.loading -> Triple("Checking for updates…", "Reading the latest builds for your phone", Nova.Accent)
                     system.error != null -> Triple("Couldn't check", system.error ?: "", Nova.Amber)
@@ -229,7 +235,44 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
             )
         }
     }
+    }
 }
+
+/** XyperOTA's wordmark: our own name and colours, not Xiaomi's logotype. */
+@Composable
+fun Wordmark(sizeSp: Int) {
+    val accent = Nova.Accent
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            withStyle(androidx.compose.ui.text.SpanStyle(color = Nova.Text)) { append("Xyper") }
+            withStyle(androidx.compose.ui.text.SpanStyle(brush = Brush.linearGradient(listOf(accent, Color(0xFF7FB2FF))))) { append("OTA") }
+        },
+        fontSize = sizeSp.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp, maxLines = 1,
+    )
+}
+
+/** One label and value line, like HyperOS's About phone page. */
+@Composable
+private fun AboutRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 18.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = Nova.Text, fontSize = 16.sp, modifier = Modifier.padding(end = 12.dp))
+        Text(value, color = Nova.TextDim, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 2, modifier = Modifier.weight(1f))
+        if (onClick != null) Icon(Icons.Filled.ChevronRight, null, tint = Nova.TextFaint)
+    }
+}
+
+/** Used and total internal storage, like "203.9 GB / 256 GB". */
+private fun storageText(): String? = runCatching {
+    val st = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+    val total = st.totalBytes.toDouble(); val used = total - st.availableBytes
+    // Phones sell as 128, 256, 512 GB, so round the total up to that size.
+    val sizes = listOf(16, 32, 64, 128, 256, 512, 1024, 2048)
+    val totalGb = sizes.firstOrNull { it * 1e9 >= total } ?: (total / 1e9).toInt()
+    "%.1f GB / %d GB".format(used / 1e9, totalGb)
+}.getOrNull()
 
 /** The version as a large soft-blue number with a glow behind it: XyperOTA's own artwork, not Xiaomi's logo. */
 @Composable

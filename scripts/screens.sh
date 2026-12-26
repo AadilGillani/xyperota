@@ -45,7 +45,7 @@ fi
 # ---- After: this build, over the old one
 adb install -r new.apk >/dev/null && A pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 A cmd uimode night no
-launch 0.9; shot after-home-light
+launch 0.9.1; shot after-home-light
 swipe_up; swipe_up; shot after-home-light-2
 swipe_up; swipe_up; shot after-home-light-3
 tap Tools; shot after-tools-light
@@ -54,7 +54,7 @@ tap Battery || true; sleep 3; shot after-tool-page; A input keyevent 4; sleep 2;
 tap Settings; shot after-settings-light
 swipe_up; shot after-settings-light-2
 A cmd uimode night yes; sleep 3
-launch 0.9; shot after-home-dark
+launch 0.9.1; shot after-home-dark
 tap Tools; shot after-tools-dark
 tap Overview || true
 # Device codes with upcoming phones
@@ -65,17 +65,17 @@ A cmd uimode night no
 
 # ---- Large font
 A settings put system font_scale 1.3; sleep 2
-launch 0.9; shot after-home-largefont
+launch 0.9.1; shot after-home-largefont
 tap Tools; shot after-tools-largefont
 tap Settings; shot after-settings-largefont
 A settings put system font_scale 1.0
 
 # ---- Tablet (about 800 dp wide)
 A wm size 1600x2560; A wm density 320; sleep 3
-launch 0.9; shot after-tablet-home
+launch 0.9.1; shot after-tablet-home
 tap Tools; shot after-tablet-tools
 # ---- Unfolded foldable, landscape-ish inner screen (about 840 x 700 dp)
 A wm size 2208x1840; A wm density 420; sleep 3
-launch 0.9; shot after-fold-home
+launch 0.9.1; shot after-fold-home
 A wm size reset; A wm density reset
 ls -la shots

@@ -20,8 +20,8 @@ android {
         applicationId = "com.aadil.turboenhancer"
         minSdk = 28
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.9"
+        versionCode = 15
+        versionName = "0.9.1"
 
         buildConfigField("String", "COMMUNITY_URL", "\"${communityProp("url")}\"")
         buildConfigField("String", "COMMUNITY_KEY", "\"${communityProp("key")}\"")

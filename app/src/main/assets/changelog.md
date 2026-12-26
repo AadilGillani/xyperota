@@ -1,3 +1,12 @@
+## 0.9.1
+- Overview laid out like HyperOS's About phone page: the XyperOTA wordmark, your full OS version, then device, storage, OS version, Android version and security update
+- Launch animation: a short XyperOTA intro, tap to skip, with an off switch in Settings › Appearance
+- Switches look like HyperOS's, with the circle visible when off
+- Battery health is read through Shizuku when it's allowed
+- Turn off ads: opens the app where its steps start, and you can pick the exact screen once so Open goes straight there
+- Changelogs show their section titles, and you can copy the whole changelog
+- Spec sheet shows "5000 mAh" in full
+
 ## 0.9
 - New name: Turbo Enhancer is now XyperOTA. Your settings and lists stay as they were.
 - New HyperOS look by default: Overview laid out like the HyperOS Updater, Settings-style lists, no outlines, HyperOS blue

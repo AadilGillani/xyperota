@@ -513,7 +513,7 @@ fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = Nova.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Switch(
+        NovaSwitch(
             checked = checked, onCheckedChange = onChange,
             colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent, checkedThumbColor = androidx.compose.ui.graphics.Color.White),
         )

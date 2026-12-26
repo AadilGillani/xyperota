@@ -12,6 +12,9 @@ data class DeviceInfo(
     val sdkInt: Int,
     val securityPatch: String,
     val romBuild: RomBuild,
+    /** The version as the phone's About page shows it, with any suffix such as .C07. */
+    val fullVersion: String = "",
+    val buildId: String = "",
     val osVersionName: String,
 ) {
     val isXiaomiFamily: Boolean
@@ -50,6 +53,12 @@ object DeviceInfoReader {
             sdkInt = Build.VERSION.SDK_INT,
             securityPatch = Build.VERSION.SECURITY_PATCH ?: "",
             romBuild = RomBuild(incremental),
+            fullVersion = listOf(
+                sysProp("ro.mi.os.version.incremental"), sysProp("ro.build.version.incremental"),
+                sysProp("ro.system.build.version.incremental"), sysProp("ro.product.build.version.incremental"),
+                sysProp("ro.vendor.build.version.incremental"), Build.VERSION.INCREMENTAL ?: "",
+            ).filter { it.isNotBlank() && (incremental.isEmpty() || it.startsWith(incremental)) }.maxByOrNull { it.length } ?: incremental,
+            buildId = Build.ID ?: "",
             osVersionName = sysProp("ro.mi.os.version.name").ifEmpty {
                 sysProp("ro.miui.ui.version.name")
             },

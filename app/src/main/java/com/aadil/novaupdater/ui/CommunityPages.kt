@@ -416,7 +416,7 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
             Spacer(Modifier.height(10.dp))
             if (editing == null && chosen?.isDevice == true) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = isReview, onCheckedChange = { isReview = it; if (it && flair == null) flair = "Update" })
+                    NovaSwitch(checked = isReview, onCheckedChange = { isReview = it; if (it && flair == null) flair = "Update" })
                     Spacer(Modifier.width(10.dp))
                     Text("This is a review of an update", color = Nova.Text, fontSize = 14.sp)
                 }
@@ -823,7 +823,7 @@ fun AccountPage(cvm: CommunityViewModel, nav: CNav) {
                             Text("Replies, follows and posts in communities where you turned the bell on. Checked about every 30 minutes.",
                                 color = Nova.TextDim, fontSize = 12.sp)
                         }
-                        Switch(checked = notify, onCheckedChange = { notify = it; CommunityInboxWorker.setEnabled(context, it) })
+                        NovaSwitch(checked = notify, onCheckedChange = { notify = it; CommunityInboxWorker.setEnabled(context, it) })
                     }
                 }
                 Spacer(Modifier.height(10.dp))

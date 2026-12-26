@@ -184,7 +184,7 @@ fun DeveloperPage(vm: MainViewModel, onLock: () -> Unit) {
                 if (i > 0) ThinDivider()
                 Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, color = Nova.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Switch(flags[key] == true, { on -> DevMode.setFlag(context, key, on); flags = flags + (key to on) })
+                    NovaSwitch(flags[key] == true, { on -> DevMode.setFlag(context, key, on); flags = flags + (key to on) })
                 }
             }
         }

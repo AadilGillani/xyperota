@@ -34,6 +34,9 @@ object ShellBridge {
         Regex("am (set-standby-bucket $PKG (active|working_set|frequent|rare|restricted)|get-standby-bucket $PKG)"),
         Regex("cmd package uninstall-system-updates $PKG"),
         Regex("pm grant com\\.aadil\\.turboenhancer\\.full android\\.permission\\.WRITE_SECURE_SETTINGS"),
+        // Read-only battery health (0.9.1): the battery's own health and capacity figures.
+        Regex("cat /sys/class/power_supply/(battery|bms)/(soh|charge_full|charge_full_design|cycle_count)"),
+        Regex("dumpsys battery"),
     )
 
     fun allowed(command: String) = ALLOWED.any { command.startsWith(it) } || ALLOWED_EXACT.any { it.matches(command) }

@@ -352,12 +352,15 @@ fun BatteryPage2(vm: MainViewModel) {
     var saver by remember { mutableStateOf(pm?.isPowerSaveMode == true) }
     LaunchedEffect(Unit) { vm.recordBattery(); refresh++; vm.refreshShizuku() }
     val last = entries.lastOrNull()
-    val health = remember { BatteryStats.healthPercent() }
+    val direct = remember { BatteryStats.healthPercent() }
+    val viaShell by produceState<Pair<Int, String>?>(null, shizuku) { value = if (direct == null) BatteryStats.healthViaShell(context) else null }
+    val health = direct ?: viaShell?.first
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             GlassCard {
                 Text("Battery info", color = Nova.TextDim, fontSize = 12.sp)
-                InfoRow("Battery health", health?.let { "$it%" } ?: "Not shared with apps")
+                InfoRow("Battery health", health?.let { "$it%" } ?: if (ShellBridge.SUPPORTED) "Allow Shizuku below to read it" else "Not shared with apps")
+                viaShell?.let { Text("Read through Shizuku from " + it.second + ". Xiaomi's own figure in Settings may differ slightly.", color = Nova.TextFaint, fontSize = 11.sp) }
                 InfoRow("Temperature", last?.let { "%.1f °C".format(it.tempC) + if (it.tempC < 40) " · Normal" else " · Hot" } ?: "…",
                     if ((last?.tempC ?: 0f) >= 40) Nova.Amber else Nova.Text)
                 InfoRow("Number of charges today", "${BatteryStats.chargesToday(entries)} times")
@@ -382,7 +385,7 @@ fun BatteryPage2(vm: MainViewModel) {
                         Text("Record in the background", color = Nova.Text, fontWeight = FontWeight.SemiBold)
                         Text("Every 15 minutes, for the graph and charge count. Stays on your phone.", color = Nova.TextDim, fontSize = 12.sp)
                     }
-                    Switch(logging, { on -> logging = on; prefs.edit().putBoolean("battery_log", on).apply(); BatteryLogWorker.set(context, on) },
+                    NovaSwitch(logging, { on -> logging = on; prefs.edit().putBoolean("battery_log", on).apply(); BatteryLogWorker.set(context, on) },
                         colors = SwitchDefaults.colors(checkedTrackColor = Nova.Green))
                 }
             }
@@ -394,7 +397,7 @@ fun BatteryPage2(vm: MainViewModel) {
                         Text(if (ShellBridge.SUPPORTED) "Switches Android's battery saver. Needs Shizuku or wireless ADB." else "Opens Battery settings.",
                             color = Nova.TextDim, fontSize = 12.sp)
                     }
-                    Switch(saver, { on ->
+                    NovaSwitch(saver, { on ->
                         if (ShellBridge.SUPPORTED && shizuku == 2) { vm.setBatterySaver(on); saver = on }
                         else runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Amber))

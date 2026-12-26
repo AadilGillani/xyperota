@@ -186,6 +186,13 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             SettingsGroup {
+                val prefs = remember { context.getSharedPreferences("nova_settings", android.content.Context.MODE_PRIVATE) }
+                var intro by remember { mutableStateOf(prefs.getBoolean("launch_intro", true)) }
+                SettingRow(null, Nova.Accent, "Launch animation", "The XyperOTA intro when the app opens. Tap it to skip.",
+                    trailing = { NovaSwitch(intro, { intro = it; prefs.edit().putBoolean("launch_intro", it).apply() }) })
+            }
+            Spacer(Modifier.height(10.dp))
+            SettingsGroup {
                 ThemeMode.entries.forEachIndexed { i, m ->
                     if (i > 0) ThinDivider()
                     SettingRow(
@@ -237,11 +244,11 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                 }
                 ThinDivider()
                 SettingRow(Icons.Rounded.Science, Nova.Accent2, "Beta versions", "Show beta releases in Apps") {
-                    Switch(all.includeBetas, { vm.setIncludeBetas(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
+                    NovaSwitch(all.includeBetas, { vm.setIncludeBetas(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
                 }
                 ThinDivider()
                 SettingRow(Icons.Rounded.PhoneAndroid, Nova.Cyan, "System apps in Apps", "Also list preinstalled apps there") {
-                    Switch(all.includeSystem, { vm.setIncludeSystemInAll(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
+                    NovaSwitch(all.includeSystem, { vm.setIncludeSystemInAll(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
                 }
             }
 

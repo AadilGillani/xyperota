@@ -186,6 +186,10 @@ fun NovaApp(vm: MainViewModel) {
 
     toolPage?.let { p -> ToolHost(vm, p) { toolPage = null } }
 
+    // Launch intro, once per launch, if it's switched on in Settings.
+    var showIntro by rememberSaveable { mutableStateOf(notices.getBoolean("launch_intro", true) && notices.getBoolean("notice_seen", false)) }
+    if (showIntro) LaunchIntro { showIntro = false }
+
     detail?.let { d ->
         AppDetailSheet(
             d = d,

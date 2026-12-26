@@ -435,7 +435,7 @@ fun HardwareTestsPage(vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Flashlight", color = Nova.Text, modifier = Modifier.weight(1f))
-                Switch(torch, { on -> if (setTorch(context, on)) torch = on else vm.toast("Couldn't switch the flashlight.") })
+                NovaSwitch(torch, { on -> if (setTorch(context, on)) torch = on else vm.toast("Couldn't switch the flashlight.") })
             }
         }
         SectionHeader("Sensors", color = Nova.Green)

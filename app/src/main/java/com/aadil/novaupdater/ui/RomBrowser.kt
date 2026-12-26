@@ -183,11 +183,16 @@ private fun cleanChangelog(raw: String): List<String> =
         .filter { it.isNotEmpty() && !Regex("(?i)^(complete changelog|changelog|close|read more|see what's new.*)$").matches(it) }
         .distinct()
 
+/** A section title in a changelog, like "Basic experience:". */
+private fun isHeading(l: String) = l.endsWith(":") && l.length <= 48 ||
+    (l.length <= 32 && !l.endsWith(".") && l.first().isUpperCase() && l.split(' ').size <= 4 && !l.contains(":"))
+
 /** A short summary: how many changes, in which areas, and the first few items. */
 private fun digest(lines: List<String>): Pair<String, List<String>> {
-    val headings = lines.filter { it.length <= 32 && !it.endsWith(".") && it.first().isUpperCase() && it.split(' ').size <= 4 }
+    val headings = lines.filter(::isHeading)
     val items = lines - headings.toSet()
-    val summary = if (headings.isNotEmpty()) "${items.size} changes in ${headings.size} areas: ${headings.take(6).joinToString(", ")}"
+    val names = headings.map { it.trimEnd(':').trim() }
+    val summary = if (names.isNotEmpty()) "${items.size} changes in ${names.size} areas: ${names.take(6).joinToString(", ")}"
     else "${items.size} changes"
     return summary to items.take(5)
 }
@@ -239,11 +244,19 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                         Text(summary, color = Nova.Text, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
                         (if (showAll) changelog else top).forEach { line ->
-                            Row(Modifier.padding(vertical = 3.dp)) {
+                            if (showAll && isHeading(line)) {
+                                Text(line.trimEnd(':'), color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                            } else Row(Modifier.padding(vertical = 3.dp)) {
                                 Text("•", color = Nova.Accent, modifier = Modifier.width(14.dp))
                                 Text(line, color = Nova.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             }
                         }
+                        Text("Copy the changelog", color = Nova.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp).clickable {
+                            val text = r.build + "\n\n" + changelog.joinToString("\n") { if (isHeading(it)) "\n" + it else "• $it" }.trim()
+                            context.getSystemService(android.content.ClipboardManager::class.java)
+                                ?.setPrimaryClip(android.content.ClipData.newPlainText("Changelog " + r.build, text))
+                            vm.toast("Changelog copied.")
+                        })
                         if (changelog.size > top.size) {
                             Text(if (showAll) "Show less" else "Show the full changelog", color = Nova.Accent, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(top = 8.dp).clickable { showAll = !showAll })

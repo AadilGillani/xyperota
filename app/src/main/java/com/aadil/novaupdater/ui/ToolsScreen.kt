@@ -684,7 +684,7 @@ private fun UpcomingPage(vm: MainViewModel) {
                         Text("Checks every 30 minutes and tells you when a new build for your phone is listed.",
                             color = Nova.TextDim, fontSize = 12.sp)
                     }
-                    Switch(
+                    NovaSwitch(
                         checked = alerts,
                         onCheckedChange = { on ->
                             if (on && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -855,7 +855,7 @@ private fun DebloatPage(vm: MainViewModel) {
                     if (r.entry.safety == Safety.UNSAFE) {
                         Text("Protected", color = Nova.TextFaint, fontSize = 12.sp)
                     } else {
-                        Switch(
+                        NovaSwitch(
                             checked = r.enabled, enabled = shizuku == 2,
                             onCheckedChange = { vm.setAppEnabled(r, it) },
                             colors = SwitchDefaults.colors(checkedTrackColor = Nova.Green),
@@ -996,8 +996,11 @@ private fun SpecsPage(vm: MainViewModel) {
                     quick.forEach { (k, v) ->
                         Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Nova.Card.copy(alpha = 0.6f)).padding(vertical = 10.dp, horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(v, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(k, color = Nova.TextDim, fontSize = 11.sp, maxLines = 1)
+                            // Number and unit on separate lines, so "5000 mAh" always fits in full.
+                            val num = v.substringBefore(' '); val unit = v.substringAfter(' ', "")
+                            Text(num, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, softWrap = false)
+                            Text(unit.ifEmpty { " " }, color = Nova.Text, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                            Text(k, color = Nova.TextDim, fontSize = 11.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }

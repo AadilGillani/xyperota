@@ -179,11 +179,34 @@ object DeepLink {
             .map { ComponentName(pkg, it.name) }
     }
 
+    private fun prefs(context: Context) = context.getSharedPreferences("deeplink_choice", Context.MODE_PRIVATE)
+
+    /** The screen you picked for this step on your phone, if any. */
+    fun chosen(context: Context, id: String): ComponentName? =
+        prefs(context).getString(id, null)?.let { ComponentName.unflattenFromString(it) }
+
+    fun choose(context: Context, id: String, c: ComponentName?) {
+        prefs(context).edit().apply { if (c == null) remove(id) else putString(id, c.flattenToString()) }.apply()
+    }
+
+    /** Opens one screen; true if the phone started it. */
+    fun tryOpen(context: Context, c: ComponentName): Boolean = tryStart(context, Intent().setComponent(c))
+
+    /** Exported screens the phone has for this step, for you to try one by one. */
+    fun candidates(context: Context, p: AdPlace): List<ComponentName> {
+        val words = listOf("Revoc", "Revoke", "Privacy", "Advert", "AdService", "Recommend", "Personal", "Setting", "Preference", "Msa")
+        val pkgs = (listOfNotNull(p.pkg) + p.search.map { it.first }).distinct()
+        return pkgs.flatMap { find(context, it, words) }.distinct()
+    }
+
     fun open(context: Context, p: AdPlace): Result {
         val tries = ArrayList<Pair<String, Intent>>()
+        chosen(context, p.id)?.let { tries += "your pick ${it.flattenToShortString()}" to Intent().setComponent(it) }
         p.known.forEach { c -> ComponentName.unflattenFromString(c)?.let { tries += c to Intent().setComponent(it) } }
         p.actions.forEach { a -> tries += a to Intent(a) }
-        p.search.forEach { (pkg, keys) -> find(context, pkg, keys).take(3).forEach { c -> tries += c.flattenToShortString() to Intent().setComponent(c) } }
+        // Guessing a settings screen inside an app opened the wrong page on HyperOS 3, so for apps the
+        // steps start from the app itself; you can pick the exact screen once and it's remembered.
+        if (p.pkg == null) p.search.forEach { (pkg, keys) -> find(context, pkg, keys).take(2).forEach { c -> tries += c.flattenToShortString() to Intent().setComponent(c) } }
         for ((label, i) in tries) {
             if (startable(context, i) && tryStart(context, i)) return log(context, p, Result(true, label, true))
         }
@@ -219,14 +242,13 @@ object AdsWizard {
     val places = listOf(
         AdPlace("msa", "System ads service (MSA)", null,
             "Settings › Passwords & security › Authorization & revocation › turn off msa. If it turns itself back on, try again a few times.",
-            search = listOf(SEC to listOf("Revocation", "Revoke", "Authoriz"), "com.android.settings" to listOf("Revocation", "Revoke", "Authoriz")) +
+            search = listOf(SEC to listOf("Revocation", "Revoke"), "com.android.settings" to listOf("Revocation", "Revoke")) +
                 MSA.map { it to SETTINGS_WORDS }),
         AdPlace("personal", "Personalised ads", null,
             "Settings › Passwords & security › Privacy › Ad services › turn off Personalised ad recommendations.",
             actions = listOf("android.adservices.ui.SETTINGS", "com.google.android.gms.settings.ADS_PRIVACY"),
             search = listOf("com.android.settings" to listOf("AdService", "AdsSetting", "Advertis", "PersonalizedAd", "PersonalisedAd")) + MSA.map { it to SETTINGS_WORDS }),
         AdPlace("security", "Security app", SEC, "Open Security › gear icon › turn off Receive recommendations.",
-            known = listOf("$SEC/com.miui.securityscan.ui.settings.SettingsActivity"),
             search = listOf(SEC to listOf("securityscan.ui.settings", "SecurityScanSetting"))),
         AdPlace("files", "File Manager", "com.mi.android.globalFileexplorer", "Open File Manager › menu › Settings › About › turn off Recommendations.",
             search = listOf("com.mi.android.globalFileexplorer" to SETTINGS_WORDS, "com.android.fileexplorer" to SETTINGS_WORDS)),

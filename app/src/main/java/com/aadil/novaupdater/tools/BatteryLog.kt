@@ -56,6 +56,27 @@ object BatteryStats {
         ((full / design) * 100).toInt().takeIf { it in 30..120 }
     }.getOrNull()
 
+    /**
+     * Battery health read through Shizuku or the ADB mode, which can see figures apps can't:
+     * the battery's own health value (soh), or its full charge against its design capacity.
+     * Returns the percentage and how it was worked out.
+     */
+    suspend fun healthViaShell(context: android.content.Context): Pair<Int, String>? {
+        if (!ShellBridge.SUPPORTED || !(ShellBridge.hasPermission() || ShellBridge.adbConnected(context))) return null
+        suspend fun read(path: String): Double? =
+            ShellBridge.run(context, "cat $path").getOrNull()?.trim()?.lines()?.firstOrNull()?.trim()?.toDoubleOrNull()
+        for (dir in listOf("battery", "bms")) {
+            read("/sys/class/power_supply/$dir/soh")?.toInt()?.takeIf { it in 30..120 }?.let { return it to "the battery's own health reading" }
+        }
+        for (dir in listOf("battery", "bms")) {
+            val full = read("/sys/class/power_supply/$dir/charge_full") ?: continue
+            val design = read("/sys/class/power_supply/$dir/charge_full_design") ?: continue
+            if (design > 0) ((full / design) * 100).toInt().takeIf { it in 30..120 }
+                ?.let { return it to "full charge ${(full / 1000).toInt()} mAh of ${(design / 1000).toInt()} mAh when new" }
+        }
+        return null
+    }
+
     /** How many times charging started today, from the log. */
     fun chargesToday(entries: List<BatteryEntry>): Int {
         val start = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()

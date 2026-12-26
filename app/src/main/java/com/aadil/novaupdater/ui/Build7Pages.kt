@@ -183,6 +183,18 @@ fun AdsWizardPage(vm: MainViewModel) {
     val places = remember { AdsWizard.places.filter { AdsWizard.installed(context, it) } }
     val shizuku by vm.shizuku.collectAsState()
     val scope = rememberCoroutineScope()
+    val picks = remember { mutableStateMapOf<String, String?>().apply { AdsWizard.places.forEach { put(it.id, com.aadil.novaupdater.tools.DeepLink.chosen(context, it.id)?.flattenToShortString()) } } }
+    var pickFor by remember { mutableStateOf<com.aadil.novaupdater.tools.AdPlace?>(null) }
+    pickFor?.let { pl ->
+        FullPage("Pick the screen: ${pl.title}", { pickFor = null }) {
+            ScreenPicker(pl, onPicked = { c ->
+                com.aadil.novaupdater.tools.DeepLink.choose(context, pl.id, c)
+                picks[pl.id] = c?.flattenToShortString()
+                pickFor = null
+                vm.toast(if (c == null) "Back to the default." else "Saved. Open now goes straight to that screen.")
+            })
+        }
+    }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Note("HyperOS shows ads in several system apps. Go through each one: tap Open, flip the switch described, then tick it off here.")
         val count = places.count { done[it.id] == true }
@@ -219,6 +231,10 @@ fun AdsWizardPage(vm: MainViewModel) {
                     }.padding(8.dp))
                 }
                 Text(p.steps, color = Nova.TextDim, fontSize = 13.sp)
+                val picked = picks[p.id]
+                Text(if (picked != null) "Opens the screen you picked · Change" else "Wrong screen? Pick the right one",
+                    color = Nova.Accent, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 6.dp).clickable { pickFor = p })
             }
         }
         Note("Menu names change a little between HyperOS versions. If a switch isn't there, that app has no ads on your version.", Nova.TextFaint, 12)
@@ -377,7 +393,7 @@ fun AutoStartPage(vm: MainViewModel) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("3. Turn on after restart", color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Switch(on, { v ->
+                NovaSwitch(on, { v ->
                     if (v && !granted) { vm.toast("Do step 1 first."); return@Switch }
                     if (v && trusted.isEmpty()) { vm.toast("Trust at least one Wi-Fi network first."); return@Switch }
                     on = v; AutoStart.setEnabled(context, v)
@@ -524,3 +540,34 @@ fun UndoLogPage(vm: MainViewModel) {
 @Suppress("unused")
 private fun copyText(context: Context, text: String) =
     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("text", text))
+
+/** Lists the screens this phone has for one ad step. Try each; when one is right, keep it. */
+@Composable
+private fun ScreenPicker(p: com.aadil.novaupdater.tools.AdPlace, onPicked: (android.content.ComponentName?) -> Unit) {
+    val context = LocalContext.current
+    val list = remember { com.aadil.novaupdater.tools.DeepLink.candidates(context, p) }
+    var tried by remember { mutableStateOf<android.content.ComponentName?>(null) }
+    androidx.compose.foundation.lazy.LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+        item {
+            Note("These are the screens your phone lets other apps open for ${p.title}. Tap Try, look for the switch in the steps, then come back. If it was the right one, tap Use this.")
+            Spacer(Modifier.height(8.dp))
+            if (list.isEmpty()) Note("Your phone doesn't let other apps open any screen here, so Open starts from the app itself.", Nova.TextFaint, 12)
+        }
+        items(list.size) { i ->
+            val c = list[i]
+            GlassCard(modifier = Modifier.padding(vertical = 4.dp), padding = PaddingValues(14.dp)) {
+                Text(c.className.substringAfterLast('.'), color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                Text(c.packageName, color = Nova.TextDim, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    Text("Try", color = Nova.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
+                        if (com.aadil.novaupdater.tools.DeepLink.tryOpen(context, c)) tried = c
+                    }.padding(vertical = 4.dp))
+                    if (tried == c) Text("Use this", color = Nova.Green, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onPicked(c) }.padding(vertical = 4.dp))
+                }
+            }
+        }
+        item {
+            Text("Go back to the default", color = Nova.TextDim, modifier = Modifier.padding(top = 12.dp).clickable { onPicked(null) }.padding(vertical = 6.dp))
+        }
+    }
+}
