@@ -1,0 +1,35 @@
+name: Probe build page
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ '.github/workflows/probe.yml' ]
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch
+        run: |
+          mkdir -p out && cd out
+          UA="TurboEnhancer/0.8 (Android; personal update checker)"
+          curl -sL -A "$UA" "https://mobileosupdates.com/hyperos/rothko/version/OS4.0.1.0.XNNEUXM" -o page.html
+          wc -c page.html > summary.txt
+          grep -o '<script[^>]*src="[^"]*"' page.html | head -40 > scripts.txt
+          grep -n -o -i '.\{0,300\}changelog.\{0,300\}' page.html | head -60 > changelog_ctx.txt
+          grep -o -i '<a[^>]*href="[^"]*\(zip\|tgz\)[^"]*"[^>]*>' page.html | head -40 > links.txt
+          grep -o -i '.\{0,400\}\(Recovery\|Fastboot\|Firmware\|Incremental\|Super\)[^<]\{0,80\}.\{0,200\}' page.html | head -60 > files_ctx.txt
+          for s in $(grep -o '<script[^>]*src="[^"]*"' page.html | grep -o 'src="[^"]*"' | cut -d'"' -f2 | grep -v -i 'google\|gtag\|ads' | head -8); do
+            u="$s"; case "$u" in http*) ;; /*) u="https://mobileosupdates.com$u";; *) u="https://mobileosupdates.com/$u";; esac
+            curl -sL -A "$UA" "$u" | grep -o -i '.\{0,250\}changelog.\{0,250\}' | head -12 >> js_changelog.txt
+          done
+      - name: Save to branch
+        run: |
+          cd out
+          git init -q && git checkout -q -b probe-output
+          git -c user.name=ci -c user.email=ci@example.invalid add . && git -c user.name=ci -c user.email=ci@example.invalid commit -qm probe
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-output
