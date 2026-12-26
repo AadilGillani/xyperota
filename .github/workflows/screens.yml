@@ -26,7 +26,9 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew assembleFullDebug --stacktrace
+          ./gradlew assembleFullDebug 2>&1 | tee build.log; ok=${PIPESTATUS[0]}
+          grep -E "^e: |error:" build.log | head -60 | while read -r l; do echo "::error::$l"; done
+          [ "$ok" = 0 ] || exit 1
           cp app/build/outputs/apk/full/debug/app-full-debug.apk new.apk
       - name: Get the previous test build
         env:
