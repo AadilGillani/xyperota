@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +61,8 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
     val changes by vm.changes.collectAsState()
     val context = LocalContext.current
     var showBranches by remember { mutableStateOf(false) }
+    var showBuildCheck by remember { mutableStateOf(false) }
+    if (showBuildCheck) BuildCheckDialog(vm) { showBuildCheck = false }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp)) {
         item {
@@ -126,6 +129,8 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
                     openUrl(context, system.firmware?.pageUrl ?: "https://mobileosupdates.com/hyperos/${d.codename}")
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            OutlineButton("Check a build", Modifier.fillMaxWidth(), Icons.Filled.Search) { showBuildCheck = true }
         }
 
         // Android base mismatch: update checks can be wrong when the build's Android letter

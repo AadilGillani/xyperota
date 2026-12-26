@@ -80,6 +80,12 @@ data class ChangesUiState(
     val firstRun: Boolean = false,
 )
 
+/** Root installs are planned for v1.5; off in this build. */
+const val ROOT_INSTALLER_ENABLED = false
+
+/** False in the Play build, which can't install apps. */
+val INSTALL_ENABLED: Boolean get() = com.aadil.novaupdater.BuildConfig.INSTALL_ENABLED
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = Repository(application)
@@ -92,13 +98,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _theme = MutableStateFlow(settings.theme)
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
-    private val _installer = MutableStateFlow(settings.installer)
+    private val _installer = MutableStateFlow(if (ROOT_INSTALLER_ENABLED) settings.installer else InstallerChoice.SYSTEM)
     val installer: StateFlow<InstallerChoice> = _installer.asStateFlow()
 
     /** Only set after a root check succeeds. */
     private val _rootAvailable = MutableStateFlow(false)
     val rootAvailable: StateFlow<Boolean> = _rootAvailable.asStateFlow()
-    val suPresent: Boolean = RootInstaller.suPresent()
+    val suPresent: Boolean = ROOT_INSTALLER_ENABLED && RootInstaller.suPresent()
 
     private val _apps = MutableStateFlow(AppsUiState(channel = settings.channel))
     val apps: StateFlow<AppsUiState> = _apps.asStateFlow()
@@ -146,6 +152,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setInstaller(choice: InstallerChoice) {
+        if (choice == InstallerChoice.ROOT && !ROOT_INSTALLER_ENABLED) {
+            _message.value = "The root installer arrives in a later version."
+            return
+        }
         if (choice == InstallerChoice.ROOT) {
             viewModelScope.launch {
                 val ok = withContext(Dispatchers.IO) { RootInstaller.hasRoot() }
@@ -214,6 +224,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private val _buildCheck = MutableStateFlow<Pair<Boolean, Result<BuildCheckResult>?>>(false to null)
+    /** first = loading, second = last result */
+    val buildCheck: StateFlow<Pair<Boolean, Result<BuildCheckResult>?>> = _buildCheck.asStateFlow()
+
+    fun checkBuild(codename: String, version: String, android: Int?, region: String) {
+        _buildCheck.value = true to null
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { repo.findBuild(codename, version, android, region) } }
+            _buildCheck.value = false to r
+        }
+    }
+
+    fun clearBuildCheck() {
+        _buildCheck.value = false to null
+    }
+
     // ---------- System apps ----------
 
     fun scanApps(force: Boolean) {
@@ -279,7 +305,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val state = _all.value
         _all.update { it.copy(scanning = true, progress = 0f, notice = null) }
         allJob = viewModelScope.launch {
-            val apps = state.apps
+            // Only apps with a known APKMirror page are checked (feeds only, no searching).
+            val apps = withContext(Dispatchers.IO) { state.apps.filter { repo.apkMirrorPathFor(it.packageName) != null } }
             val results = HashMap(state.results)
             apps.forEachIndexed { i, app ->
                 _all.update {
@@ -292,8 +319,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _all.update {
                         it.copy(
                             scanning = false, progressLabel = "",
-                            notice = "APKMirror stopped answering automatic searches, so the scan paused. " +
-                                "Apps already matched still update from their feeds; tap any app to search it in your browser.",
+                            notice = "APKMirror refused the request, so the scan paused. Try again in a few hours.",
                         )
                     }
                     return@launch
@@ -303,6 +329,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             _all.update { it.copy(scanning = false, progress = 1f, progressLabel = "") }
         }
+    }
+
+    fun linkApkMirror(app: InstalledApp, url: String) {
+        viewModelScope.launch {
+            val path = withContext(Dispatchers.IO) { repo.linkApkMirror(app.packageName, url) }
+            if (path == null) {
+                _message.value = "That isn't an APKMirror app link. Open the app's page on APKMirror and copy its link."
+                return@launch
+            }
+            val st = withContext(Dispatchers.IO) { runCatching { repo.apkMirrorStatus(app, settings.includeBetas, false) }.getOrNull() }
+            if (st != null) _all.update { it.copy(results = it.results + (app.packageName to st)) }
+            _detail.update { d ->
+                if (d?.app?.packageName == app.packageName) d.copy(apkMirror = st?.latest, apkMirrorPath = path, apkMirrorChecked = true) else d
+            }
+            _message.value = "Linked. Nova Updater will now track ${app.label} on APKMirror."
+        }
+    }
+
+    fun unlinkApkMirror(app: InstalledApp) {
+        viewModelScope.launch(Dispatchers.IO) { repo.unlinkApkMirror(app.packageName) }
+        _all.update { it.copy(results = it.results - app.packageName) }
+        _detail.update { d -> if (d?.app?.packageName == app.packageName) d.copy(apkMirror = null, apkMirrorPath = null) else d }
     }
 
     fun stopAllScan() {
@@ -423,7 +471,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun install(check: ApkCheck) {
         _apkCheck.value = null
-        if (_installer.value == InstallerChoice.ROOT && _rootAvailable.value) {
+        if (ROOT_INSTALLER_ENABLED && _installer.value == InstallerChoice.ROOT && _rootAvailable.value) {
             ApkInstaller.reset()
             viewModelScope.launch {
                 val r = withContext(Dispatchers.IO) { RootInstaller.install(check) }

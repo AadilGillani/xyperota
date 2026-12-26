@@ -28,9 +28,10 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleFullDebug assemblePlayDebug --stacktrace
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/NovaUpdater-0.1-test-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk "out/NovaUpdater-0.1-test-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/play/debug/app-play-debug.apk "out/NovaUpdater-0.1-play-test-${GITHUB_RUN_NUMBER}.apk"
           sha256sum out/*.apk | tee out/SHA256.txt
 
       - name: Check data sources (does not block the build)
@@ -38,7 +39,7 @@ jobs:
         env:
           LIVE: "1"
         run: |
-          ./gradlew testDebugUnitTest --tests "com.aadil.novaupdater.LiveSourcesTest" -q || true
+          ./gradlew testFullDebugUnitTest --tests "com.aadil.novaupdater.LiveSourcesTest" -q || true
           if [ -f app/build/live-check.txt ]; then
             while IFS= read -r line; do echo "::notice title=Live check::$line"; done < app/build/live-check.txt
           fi

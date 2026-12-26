@@ -27,6 +27,22 @@ android {
         }
     }
 
+    flavorDimensions += "edition"
+    productFlavors {
+        // GitHub edition: full app inventory and the verified installer.
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "INSTALL_ENABLED", "true")
+        }
+        // Play edition: no QUERY_ALL_PACKAGES, no REQUEST_INSTALL_PACKAGES, no installing.
+        create("play") {
+            dimension = "edition"
+            applicationIdSuffix = ".play"
+            versionNameSuffix = "-play"
+            buildConfigField("boolean", "INSTALL_ENABLED", "false")
+        }
+    }
+
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
@@ -44,7 +60,7 @@ android {
     }
     buildFeatures {
         compose = true
-        buildConfig = false
+        buildConfig = true
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"

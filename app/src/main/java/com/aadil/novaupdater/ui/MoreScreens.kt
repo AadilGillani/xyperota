@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.core.ChangeRecord
 import com.aadil.novaupdater.data.Channel
+import com.aadil.novaupdater.data.INSTALL_ENABLED
 import com.aadil.novaupdater.data.InstallerChoice
 import com.aadil.novaupdater.data.MainViewModel
 import java.text.DateFormat
@@ -161,7 +162,7 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                     vm.setInstaller(InstallerChoice.ROOT)
                 }
             } else {
-                Text("Root installer: not shown, this phone isn't rooted.", color = Nova.TextFaint, fontSize = 12.sp)
+                Text("Root and Shizuku installers are planned for later versions.", color = Nova.TextFaint, fontSize = 12.sp)
             }
             Spacer(Modifier.height(8.dp))
             GlassCard {
@@ -190,8 +191,10 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            GradientButton("Install an APK file", Modifier.fillMaxWidth(), Icons.Filled.FileOpen, onClick = onPickAnyApk)
+            if (INSTALL_ENABLED) {
+                Spacer(Modifier.height(10.dp))
+                GradientButton("Install an APK file", Modifier.fillMaxWidth(), Icons.Filled.FileOpen, onClick = onPickAnyApk)
+            }
 
             SectionHeader("All apps")
             ToggleRow("Include system apps", all.includeSystem) { vm.setIncludeSystemInAll(it) }

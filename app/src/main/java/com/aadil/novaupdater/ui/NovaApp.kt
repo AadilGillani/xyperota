@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aadil.novaupdater.data.INSTALL_ENABLED
 import com.aadil.novaupdater.data.InstallerChoice
 import com.aadil.novaupdater.data.MainViewModel
 
@@ -70,6 +71,7 @@ fun NovaApp(vm: MainViewModel) {
     val apps by vm.apps.collectAsState()
     var expectedPackage by remember { mutableStateOf<String?>(null) }
     var reportFor by remember { mutableStateOf(false) }
+    var linkFor by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.inspectApk(uri, expectedPackage)
@@ -142,8 +144,21 @@ fun NovaApp(vm: MainViewModel) {
                 picker.launch(pickTypes)
             },
             onReport = { reportFor = true },
+            onLinkApkMirror = { linkFor = true },
+            onUnlinkApkMirror = { vm.unlinkApkMirror(d.app) },
+            installEnabled = INSTALL_ENABLED,
             onDismiss = { vm.closeDetail() },
         )
+        if (linkFor) {
+            LinkApkMirrorDialog(
+                appLabel = d.app.label,
+                onLink = { url ->
+                    vm.linkApkMirror(d.app, url)
+                    linkFor = false
+                },
+                onDismiss = { linkFor = false },
+            )
+        }
         if (reportFor) {
             val version = d.system?.latest?.versionName ?: d.app.versionName
             val code = d.system?.latest?.versionCode ?: d.app.versionCode

@@ -143,14 +143,14 @@ fun AllAppsScreen(vm: MainViewModel) {
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp)) {
         item {
             Text("All apps", color = Nova.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            Text("Every app on your phone, checked against APKMirror", color = Nova.TextDim, fontSize = 14.sp)
+            Text("Every app on your phone, tracked on APKMirror", color = Nova.TextDim, fontSize = 14.sp)
             Spacer(Modifier.height(16.dp))
             HeroCount(
                 count = updates.size,
                 loading = s.scanning,
                 title = if (checked.isEmpty()) "not scanned yet" else "updates on APKMirror",
                 subtitle = if (s.scanning) s.progressLabel else
-                    "The first scan finds each app's APKMirror page and takes a few seconds per app. Later scans are quicker.",
+                    "Checks apps linked to their APKMirror page (open an app and tap Link page). Feeds are read at most every 6 hours.",
                 chips = listOf("${s.apps.size} apps", "${checked.size} checked"),
                 icon = Icons.Filled.Apps,
             )
@@ -190,7 +190,7 @@ fun AllAppsScreen(vm: MainViewModel) {
             val sub = when {
                 st == null -> a.versionName
                 st.error != null -> "${a.versionName}  ·  couldn't check"
-                st.notFound -> "${a.versionName}  ·  not on APKMirror"
+                st.notFound -> "${a.versionName}  ·  not linked to APKMirror"
                 else -> "${a.versionName}  ·  up to date"
             }
             AppRow(a, null, null, subtitle = sub, action = null) { vm.openDetail(a, null) }

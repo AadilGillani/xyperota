@@ -33,6 +33,14 @@ data class AppStatus(
     val sourcePage: String get() = "${Parsers.MOBILEOS_BASE}/apps/${app.packageName}/"
 }
 
+data class BuildCheckResult(
+    val pageUrl: String,
+    val totalBuilds: Int,
+    val matches: List<RomBuild>,
+    val newestInBranch: RomBuild?,
+    val branchCount: Int,
+)
+
 data class FirmwareStatus(
     val current: RomBuild,
     val latestForMyBranch: RomBuild?,
@@ -60,7 +68,7 @@ data class ApkMirrorStatus(
 }
 
 /** The site refused automatic access (HTTP 403/429). We stop asking instead of retrying. */
-class SourceRefused : java.io.IOException("APKMirror refused automatic search")
+class SourceRefused : java.io.IOException("APKMirror refused the request")
 
 class Repository(context: Context) {
 
@@ -72,6 +80,7 @@ class Repository(context: Context) {
     private companion object {
         const val DAY = 24 * 60 * 60 * 1000L
         const val APKMIRROR = "https://www.apkmirror.com"
+        const val FEED_MAX_AGE = 6 * 60 * 60 * 1000L
     }
 
     /** Package names MobileOS Updates tracks. */
@@ -120,12 +129,30 @@ class Repository(context: Context) {
     }
 
     /**
+     * "Check this build": looks for a build on the phone's public MobileOS Updates page.
+     * Reads published data only; it never asks Xiaomi's servers or guesses download links.
+     */
+    fun findBuild(codename: String, version: String, android: Int?, region: String): BuildCheckResult {
+        val page = "${Parsers.MOBILEOS_BASE}/hyperos/${codename.trim().lowercase()}"
+        val builds = Parsers.parseFirmware(http.get(page))
+        val wanted = versionNumbers(version)
+        val reg = region.trim().uppercase()
+        val androidLetter = android?.let { a -> RomBuild.ANDROID_LETTERS.entries.firstOrNull { it.value == a }?.key }
+        val inBranch = builds.filter { b ->
+            (reg.isEmpty() || b.regionCode == reg) && (androidLetter == null || b.androidLetter == androidLetter)
+        }
+        val exact = inBranch.filter { wanted.isNotEmpty() && compareNumbers(it.numbers, wanted) == 0 }
+        val newest = inBranch.filter { it.isStable }.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
+        return BuildCheckResult(page, builds.size, exact, newest, inBranch.size)
+    }
+
+    /**
      * Reads APKMirror's public RSS feed for this app (only for apps we know the APKMirror page of)
      * and returns the newest release that's newer than the installed one, if any.
      */
     fun apkMirrorNewer(installed: InstalledApp): FeedItem? {
         val slug = ApkMirrorSlugs.map[installed.packageName] ?: return null
-        val xml = http.get("https://www.apkmirror.com/apk/xiaomi-inc/$slug/feed/")
+        val xml = http.get("https://www.apkmirror.com/apk/xiaomi-inc/$slug/feed/", maxAgeMs = FEED_MAX_AGE)
         val mine = versionNumbers(installed.versionName)
         val myMajor = mine.firstOrNull()
         val myRegion = Region.fromVersionName(installed.versionName)
@@ -151,46 +178,41 @@ class Repository(context: Context) {
         AppScanner.allApps(app.packageManager, includeSystem, app.packageName)
 
     /**
-     * Finds the APKMirror app page for a package: search by package name, then confirm on a
-     * release page that the package name really matches. Cached for 30 days ("not found" for 7).
+     * The APKMirror app page for a package, if known: built-in for some Xiaomi apps, or linked by
+     * you (paste the app's APKMirror link). Nova Updater never searches APKMirror automatically.
      */
-    fun findApkMirrorApp(pkg: String, force: Boolean): String? {
-        val cached = map.getProperty(pkg)
-        if (cached != null && !force) {
-            val path = cached.substringBefore('|')
-            val time = cached.substringAfter('|').toLongOrNull() ?: 0
-            val age = System.currentTimeMillis() - time
-            if (path == "-" && age < 7 * DAY) return null
-            if (path != "-" && age < 30 * DAY) return path
-        }
-        ApkMirrorSlugs.map[pkg]?.let { slug -> return "/apk/xiaomi-inc/$slug/" }
-        val html = try {
-            http.get(apkMirrorSearchUrl(pkg), maxAgeMs = DAY)
+    fun apkMirrorPathFor(pkg: String): String? {
+        ApkMirrorSlugs.map[pkg]?.let { return "/apk/xiaomi-inc/$it/" }
+        return map.getProperty(pkg)?.substringBefore('|')?.takeIf { it.startsWith("/apk/") }
+    }
+
+    /** Saves the APKMirror app page you linked for a package. Returns the saved path, or null if the link isn't an APKMirror app link. */
+    fun linkApkMirror(pkg: String, url: String): String? {
+        val m = Regex("""apkmirror\.com(/apk/[a-z0-9-]+/[a-z0-9-]+/)""").find(url.trim().lowercase()) ?: return null
+        val path = m.groupValues[1]
+        map.setProperty(pkg, path + "|" + System.currentTimeMillis())
+        saveMap()
+        return path
+    }
+
+    fun unlinkApkMirror(pkg: String) {
+        map.remove(pkg)
+        saveMap()
+    }
+
+    /** Reads the app's public APKMirror feed (cached 6 hours; never more often). */
+    fun apkMirrorStatus(installed: InstalledApp, includeBetas: Boolean, @Suppress("UNUSED_PARAMETER") force: Boolean): ApkMirrorStatus {
+        val path = apkMirrorPathFor(installed.packageName)
+            ?: return ApkMirrorStatus(installed, null, null, notFound = true)
+        val xml = try {
+            http.get("$APKMIRROR${path}feed/", maxAgeMs = FEED_MAX_AGE)
         } catch (e: java.io.IOException) {
             if (e.message?.contains("HTTP 403") == true || e.message?.contains("HTTP 429") == true) throw SourceRefused()
             throw e
         }
-        var found: String? = null
-        for (path in Parsers.apkMirrorAppPaths(html).take(3)) {
-            val release = Parsers.apkMirrorFirstRelease(html, path) ?: continue
-            val page = http.get(APKMIRROR + release, maxAgeMs = 30 * DAY)
-            if (Parsers.mentionsPackage(page, pkg)) {
-                found = path
-                break
-            }
-        }
-        map.setProperty(pkg, (found ?: "-") + "|" + System.currentTimeMillis())
-        saveMap()
-        return found
-    }
-
-    fun apkMirrorStatus(installed: InstalledApp, includeBetas: Boolean, force: Boolean): ApkMirrorStatus {
-        val path = findApkMirrorApp(installed.packageName, force)
-            ?: return ApkMirrorStatus(installed, null, null, notFound = true)
-        val items = Parsers.parseRss(http.get("$APKMIRROR${path}feed/", force = force))
+        val items = Parsers.parseRss(xml)
             .filter { includeBetas || !Parsers.isPreRelease(it.title) }
-        val latest = items.firstOrNull()
-        return ApkMirrorStatus(installed, path, latest)
+        return ApkMirrorStatus(installed, path, items.firstOrNull())
     }
 
     fun apkMirrorAppUrl(path: String) = APKMIRROR + path

@@ -46,13 +46,23 @@ class LiveSourcesTest {
             log("apkm feed: ${items.size} items; first=${items.firstOrNull()?.title} v=${items.firstOrNull()?.versionName} desc=${items.firstOrNull()?.description?.take(80)}")
         }.onFailure { log("apkm feed failed: $it") }
         runCatching {
-            val html = get("https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=com.whatsapp")
-            val paths = Parsers.apkMirrorAppPaths(html)
-            val first = paths.firstOrNull()
-            val rel = first?.let { Parsers.apkMirrorFirstRelease(html, it) }
-            val ok = rel?.let { Parsers.mentionsPackage(get("https://www.apkmirror.com$it"), "com.whatsapp") }
-            log("apkm search: paths=${paths.take(4)} release=$rel mentions=$ok")
-        }.onFailure { log("apkm search failed: $it") }
+            val rel = Parsers.parseAppReleases(get("https://mobileosupdates.com/apps/com.miui.home/?reg=gl"), "com.miui.home")
+            log("launcher gl: " + rel.take(5).joinToString(" | ") { "${it.versionName} ${it.versionCode} ${it.date}" })
+            val first = rel.firstOrNull()
+            if (first != null) {
+                val page = get(first.pageUrl)
+                val text = Parsers.stripTags(page)
+                log("dl page len=${page.length} text: " + text.take(380))
+                log("dl page text2: " + text.drop(380).take(380))
+                val hrefs = Regex("href=[\"']([^\"']+)[\"']").findAll(page).map { it.groupValues[1] }
+                    .filter { it.contains(".apk", true) || it.contains("download", true) || it.contains("dl", true) }.distinct().take(12).toList()
+                log("dl hrefs: " + hrefs.joinToString(" , "))
+                val android = Regex("(?i)(android[^.<]{0,40})").findAll(text).map { it.value }.distinct().take(8).toList()
+                log("dl android mentions: " + android.joinToString(" | "))
+                val btn = Regex("(?is)<(a|button)[^>]*(download|dl-btn|btn)[^>]*>").findAll(page).map { it.value.take(160) }.distinct().take(6).toList()
+                log("dl buttons: " + btn.joinToString(" ## "))
+            }
+        }.onFailure { log("launcher failed: $it") }
         File("build").mkdirs()
         File("build/live-check.txt").writeText(out.toString())
         println(out)

@@ -70,6 +70,9 @@ fun AppDetailSheet(
     apkMirrorSearchUrl: (String) -> String,
     onPickApk: (String) -> Unit,
     onReport: () -> Unit,
+    onLinkApkMirror: () -> Unit,
+    onUnlinkApkMirror: () -> Unit,
+    installEnabled: Boolean,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -159,22 +162,48 @@ fun AppDetailSheet(
                             openUrl(context, item.link)
                         }
                     }
-                    else -> {
-                        Text(
-                            if (d.apkMirrorChecked) "Couldn't find this app on APKMirror." else "Not checked.",
-                            color = Nova.TextDim,
-                        )
+                    d.apkMirrorPath != null -> {
+                        Text("Linked to APKMirror, but its feed has no newer stable release right now.", color = Nova.TextDim)
                         Spacer(Modifier.height(10.dp))
-                        OutlineButton("Search APKMirror", Modifier.fillMaxWidth(), Icons.Filled.Search) {
-                            openUrl(context, d.apkMirrorPath?.let(apkMirrorUrl) ?: apkMirrorSearchUrl(d.app.packageName))
+                        OutlineButton("Open on APKMirror", Modifier.fillMaxWidth(), Icons.Filled.Language) {
+                            openUrl(context, apkMirrorUrl(d.apkMirrorPath))
                         }
                     }
+                    else -> {
+                        Text(
+                            "Not tracked on APKMirror yet. Search for it in your browser, copy the app's APKMirror link, " +
+                                "then tap Link page. Nova Updater then checks its feed, at most every 6 hours.",
+                            color = Nova.TextDim, fontSize = 13.sp,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlineButton("Search", Modifier.weight(1f), Icons.Filled.Search) {
+                                openUrl(context, apkMirrorSearchUrl(d.app.packageName))
+                            }
+                            OutlineButton("Link page", Modifier.weight(1f), Icons.Filled.Language, onClick = onLinkApkMirror)
+                        }
+                    }
+                }
+                if (d.apkMirrorPath != null) {
+                    Text(
+                        "Unlink this APKMirror page",
+                        color = Nova.TextFaint, fontSize = 12.sp,
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .clickable(onClick = onUnlinkApkMirror),
+                    )
                 }
             }
 
             // Install
             SectionHeader("Install an update", color = Nova.Green)
-            GlassCard {
+            if (!installEnabled) GlassCard {
+                Text(
+                    "This edition can't install apps. Download the update on the source page and install it there, " +
+                        "or use the full edition from GitHub.",
+                    color = Nova.TextDim, fontSize = 13.sp,
+                )
+            } else GlassCard {
                 Text(
                     "1. Download the APK from one of the pages above.\n" +
                         "2. Tap below and pick the downloaded file.\n" +
@@ -496,6 +525,40 @@ fun ReportDialog(appLabel: String, versionName: String, onSend: (ReportKind, Str
             }
         },
         confirmButton = { TextButton(onClick = { onSend(kind, msg.trim()) }) { Text("Send", fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+
+// ---------------------------------------------------------------- Link an APKMirror page
+
+@Composable
+fun LinkApkMirrorDialog(appLabel: String, onLink: (String) -> Unit, onDismiss: () -> Unit) {
+    var url by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Nova.BgBottom,
+        title = { Text("Link $appLabel to APKMirror", color = Nova.Text) },
+        text = {
+            Column {
+                Text(
+                    "Paste the app's APKMirror link, for example https://www.apkmirror.com/apk/developer/app-name/",
+                    color = Nova.TextDim, fontSize = 13.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = url, onValueChange = { url = it },
+                    singleLine = true,
+                    placeholder = { Text("https://www.apkmirror.com/apk/…", color = Nova.TextFaint) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Nova.Text, unfocusedTextColor = Nova.Text,
+                        focusedBorderColor = Nova.Accent, unfocusedBorderColor = Nova.Stroke,
+                    ),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onLink(url) }, enabled = url.isNotBlank()) { Text("Link", fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
