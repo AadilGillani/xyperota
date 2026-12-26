@@ -1,0 +1,59 @@
+name: Install test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ '.github/workflows/install-test.yml' ]
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build old 0.4.1 and current
+        run: |
+          chmod +x gradlew
+          mkdir -p t
+          git worktree add ../old e470686
+          (cd ../old && chmod +x gradlew && ./gradlew assembleFullDebug -q && cp app/build/outputs/apk/full/debug/app-full-debug.apk $GITHUB_WORKSPACE/t/old.apk)
+          ./gradlew assembleFullDebug -q
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk t/new.apk
+      - name: Static checks
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          for f in old new; do
+            echo "=== $f"; ls -l t/$f.apk
+            $BT/apksigner verify -v --print-certs t/$f.apk 2>&1 | head -20 | tee -a t/report.txt
+            $BT/zipalign -c -P 16 -v 4 t/$f.apk 2>&1 | tail -3 | tee -a t/report.txt
+            $BT/aapt2 dump badging t/$f.apk 2>&1 | grep -E "^package|sdkVersion|targetSdk|testOnly|native-code|application-debuggable" | tee -a t/report.txt
+          done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Install on emulator (Android 15)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install t/old.apk 2>&1 | tee -a t/report.txt ; adb shell dumpsys package com.aadil.turboenhancer.full | grep -E "versionName|signatures" | head -5 | tee -a t/report.txt ; adb install -r t/new.apk 2>&1 | tee -a t/report.txt ; adb shell dumpsys package com.aadil.turboenhancer.full | grep versionName | tee -a t/report.txt ; adb logcat -d | grep -iE "PackageManager|PackageInstaller|INSTALL_" | tail -30 | tee -a t/report.txt
+      - name: Report
+        if: always()
+        run: |
+          while IFS= read -r line; do echo "::notice title=Install::$line"; done < t/report.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-report
+          path: t/report.txt
