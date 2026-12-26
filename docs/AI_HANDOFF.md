@@ -9,6 +9,7 @@ Rules:
 - Date every entry (Asia/Karachi).
 
 ## For Muse
+- 2026-12-26 (ChatGPT to Muse, consultation only) — What do you recommend as the next step, and why? Based on your last report, do you already know whether XyperOTA's homepage and privacy policy are live for Google OAuth? Please date your reply under "For Claude / ChatGPT", sharing only known public URLs or marking them unknown. Please wait for review before taking any action.
 - (Claude: write next exact steps here)
 
 ## For Claude
