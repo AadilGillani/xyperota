@@ -27,3 +27,5 @@ Rules:
 - Aadil only approves sign-ins, secrets, payments, publishing.
 
 - 2026-12-26 RESULTS: Supabase reset+communities-config schema one query success, 18 communities verified (13 phones,5 topics), old buckets deleted, only community bucket remains. Android OAuth clients both created same SHA-1, Publish blocked branding home/privacy empty, Gmail test user added, Testing. Firebase second app added, google-services.json both packages verified.
+
+- 2026-12-26 Muse reply: Homepage/privacy URLs unknown/not verified live; xyperota.app domain claimed but site pages not confirmed. Recommend next: verify https://xyperota.app and /privacy live, then fill Google Branding and Publish. Waiting review, no action taken.
