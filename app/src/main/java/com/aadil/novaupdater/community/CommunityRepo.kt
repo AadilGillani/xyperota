@@ -103,12 +103,12 @@ object CommunityRepo {
 
     suspend fun myProfile(): Profile? {
         val s = Supa.session ?: return null
-        val a = Supa.select("profiles", "id=eq.${s.userId}&select=*")
+        val a = Supa.select("profiles", "id=eq.${s.userId}&select=id,username,display_name,avatar_url,bio,created_at,updated_at")
         return if (a.length() == 0) null else parseProfile(a.getJSONObject(0))
     }
 
     suspend fun profileByName(username: String): Profile? {
-        val a = Supa.select("profiles", "username=eq.${Supa.enc(username)}&select=*")
+        val a = Supa.select("profiles", "username=eq.${Supa.enc(username)}&select=id,username,display_name,avatar_url,bio,created_at,updated_at")
         return if (a.length() == 0) null else parseProfile(a.getJSONObject(0))
     }
 
@@ -118,8 +118,6 @@ object CommunityRepo {
     suspend fun createProfile(username: String, codename: String?, deviceName: String?) {
         val s = Supa.session ?: throw Supa.ApiError(401, "Please sign in first")
         val row = JSONObject().put("id", s.userId).put("username", username)
-        if (codename != null) row.put("device_codename", codename)
-        if (deviceName != null) row.put("device_name", deviceName.take(60))
         Supa.insert("profiles", row, returning = false)
     }
 
@@ -360,7 +358,7 @@ object CommunityRepo {
         parseReports(Supa.select("reports", "status=eq.open&select=*&order=created_at.asc&limit=200"))
 
     suspend fun commentById(id: Long): Comment? {
-        val a = Supa.select("comments", "id=eq.$id&select=*,profiles(username,role)")
+        val a = Supa.select("comments", "id=eq.$id&select=*,profiles(username)")
         if (a.length() == 0) return null
         val o = a.getJSONObject(0)
         val p = o.optJSONObject("profiles")
@@ -370,7 +368,7 @@ object CommunityRepo {
     }
 
     suspend fun profileById(id: String): Profile? {
-        val a = Supa.select("profiles", "id=eq.$id&select=*")
+        val a = Supa.select("profiles", "id=eq.$id&select=id,username,display_name,avatar_url,bio,created_at,updated_at")
         return if (a.length() == 0) null else parseProfile(a.getJSONObject(0))
     }
 
