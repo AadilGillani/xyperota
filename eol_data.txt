@@ -1,0 +1,11 @@
+380:                            const deviceResponse = await fetch(`${themeUrl}/search_devices.php?query=${encodeURIComponent(query)}&_v=${hourlyV}`, fetchOptions);
+398:                            const devices = await deviceResponse.json();
+410:                                const devicesTitle = document.createElement('div');
+441:                            const appResponse = await fetch(`${themeUrl}/search_apps.php?query=${encodeURIComponent(query)}&_v=${hourlyV}`, fetchOptions);
+459:                            const data = await appResponse.json();
+498:                                    const versionResp = await fetch(`${themeUrl}/search_versions.php?query=${encodeURIComponent(normalizedQuery)}&_v=${Date.now()}`, fetchOptions);
+500:                                        const versions = await versionResp.json();
+2006:            const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+2010:                data = JSON.parse(raw);
+2221:        const response = await fetch(endpoint + '?object=' + encodeURIComponent(objectPath), {
+2230:        const data = await response.json();

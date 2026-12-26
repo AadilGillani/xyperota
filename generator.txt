@@ -1,0 +1,3 @@
+779:                            <div class="changelog-content js-generator-content" data-load-on="open" data-generator-url="https://mobileosupdates.com/wp-content/themes/hos2025/generator/generator.php?v=OS4.0.1.0.XNNEUXM&amp;d=rothko&amp;t=changelog&amp;_g=4"><p>Loading changelog...</p></div>                            <button class="close-guide" onclick="toggleChangelog()">Close</button>
+815:                            changelog.querySelectorAll('.js-generator-content[data-load-on="open"]').forEach(loadGeneratorContent);
+832:                        document.querySelectorAll('.js-generator-content[data-load-on="dom"]').forEach(loadGeneratorContent);

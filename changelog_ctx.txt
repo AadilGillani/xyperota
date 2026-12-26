@@ -1,0 +1,11 @@
+769:                    Changelog
+772:                    <div class="guide-preview" onclick="toggleChangelog()">
+776:                    <div id="fullChangelog" class="guide-full">
+778:                            <h3>Complete Changelog</h3>
+779:                            <div class="changelog-content js-generator-content" data-load-on="open" data-generator-url="https://mobileosupdates.com/wp-content/themes/hos2025/generator/generator.php?v=OS4.0.1.0.XNNEUXM&amp;d=rothko&amp;t=changelog&amp;_g=4"><p>Loading changelog...</p></div>                            <button class="close-guide" onclick="toggleChangelog()">Close</button>
+810:                    function toggleChangelog() {
+811:                        const changelog = document.getElementById('fullChangelog');
+812:                        changelog.style.display = changelog.style.display === 'flex' ? 'none' : 'flex';
+813:                        document.body.style.overflow = changelog.style.display === 'flex' ? 'hidden' : 'auto';
+814:                        if (changelog.style.display === 'flex') {
+815:                            changelog.querySelectorAll('.js-generator-content[data-load-on="open"]').forEach(loadGeneratorContent);

@@ -1,0 +1,8 @@
+200 https://xiaomitime.com/feed/ 10 items, first: <title>XimiTimes
+200 https://www.gizmochina.com/tag/xiaomi/feed/ 40 items, first: <title>Xiaomi 18 hands-on photos show the Crushed Ice Purple model ahead of launch
+200 https://xiaomiui.net/feed/ 10 items, first: <title>Xiaomiui.Net
+200 https://www.xda-developers.com/feed/tag/xiaomi/ 10 items, first: <title>
+200 https://www.notebookcheck.net/RSS-Feed-Notebook-Reviews-and-News.8156.0.html 20 items, first: <title>Notebookcheck.net: Notebook Reviews
+200 https://www.gsmarena.com/rss-news-reviews.php3 20 items, first: <title>GSMArena.com - Latest articles
+000 https://blog.mi.com/en/feed/ 20 items, first: <title>GSMArena.com - Latest articles
+200 https://www.androidauthority.com/feed/ 80 items, first: <title>Your Galaxy phone has a secret detective that tracks odd background behavior. Here&#8217;s how to use it

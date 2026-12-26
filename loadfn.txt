@@ -1,0 +1,81 @@
+                    function loadGeneratorContent(container) {
+                        if (!container || container.dataset.loaded === '1' || container.dataset.loading === '1') return;
+                        const url = container.getAttribute('data-generator-url');
+                        if (!url) return;
+                        container.dataset.loading = '1';
+                        const controller = new AbortController();
+                        const timer = setTimeout(() => controller.abort(), 8000);
+                        fetch(url, {
+                            credentials: 'same-origin',
+                            cache: 'no-store',
+                            signal: controller.signal
+                        })
+                            .then(response => response.status === 202 ? '' : (response.ok ? response.text() : ''))
+                            .then(html => {
+                                container.dataset.loaded = '1';
+                                container.innerHTML = html || '<p class="no-data-message">Generator data is being prepared. Refresh this section shortly.</p>';
+                            })
+                            .catch(() => {
+                                container.innerHTML = '<p class="no-data-message">Download metadata is not available right now. Please try again shortly.</p>';
+                            })
+                            .finally(() => {
+                                clearTimeout(timer);
+                                container.dataset.loading = '0';
+                            });
+                    }
+
+                    function toggleChangelog() {
+                        const changelog = document.getElementById('fullChangelog');
+                        changelog.style.display = changelog.style.display === 'flex' ? 'none' : 'flex';
+                        document.body.style.overflow = changelog.style.display === 'flex' ? 'hidden' : 'auto';
+                        if (changelog.style.display === 'flex') {
+                            changelog.querySelectorAll('.js-generator-content[data-load-on="open"]').forEach(loadGeneratorContent);
+                        }
+                    }
+                    
+                    // Script to modify API-generated content classes
+                    document.addEventListener('DOMContentLoaded', function() {
+                        document.querySelectorAll('.js-generator-load-button').forEach(function(button) {
+                            button.addEventListener('click', function() {
+                                const targetId = button.getAttribute('data-generator-target');
+                                const target = targetId ? document.getElementById(targetId) : null;
+                                if (!target) return;
+                                button.disabled = true;
+                                button.style.display = 'none';
+                                loadGeneratorContent(target);
+                            });
+                        });
+
+                        document.querySelectorAll('.js-generator-content[data-load-on="dom"]').forEach(loadGeneratorContent);
+
+                        // Fix API-generated content styling
+                        const apiData = document.querySelector('.hyperos-api-data');
+                        if (apiData) {
+                            // Transform the API content to match our new design
+                            const downloadPanels = apiData.querySelectorAll('.download-panels');
+                            downloadPanels.forEach(panel => {
+                                // Create a wrapper for our new design
+                                const wrapper = document.createElement('div');
+                                wrapper.className = 'hyperos-versions-list';
+                                
+                                // Get all download confirm sections
+                                const downloadConfirms = panel.querySelectorAll('.download-confirm');
+                                downloadConfirms.forEach(confirm => {
+                                    // Create a new version item
+                                    const versionItem = document.createElement('div');
+                                    versionItem.className = 'hyperos-version-item';
+                                    
+                                    // Create version info section
+                                    const versionInfo = document.createElement('div');
+                                    versionInfo.className = 'hyperos-version-info';
+                                    
+                                    // Get the title or create one
+                                    const title = confirm.querySelector('h2') || confirm.querySelector('strong');
+                                    const versionNumber = document.createElement('span');
+                                    versionNumber.className = 'hyperos-version-number';
+                                    versionNumber.textContent = title ? title.textContent : 'Download ROM';
+                                    versionInfo.appendChild(versionNumber);
+                                    
+                                    // Create indicators
+                                    const indicators = document.createElement('div');
+                                    indicators.className = 'hyperos-indicators';

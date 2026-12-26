@@ -1,0 +1,13 @@
+276:            <a href="/security-patch" class="header-btn">Security Patch</a>
+1999:<thead>
+2000:<tr>';
+2001:        html += '<th class="corner-cell">Device</th>';
+2005:            html += '<th class="' + divider.trim() + '">';
+2017:            html += '<tr>
+2018:<td class="device-cell" colspan="' + (columns.length + 1) + '" style="text-align:center;padding:32px;">No devices match your filters.</td>
+2025:                html += '<tr data-codename="' + escapeHtml(device.codename) + '">';
+2026:                html += '<td class="device-cell">
+2043:                        html += '<td class="matrix-cell waiting' + divider + '" title="' + escapeHtml(col.label) + ' (upcoming)">⏳</td>';
+2045:                        html += '<td class="matrix-cell supported' + divider + '">';
+2049:                        html += '<td class="matrix-cell' + divider + '">
+2227:            <a href="/eol">Android EOL Tracker</a> |

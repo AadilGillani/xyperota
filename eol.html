@@ -1,0 +1,2345 @@
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xiaomi MIUI &amp; HyperOS Update Lifecycle Chart | MobileOS Updates</title>
+    <meta name="description" content="See which MIUI, HyperOS 1–4 and Android versions every Xiaomi, Redmi and POCO device received. Official software support matrix from MIUI 3 to HyperOS 4.">
+    <meta name="keywords" content="MobileOS Updates, MemeOS, HyperOS update, HyperOS updates, Android firmware, Xiaomi, Redmi, POCO, Google Pixel, Nothing, OnePlus, OPPO, realme, vivo, Xiaomi update lifecycle, MIUI support, HyperOS 4, HyperOS 3, Android 17 Xiaomi, Redmi update chart, POCO software support, Xiaomi EOL, MIUI 14, HyperOS versions">
+    <meta name="author" content="Tirin">
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+        
+    <!-- Prevent flash of unstyled content by applying theme immediately -->
+    <script>
+        (function() {
+            var mql = window.matchMedia('(prefers-color-scheme: dark)');
+            function systemTheme() {
+                return mql.matches ? 'dark' : 'light';
+            }
+            function themePref() {
+                var saved = localStorage.getItem('theme');
+                return (saved === 'light' || saved === 'dark') ? saved : 'auto';
+            }
+            function resolveTheme() {
+                var pref = themePref();
+                return pref === 'auto' ? systemTheme() : pref;
+            }
+            function applyTheme() {
+                var theme = resolveTheme();
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-theme-pref', themePref());
+                document.documentElement.style.colorScheme = theme;
+            }
+            applyTheme();
+            if (typeof mql.addEventListener === 'function') {
+                mql.addEventListener('change', function() {
+                    if (themePref() === 'auto') applyTheme();
+                });
+            } else if (typeof mql.addListener === 'function') {
+                mql.addListener(function() {
+                    if (themePref() === 'auto') applyTheme();
+                });
+            }
+            window.__memeosApplyTheme = applyTheme;
+            window.__memeosThemePref = themePref;
+            window.__memeosResolveTheme = resolveTheme;
+        })();
+    </script>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="https://mobileosupdates.com/wp-content/themes/hos2025/img/favicon.png" type="image/png">
+    <link rel="shortcut icon" href="https://mobileosupdates.com/wp-content/themes/hos2025/img/favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="https://mobileosupdates.com/wp-content/themes/hos2025/img/favicon.png">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:site_name" content="MobileOS Updates">
+    <meta property="og:type" content="website">
+    <link rel="preconnect" href="https://download.mobileosupdates.com" crossorigin>
+    <meta property="og:url" content="https://mobileosupdates.com/xiaomi-update-life">
+    <meta property="og:title" content="Xiaomi Update Lifecycle: MIUI & HyperOS Support Chart">
+    <meta property="og:description" content="See which MIUI, HyperOS 1–4 and Android versions every Xiaomi, Redmi and POCO device received. Official software support matrix from MIUI 3 to HyperOS 4.">
+    <meta property="og:image" content="https://mobileosupdates.com/wp-content/themes/miuidownload/assets/memeos_updates_logo.svg">
+        
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://mobileosupdates.com/xiaomi-update-life">
+    <meta property="twitter:title" content="Xiaomi Update Lifecycle: MIUI & HyperOS Support Chart">
+    <meta property="twitter:description" content="See which MIUI, HyperOS 1–4 and Android versions every Xiaomi, Redmi and POCO device received. Official software support matrix from MIUI 3 to HyperOS 4.">
+    <meta property="twitter:image" content="https://mobileosupdates.com/wp-content/themes/miuidownload/assets/memeos_updates_logo.svg">
+    
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://mobileosupdates.com/xiaomi-update-life">
+    <link rel="alternate" type="application/rss+xml" title="MobileOS Updates - Latest HyperOS Firmware" href="https://mobileosupdates.com/firmware-feed.xml">
+   
+<style id="memeos-instant-shell">html,body{margin:0;background:#f7f7f7;color:#111}html[data-theme=dark],html[data-theme=dark] body{background:#121212;color:#fff}.memeos-skeleton{position:fixed;inset:0;z-index:30;overflow:auto;box-sizing:border-box;background:#f7f7f7;padding:92px 5% 28px;pointer-events:none}html[data-theme=dark] .memeos-skeleton{background:#121212}.memeos-skeleton__top{position:fixed;top:20px;left:50%;transform:translateX(-50%);width:min(95%,1160px);height:60px;border-radius:15px}.memeos-skeleton__inner{max-width:1000px;margin:0 auto}.memeos-sk-bone{background:linear-gradient(90deg,#e4e4e4 0%,#f3f3f3 45%,#e4e4e4 90%);background-size:220% 100%;animation:memeos-sk-pulse 1.15s ease-in-out infinite;border-radius:14px}html[data-theme=dark] .memeos-sk-bone{background:linear-gradient(90deg,#2a2a2a 0%,#3a3a3a 45%,#2a2a2a 90%);background-size:220% 100%}@keyframes memeos-sk-pulse{0%{background-position:100% 0}100%{background-position:-100% 0}}@media (prefers-reduced-motion:reduce){.memeos-sk-bone{animation:none;background:#e4e4e4}html[data-theme=dark] .memeos-sk-bone{background:#333}}.memeos-skeleton--app .memeos-sk-hero{display:flex;gap:16px;align-items:center;margin-bottom:20px;padding:18px}.memeos-sk-icon{width:72px;height:72px;border-radius:18px;flex-shrink:0}.memeos-sk-lines{flex:1;min-width:0}.memeos-sk-line{height:14px;margin-bottom:10px}.memeos-sk-line--lg{height:22px;width:72%;margin-bottom:12px}.memeos-sk-line--sm{width:42%}.memeos-sk-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:18px}@media (min-width:769px){.memeos-sk-grid{grid-template-columns:1fr 1fr}}.memeos-sk-card{height:200px}.memeos-sk-card--tall{height:280px}.memeos-sk-banner{height:100px;margin-bottom:18px}body.memeos-ready .memeos-skeleton{opacity:0;visibility:hidden;transition:opacity .22s ease}</style><link rel="stylesheet" href="https://mobileosupdates.com/wp-content/themes/hos2025/styles.css?ver=1797428732">    
+    <script>
+        // Hamburger menüsü için toggle fonksiyonu
+        function toggleMenu() {
+            const headerButtons = document.querySelector('.header-buttons');
+            const hamburgerMenu = document.querySelector('.hamburger-menu');
+            
+            if (headerButtons && hamburgerMenu) {
+                headerButtons.classList.toggle('active');
+                hamburgerMenu.classList.toggle('active');
+            }
+        }
+
+        // Mobile dropdown toggle
+        function toggleDropdown(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const dropdown = event.currentTarget.closest('.dropdown');
+            const dropdownMenu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
+            if (!dropdownMenu) return;
+
+            const wasActive = dropdownMenu.classList.contains('active');
+
+            // Close all other open dropdowns first for a clean state
+            document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                menu.classList.remove('active');
+                menu.style.display = 'none';
+            });
+            
+            // Toggle the clicked dropdown
+            if (!wasActive) {
+                dropdownMenu.classList.add('active');
+                dropdownMenu.style.display = 'block';
+            }
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.dropdown')) {
+                document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                    menu.classList.remove('active');
+                    menu.style.display = 'none';
+                });
+            }
+        });
+
+        function showAppTab(region) {
+            const items = document.querySelectorAll('.app-list .app-item');
+            if (!items.length) return;
+            items.forEach(item => {
+                if (region === 'latest' || item.dataset.region === region) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            document.querySelectorAll('.app .tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            const activeTab = document.getElementById(region);
+            if (activeTab) {
+                activeTab.classList.add('active');
+            }
+        }
+
+        // Telefonlar için tab fonksiyonu
+        function showPhoneTab(region) {
+            const items = document.querySelectorAll('.phones-list .app-item');
+            if (!items.length) return;
+            items.forEach(item => {
+                if (region === 'all') {
+                    item.style.display = item.dataset.region === 'all' ? 'flex' : 'none';
+                } else if (item.dataset.region === region) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            
+            document.querySelectorAll('.phone .tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            const activePhoneTab = document.getElementById(region + '-phones');
+            if (activePhoneTab) {
+                activePhoneTab.classList.add('active');
+            }
+        }
+
+        // Tema: auto (OS) | light | dark. Toggle cycles light → dark → auto.
+        function getPreferredTheme() {
+            if (typeof window.__memeosResolveTheme === 'function') {
+                return window.__memeosResolveTheme();
+            }
+            const saved = localStorage.getItem('theme');
+            if (saved === 'light' || saved === 'dark') return saved;
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        function toggleTheme() {
+            const pref = (typeof window.__memeosThemePref === 'function')
+                ? window.__memeosThemePref()
+                : (localStorage.getItem('theme') || 'auto');
+            const resolved = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+
+            let next;
+            if (pref === 'auto') {
+                // Leave auto: pick the opposite of what is currently showing
+                next = resolved === 'dark' ? 'light' : 'dark';
+            } else if (pref === 'light') {
+                next = 'dark';
+            } else {
+                next = 'auto';
+            }
+
+            if (next === 'auto') {
+                localStorage.removeItem('theme');
+            } else {
+                localStorage.setItem('theme', next);
+            }
+
+            if (typeof window.__memeosApplyTheme === 'function') {
+                window.__memeosApplyTheme();
+            } else {
+                const theme = next === 'auto'
+                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : next;
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.style.colorScheme = theme;
+            }
+            updateThemeButton();
+        }
+
+        // Icons are CSS-driven from data-theme; keep aria/title in sync.
+        function updateThemeButton() {
+            const btn = document.querySelector('.theme-toggle');
+            const text = document.querySelector('.theme-text');
+            const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            const pref = document.documentElement.getAttribute('data-theme-pref') || 'auto';
+            if (btn) {
+                btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+                btn.title = pref === 'auto'
+                    ? 'Theme: Auto (follows system)'
+                    : (theme === 'dark' ? 'Theme: Dark' : 'Theme: Light');
+            }
+            if (text) {
+                text.textContent = theme === 'dark' ? 'Aydınlık Mod' : 'Karanlık Mod';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof window.__memeosApplyTheme === 'function') {
+                window.__memeosApplyTheme();
+            }
+            updateThemeButton();
+            const hasAppItems = !!document.querySelector('.app-list .app-item');
+            const hasAppTabs = !!document.querySelector('.app .tab#latest');
+            if (hasAppItems && hasAppTabs) showAppTab('latest');
+
+            const hasPhoneItems = !!document.querySelector('.phones-list .app-item');
+            const hasPhoneTabs = !!document.querySelector('.phone .tab#all-phones');
+            if (hasPhoneItems && hasPhoneTabs) showPhoneTab('all');
+        });
+    </script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Xiaomi MIUI & HyperOS Update Lifecycle Chart | MobileOS Updates","description":"See which MIUI, HyperOS 1–4 and Android versions every Xiaomi, Redmi and POCO device received. Official software support matrix from MIUI 3 to HyperOS 4.","url":"https://mobileosupdates.com/xiaomi-update-life","inLanguage":"en"}</script>            </head>
+<body class="home blog wp-custom-logo wp-theme-hos2025">
+    <!--div class="dreamy-blur">
+        <div class="blur-circle"></div>
+        <div class="blur-circle"></div>
+        <div class="blur-circle"></div>
+    </div-->
+    <header>
+        <div class="header-content">
+            <button class="hamburger-menu" onclick="toggleMenu()" aria-label="Open menu" type="button">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+            <a class="logo" href="https://mobileosupdates.com/">
+                <img src="https://mobileosupdates.com/wp-content/themes/miuidownload/assets/memeos_updates_logo.svg" alt="MobileOS Updates Logo" class="hyperos-logo-image" width="120" height="32" decoding="async">
+                <span class="hyperos-text">MobileOS Updates</span>
+            </a>
+            <div class="header-buttons">
+            <a href="/apps" class="header-btn">System Apps</a>
+            <div class="dropdown">
+                <a href="#" class="header-btn dropdown-toggle" onclick="toggleDropdown(event)">Resources <i class="fas fa-chevron-down" aria-hidden="true"></i></a>
+                <div class="dropdown-menu">
+                    <a href="/mods" class="dropdown-item">Mods</a>
+                    <a href="/custom-roms" class="dropdown-item">Custom ROMs</a>
+                    <a href="/wallpaper" class="dropdown-item">Wallpapers</a>
+                    <a href="/themes" class="dropdown-item">HyperOS Themes</a>
+                    <a href="/utilities" class="dropdown-item">Utilities</a>
+                    <a href="/coloros-apps" class="dropdown-item">ColorOS Apps</a>
+                </div>
+            </div>
+            <a href="/security-patch" class="header-btn">Security Patch</a>
+                <div class="dropdown">
+                    <a href="/devices" class="header-btn dropdown-toggle" onclick="toggleDropdown(event)">Devices <i class="fas fa-chevron-down" aria-hidden="true"></i></a>
+                    <div class="dropdown-menu">
+                        <a href="/xiaomi" class="dropdown-item">Xiaomi</a>
+                        <a href="/poco" class="dropdown-item">POCO</a>
+                        <a href="/redmi" class="dropdown-item">Redmi</a>
+                        <a href="/google" class="dropdown-item">Google</a>
+                        <a href="/nothing" class="dropdown-item">Nothing</a>
+                        <a href="/oneplus" class="dropdown-item">OnePlus</a>
+                        <a href="/oppo" class="dropdown-item">OPPO</a>
+                        <a href="/realme" class="dropdown-item">realme</a>
+                        <a href="/vivo" class="dropdown-item">vivo</a>
+                    </div>
+                </div>
+                <div class="dropdown">
+                    <a href="/devices" class="header-btn dropdown-toggle" onclick="toggleDropdown(event)">Update Schedule <i class="fas fa-chevron-down" aria-hidden="true"></i></a>
+                    <div class="dropdown-menu">
+                        <a href="/hyperos" class="dropdown-item">HyperOS Updates</a>
+                        <a href="/hyperos-4-devices" class="dropdown-item">HyperOS 4 Update Status</a>
+                        <a href="/hyperos-4-1-devices" class="dropdown-item">HyperOS 4.1 Eligible Devices</a>
+                        <a href="/android17-devices" class="dropdown-item">Android 17 Eligible List</a>
+                        <a href="/xiaomi-update-life" class="dropdown-item">MIUI &amp; HyperOS Lifecycle</a>
+                        <a href="/eol" class="dropdown-item">Multi-Brand EOL Tracker</a>
+                    </div>
+                </div>
+               
+            </div>
+            <div class="header-controls">
+                <form class="search-form" action="/search" method="GET" onsubmit="redirectToSearch(event)">
+                    <button type="submit" class="search-button" aria-label="Search">
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                    </button>
+                    <input type="text" name="query" id="searchQueryInput" placeholder="Search..." class="search-input">
+                </form>
+                <script>
+                function redirectToSearch(event) {
+                    event.preventDefault();
+                    const query = document.getElementById('searchQueryInput').value.trim();
+                    if (query) {
+                        // Boşlukları + ile değiştir
+                        const formattedQuery = query.replace(/\s+/g, '+');
+                        window.location.href = '/search/' + formattedQuery;
+                    }
+                    return false;
+                }
+                </script>
+                <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme" type="button" title="Theme">
+                    <i class="fas fa-sun theme-icon theme-icon-sun" aria-hidden="true"></i>
+                    <i class="fas fa-moon theme-icon theme-icon-moon" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+    <div id="searchResults" aria-live="polite"></div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.querySelector('.search-input');
+            const searchResultsContainer = document.getElementById('searchResults');
+            
+            // Site kök URL'sini belirle
+            const baseUrl = window.location.protocol + '//' + window.location.host;
+
+            // Debounce fonksiyonu - sürekli istekleri önlemek için
+            function debounce(func, delay) {
+                let timeoutId;
+                return function(...args) {
+                    clearTimeout(timeoutId);
+                    timeoutId = setTimeout(() => {
+                        func.apply(this, args);
+                    }, delay);
+                };
+            }
+
+            // Boş alana tıklandığında popup'ı kapat
+            document.addEventListener('click', function(event) {
+                // Eğer tıklanan eleman arama kutusu veya sonuç konteyneri değilse
+                if (!searchInput.contains(event.target) && !searchResultsContainer.contains(event.target)) {
+                    searchResultsContainer.style.display = 'none';
+                }
+            });
+
+            // Debounced arama fonksiyonu - 300ms gecikme
+            const performSearch = debounce(async function(query) {
+                if (query.length > 0) {
+                    const themeUrl = 'https://mobileosupdates.com/wp-content/themes/hos2025';
+                    
+                    // Avoid "jump" by positioning before showing
+                    searchResultsContainer.style.opacity = '0';
+                    searchResultsContainer.style.display = 'block';
+                    positionSearchResults();
+                    searchResultsContainer.style.opacity = '1';
+
+                    searchResultsContainer.innerHTML = '<div class="app-item">Searching...</div>'; // Arama göstergesi
+
+                    const normalizedQuery = query.replace(/\s+/g, '');
+                    // Trigger version search for HyperOS / MIUI version strings (e.g. OS3.0.1.0.WOCCNXM, V14.0.1.0.TLFMIXM)
+                    const shouldSearchVersions = /^(?:OS|V)\d+\.\d+\.\d+(?:\.\d+)?(?:\.[A-Za-z0-9]+)*$/i.test(normalizedQuery);
+                    
+                    // Zaman aşımı ayarı ile fetch işlemi
+                    const fetchOptions = {
+                        method: 'GET',
+                        headers: { 'Accept': 'application/json' },
+                        mode: 'cors',
+                        cache: 'no-cache',
+                        timeout: 5000
+                    };
+                    
+                    // Asenkron bir wrapper fonksiyon oluştur
+                    const searchDevices = async () => {
+                        try {
+                            // First fetch devices
+                            const hourlyV = Math.floor(Date.now() / 3600000);
+                            const deviceResponse = await fetch(`${themeUrl}/search_devices.php?query=${encodeURIComponent(query)}&_v=${hourlyV}`, fetchOptions);
+                            
+                            if (!deviceResponse.ok) {
+                                const errorText = await deviceResponse.text();
+                                console.error('Cihaz API yanıt hatası:', errorText);
+                                console.error('Cihaz API durum kodu:', deviceResponse.status);
+                                console.error('Cihaz API URL:', `${themeUrl}/search_devices.php?query=${encodeURIComponent(query)}`);
+                                throw new Error(`Device API error: ${deviceResponse.status} ${deviceResponse.statusText}`);
+                            }
+                            
+                            const responseType = deviceResponse.headers.get('content-type');
+                            if (!responseType || !responseType.includes('application/json')) {
+                                console.error('Cihaz API yanlış yanıt türü:', responseType);
+                                console.error('Cihaz API URL:', `${themeUrl}/search_devices.php?query=${encodeURIComponent(query)}`);
+                                console.error('Mevcut sayfa URL:', window.location.href);
+                                throw new Error(`Expected JSON response but got ${responseType}`);
+                            }
+                            
+                            const devices = await deviceResponse.json();
+                            searchResultsContainer.innerHTML = ''; // Clear previous results
+                            console.log('Gelen cihaz verileri:', devices);
+                            
+                            // Check if there's an error in the API response
+                            if (devices && devices.error) {
+                                throw new Error(`API error: ${devices.error}`);
+                            }
+                            
+                            // Add devices section if we have results
+                            if (Array.isArray(devices) && devices.length > 0) {
+                                // Cihaz sonuçları için başlık ekle
+                                const devicesTitle = document.createElement('div');
+                                devicesTitle.className = 'search-results-title';
+                                devicesTitle.textContent = 'Devices';
+                                searchResultsContainer.appendChild(devicesTitle);
+
+                                // İlk 6 cihaz sonucunu göster
+                                devices.slice(0, 6).forEach(device => {
+                                    if (device && device.Modelname && device.Photo1 && device.codename) {
+                                        const deviceItem = document.createElement('div');
+                                        deviceItem.className = 'app-item';
+                                        const photoSrc = /^https?:\/\//i.test(device.Photo1)
+                                            ? device.Photo1
+                                            : `https://mobileosupdates.com/wp-content/themes/miuidownload/devicephotos/${device.Photo1}`;
+                                        const deviceHref = device.href || `/hyperos/${encodeURIComponent(device.codename)}`;
+                                        deviceItem.innerHTML = `
+                                            <img src="${photoSrc}" alt="${device.Modelname}" class="icon search-device-photo">
+                                            <div class="app-details">
+                                                <a class="search-item" href="${deviceHref}">
+                                                    <div>${device.Modelname}</div>
+                                                    <div class="codename">${device.codename}</div>
+                                                </a>
+                                            </div>
+                                        `;
+                                        searchResultsContainer.appendChild(deviceItem);
+                                    }
+                                });
+                            } else {
+                                console.log('Cihaz verisi bulunamadı veya boş geldi');
+                            }
+                            
+                            // Now fetch apps
+                            const appResponse = await fetch(`${themeUrl}/search_apps.php?query=${encodeURIComponent(query)}&_v=${hourlyV}`, fetchOptions);
+                            
+                            if (!appResponse.ok) {
+                                const errorText = await appResponse.text();
+                                console.error('Uygulama API yanıt hatası:', errorText);
+                                console.error('Uygulama API durum kodu:', appResponse.status);
+                                console.error('Uygulama API URL:', `${themeUrl}/search_apps.php?query=${encodeURIComponent(query)}`);
+                                throw new Error(`Apps API error: ${appResponse.status} ${appResponse.statusText}`);
+                            }
+                            
+                            const responseAppType = appResponse.headers.get('content-type');
+                            if (!responseAppType || !responseAppType.includes('application/json')) {
+                                console.error('Uygulama API yanlış yanıt türü:', responseAppType);
+                                console.error('Uygulama API URL:', `${themeUrl}/search_apps.php?query=${encodeURIComponent(query)}`);
+                                console.error('Mevcut sayfa URL:', window.location.href);
+                                throw new Error(`Expected JSON response but got ${responseAppType}`);
+                            }
+                            
+                            const data = await appResponse.json();
+                            console.log('Gelen uygulama verileri:', data);
+                            
+                            // Check if there's an error in the API response
+                            if (data && data.error) {
+                                throw new Error(`Apps API error: ${data.error}`);
+                            }
+                            
+                            // Apps başlığını ekle
+                            if (Array.isArray(data) && data.length > 0) {
+                                const appsTitle = document.createElement('div');
+                                appsTitle.className = 'search-results-title';
+                                appsTitle.textContent = 'Apps';
+                                searchResultsContainer.appendChild(appsTitle);
+
+                                // İlk 6 uygulama sonucunu göster
+                                data.slice(0, 6).forEach(app => {
+                                    if (!app || !app.package) return;
+                                    const appItem = document.createElement('div');
+                                    appItem.className = 'app-item';
+                                    const defaultAppIcon = 'https://mobileosupdates.com/wp-content/themes/miuidownload/icons/com.android.credentialmanager.webp';
+                                    const appHref = app.href || `/apps/${encodeURIComponent(app.package)}`;
+                                    const appIcon = app.icon || `https://mobileosupdates.com/wp-content/themes/miuidownload/icons/${encodeURIComponent(app.package)}.webp`;
+                                    appItem.innerHTML = `
+                                        <img src="${appIcon}" class="icon" alt="" onerror="this.onerror=null;this.src='${defaultAppIcon}'">
+                                        <div class="app-details">
+                                            <a class="search-item" href="${appHref}">
+                                                <div>${app.app_name || 'Unknown App'}</div>
+                                                <div class="package-name">${app.package || ''}</div>
+                                            </a>
+                                        </div>
+                                    `;
+                                    searchResultsContainer.appendChild(appItem);
+                                });
+                            }
+
+                            // Version search (newstable) - for OS/V version pattern
+                            if (shouldSearchVersions) {
+                                try {
+                                    const versionResp = await fetch(`${themeUrl}/search_versions.php?query=${encodeURIComponent(normalizedQuery)}&_v=${Date.now()}`, fetchOptions);
+                                    if (versionResp.ok) {
+                                        const versions = await versionResp.json();
+                                        if (Array.isArray(versions) && versions.length > 0) {
+                                            const verTitle = document.createElement('div');
+                                            verTitle.className = 'search-results-title';
+                                            verTitle.textContent = 'Versions';
+                                            searchResultsContainer.appendChild(verTitle);
+
+                                            versions.slice(0, 6).forEach(v => {
+                                                if (!v || !v.codename || !v.version) return;
+                                                const photoHtml = (v.photo && String(v.photo).trim() !== '')
+                                                    ? `<img src="https://mobileosupdates.com/wp-content/themes/miuidownload/devicephotos/${v.photo}" class="icon search-device-photo" alt="${v.codename}">`
+                                                    : `<div class="icon version-icon"><i class="fas fa-code-branch"></i></div>`;
+                                                const verItem = document.createElement('div');
+                                                verItem.className = 'app-item';
+                                                verItem.innerHTML = `
+                                                    ${photoHtml}
+                                                    <div class="app-details">
+                                                        <a class="search-item" href="/hyperos/${encodeURIComponent(v.codename)}/version/${encodeURIComponent(v.version)}">
+                                                            <div>${v.version}</div>
+                                                            <div class="codename">${v.codename}</div>
+                                                        </a>
+                                                    </div>
+                                                `;
+                                                searchResultsContainer.appendChild(verItem);
+                                            });
+                                        }
+                                    }
+                                } catch (e) {
+                                    // ignore version search errors
+                                }
+                            }
+                            
+                            // If there are no results at all, show a message
+                            if (searchResultsContainer.children.length === 0) {
+                                searchResultsContainer.innerHTML = '<div class="app-item">No results found</div>';
+                            }
+                        } catch (error) {
+                            console.error('Arama hatası:', error);
+                            searchResultsContainer.innerHTML = `<div class="app-item">Error loading search results: ${error.message}</div>`;
+                        }
+                    };
+                    
+                    // Arama fonksiyonunu çağır
+                    searchDevices();
+                    
+                } else {
+                    searchResultsContainer.style.display = 'none';
+                }
+            }, 300);
+
+            function positionSearchResults() {
+                if (!searchInput || !searchResultsContainer) return;
+                if (searchResultsContainer.style.display === 'none') return;
+
+                const rect = searchInput.getBoundingClientRect();
+                const screenWidth = window.innerWidth;
+                
+                // Desktop: preference for 500px, Mobile: responsive
+                let targetWidth = 500;
+                if (screenWidth < 600) {
+                    targetWidth = screenWidth - 40;
+                }
+                
+                const width = Math.max(targetWidth, rect.width);
+                searchResultsContainer.style.width = `${width}px`;
+                
+                // Align primarily with the right edge of the search bar (expanding left)
+                // because search is usually on the right side of the header.
+                let left = rect.right - width;
+                
+                // Keep within screen bounds
+                if (left < 20) left = 20;
+                if (left + width > screenWidth - 20) {
+                    left = screenWidth - 20 - width;
+                }
+                
+                searchResultsContainer.style.left = `${left}px`;
+                searchResultsContainer.style.top = `${Math.max(0, rect.bottom + 8)}px`;
+            }
+
+            // Event listener'ı debouce ile bağla
+            searchInput.addEventListener('input', function() {
+                const query = this.value.trim();
+                if (query.length > 0) {
+                    performSearch(query);
+                } else {
+                    searchResultsContainer.style.display = 'none';
+                }
+            });
+
+            // Keep popup aligned on scroll/resize
+            window.addEventListener('scroll', positionSearchResults, { passive: true });
+            window.addEventListener('resize', positionSearchResults);
+            
+            // Hamburger menü için dışarı tıklama ile kapatma
+            document.addEventListener('click', function(event) {
+                const headerButtons = document.querySelector('.header-buttons');
+                const hamburgerMenu = document.querySelector('.hamburger-menu');
+                
+                // Eğer menü açıksa ve hamburger menüsü veya menü öğeleri dışında bir yere tıklandıysa
+                if (
+                    headerButtons && 
+                    headerButtons.classList.contains('active') && 
+                    !headerButtons.contains(event.target) && 
+                    !hamburgerMenu.contains(event.target)
+                ) {
+                    // Menüyü kapat
+                    headerButtons.classList.remove('active');
+                    hamburgerMenu.classList.remove('active');
+                }
+            });
+        });
+    </script>
+    <!-- Header bileşeni bitti, içerik bundan sonra devam edecek -->
+
+<main id="lifecycle-page">
+    <div class="container">
+        <div class="app-info">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <ol class="lifecycle-breadcrumb-list">
+                    <li><a href="/">MobileOS Updates</a></li>
+                    <li><span aria-current="page">MIUI &amp; HyperOS Lifecycle</span></li>
+                </ol>
+            </nav>
+            <section class="lifecycle-hero" aria-label="MIUI and HyperOS software support">
+                <div class="lifecycle-hero-copy">
+                    <img
+                        src="https://mobileosupdates.com/wp-content/themes/hos2025/hos.png"
+                        alt="HyperOS logo"
+                        class="lifecycle-hero-mark"
+                        width="72"
+                        height="72"
+                        decoding="async"
+                        fetchpriority="high">
+                    <div class="lifecycle-hero-text">
+                        <p class="lifecycle-hero-kicker">Xiaomi update lifecycle</p>
+                        <h1 class="lifecycle-hero-title">MIUI &amp; HyperOS Software Support</h1>
+                        <p class="lifecycle-hero-lead">Check the official MIUI, HyperOS and Android versions released for your Xiaomi device.</p>
+                    </div>
+                </div>
+                <ol class="lifecycle-hero-track">
+                    <li class="lifecycle-hero-step">
+                        <span class="lifecycle-hero-step-icon">
+                            <img src="https://mobileosupdates.com/wp-content/themes/hos2025/version-logos/v14.webp" alt="MIUI" width="36" height="36" decoding="async">
+                        </span>
+                        <span class="lifecycle-hero-step-label">MIUI</span>
+                    </li>
+                    <li class="lifecycle-hero-step">
+                        <span class="lifecycle-hero-step-icon">
+                            <img src="https://mobileosupdates.com/wp-content/themes/hos2025/version-logos/os1.webp" alt="HyperOS 1" width="36" height="36" decoding="async">
+                        </span>
+                        <span class="lifecycle-hero-step-label">HyperOS 1</span>
+                    </li>
+                    <li class="lifecycle-hero-step">
+                        <span class="lifecycle-hero-step-icon">
+                            <img src="https://mobileosupdates.com/wp-content/themes/hos2025/version-logos/os2.webp" alt="HyperOS 2" width="36" height="36" decoding="async">
+                        </span>
+                        <span class="lifecycle-hero-step-label">HyperOS 2</span>
+                    </li>
+                    <li class="lifecycle-hero-step">
+                        <span class="lifecycle-hero-step-icon">
+                            <img src="https://mobileosupdates.com/wp-content/themes/hos2025/version-logos/os3.webp" alt="HyperOS 3" width="36" height="36" decoding="async">
+                        </span>
+                        <span class="lifecycle-hero-step-label">HyperOS 3</span>
+                    </li>
+                    <li class="lifecycle-hero-step is-current">
+                        <span class="lifecycle-hero-step-icon">
+                            <img src="https://mobileosupdates.com/wp-content/themes/hos2025/version-logos/os4.webp" alt="HyperOS 4" width="36" height="36" decoding="async">
+                        </span>
+                        <span class="lifecycle-hero-step-label">HyperOS 4</span>
+                    </li>
+                </ol>
+            </section>
+            <div class="lifecycle-ad">
+                <div class="adsterra-ad adsterra-ad--728x90" aria-label="Advertisement"><script data-cfasync="false">
+  window.atOptions = {
+    'key' : 'c23a0ae9125dc49f2d08d630f9371e84',
+    'format' : 'iframe',
+    'height' : 90,
+    'width' : 728,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bellnewyork.org/22/c23a0ae9125dc49f2d08d630f9371e84"></script></div>            </div>
+        </div>
+
+        <div class="lifecycle-toolbar">
+            <div class="lifecycle-search">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input type="search" id="searchInput" placeholder="Search by model name or codename…" autocomplete="off">
+            </div>
+            <div class="lifecycle-toolbar-meta">
+                <span class="lifecycle-count" id="deviceCount">Loading…</span>
+            </div>
+        </div>
+
+        <div class="lifecycle-controls">
+            <div class="lifecycle-brand-filter" id="brandFilter">
+                <button type="button" class="lifecycle-chip active" data-brand="all">All</button>
+                <button type="button" class="lifecycle-chip" data-brand="xiaomi">Xiaomi</button>
+                <button type="button" class="lifecycle-chip" data-brand="redmi">Redmi</button>
+                <button type="button" class="lifecycle-chip" data-brand="poco">POCO</button>
+            </div>
+
+            <div class="lifecycle-view-actions">
+                <button type="button" class="lifecycle-action-btn" id="toggleMiuiBtn" aria-label="Hide MIUI updates" title="Hide MIUI updates">
+                    <svg class="lifecycle-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 3l18 18"></path>
+                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                        <path d="M9.9 5.2A10.9 10.9 0 0 1 12 5c5 0 9.3 3.1 11 8a11.7 11.7 0 0 1-2.2 3.2"></path>
+                        <path d="M6.1 6.1C4.2 7.4 2.7 9.3 1.8 13c1.7 4.9 6 8 11.2 8a10.8 10.8 0 0 0 5.1-1.3"></path>
+                    </svg>
+                    <span class="lifecycle-action-label" id="miuiBtnLabel">Hide MIUI updates</span>
+                </button>
+                <button type="button" class="lifecycle-action-btn" id="toggleModelsBtn" aria-label="Show model names" title="Show model names">
+                    <svg class="lifecycle-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+                    </svg>
+                    <span class="lifecycle-action-label" id="modelsBtnLabel">Show model names</span>
+                </button>
+                <button type="button" class="lifecycle-action-btn" id="toggleAndroidBtn" aria-label="Show list as Android updates" title="Show list as Android updates">
+                    <svg class="lifecycle-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 3 9 7M13 3l2 4"></path>
+                        <rect x="6" y="7" width="12" height="12" rx="2"></rect>
+                        <path d="M9 19v2M15 19v2M6 11H4M20 11h-2"></path>
+                    </svg>
+                    <span class="lifecycle-action-label" id="androidBtnLabel">Android updates</span>
+                </button>
+                <div class="lifecycle-sort" id="sortWrap">
+                    <button type="button" class="lifecycle-action-btn active" id="sortToggleBtn" aria-label="Sort: Newest" title="Sort list" aria-haspopup="listbox" aria-expanded="false">
+                        <svg class="lifecycle-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3"></path>
+                        </svg>
+                        <span class="lifecycle-action-label" id="sortBtnLabel">Sort: Newest</span>
+                        <svg class="lifecycle-sort-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"></path>
+                        </svg>
+                    </button>
+                    <div class="lifecycle-sort-menu" id="sortMenu" hidden>
+                        <button type="button" class="lifecycle-sort-option" data-sort="oldest">Oldest</button>
+                        <button type="button" class="lifecycle-sort-option active" data-sort="newest">Newest</button>
+                    </div>
+                </div>
+                <button type="button" class="lifecycle-action-btn" id="toggleViewBtn" aria-label="Device cards" title="Device cards">
+                    <svg class="lifecycle-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                    </svg>
+                    <span class="lifecycle-action-label" id="viewBtnLabel">Device cards</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="lifecycle-matrix-card" id="matrixCard">
+            <div class="lifecycle-matrix-scroll" id="matrixScroll">
+                <div class="lifecycle-loading">
+                    <div class="lifecycle-spinner"></div>
+                    <p>Building compatibility matrix…</p>
+                </div>
+            </div>
+        </div>
+
+        <section class="lifecycle-seo" aria-labelledby="lifecycle-about-title">
+            <h2 id="lifecycle-about-title">About the Xiaomi update lifecycle chart</h2>
+            <p>
+                This chart shows the official <strong>MIUI</strong> and <strong>HyperOS</strong> software support history for Xiaomi, Redmi and POCO phones and tablets.
+                Each row is a device; each column is a major release from <strong>MIUI 3</strong> through <strong>HyperOS 4</strong>. You can also switch the view to Android versions, including <a href="/android17-devices">Android 17</a>.
+            </p>
+            <p>
+                Use it to check how long a model stayed on the update train, whether it reached HyperOS 1, 2, 3 or 4, and when support ended.
+                HyperOS 4 rollout status by region is tracked separately on the <a href="/hyperos-4-devices">HyperOS 4 update status</a> page.
+            </p>
+        </section>
+
+        <section class="lifecycle-seo" aria-labelledby="lifecycle-faq-title">
+            <h2 id="lifecycle-faq-title">Frequently asked questions</h2>
+            <div class="lifecycle-faq">
+                <div class="lifecycle-faq-item">
+                    <h3>What does this Xiaomi lifecycle chart show?</h3>
+                    <p>It maps every tracked Xiaomi, Redmi and POCO device against the MIUI and HyperOS versions it officially received, from early MIUI builds up to HyperOS 4.</p>
+                </div>
+                <div class="lifecycle-faq-item">
+                    <h3>Will my phone get HyperOS 4?</h3>
+                    <p>If HyperOS 4 appears on your device row, Xiaomi has already issued that major version (or it is present in upcoming builds). For live region flags and beta vs stable status, see the HyperOS 4 devices list.</p>
+                </div>
+                <div class="lifecycle-faq-item">
+                    <h3>How is Android version support shown?</h3>
+                    <p>Turn on “Android updates” to see Android releases instead of MIUI/HyperOS columns. HyperOS 4 typically corresponds to Android 17 on current Xiaomi flagships.</p>
+                </div>
+                <div class="lifecycle-faq-item">
+                    <h3>How do I find my model?</h3>
+                    <p>Search by commercial name (for example Redmi Note 13) or by codename (for example garnet). You can also filter by Xiaomi, Redmi or POCO.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<style>
+#lifecycle-page .container {
+    display: block;
+    width: 100%;
+    max-width: min(1400px, 96%);
+    margin: 70px auto 0;
+    padding: 20px 16px 48px;
+    box-sizing: border-box;
+}
+
+#lifecycle-page {
+    --lc-cell: 44px;
+    --lc-name-col: 240px;
+    --lc-grid: color-mix(in srgb, var(--accent) 18%, var(--border-color));
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    box-sizing: border-box;
+    padding-bottom: 48px;
+}
+
+#lifecycle-page .lifecycle-breadcrumb-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#lifecycle-page .lifecycle-breadcrumb-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#lifecycle-page .lifecycle-breadcrumb-list li:not(:last-child)::after {
+    content: "›";
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+#lifecycle-page .lifecycle-seo {
+    margin: 28px 0 0;
+    padding: 22px 24px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+}
+
+#lifecycle-page .lifecycle-seo h2 {
+    margin: 0 0 12px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-color);
+}
+
+#lifecycle-page .lifecycle-seo p {
+    margin: 0 0 12px;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    font-size: 15px;
+}
+
+#lifecycle-page .lifecycle-seo p:last-child {
+    margin-bottom: 0;
+}
+
+#lifecycle-page .lifecycle-seo a {
+    color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-faq {
+    display: grid;
+    gap: 14px;
+}
+
+#lifecycle-page .lifecycle-faq-item h3 {
+    margin: 0 0 6px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+#lifecycle-page .lifecycle-faq-item p {
+    margin: 0;
+}
+
+#lifecycle-page .lifecycle-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px 40px;
+    padding: 28px 32px;
+    margin: 8px 0 0;
+    background:
+        radial-gradient(720px 180px at 100% 10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+        linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--card-bg)), var(--card-bg));
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    box-shadow: 0 12px 32px color-mix(in srgb, #000 5%, transparent);
+    overflow: hidden;
+}
+
+#lifecycle-page .lifecycle-hero-copy {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    flex: 1 1 340px;
+}
+
+#lifecycle-page .lifecycle-hero-mark {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--accent) 28%, transparent));
+}
+
+#lifecycle-page .lifecycle-hero-kicker {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+#lifecycle-page .lifecycle-hero-title {
+    margin: 0;
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-color);
+}
+
+#lifecycle-page .lifecycle-hero-lead {
+    margin: 8px 0 0;
+    max-width: 38ch;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+#lifecycle-page .lifecycle-hero-track {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    position: relative;
+    flex: 1 1 420px;
+    max-width: 560px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#lifecycle-page .lifecycle-hero-track::before {
+    content: "";
+    position: absolute;
+    left: 36px;
+    right: 36px;
+    top: 28px;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--accent) 18%, transparent),
+        var(--accent) 50%,
+        color-mix(in srgb, var(--accent) 55%, #7c5cff)
+    );
+    border-radius: 999px;
+}
+
+#lifecycle-page .lifecycle-hero-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+}
+
+#lifecycle-page .lifecycle-hero-step-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-bg);
+    border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border-color));
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+#lifecycle-page .lifecycle-hero-step-icon img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+}
+
+#lifecycle-page .lifecycle-hero-step-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+#lifecycle-page .lifecycle-hero-step.is-current .lifecycle-hero-step-icon {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent), 0 10px 22px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+#lifecycle-page .lifecycle-hero-step.is-current .lifecycle-hero-step-label {
+    color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-ad {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    margin: 16px 0 4px;
+    overflow: hidden;
+}
+
+#lifecycle-page .lifecycle-ad .adsterra-ad {
+    margin: 0 auto;
+}
+
+#lifecycle-page .lifecycle-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 12px;
+    padding: 14px 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+}
+
+#lifecycle-page .lifecycle-search {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+}
+
+#lifecycle-page .lifecycle-search i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+#lifecycle-page .lifecycle-search input {
+    width: 100%;
+    padding: 11px 14px 11px 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    color: var(--text-color);
+    font: inherit;
+    font-size: 14px;
+}
+
+#lifecycle-page .lifecycle-search input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+#lifecycle-page .lifecycle-count {
+    font-size: 13px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+#lifecycle-page .lifecycle-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    margin-bottom: 14px;
+}
+
+#lifecycle-page .lifecycle-brand-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 0;
+    min-width: 0;
+}
+
+#lifecycle-page .lifecycle-chip {
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-color);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+#lifecycle-page .lifecycle-chip:hover {
+    border-color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-chip.active {
+    background: color-mix(in srgb, var(--accent) 14%, var(--card-bg));
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-chip[data-brand="xiaomi"].active {
+    border-color: #ff6900;
+    color: #ff6900;
+    background: color-mix(in srgb, #ff6900 12%, var(--card-bg));
+}
+
+#lifecycle-page .lifecycle-chip[data-brand="redmi"].active {
+    border-color: #ff3a3a;
+    color: #ff3a3a;
+    background: color-mix(in srgb, #ff3a3a 12%, var(--card-bg));
+}
+
+#lifecycle-page .lifecycle-chip[data-brand="poco"].active {
+    border-color: #ffd60a;
+    color: #c9a800;
+    background: color-mix(in srgb, #ffd60a 18%, var(--card-bg));
+}
+
+[data-theme="dark"] #lifecycle-page .lifecycle-chip[data-brand="poco"].active {
+    color: #ffd60a;
+}
+
+#lifecycle-page .lifecycle-view-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 0 auto;
+    align-items: center;
+}
+
+#lifecycle-page .lifecycle-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--card-bg);
+    color: var(--text-color);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+#lifecycle-page .lifecycle-action-icon,
+#lifecycle-page .lifecycle-sort-caret {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+#lifecycle-page .lifecycle-sort-caret {
+    width: 14px;
+    height: 14px;
+    color: var(--text-secondary);
+}
+
+#lifecycle-page .lifecycle-action-btn:hover {
+    border-color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-action-btn.active {
+    background: color-mix(in srgb, var(--accent) 14%, var(--card-bg));
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-action-btn:disabled {
+    cursor: not-allowed;
+}
+
+#lifecycle-page .lifecycle-sort {
+    position: relative;
+}
+
+#lifecycle-page .lifecycle-sort-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    min-width: 148px;
+    padding: 6px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: 0 10px 24px color-mix(in srgb, #000 12%, transparent);
+}
+
+#lifecycle-page .lifecycle-sort-option {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text-color);
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#lifecycle-page .lifecycle-sort-option:hover,
+#lifecycle-page .lifecycle-sort-option.active {
+    background: color-mix(in srgb, var(--accent) 12%, var(--card-bg));
+    color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-matrix-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#lifecycle-page .lifecycle-matrix-card.is-cards {
+    background: transparent;
+    border: 0;
+    overflow: visible;
+}
+
+#lifecycle-page .lifecycle-matrix-card.is-cards .lifecycle-matrix-scroll {
+    overflow: visible;
+    max-height: none;
+    min-height: 0;
+}
+
+#lifecycle-page .lifecycle-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#lifecycle-page .lifecycle-device-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+#lifecycle-page .lifecycle-device-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 8px;
+}
+
+#lifecycle-page .lifecycle-card-photo,
+#lifecycle-page img.lifecycle-card-photo {
+    width: 52px !important;
+    height: 52px !important;
+    max-width: 52px !important;
+    object-fit: contain;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+#lifecycle-page .lifecycle-card-photo--empty {
+    display: block;
+    box-sizing: border-box;
+    border: 1px dashed var(--border-color);
+}
+
+#lifecycle-page .lifecycle-card-title {
+    min-width: 0;
+    flex: 1;
+}
+
+#lifecycle-page .lifecycle-card-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+#lifecycle-page .lifecycle-card-title a:hover .device-name {
+    color: var(--accent);
+}
+
+#lifecycle-page .lifecycle-card-versions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 16px 12px 80px;
+}
+
+#lifecycle-page .lifecycle-card-versions img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+#lifecycle-page .lifecycle-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 16px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+    border-top: 1px solid var(--border-color);
+}
+
+#lifecycle-page .lifecycle-card-meta svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+@media (min-width: 900px) {
+    #lifecycle-page .lifecycle-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+}
+
+#lifecycle-page .lifecycle-matrix-scroll {
+    overflow: auto;
+    max-height: calc(100vh - 320px);
+    min-height: 420px;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#lifecycle-page .lifecycle-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: max-content;
+    min-width: 100%;
+}
+
+#lifecycle-page .lifecycle-table th,
+#lifecycle-page .lifecycle-table td {
+    border-right: 1px solid var(--lc-grid);
+    border-bottom: 1px solid var(--lc-grid);
+    text-align: center;
+    vertical-align: middle;
+}
+
+#lifecycle-page .lifecycle-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--card-bg);
+    height: calc(var(--lc-cell) + 14px);
+    padding: 6px 4px;
+}
+
+#lifecycle-page .lifecycle-table .corner-cell {
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    background: var(--card-bg);
+    min-width: var(--lc-name-col);
+    max-width: var(--lc-name-col);
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    border-right: 2px solid var(--border-color);
+}
+
+#lifecycle-page .lifecycle-table thead .corner-cell {
+    top: 0;
+    z-index: 6;
+}
+
+#lifecycle-page .version-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: var(--lc-cell);
+}
+
+#lifecycle-page .version-head img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+#lifecycle-page .version-head .vh-label {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    line-height: 1;
+}
+
+#lifecycle-page .device-cell {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--card-bg);
+    min-width: var(--lc-name-col);
+    max-width: var(--lc-name-col);
+    text-align: left;
+    padding: 10px 14px;
+    border-right: 2px solid var(--border-color);
+}
+
+#lifecycle-page .device-cell a {
+    color: inherit;
+    text-decoration: none;
+    display: block;
+}
+
+#lifecycle-page .device-cell a:hover .device-name {
+    color: var(--accent);
+}
+
+#lifecycle-page .device-name {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+    word-break: break-word;
+    color: var(--text-color);
+}
+
+#lifecycle-page .device-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#lifecycle-page .matrix-cell {
+    width: var(--lc-cell);
+    min-width: var(--lc-cell);
+    height: var(--lc-cell);
+    padding: 4px;
+    background: var(--bg-secondary);
+}
+
+#lifecycle-page .matrix-cell.supported {
+    background: color-mix(in srgb, var(--accent) 6%, var(--bg-secondary));
+}
+
+#lifecycle-page .matrix-cell.waiting {
+    background: color-mix(in srgb, #eab308 10%, var(--bg-secondary));
+    font-size: 16px;
+    line-height: 1;
+}
+
+#lifecycle-page .lifecycle-wait-emoji {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+    line-height: 1;
+}
+
+#lifecycle-page .matrix-cell img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    border-radius: 5px;
+}
+
+#lifecycle-page .device-name + .device-name {
+    margin-top: 4px;
+}
+
+#lifecycle-page .android-head-label,
+#lifecycle-page .android-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg-secondary));
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border-color));
+}
+
+#lifecycle-page .android-head-label {
+    min-width: 32px;
+    height: 32px;
+    font-size: 11px;
+}
+
+#lifecycle-page .family-divider {
+    border-left: 2px solid var(--accent) !important;
+}
+
+#lifecycle-page .lifecycle-loading,
+#lifecycle-page .lifecycle-error,
+#lifecycle-page .lifecycle-empty {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+#lifecycle-page .lifecycle-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: lifecycle-spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+}
+
+@keyframes lifecycle-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+    #lifecycle-page .container {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        padding: 16px 14px 32px !important;
+    }
+
+    #lifecycle-page .lifecycle-hero {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 20px 18px 22px;
+        gap: 22px;
+        border-radius: 20px;
+    }
+
+    #lifecycle-page .lifecycle-hero-copy {
+        align-items: flex-start;
+    }
+
+    #lifecycle-page .lifecycle-hero-mark {
+        width: 56px;
+        height: 56px;
+    }
+
+    #lifecycle-page .lifecycle-hero-track {
+        max-width: none;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+
+    #lifecycle-page .lifecycle-hero-step-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+    }
+
+    #lifecycle-page .lifecycle-hero-track::before {
+        top: 24px;
+        left: 28px;
+        right: 28px;
+    }
+
+    #lifecycle-page .lifecycle-toolbar,
+    #lifecycle-page .lifecycle-controls,
+    #lifecycle-page .lifecycle-brand-filter,
+    #lifecycle-page .lifecycle-view-actions {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    #lifecycle-page .lifecycle-view-actions {
+        width: auto;
+        margin-left: auto;
+    }
+
+    #lifecycle-page .lifecycle-action-label,
+    #lifecycle-page .lifecycle-sort-caret {
+        display: none;
+    }
+
+    #lifecycle-page .lifecycle-action-btn {
+        padding: 9px 10px;
+    }
+
+    #lifecycle-page .lifecycle-search {
+        min-width: 0;
+        width: 100%;
+    }
+
+    #lifecycle-page .lifecycle-toolbar-meta {
+        width: 100%;
+    }
+
+    #lifecycle-page {
+        --lc-name-col: 150px;
+        --lc-cell: 36px;
+        overflow-x: hidden;
+    }
+
+    #lifecycle-page .lifecycle-card-versions {
+        padding-left: 16px;
+    }
+
+    #lifecycle-page .lifecycle-matrix-scroll {
+        max-height: calc(100vh - 280px);
+    }
+
+    #lifecycle-page .version-head img,
+    #lifecycle-page .matrix-cell img {
+        width: 22px;
+        height: 22px;
+    }
+}
+</style>
+
+<script>
+(function () {
+    const API_URL   = "https:\/\/mobileosupdates.com\/wp-content\/themes\/hos2025\/api_compat_matrix.php?v=11";
+    const LOGO_BASE = "https:\/\/mobileosupdates.com\/wp-content\/themes\/hos2025\/version-logos\/";
+
+    let allDevices     = [];
+    let romColumns     = [];
+    let androidColumns = [];
+    let searchQuery    = '';
+    let brandFilter    = 'all';
+    let hideMiui       = false;
+    let showAllModels  = false;
+    let androidMode    = false;
+    let reverseList    = true;
+    let cardView       = false;
+
+    const scrollEl         = document.getElementById('matrixScroll');
+    const matrixCard       = document.getElementById('matrixCard');
+    const searchInput      = document.getElementById('searchInput');
+    const deviceCount      = document.getElementById('deviceCount');
+    const brandFilterEl    = document.getElementById('brandFilter');
+    const toggleMiuiBtn    = document.getElementById('toggleMiuiBtn');
+    const toggleModelsBtn  = document.getElementById('toggleModelsBtn');
+    const toggleAndroidBtn = document.getElementById('toggleAndroidBtn');
+    const toggleViewBtn    = document.getElementById('toggleViewBtn');
+    const sortToggleBtn    = document.getElementById('sortToggleBtn');
+    const sortMenu         = document.getElementById('sortMenu');
+    const miuiBtnLabel     = document.getElementById('miuiBtnLabel');
+    const modelsBtnLabel   = document.getElementById('modelsBtnLabel');
+    const androidBtnLabel  = document.getElementById('androidBtnLabel');
+    const sortBtnLabel     = document.getElementById('sortBtnLabel');
+    const viewBtnLabel     = document.getElementById('viewBtnLabel');
+
+    function setButtonCopy(btn, labelEl, text) {
+        if (labelEl) labelEl.textContent = text;
+        if (btn) {
+            btn.setAttribute('aria-label', text);
+            btn.setAttribute('title', text);
+        }
+    }
+
+    const ANDROID_LOGO_FILES = {
+        '4': '4', '4.0': '4', '4.2': '4', '4.3': '4', '4.4': '4.4',
+        '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
+        '10': '10', '11': '11', '12': '12', '13': '13',
+        '14': '14', '15': '15', '16': '16', '17': '17'
+    };
+    const LOGO_FALLBACK = LOGO_BASE + '4.4.webp';
+
+    function androidLogoFile(key) {
+        return ANDROID_LOGO_FILES[String(key)] || '4.4';
+    }
+
+    function logoUrl(key, isAndroid) {
+        const file = isAndroid ? androidLogoFile(key) : key;
+        return LOGO_BASE + file + '.webp';
+    }
+
+    function logoImg(src, alt, title) {
+        const titleAttr = title ? ' title="' + escapeHtml(title) + '"' : '';
+        return '<img src="' + src + '" alt="' + escapeHtml(alt) + '"' + titleAttr + ' loading="lazy" data-logo-src="' + src + '" onerror="if(this.dataset.logoFb){this.style.opacity=0.25;return;}this.dataset.logoFb=1;this.src=\'' + LOGO_FALLBACK + '\';">';
+    }
+
+    const PHOTO_BASE = 'https://mobileosupdates.com/wp-content/themes/miuidownload/devicephotos/';
+
+    function devicePhotoUrl(photo) {
+        const raw = String(photo || '').trim();
+        if (!raw) return '';
+        let file = raw;
+        const fromPath = raw.match(/devicephotos\/(.+)$/i);
+        if (fromPath) {
+            file = fromPath[1];
+        } else if (/^https?:\/\//i.test(raw)) {
+            return raw;
+        }
+        file = file.replace(/^\/+/, '');
+        try {
+            file = file.split('/').map(function (part) {
+                return encodeURIComponent(decodeURIComponent(part));
+            }).join('/');
+        } catch (e) {
+            file = encodeURIComponent(file);
+        }
+        return PHOTO_BASE + file;
+    }
+
+    function getVisibleColumns() {
+        if (androidMode) {
+            const base = androidColumns.length ? androidColumns : [];
+            const filtered = allDevices.filter(matchesFilters);
+            return base.filter(function (col) {
+                return filtered.some(function (device) {
+                    return isCellSupported(device, col);
+                });
+            });
+        }
+        if (hideMiui) {
+            return romColumns.filter(function (col) {
+                return col.family !== 'miui';
+            });
+        }
+        return romColumns;
+    }
+
+    function getDeviceNames(device) {
+        if (showAllModels && Array.isArray(device.model_names) && device.model_names.length > 0) {
+            return device.model_names;
+        }
+        if (device.model_name) {
+            return [device.model_name];
+        }
+        return [];
+    }
+
+    function getCellState(device, col) {
+        if (androidMode) {
+            const av = device.android_versions || {};
+            const value = av[col.key];
+            if (value === 'wait' || value === 'waiting') return 'wait';
+            if (value === true || value === 1 || value === '1') return 'supported';
+            return 'empty';
+        }
+        const versions = device.versions || {};
+        const value = versions[col.key];
+        if (value === true || value === 1 || value === '1') return 'supported';
+        return 'empty';
+    }
+
+    function isCellSupported(device, col) {
+        return getCellState(device, col) !== 'empty';
+    }
+
+    function normalizeDevices(devices) {
+        return (devices || []).map(function (device) {
+            const copy = Object.assign({}, device);
+            copy.android_versions = copy.android_versions && typeof copy.android_versions === 'object'
+                ? copy.android_versions
+                : {};
+            return copy;
+        });
+    }
+
+    function applyPayload(data) {
+        romColumns = data.columns || [];
+        androidColumns = Array.isArray(data.android_columns) ? data.android_columns : [];
+        allDevices = normalizeDevices(data.devices || []);
+        renderTable();
+    }
+
+    function normalizeBrand(brand) {
+        const b = String(brand || '').toLowerCase();
+        if (b.includes('poco')) return 'poco';
+        if (b.includes('redmi')) return 'redmi';
+        if (b.includes('xiaomi')) return 'xiaomi';
+        return 'other';
+    }
+
+    function matchesFilters(device) {
+        if (brandFilter !== 'all' && normalizeBrand(device.brand) !== brandFilter) {
+            return false;
+        }
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        const names = (device.model_names || []).join(' ').toLowerCase();
+        return (device.codename || '').toLowerCase().includes(q)
+            || (device.model_name || '').toLowerCase().includes(q)
+            || names.includes(q)
+            || (device.brand || '').toLowerCase().includes(q);
+    }
+
+    function lastAvailableLine(device) {
+        let lastRom = null;
+        (romColumns || []).forEach(function (col) {
+            const versions = device.versions || {};
+            if (versions[col.key] === true || versions[col.key] === 1 || versions[col.key] === '1') {
+                lastRom = col;
+            }
+        });
+        let lastAndroid = null;
+        (androidColumns || []).forEach(function (col) {
+            const av = device.android_versions || {};
+            if (av[col.key] === true || av[col.key] === 1 || av[col.key] === '1') {
+                lastAndroid = col;
+            }
+        });
+        const parts = [];
+        if (lastRom) parts.push(lastRom.label);
+        if (lastAndroid) parts.push('Android ' + lastAndroid.short);
+        return parts.length ? ('Last available: ' + parts.join(' • ')) : '';
+    }
+
+    function renderCards(filtered, columns) {
+        if (matrixCard) matrixCard.classList.add('is-cards');
+        if (!filtered.length) {
+            scrollEl.innerHTML = '<div class="lifecycle-empty"><p>No devices match your filters.</p></div>';
+            return;
+        }
+
+        let html = '<div class="lifecycle-cards">';
+        filtered.forEach(function (device) {
+            const names = getDeviceNames(device);
+            const href = '/hyperos/' + encodeURIComponent(device.codename);
+            const supported = columns.filter(function (col) {
+                return isCellSupported(device, col);
+            });
+            const title = names.length ? names[0] : device.codename;
+            const extraNames = names.slice(1);
+            const meta = lastAvailableLine(device);
+
+            html += '<div class="lifecycle-device-card" data-codename="' + escapeHtml(device.codename) + '">';
+            html += '<div class="lifecycle-device-card-head">';
+            const photoUrl = devicePhotoUrl(device.photo);
+            if (photoUrl) {
+                html += '<img class="lifecycle-card-photo" src="' + escapeHtml(photoUrl) + '" alt="' + escapeHtml(title) + '" width="52" height="52" loading="lazy" decoding="async">';
+            } else {
+                html += '<div class="lifecycle-card-photo lifecycle-card-photo--empty"></div>';
+            }
+            html += '<div class="lifecycle-card-title"><a href="' + href + '">';
+            html += '<div class="device-name">' + escapeHtml(title) + '</div>';
+            extraNames.forEach(function (name) {
+                html += '<div class="device-name">' + escapeHtml(name) + '</div>';
+            });
+            html += '<div class="device-sub">' + escapeHtml(device.codename) + '</div>';
+            html += '</a></div></div>';
+
+            html += '<div class="lifecycle-card-versions">';
+            if (!supported.length) {
+                html += '<span class="device-sub">No matching versions</span>';
+            } else {
+                supported.forEach(function (col) {
+                    if (getCellState(device, col) === 'wait') {
+                        html += '<span class="lifecycle-wait-emoji" title="' + escapeHtml(col.label) + ' (upcoming)">⏳</span>';
+                    } else {
+                        html += logoImg(logoUrl(col.key, androidMode), col.label, col.label);
+                    }
+                });
+            }
+            html += '</div>';
+
+            if (meta) {
+                html += '<p class="lifecycle-card-meta">';
+                html += '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4M12 8h.01"></path></svg>';
+                html += '<span>' + escapeHtml(meta) + '</span></p>';
+            }
+            html += '</div>';
+        });
+        html += '</div>';
+        scrollEl.innerHTML = html;
+    }
+
+    function renderTable() {
+        let filtered = allDevices.filter(matchesFilters);
+        if (reverseList) {
+            filtered = filtered.slice().reverse();
+        }
+        const columns = getVisibleColumns();
+
+        if (!allDevices.length) {
+            if (matrixCard) matrixCard.classList.toggle('is-cards', cardView);
+            scrollEl.innerHTML = '<div class="lifecycle-empty"><p>No compatibility data available.</p></div>';
+            deviceCount.textContent = '0 devices';
+            return;
+        }
+
+        if (!columns.length) {
+            if (matrixCard) matrixCard.classList.toggle('is-cards', cardView);
+            scrollEl.innerHTML = '<div class="lifecycle-empty"><p>No columns available for this view.</p></div>';
+            deviceCount.textContent = '0 devices';
+            return;
+        }
+
+        deviceCount.textContent = filtered.length + ' of ' + allDevices.length + ' devices';
+
+        if (cardView) {
+            renderCards(filtered, columns);
+            return;
+        }
+
+        if (matrixCard) matrixCard.classList.remove('is-cards');
+
+        let html = '<table class="lifecycle-table"><thead><tr>';
+        html += '<th class="corner-cell">Device</th>';
+
+        columns.forEach(function (col) {
+            const divider = (!androidMode && col.key === 'os1') ? ' family-divider' : '';
+            html += '<th class="' + divider.trim() + '">';
+            html += '<div class="version-head">';
+            html += logoImg(logoUrl(col.key, androidMode), col.label);
+            html += '<span class="vh-label">' + escapeHtml(col.short) + '</span>';
+            html += '</div></th>';
+        });
+        html += '</tr></thead><tbody>';
+
+        if (!filtered.length) {
+            html += '<tr><td class="device-cell" colspan="' + (columns.length + 1) + '" style="text-align:center;padding:32px;">No devices match your filters.</td></tr>';
+        } else {
+            filtered.forEach(function (device) {
+                const names = getDeviceNames(device);
+                const href = '/hyperos/' + encodeURIComponent(device.codename);
+
+                html += '<tr data-codename="' + escapeHtml(device.codename) + '">';
+                html += '<td class="device-cell"><a href="' + href + '">';
+                if (names.length) {
+                    names.forEach(function (name) {
+                        html += '<div class="device-name">' + escapeHtml(name) + '</div>';
+                    });
+                    html += '<div class="device-sub">' + escapeHtml(device.codename) + '</div>';
+                } else {
+                    html += '<div class="device-name">' + escapeHtml(device.codename) + '</div>';
+                }
+                html += '</a></td>';
+
+                columns.forEach(function (col) {
+                    const state = getCellState(device, col);
+                    const divider = (!androidMode && col.key === 'os1') ? ' family-divider' : '';
+                    if (state === 'wait') {
+                        html += '<td class="matrix-cell waiting' + divider + '" title="' + escapeHtml(col.label) + ' (upcoming)">⏳</td>';
+                    } else if (state === 'supported') {
+                        html += '<td class="matrix-cell supported' + divider + '">';
+                        html += logoImg(logoUrl(col.key, androidMode), col.label);
+                        html += '</td>';
+                    } else {
+                        html += '<td class="matrix-cell' + divider + '"></td>';
+                    }
+                });
+                html += '</tr>';
+            });
+        }
+
+        html += '</tbody></table>';
+        scrollEl.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    function showError() {
+        scrollEl.innerHTML = '<div class="lifecycle-error"><p>Failed to load lifecycle data. Please try again later.</p></div>';
+        deviceCount.textContent = 'Error';
+    }
+
+    async function loadData(forceRefresh) {
+        try {
+            const url = forceRefresh ? (API_URL + (API_URL.indexOf('?') >= 0 ? '&' : '?') + 'refresh=1') : API_URL;
+            const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+            const raw = await res.text();
+            let data;
+            try {
+                data = JSON.parse(raw);
+            } catch (e) {
+                throw new Error('Invalid API response');
+            }
+            if (!res.ok || data.error) {
+                throw new Error(data.message || data.error || ('HTTP ' + res.status));
+            }
+
+            const needsAndroidRefresh = !Array.isArray(data.android_columns) || !data.android_columns.length
+                || !(data.devices || []).some(function (d) {
+                    return d.android_versions && Object.keys(d.android_versions).some(function (k) {
+                        return d.android_versions[k];
+                    });
+                });
+
+            if (needsAndroidRefresh && !forceRefresh) {
+                return loadData(true);
+            }
+
+            applyPayload(data);
+        } catch (err) {
+            showError();
+            console.error('Lifecycle API error:', err.message, API_URL);
+        }
+    }
+
+    searchInput.addEventListener('input', function () {
+        searchQuery = this.value.trim();
+        renderTable();
+    });
+
+    brandFilterEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('.lifecycle-chip');
+        if (!btn) return;
+        brandFilter = btn.dataset.brand || 'all';
+        brandFilterEl.querySelectorAll('.lifecycle-chip').forEach(function (chip) {
+            chip.classList.toggle('active', chip === btn);
+        });
+        renderTable();
+    });
+
+    toggleMiuiBtn.addEventListener('click', function () {
+        hideMiui = !hideMiui;
+        toggleMiuiBtn.classList.toggle('active', hideMiui);
+        setButtonCopy(toggleMiuiBtn, miuiBtnLabel, hideMiui ? 'Show MIUI updates' : 'Hide MIUI updates');
+        renderTable();
+    });
+
+    toggleModelsBtn.addEventListener('click', function () {
+        showAllModels = !showAllModels;
+        toggleModelsBtn.classList.toggle('active', showAllModels);
+        setButtonCopy(toggleModelsBtn, modelsBtnLabel, showAllModels ? 'Hide model names' : 'Show model names');
+        renderTable();
+    });
+
+    toggleAndroidBtn.addEventListener('click', function () {
+        androidMode = !androidMode;
+        toggleAndroidBtn.classList.toggle('active', androidMode);
+        setButtonCopy(
+            toggleAndroidBtn,
+            androidBtnLabel,
+            androidMode ? 'HyperOS / MIUI updates' : 'Android updates'
+        );
+        toggleMiuiBtn.disabled = androidMode;
+        toggleMiuiBtn.style.opacity = androidMode ? '0.45' : '1';
+        renderTable();
+    });
+
+    function closeSortMenu() {
+        sortMenu.hidden = true;
+        sortToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function applySort(order) {
+        reverseList = order === 'newest';
+        const label = reverseList ? 'Sort: Newest' : 'Sort: Oldest';
+        setButtonCopy(sortToggleBtn, sortBtnLabel, label);
+        sortToggleBtn.classList.toggle('active', reverseList);
+        sortMenu.querySelectorAll('.lifecycle-sort-option').forEach(function (opt) {
+            opt.classList.toggle('active', opt.dataset.sort === order);
+        });
+        closeSortMenu();
+        renderTable();
+    }
+
+    sortToggleBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const open = sortMenu.hidden;
+        sortMenu.hidden = !open;
+        sortToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    sortMenu.addEventListener('click', function (e) {
+        const opt = e.target.closest('.lifecycle-sort-option');
+        if (!opt) return;
+        applySort(opt.dataset.sort);
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#sortWrap')) {
+            closeSortMenu();
+        }
+    });
+
+    toggleViewBtn.addEventListener('click', function () {
+        cardView = !cardView;
+        toggleViewBtn.classList.toggle('active', cardView);
+        setButtonCopy(toggleViewBtn, viewBtnLabel, cardView ? 'Matrix view' : 'Device cards');
+        renderTable();
+    });
+
+    loadData();
+})();
+</script>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://mobileosupdates.com/xiaomi-update-life#webpage","url":"https://mobileosupdates.com/xiaomi-update-life","name":"Xiaomi MIUI & HyperOS Update Lifecycle Chart | MobileOS Updates","description":"See which MIUI, HyperOS 1–4 and Android versions every Xiaomi, Redmi and POCO device received. Official software support matrix from MIUI 3 to HyperOS 4.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"MobileOS Updates","url":"https://mobileosupdates.com/"},"about":[{"@type":"Thing","name":"MIUI"},{"@type":"Thing","name":"HyperOS"},{"@type":"Thing","name":"Xiaomi software support"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"MobileOS Updates","item":"https://mobileosupdates.com/"},{"@type":"ListItem","position":2,"name":"MIUI & HyperOS Lifecycle","item":"https://mobileosupdates.com/xiaomi-update-life"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does this Xiaomi lifecycle chart show?","acceptedAnswer":{"@type":"Answer","text":"It maps every tracked Xiaomi, Redmi and POCO device against the MIUI and HyperOS versions it officially received, from early MIUI builds up to HyperOS 4."}},{"@type":"Question","name":"Will my phone get HyperOS 4?","acceptedAnswer":{"@type":"Answer","text":"If HyperOS 4 appears on your device row, Xiaomi has already issued that major version or it is present in upcoming builds. For live region flags and beta versus stable status, see the HyperOS 4 devices list on MobileOS Updates."}},{"@type":"Question","name":"How is Android version support shown?","acceptedAnswer":{"@type":"Answer","text":"Turn on Android updates to see Android releases instead of MIUI and HyperOS columns. HyperOS 4 typically corresponds to Android 17 on current Xiaomi flagships."}},{"@type":"Question","name":"How do I find my model?","acceptedAnswer":{"@type":"Answer","text":"Search by commercial name (for example Redmi Note 13) or by codename (for example garnet). You can also filter by Xiaomi, Redmi or POCO."}}]}</script>
+
+<footer>
+    <div class="footer-container">
+        <div class="footer-logo">
+            <img class="footer-brand-logo" src="https://trzpro.com/wp-content/themes/trzpro_2023/trzpro_2024.png" alt="trzpro" width="100" height="45" loading="lazy" decoding="async">
+        </div>
+
+        <div class="footer-disclaimer" style="font-size: 12px; color: #888; margin: 20px 0; text-align: center; line-height: 1.6;">
+            <p><strong>Disclaimer:</strong> MobileOS Updates is an independent fan-made community website. We are <strong>NOT</strong> affiliated with, authorized, endorsed by, or in any way officially connected with Xiaomi Inc., or any of its subsidiaries or its affiliates. The official Xiaomi website can be found at <a href="https://mi.com" target="_blank" rel="nofollow">mi.com</a>. "HyperOS", "MIUI", and "Xiaomi" are registered trademarks of Xiaomi Inc.</p>
+        </div>
+
+        <div class="footer-links footer-brand-links" style="margin-bottom: 10px;">
+            <a href="/hyperos">HyperOS Updates</a> |
+            <a href="/xiaomi">Xiaomi Updates</a> |
+            <a href="/redmi">Redmi Updates</a> |
+            <a href="/poco">POCO Updates</a> |
+            <a href="/google">Google Pixel Updates</a> |
+            <a href="/nothing">Nothing Updates</a> |
+            <a href="/oneplus">OnePlus Updates</a> |
+            <a href="/oppo">OPPO Updates</a> |
+            <a href="/realme">realme Updates</a> |
+            <a href="/vivo">vivo Updates</a>
+        </div>
+
+        <div class="footer-links">
+            <a href="/coloros-apps">ColorOS Apps</a> |
+            <a href="/eol">Android EOL Tracker</a> |
+            <a href="/utilities">Utilities</a> |
+            <a href="/wiki">Wiki</a> |
+            <a href="https://ximitime.com">Xiaomi News Website (XiaomiTime)</a> | 
+            <a href="/dmca">DMCA & Copyright Policy</a>
+        </div>
+
+        <div class="footer-social">
+            <a href="https://t.me/hyperosfirmware" target="_blank" aria-label="MobileOS Updates on Telegram"><i class="fab fa-telegram" aria-hidden="true"></i></a>
+            <a href="https://x.com/miuirom" target="_blank" aria-label="MobileOS Updates on X"><i class="fab fa-twitter" aria-hidden="true"></i></a>
+        </div>
+
+        <div class="footer-copyright">
+            &copy; 2026 Tirin. All rights reserved.
+        </div>
+    </div>
+</footer>
+<script>
+(function() {
+    if (window.__memeosDownloadSignerLoaded) return;
+    window.__memeosDownloadSignerLoaded = true;
+
+    const endpoint = "\/wp-content\/themes\/hos2025\/signed-link.php";
+
+    const inFlight = new WeakMap();
+
+    const allowedDownloadHosts = new Set([
+        'download.mobileosupdates.com',
+        'download.memeosupdates.com'
+    ]);
+
+    function objectFromDownloadUrl(value) {
+        if (!value) return '';
+        try {
+            const parsed = new URL(value, window.location.origin);
+            if (!allowedDownloadHosts.has(parsed.hostname.toLowerCase())) return '';
+            return (parsed.pathname || '').replace(/^\/+/, '');
+        } catch (error) {
+            return '';
+        }
+    }
+
+    function hasFreshSignature(value) {
+        if (!value || value.indexOf('sig=') === -1) return false;
+        try {
+            const parsed = new URL(value, window.location.origin);
+            const sig = parsed.searchParams.get('sig');
+            const exp = parseInt(parsed.searchParams.get('exp') || '0', 10);
+            if (!sig || !exp) return false;
+            return exp > Math.floor(Date.now() / 1000) + 15;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function getObjectPath(el, attr) {
+        if (!el) return '';
+        const explicitObject = (el.getAttribute('data-sign-object') || '').trim();
+        if (explicitObject) return explicitObject;
+        const fromAttr = objectFromDownloadUrl(el.getAttribute(attr) || '');
+        if (fromAttr) {
+            el.setAttribute('data-sign-object', fromAttr);
+        }
+        return fromAttr;
+    }
+
+    async function signedUrlFor(objectPath) {
+        const response = await fetch(endpoint + '?object=' + encodeURIComponent(objectPath), {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+        if (!response.ok) throw new Error('sign_failed');
+        const data = await response.json();
+        if (!data || typeof data.url !== 'string' || data.url === '') throw new Error('invalid_signature');
+        return data.url;
+    }
+
+    async function signElement(el, attr, forceRefresh) {
+        if (!el) return '';
+        const currentVal = (el.getAttribute(attr) || '').trim();
+        if (!forceRefresh && hasFreshSignature(currentVal)) {
+            return currentVal;
+        }
+
+        const objectPath = getObjectPath(el, attr);
+        if (!objectPath) return '';
+
+        if (!forceRefresh && inFlight.has(el)) {
+            return inFlight.get(el);
+        }
+
+        const task = (async () => {
+            try {
+                const signed = await signedUrlFor(objectPath);
+                el.setAttribute(attr, signed);
+                if (attr === 'href') {
+                    el.classList.remove('is-pending-sign');
+                }
+                el.dataset.memeosSigned = '1';
+                return signed;
+            } catch (error) {
+                if (attr === 'href') {
+                    el.classList.remove('is-pending-sign');
+                }
+                return '';
+            } finally {
+                inFlight.delete(el);
+            }
+        })();
+
+        inFlight.set(el, task);
+        return task;
+    }
+
+    function signAllDownloadLinks(root) {
+        const scope = root && root.querySelectorAll ? root : document;
+        const anchors = Array.from(scope.querySelectorAll('a[href*="download.mobileosupdates.com/"], a[href*="download.memeosupdates.com/"], a[data-sign-object]'));
+        anchors.forEach((el) => {
+            getObjectPath(el, 'href');
+        });
+
+        // Pre-sign immediately on pages with a small number of links;
+        // pages with large archives (e.g. SP Flash Tool) sign on hover/focus/click to avoid rate limits.
+        if (anchors.length <= 12) {
+            anchors.forEach((el) => {
+                signElement(el, 'href', false);
+            });
+        }
+
+        scope.querySelectorAll('iframe[data-download-url*="download.mobileosupdates.com/"], iframe[data-download-url*="download.memeosupdates.com/"]').forEach((el) => {
+            signElement(el, 'data-download-url', false);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => signAllDownloadLinks(document), { once: true });
+    } else {
+        signAllDownloadLinks(document);
+    }
+
+    function warmSignFromEvent(event) {
+        const link = event.target && event.target.closest ? event.target.closest('a') : null;
+        if (!link) return;
+        const objectPath = getObjectPath(link, 'href');
+        if (!objectPath) return;
+        signElement(link, 'href', false);
+    }
+
+    document.addEventListener('mouseenter', warmSignFromEvent, true);
+    document.addEventListener('focusin', warmSignFromEvent, true);
+
+    document.addEventListener('click', async function(event) {
+        const link = event.target && event.target.closest ? event.target.closest('a') : null;
+        if (!link) return;
+
+        const objectPath = getObjectPath(link, 'href');
+        if (!objectPath) return;
+
+        const href = (link.getAttribute('href') || '').trim();
+        if (hasFreshSignature(href)) return;
+
+        event.preventDefault();
+        try {
+            const signed = await signElement(link, 'href', true);
+            const targetUrl = signed || href;
+            if (!targetUrl || targetUrl === 'javascript:void(0)') return;
+            if (link.target && link.target !== '_self') {
+                window.open(targetUrl, link.target, 'noopener');
+            } else {
+                window.location.href = targetUrl;
+            }
+        } catch (error) {
+            if (href && href !== 'javascript:void(0)') {
+                window.location.href = href;
+            }
+        }
+    });
+
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            mutation.addedNodes.forEach((node) => {
+                if (node.nodeType === 1) signAllDownloadLinks(node);
+            });
+        });
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>

@@ -1,0 +1,5 @@
+<a href="https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS4.0.1.0.XNNEUXM/rothko_eea_global-ota_full-OS4.0.1.0.XNNEUXM-user-17.0-c238136711.zip" class="hyperos-download-btn">
+<a href="https://download.memeosupdates.com/parts/magisk_v31.1_OS4.0.1.0.XNNEUXM.zip" data-sign-object="parts/magisk_v31.1_OS4.0.1.0.XNNEUXM.zip" class="hyperos-download-btn js-signed-download">
+<a href="https://download.memeosupdates.com/parts/kernelsu_v3.3.1_OS4.0.1.0.XNNEUXM.zip" data-sign-object="parts/kernelsu_v3.3.1_OS4.0.1.0.XNNEUXM.zip" class="hyperos-download-btn js-signed-download">
+<a href="https://download.memeosupdates.com/parts/kernelsu_next_v3.4.2_OS4.0.1.0.XNNEUXM.zip" data-sign-object="parts/kernelsu_next_v3.4.2_OS4.0.1.0.XNNEUXM.zip" class="hyperos-download-btn js-signed-download">
+<a href="https://download.memeosupdates.com/parts/OS4.0.1.0.XNNEUXM.zip" data-sign-object="parts/OS4.0.1.0.XNNEUXM.zip" class="hyperos-download-btn js-signed-download">
