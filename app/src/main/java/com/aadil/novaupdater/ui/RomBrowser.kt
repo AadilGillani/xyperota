@@ -40,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -176,7 +177,7 @@ private fun BuildCard(r: RomRow, latest: Boolean, installed: Boolean, onClick: (
 }
 
 /** What the build page shows, read inside the app. */
-private data class BuildInfo(val changelog: List<String>, val recovery: String?, val recoveryLabel: String?, val size: String?, val built: String?, val loading: Boolean)
+private data class BuildInfo(val changelog: List<String>, val recovery: String?, val recoveryLabel: String?, val size: String?, val built: String?, val loading: Boolean, val md5: String? = null)
 
 private const val GRAB_JS = """
 (function(){
@@ -193,6 +194,7 @@ private const val GRAB_JS = """
  var m=t.match(/Archive Size:?\s*([\d.]+\s*[KMG]B)/i); out.size=m?m[1]:'';
  var z=t.match(/Recovery[^\n]{0,40}?([\d.]+\s*G(?:B)?)\b/i); if(z) out.romSize=z[1];
  var bd=t.match(/Build Date:?\s*([^\n]+)/i); out.built=bd?bd[1].trim():'';
+ var md=t.match(/MD5[^\n]{0,20}?\b([a-f0-9]{32})\b/i); out.md5=md?md[1].toLowerCase():'';
  return JSON.stringify(out);
 })()
 """
@@ -218,7 +220,12 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
     var showPage by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(BuildInfo(emptyList(), null, null, null, null, true)) }
     var showAll by remember { mutableStateOf(false) }
-    if (showPage) InAppPage(r.build, r.pageUrl, "mobileosupdates.com") { showPage = false }
+    val sitePage by produceState(false, r.build) { value = runCatching { com.aadil.novaupdater.tools.SiteLinks.hasBuildPage(r.build) }.getOrDefault(false) }
+    val published = remember(r.build) { com.aadil.novaupdater.tools.PublishedRoms.load(context).firstOrNull { it.version == r.build }?.md5 }
+    if (showPage) {
+        if (sitePage) InAppPage(r.build, com.aadil.novaupdater.tools.SiteLinks.buildPage(r.build), "turboenhancer.app") { showPage = false }
+        else InAppPage(r.build, r.pageUrl, "mobileosupdates.com") { showPage = false }
+    }
     FullPage("${vm.device.codename} · ${r.region}", onClose) {
         // Reads the build page in the background and shows its changelog and file details here.
         AndroidView(
@@ -242,6 +249,7 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                                             (o.optString("romSize").ifEmpty { null } ?: o.optString("size").ifEmpty { null }),
                                             o.optString("built").ifEmpty { null },
                                             loading = lines.isEmpty() && tries < 10,
+                                            md5 = o.optString("md5").ifEmpty { null },
                                         )
                                     }
                                     if (lines.isEmpty() && tries < 10) view.postDelayed({ poll() }, 1500)
@@ -265,6 +273,15 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                 r.date?.let { InfoRow("Security patch", it) }
                 info.built?.let { InfoRow("Built", it.take(24)) }
                 if (r.build == vm.device.romBuild.raw) InfoRow("On your phone", "Installed", Nova.Green)
+            }
+            val myPatch = android.os.Build.VERSION.SECURITY_PATCH
+            if (r.date != null && Regex("""\d{4}-\d{2}-\d{2}""").matches(r.date) && r.date < myPatch) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "This build is older than the one on your phone (patch ${r.date}, yours is $myPatch). Going back needs a wipe and an unlocked bootloader, " +
+                        "and anti-rollback can block it. Check with Tools, Anti-rollback check first.",
+                    color = Nova.Amber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                )
             }
 
             SectionHeader("What's new", info.changelog.size.takeIf { it > 0 }, Nova.Accent)
@@ -298,6 +315,15 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                     InfoRow("Size", it)
                     estimate(it)?.let { e -> Text(e, color = Nova.TextDim, fontSize = 12.sp) }
                 }
+                val md5 = info.md5 ?: published
+                md5?.let { m ->
+                    InfoRow("MD5", m.take(12) + "…")
+                    Text("Tap to copy the full MD5, then check the file with Tools, ROM download verifier.", color = Nova.TextDim, fontSize = 12.sp,
+                        modifier = Modifier.clickable {
+                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("MD5", m))
+                            vm.toast("Copied the MD5")
+                        })
+                }
                 Spacer(Modifier.height(10.dp))
                 GradientButton("Download", Modifier.fillMaxWidth(), Icons.Rounded.Download, enabled = info.recovery != null) {
                     info.recovery?.let { openUrl(context, it) }
@@ -311,7 +337,7 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                 vm.toast("Copied ${r.build}")
             }
             Spacer(Modifier.height(8.dp))
-            Text("Full page", color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.clickable { showPage = true }.padding(vertical = 6.dp))
+            Text(if (sitePage) "Open on turboenhancer.app" else "Full page", color = if (sitePage) Nova.Accent else Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.clickable { showPage = true }.padding(vertical = 6.dp))
             Text(
                 "System updates install through Xiaomi's own updater. Flashing a ROM by hand can wipe your phone, so " +
                     "Turbo Enhancer never flashes anything.",

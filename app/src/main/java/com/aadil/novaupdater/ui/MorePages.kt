@@ -147,7 +147,7 @@ fun PhonesPage(vm: MainViewModel) {
     var compare by remember { mutableStateOf<List<PhoneSpec>>(emptyList()) }
     var showCompare by remember { mutableStateOf(false) }
     open?.let { p -> FullPage(p.name, { open = null }) { PhoneSheet(p) } }
-    if (showCompare && compare.size == 2) FullPage("Compare", { showCompare = false }) { CompareSheet(compare[0], compare[1]) }
+    if (showCompare && compare.size >= 2) FullPage("Compare", { showCompare = false }) { CompareSheet(compare) }
     val sorted = when (rank) {
         Rank.NEWEST -> phones.sortedByDescending { it.launch ?: "" }
         Rank.PERFORMANCE -> phones.filter { it.antutu != null }.sortedByDescending { it.antutu }
@@ -174,10 +174,10 @@ fun PhonesPage(vm: MainViewModel) {
                 GlassCard(padding = PaddingValues(12.dp)) {
                     Text("Compare: " + compare.joinToString(" vs ") { it.name }, color = Nova.Text, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        if (compare.size == 2) Text("Show", color = Nova.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { showCompare = true })
+                        if (compare.size >= 2) Text("Show", color = Nova.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { showCompare = true })
                         Text("Clear", color = Nova.TextFaint, modifier = Modifier.clickable { compare = emptyList() })
                     }
-                    if (compare.size == 1) Text("Tap + on a second phone.", color = Nova.TextDim, fontSize = 12.sp)
+                    if (compare.size < 3) Text(if (compare.size == 1) "Tap + on a second phone. You can compare up to 3." else "Tap + to add a third phone.", color = Nova.TextDim, fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -203,7 +203,7 @@ fun PhonesPage(vm: MainViewModel) {
                 Spacer(Modifier.width(8.dp))
                 Text(if (p in compare) "✓" else "+", color = Nova.Accent, fontWeight = FontWeight.Bold, fontSize = 18.sp,
                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable {
-                        compare = if (p in compare) compare - p else (compare + p).takeLast(2)
+                        compare = if (p in compare) compare - p else (compare + p).takeLast(3)
                     }.padding(horizontal = 8.dp))
             }
         }
@@ -242,23 +242,21 @@ private fun PhoneSheet(p: PhoneSpec) {
 }
 
 @Composable
-private fun CompareSheet(a: PhoneSpec, b: PhoneSpec) {
+private fun CompareSheet(list: List<PhoneSpec>) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.padding(vertical = 6.dp)) {
-            Spacer(Modifier.width(100.dp))
-            Text(a.name, color = Nova.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(b.name, color = Nova.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(80.dp))
+            list.forEach { Text(it.name, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f)) }
         }
-        val ga = specGroups(a); val gb = specGroups(b)
-        ga.forEachIndexed { gi, (title, rows) ->
+        val groups = list.map { specGroups(it) }
+        groups[0].forEachIndexed { gi, (title, rows) ->
             SectionHeader(title, color = Nova.Accent)
             GlassCard(padding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
-                rows.forEachIndexed { i, (k, v) ->
+                rows.forEachIndexed { i, (k, _) ->
                     if (i > 0) ThinDivider()
                     Row(Modifier.padding(vertical = 8.dp)) {
-                        Text(k, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.width(88.dp))
-                        Text(v ?: "–", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text(gb[gi].second[i].second ?: "–", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(k, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.width(72.dp))
+                        groups.forEach { g -> Text(g[gi].second[i].second ?: "–", color = Nova.Text, fontSize = 12.sp, modifier = Modifier.weight(1f)) }
                     }
                 }
             }

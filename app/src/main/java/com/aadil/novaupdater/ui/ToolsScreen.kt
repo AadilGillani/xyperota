@@ -104,7 +104,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM }
+private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT }
 
 @Composable
 fun ToolsScreen(vm: MainViewModel) {
@@ -130,6 +130,13 @@ fun ToolsScreen(vm: MainViewModel) {
         ToolPage.DECODER -> SubPage("Model and build decoder", back) { DecoderPage(vm) }
         ToolPage.CODES -> SubPage("Device codes AA–ZZ", back) { DeviceCodesPage(vm) }
         ToolPage.CODENAMES -> SubPage("Codename explorer", back) { CodenameExplorer(vm) }
+        ToolPage.ROLLBACK -> SubPage("Anti-rollback check", back) { AntiRollbackPage(vm) }
+        ToolPage.VERIFY -> SubPage("ROM download verifier", back) { VerifyPage(vm) }
+        ToolPage.FLASHING -> SubPage("Unlock and flashing guides", back) { FlashingGuidesPage(vm) }
+        ToolPage.BEFORE -> SubPage("Before you update", back) { BeforeUpdatePage(vm) }
+        ToolPage.HARDWARE -> SubPage("Screen and hardware tests", back) { HardwareTestsPage(vm) }
+        ToolPage.HEAT -> SubPage("Heat and throttling test", back) { HeatTestPage(vm) }
+        ToolPage.ROLLOUT -> SubPage("Rollout alerts by region", back) { RolloutAlertsPage(vm) }
     }
 }
 
@@ -142,6 +149,11 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
             ToolCard(Icons.Rounded.HealthAndSafety, Nova.Green, "Device check", "Score, security, support dates, storage and battery") { open(ToolPage.CHECK) }
             ToolCard(Icons.Rounded.Upcoming, Nova.Accent, "System updates", "Every build for your phone by region, with changelogs") { open(ToolPage.ROMS) }
             ToolCard(Icons.Rounded.NotificationsActive, Nova.Accent, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts") { open(ToolPage.UPCOMING) }
+            ToolCard(Icons.Rounded.NotificationsActive, Nova.Cyan, "Rollout alerts by region", "A notification when a new build reaches the regions you pick") { open(ToolPage.ROLLOUT) }
+            ToolCard(Icons.Rounded.Verified, Nova.Green, "Before you update", "Backup and battery checklist, then the system updater") { open(ToolPage.BEFORE) }
+            ToolCard(Icons.Rounded.Verified, Nova.Cyan, "ROM download verifier", "Check a downloaded ROM's MD5 before installing it") { open(ToolPage.VERIFY) }
+            ToolCard(Icons.Rounded.Lock, Nova.Amber, "Anti-rollback check", "Whether a fastboot package can go on your phone") { open(ToolPage.ROLLBACK) }
+            ToolCard(Icons.Rounded.Lock, Nova.Red, "Unlock and flashing guides", "Bootloader unlock wait, Mi Flash and going back to stock") { open(ToolPage.FLASHING) }
             ToolCard(Icons.Rounded.Verified, Nova.Cyan, "Support & EOL", "When your phone stops getting updates, and AER status") { open(ToolPage.SUPPORT) }
             ToolCard(Icons.Rounded.VisibilityOff, Nova.Accent2, "Hidden settings", "Settings screens your phone has but doesn't show") { open(ToolPage.HIDDEN) }
             ToolCard(Icons.Rounded.CleaningServices, Nova.Amber, "Debloater",
@@ -161,6 +173,8 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
             ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent2, "Codename explorer", "Phones by codename, naming themes and unused names") { open(ToolPage.CODENAMES) }
             ToolCard(Icons.Rounded.PhoneAndroid, Nova.Green, "Spec sheet", "Your phone's specs, read from the phone") { open(ToolPage.SPECS) }
             ToolCard(Icons.Rounded.PrivacyTip, Nova.Red, "Permission audit", "Which apps can use the camera, mic and location") { open(ToolPage.PERMISSIONS) }
+            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent2, "Screen and hardware tests", "Dead pixels, touch, speaker, vibration, flashlight and sensors") { open(ToolPage.HARDWARE) }
+            ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Red, "Heat and throttling test", "How much your phone slows down when it gets hot") { open(ToolPage.HEAT) }
             ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Green, "Battery", "Health, temperature, charges today, usage graph and battery saver") { open(ToolPage.BATTERY) }
             ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison") { open(ToolPage.PHONES) }
             ToolCard(Icons.Rounded.Lock, Nova.Red, "Secret codes", "Checked Xiaomi dialer codes, with warnings") { open(ToolPage.SECRET) }
