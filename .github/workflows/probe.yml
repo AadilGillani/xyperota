@@ -39,6 +39,14 @@ jobs:
           for u in https://xiaomitime.com/feed/ https://www.gizmochina.com/tag/xiaomi/feed/ https://xiaomiui.net/feed/ https://www.xda-developers.com/feed/tag/xiaomi/ https://www.notebookcheck.net/RSS-Feed-Notebook-Reviews-and-News.8156.0.html https://www.gsmarena.com/rss-news-reviews.php3 https://blog.mi.com/en/feed/ https://www.androidauthority.com/feed/; do
             code=$(curl -s -o f.xml -w '%{http_code}' -A "$UA" -L "$u"); echo "$code $u $(grep -o '<item>' f.xml | wc -l) items, first: $(grep -o '<title>[^<]*' f.xml | sed -n 2p)" >> feeds.txt
           done
+      - name: EOL page
+        shell: bash {0}
+        run: |
+          cd out
+          UA="TurboEnhancer/0.8 (Android; personal update checker)"
+          curl -sL -A "$UA" "https://mobileosupdates.com/eol" -o eol.html
+          wc -c eol.html >> summary.txt
+          sed 's/></>\n</g' eol.html | grep -n -i -E 'eol|<tr|<td|<h[1-4]|class="[^"]*(device|card|item)' | sed -n '1,400p' | cut -c1-300 > eol_ctx.txt
       - name: Save to branch
         run: |
           cd out
