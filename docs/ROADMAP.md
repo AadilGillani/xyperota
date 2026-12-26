@@ -58,3 +58,8 @@ A matching signature means the same developer, not that an update is safe. The a
 ## Requests received (backlog)
 - Signature check, rollback vault, update rules, hash check, permission timeline, split APK support, backup and restore, battery health, widget, offline device database.
 - The 100-feature strategy plan and the technical review are tracked here by phase; claims in them are unverified until checked.
+
+## Plan after test build 4 (Dec 26)
+- Build 5: home screen widget (update status, patch age, EOL countdown); update size and time estimate for app and ROM updates; changelog digest (plain-English summary of long ROM changelogs, shown on the build page); "Is it safe to update?" score from community reports (needs the reports server switched on); two-phone comparison; camera app finder.
+- Build 6: spec database for many phones (format in docs/SPECS_FORMAT.md, shared with the website); rankings only from data we may use (benchmark and popularity need a licensed source); bootloader and flashing guides matched to the phone (read-only guides, the app never flashes).
+- "More from us" section for future companion apps: plain descriptions, no fear-based ads.
