@@ -11,7 +11,16 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLConnection
 import java.net.URLEncoder
+
+/** The project's publishable key is not a bearer token. Legacy anon keys are JWTs. */
+internal fun URLConnection.setCommunityAuthHeaders(apiKey: String, accessToken: String?) {
+    setRequestProperty("apikey", apiKey)
+    val bearer = accessToken?.takeIf { it.isNotBlank() && it != apiKey }
+        ?: apiKey.takeIf { it.startsWith("eyJ") }
+    if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
+}
 
 /**
  * A small client for the Communities backend (Supabase), using its plain web API so the app needs
@@ -88,7 +97,7 @@ object Supa {
             if (cur.expiresAt - System.currentTimeMillis() / 1000 > 60) return@withLock cur.accessToken
             try {
                 val res = raw("POST", "/auth/v1/token?grant_type=refresh_token",
-                    JSONObject().put("refresh_token", cur.refreshToken).toString(), bearer = key)
+                    JSONObject().put("refresh_token", cur.refreshToken).toString())
                 saveSession(JSONObject(res)).accessToken
             } catch (e: ApiError) {
                 if (e.status in 400..499) clearSession()
@@ -103,7 +112,7 @@ object Supa {
         method: String,
         path: String,
         body: String? = null,
-        bearer: String = key,
+        bearer: String? = null,
         contentType: String = "application/json",
         bytes: ByteArray? = null,
         prefer: String? = null,
@@ -114,8 +123,7 @@ object Supa {
             requestMethod = method
             connectTimeout = 15_000
             readTimeout = 25_000
-            setRequestProperty("apikey", key)
-            setRequestProperty("Authorization", "Bearer $bearer")
+            setCommunityAuthHeaders(key, bearer)
             setRequestProperty("Accept", "application/json")
             prefer?.let { setRequestProperty("Prefer", it) }
             extraHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
@@ -166,7 +174,7 @@ object Supa {
         auth: Boolean = true,
         prefer: String? = null,
     ): String = withContext(Dispatchers.IO) {
-        val bearer = if (auth) token() ?: key else key
+        val bearer = if (auth) token() else null
         raw(method, path, body, bearer = bearer, prefer = prefer)
     }
 
@@ -223,7 +231,7 @@ object Supa {
     // ----- Sign-in (Supabase Auth) -----
 
     suspend fun authPost(path: String, body: JSONObject, withUser: Boolean = false): String = withContext(Dispatchers.IO) {
-        val bearer = if (withUser) token() ?: key else key
+        val bearer = if (withUser) token() else null
         raw("POST", "/auth/v1/$path", body.toString(), bearer = bearer)
     }
 
