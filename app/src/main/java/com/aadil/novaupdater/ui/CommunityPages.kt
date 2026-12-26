@@ -102,7 +102,7 @@ const val COMMUNITY_RULES = """1. Be kind. No harassment, bullying, threats, hat
 
 Moderators can remove posts and comments that break these rules and can ban accounts. Posts that several people report are hidden until a moderator checks them. You can report any post, comment or account from its menu, and block anyone. You can delete your account and everything you posted at any time from your account page.
 
-Turbo Enhancer Communities is not made by or connected to Xiaomi."""
+HyperOTA Communities is not made by or connected to Xiaomi."""
 
 @Composable
 fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
@@ -637,7 +637,7 @@ fun RulesPage(cvm: CommunityViewModel, nav: CNav) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text(COMMUNITY_RULES, color = Nova.Text, fontSize = 15.sp, lineHeight = 22.sp)
             Spacer(Modifier.height(10.dp))
-            Text("Full terms: turboenhancer.app/community/terms", color = Nova.TextDim, fontSize = 13.sp)
+            Text("Full terms: hyperota.app/community/terms", color = Nova.TextDim, fontSize = 13.sp)
         }
         val p = profile
         if (p != null && !p.acceptedRules) {

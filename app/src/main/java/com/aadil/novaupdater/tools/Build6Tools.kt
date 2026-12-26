@@ -163,9 +163,9 @@ object HeatTest {
     }
 }
 
-/** Our own website's build pages. Used instead of other sites once turboenhancer.app is online. */
+/** Our own website's build pages. Used instead of other sites once hyperota.app is online. */
 object SiteLinks {
-    const val BASE = "https://turboenhancer.app"
+    const val BASE = "https://hyperota.app"
     @Volatile private var live: Boolean? = null
 
     fun buildPage(build: String) = "$BASE/builds/$build/"

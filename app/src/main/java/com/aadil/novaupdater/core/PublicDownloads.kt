@@ -12,12 +12,12 @@ import java.io.File
 /**
  * HyperOS only lets Xiaomi's own File Manager install updates to Xiaomi system apps
  * (other installers get INSTALL_FAILED_HYPEROS_ISOLATION_VIOLATION). So for those apps,
- * Turbo Enhancer saves the checked APK in Downloads/TurboEnhancer and opens it in File Manager,
+ * HyperOTA saves the checked APK in Downloads/HyperOTA and opens it in File Manager,
  * where you tap Install. This is the path HyperOS itself offers; nothing is bypassed.
  */
 object PublicDownloads {
 
-    const val FOLDER = "TurboEnhancer"
+    const val FOLDER = "HyperOTA"
     private val FILE_MANAGERS = listOf("com.mi.android.globalFileexplorer", "com.android.fileexplorer")
 
     /** Xiaomi system apps on a Xiaomi phone go through File Manager. */
@@ -30,7 +30,7 @@ object PublicDownloads {
     fun fileManagerPackage(context: Context): String? =
         FILE_MANAGERS.firstOrNull { context.packageManager.getLaunchIntentForPackage(it) != null }
 
-    /** Copies the APK into Downloads/TurboEnhancer and returns its content Uri. */
+    /** Copies the APK into Downloads/HyperOTA and returns its content Uri. */
     fun saveToDownloads(context: Context, src: File, displayName: String): Uri {
         require(Build.VERSION.SDK_INT >= 29) { "Needs Android 10 or newer" }
         val resolver = context.contentResolver

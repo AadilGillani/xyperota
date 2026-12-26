@@ -344,12 +344,12 @@ fun AutoStartPage(vm: MainViewModel) {
             Note("Auto-start is part of the GitHub edition, because it needs Shizuku or wireless ADB.", Nova.Amber)
             return@Column
         }
-        Note("After a restart, Wireless debugging turns off, so Shizuku and Turbo Enhancer's ADB mode stop working until you start them again. This turns Wireless debugging back on by itself, but only on Wi-Fi networks you trust.")
+        Note("After a restart, Wireless debugging turns off, so Shizuku and HyperOTA's ADB mode stop working until you start them again. This turns Wireless debugging back on by itself, but only on Wi-Fi networks you trust.")
         ConnectionCard(vm)
         Spacer(Modifier.height(8.dp))
         GlassCard {
             Text("1. Allow it once", color = Nova.Text, fontWeight = FontWeight.SemiBold)
-            Note("Turbo Enhancer needs permission to change Wireless debugging. It's granted through Shizuku or ADB, once.")
+            Note("HyperOTA needs permission to change Wireless debugging. It's granted through Shizuku or ADB, once.")
             if (granted) Text("Allowed", color = Nova.Green, fontWeight = FontWeight.Bold)
             else OutlineButton("Allow", Modifier.fillMaxWidth()) {
                 if (shizuku != 2) vm.toast("Connect Shizuku or wireless ADB first.") else vm.grantWriteSecure { granted = it || AutoStart.canWriteSecure(context) }
@@ -428,7 +428,7 @@ fun DebloatProfilesPage(vm: MainViewModel) {
         GlassCard {
             Text("Save what you've turned off", color = Nova.Text, fontWeight = FontWeight.SemiBold)
             val current = vm.currentDebloatProfile(name)
-            Note("${current.packages.size} apps turned off with Turbo Enhancer.")
+            Note("${current.packages.size} apps turned off with HyperOTA.")
             OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             OutlineButton("Save list", Modifier.fillMaxWidth()) {
@@ -454,12 +454,12 @@ fun DebloatProfilesPage(vm: MainViewModel) {
         }
         SectionHeader("Use a friend's list", color = Nova.Cyan)
         GlassCard {
-            Note("Paste a list someone shared from Turbo Enhancer. Check it before applying: only use lists from people you trust, for the same phone.")
+            Note("Paste a list someone shared from HyperOTA. Check it before applying: only use lists from people you trust, for the same phone.")
             OutlinedTextField(imported, { imported = it }, label = { Text("Shared list") }, modifier = Modifier.fillMaxWidth().height(120.dp))
             Spacer(Modifier.height(8.dp))
             OutlineButton("Add list", Modifier.fillMaxWidth()) {
                 val p = DebloatProfile.fromText(imported)
-                if (p == null) vm.toast("That isn't a Turbo Enhancer debloat list.")
+                if (p == null) vm.toast("That isn't a HyperOTA debloat list.")
                 else { DebloatProfiles.save(context, p); imported = ""; refresh++; vm.toast("Added ${p.name} with ${p.packages.size} apps.") }
             }
         }
@@ -493,7 +493,7 @@ fun UndoLogPage(vm: MainViewModel) {
             dismissButton = { TextButton({ resetAsk = false }) { Text("Cancel") } })
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Note("Every change Turbo Enhancer makes to your phone is listed here, newest first, with a way to put it back.")
+        Note("Every change HyperOTA makes to your phone is listed here, newest first, with a way to put it back.")
         if (ShellBridge.SUPPORTED && shizuku != 2) Note("Connect Shizuku or wireless ADB to undo changes.", Nova.Amber)
         if (entries.isEmpty()) Note("No changes yet.")
         else {

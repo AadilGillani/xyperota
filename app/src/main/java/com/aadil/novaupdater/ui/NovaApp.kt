@@ -245,7 +245,7 @@ fun NovaApp(vm: MainViewModel) {
     )
 }
 
-/** Turbo Enhancer's own bottom bar: the selected tab gets a filled gradient tile. */
+/** HyperOTA's own bottom bar: the selected tab gets a filled gradient tile. */
 @Composable
 private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
     val hyper = Nova.Hyper

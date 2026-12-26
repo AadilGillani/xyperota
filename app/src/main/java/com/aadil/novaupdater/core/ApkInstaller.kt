@@ -67,7 +67,7 @@ object ApkInstaller {
         return inspectFile(context, raw, work, expectedPackage)
     }
 
-    /** Same checks for a file Turbo Enhancer downloaded itself. */
+    /** Same checks for a file HyperOTA downloaded itself. */
     fun inspectDownloaded(context: Context, file: File, expectedPackage: String?): ApkCheck {
         val work = File(context.cacheDir, "incoming_" + file.nameWithoutExtension).apply { deleteRecursively(); mkdirs() }
         val raw = File(work, "picked.bin")
@@ -106,7 +106,7 @@ object ApkInstaller {
         val newCode = AppScanner.longVersionCode(info)
         val oldCode = installed?.let { AppScanner.longVersionCode(it) }
         if (installed == null) {
-            warnings += "This app isn't installed. Turbo Enhancer is meant for updating apps you already have."
+            warnings += "This app isn't installed. HyperOTA is meant for updating apps you already have."
         } else {
             if (!certMatch) {
                 problems += "The signing key doesn't match the installed app. Android would refuse it, " +

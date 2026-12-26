@@ -45,14 +45,14 @@ import com.aadil.novaupdater.tools.Site
 import com.aadil.novaupdater.tools.SiteLinks
 import kotlinx.coroutines.launch
 
-/** Opens a page on turboenhancer.app. Until the site is online it says so, or opens [fallback] if given. */
+/** Opens a page on hyperota.app. Until the site is online it says so, or opens [fallback] if given. */
 fun openSite(context: Context, vm: MainViewModel, url: String?, fallback: String? = null) {
     vm.launchIo {
         val live = SiteLinks.isLive()
         when {
             live && url != null -> vm.onMain { openUrl(context, url) }
             fallback != null -> vm.onMain { openUrl(context, fallback) }
-            else -> vm.toast("turboenhancer.app isn't online yet. This page opens there once it is.")
+            else -> vm.toast("hyperota.app isn't online yet. This page opens there once it is.")
         }
     }
 }
@@ -71,12 +71,12 @@ fun NewsPage(vm: MainViewModel) {
         SectionHeader("For your ${vm.device.marketName}", builds.size.takeIf { it > 0 }, Nova.Accent)
         if (builds.isEmpty()) Text(if (roms.loading) "Loading builds…" else "No builds listed yet.", color = Nova.TextDim)
         builds.take(6).forEach { NewsCard(it, vm, context) }
-        SectionHeader("Turbo Enhancer news", posts?.size?.takeIf { it > 0 }, Nova.Cyan)
+        SectionHeader("HyperOTA news", posts?.size?.takeIf { it > 0 }, Nova.Cyan)
         val p = posts
         if (p == null) Text("Loading…", color = Nova.TextDim)
         else if (p.isEmpty()) Text("No news yet.", color = Nova.TextDim)
         else p.forEach { NewsCard(it, vm, context) }
-        Text("News comes from turboenhancer.app. Until the site is online, you see the copy that came with this version.",
+        Text("News comes from hyperota.app. Until the site is online, you see the copy that came with this version.",
             color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(24.dp))
     }
@@ -139,7 +139,7 @@ fun AppUpdateCard(vm: MainViewModel, installEnabled: Boolean) {
     var busy by remember { mutableStateOf(false) }
     GlassCard(padding = PaddingValues(16.dp)) {
         Text("App updates", color = Nova.Text, fontWeight = FontWeight.SemiBold)
-        Text("You have Turbo Enhancer $local.", color = Nova.TextDim, fontSize = 13.sp)
+        Text("You have HyperOTA $local.", color = Nova.TextDim, fontSize = 13.sp)
         state?.let { Text(it, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(10.dp))
         val f = found
@@ -176,7 +176,7 @@ fun DeveloperPage(vm: MainViewModel, onLock: () -> Unit) {
     val context = LocalContext.current
     var flags by remember { mutableStateOf(DevMode.FLAGS.associate { it.first to DevMode.flag(context, it.first) }) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Text("Testing tools for Turbo Enhancer. They only change what this phone shows, and can be turned off any time.",
+        Text("Testing tools for HyperOTA. They only change what this phone shows, and can be turned off any time.",
             color = Nova.TextDim, fontSize = 13.sp)
         SectionHeader("Pre-release switches", color = Nova.Accent)
         GlassCard(padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
@@ -207,7 +207,7 @@ fun DeveloperPage(vm: MainViewModel, onLock: () -> Unit) {
                 color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
             if (log.isNotEmpty()) Text("Copy", color = Nova.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp).clickable {
                 val cm = context.getSystemService(android.content.ClipboardManager::class.java)
-                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Turbo Enhancer screens", log))
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("HyperOTA screens", log))
                 vm.toast("Copied.")
             })
         }
@@ -226,7 +226,7 @@ fun DeveloperPage(vm: MainViewModel, onLock: () -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         OutlineButton("Copy phone details", Modifier.fillMaxWidth()) {
-            val text = "Turbo Enhancer ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}\n${vm.device.marketName} ${vm.device.model} ${vm.device.codename}\n${vm.device.romBuild.raw}\n${android.os.Build.FINGERPRINT}"
+            val text = "HyperOTA ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}\n${vm.device.marketName} ${vm.device.model} ${vm.device.codename}\n${vm.device.romBuild.raw}\n${android.os.Build.FINGERPRINT}"
             context.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("details", text))
             vm.toast("Copied.")
         }
@@ -283,7 +283,7 @@ fun EolListPage(vm: MainViewModel) {
         Text("Worked out from each phone's launch month and the years of security updates Xiaomi promised. Xiaomi's own date can differ by a few months.",
             color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(8.dp))
-        OutlineButton("Open on turboenhancer.app", Modifier.fillMaxWidth()) { openSite(context, vm, Site.url(context, "enterprise_list")) }
+        OutlineButton("Open on hyperota.app", Modifier.fillMaxWidth()) { openSite(context, vm, Site.url(context, "enterprise_list")) }
         Spacer(Modifier.height(24.dp))
     }
 }

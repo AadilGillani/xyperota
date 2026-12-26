@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Upcoming
@@ -95,12 +98,38 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
     LazyColumn(state = androidx.compose.foundation.lazy.rememberLazyListState(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Turbo Enhancer", color = Nova.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                Text("HyperOTA", color = Nova.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 8.dp))
                 IconButton(onClick = { vm.refreshAll() }) { Icon(Icons.Filled.Refresh, "Refresh everything", tint = Nova.Text) }
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // The phone: its photo next to its name, like the top of HyperOS's My device page. Tap for the spec sheet.
+            GlassCard(padding = PaddingValues(14.dp), onClick = { onOpenTool(ToolPage.SPECS) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(width = 76.dp, height = 100.dp).clip(RoundedCornerShape(16.dp)).background(Nova.CardHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val photo = life?.photo
+                        if (photo != null) RemoteImage(photo, { vm.screenshotBytes(it) }, Modifier.fillMaxSize().padding(6.dp), androidx.compose.ui.layout.ContentScale.Fit)
+                        else Icon(Icons.Filled.PhoneAndroid, null, tint = Nova.TextFaint, modifier = Modifier.size(40.dp))
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(name, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 26.sp)
+                        Text("${d.codename} · ${d.model}", color = Nova.TextDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StatusChip("Android ${d.androidRelease}", Nova.Green)
+                            if (d.romBuild.isValid) StatusChip(d.romBuild.regionName, Nova.Accent)
+                        }
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = Nova.TextFaint)
+                }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 VersionArt(d.osLabel.substringAfterLast(' ').ifEmpty { "?" })
                 Spacer(Modifier.height(6.dp))
                 Text(d.osLabel, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
@@ -163,11 +192,10 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
         item {
             SectionHeader("Your phone")
             SettingsGroup {
-                SettingRow(Icons.Filled.PhoneAndroid, Color(0xFF3482FF), name, "${d.codename} · ${d.model} · Android ${d.androidRelease}",
-                    value = d.romBuild.regionName.takeIf { d.romBuild.isValid }, onClick = { onOpenTool(ToolPage.SPECS) })
+                SettingRow(Icons.Filled.Memory, Color(0xFF3482FF), "Spec sheet", "Display, chip, cameras, battery and more", onClick = { onOpenTool(ToolPage.SPECS) })
                 SettingRow(Icons.Filled.Shield, Color(0xFF1DB26B), "Support and end of life", "Security patch ${d.securityPatch}",
                     value = timeLeft(life?.eolDate)?.first, onClick = { onOpenTool(ToolPage.SUPPORT) })
-                SettingRow(Icons.Filled.Newspaper, Color(0xFFFF8A00), "News", "New builds for your phone and Turbo Enhancer news", onClick = { onOpenTool(ToolPage.NEWS) })
+                SettingRow(Icons.Filled.Newspaper, Color(0xFFFF8A00), "News", "New builds for your phone and HyperOTA news", onClick = { onOpenTool(ToolPage.NEWS) })
             }
         }
 
@@ -197,14 +225,14 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
             Spacer(Modifier.height(14.dp))
             Text(
                 "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own " +
-                    "updater; Turbo Enhancer never flashes anything. Not affiliated with or endorsed by Xiaomi.",
+                    "updater; HyperOTA never flashes anything. Not affiliated with or endorsed by Xiaomi.",
                 color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
     }
 }
 
-/** The version as a large soft-blue number with a glow behind it: Turbo Enhancer's own artwork, not Xiaomi's logo. */
+/** The version as a large soft-blue number with a glow behind it: HyperOTA's own artwork, not Xiaomi's logo. */
 @Composable
 private fun VersionArt(number: String) {
     val accent = Nova.Accent
@@ -224,7 +252,7 @@ private fun VersionArt(number: String) {
     }
 }
 
-/** Overview in Turbo Enhancer's own style. */
+/** Overview in HyperOTA's own style. */
 @Composable
 private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Unit, onOpenTool: (ToolPage) -> Unit) {
     val d = vm.device
@@ -249,7 +277,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
                 LogoMark(40.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Turbo Enhancer", color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("HyperOTA", color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Text("for HyperOS & MIUI phones", color = Nova.TextDim, fontSize = 13.sp)
                 }
                 IconButton(onClick = { vm.refreshAll() }) {
@@ -420,7 +448,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
             Spacer(Modifier.height(14.dp))
             Text(
                 "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own " +
-                    "updater; Turbo Enhancer never flashes anything. Not affiliated with or endorsed by Xiaomi.",
+                    "updater; HyperOTA never flashes anything. Not affiliated with or endorsed by Xiaomi.",
                 color = Nova.TextFaint, fontSize = 12.sp,
             )
         }

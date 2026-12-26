@@ -536,7 +536,7 @@ fun PostActions(p: Post, cvm: CommunityViewModel, nav: CNav, onChanged: (Post?) 
 }
 
 private fun sharePostLink(nav: CNav, p: Post) {
-    shareRequest = "https://turboenhancer.app/community/?post=${p.id}\n${p.title}"
+    shareRequest = "https://hyperota.app/community/?post=${p.id}\n${p.title}"
 }
 
 /** Set by the share menu item; read by [ShareHost]. */

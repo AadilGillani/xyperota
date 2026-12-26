@@ -187,7 +187,7 @@ fun toolGroups(): List<ToolGroup> {
         ToolGroup("Your phone", listOf(
             ToolEntry(ToolPage.SPECS, "Spec sheet", "Your phone's specs", Icons.Rounded.Memory, blue, "specifications"),
             ToolEntry(ToolPage.SUPPORT, "Support and end of life", "When your phone stops getting updates, and AER", Icons.Rounded.Shield, green, "eol aer"),
-            ToolEntry(ToolPage.NEWS, "News", "New builds for your phone and Turbo Enhancer news", Icons.Rounded.Newspaper, orange),
+            ToolEntry(ToolPage.NEWS, "News", "New builds for your phone and HyperOTA news", Icons.Rounded.Newspaper, orange),
         ), home = false),
     )
 }
@@ -694,7 +694,7 @@ private fun UpcomingPage(vm: MainViewModel) {
                     )
                 }
             }
-            Text("Source: MobileOS Updates, a public, fan-made build tracker. Turbo Enhancer doesn't ask Xiaomi's servers about builds that aren't public.",
+            Text("Source: MobileOS Updates, a public, fan-made build tracker. HyperOTA doesn't ask Xiaomi's servers about builds that aren't public.",
                 color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
         }
     }

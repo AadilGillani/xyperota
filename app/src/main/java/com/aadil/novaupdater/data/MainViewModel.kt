@@ -407,7 +407,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _detail.update { d ->
                 if (d?.app?.packageName == app.packageName) d.copy(apkMirror = st?.latest, apkMirrorPath = path, apkMirrorChecked = true) else d
             }
-            _message.value = "Linked. Turbo Enhancer will now track ${app.label} on APKMirror."
+            _message.value = "Linked. HyperOTA will now track ${app.label} on APKMirror."
         }
     }
 
@@ -648,7 +648,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Saves the checked APK to Downloads/TurboEnhancer and opens it in Xiaomi's File Manager. */
+    /** Saves the checked APK to Downloads/HyperOTA and opens it in Xiaomi's File Manager. */
     fun installWithFileManager(check: ApkCheck) {
         _apkCheck.value = null
         ApkInstaller.reset()
@@ -669,9 +669,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             r.onSuccess { uri ->
                 val opened = com.aadil.novaupdater.core.PublicDownloads.openInFileManager(app, uri)
                 _message.value = if (opened) {
-                    "Opened in File Manager. Tap Install there. The file is in Downloads/TurboEnhancer."
+                    "Opened in File Manager. Tap Install there. The file is in Downloads/HyperOTA."
                 } else {
-                    "Saved to Downloads/TurboEnhancer. Open it in File Manager and tap Install."
+                    "Saved to Downloads/HyperOTA. Open it in File Manager and tap Install."
                 }
             }.onFailure { _message.value = "Couldn't save the file: ${it.message}" }
             advanceQueue(
@@ -800,7 +800,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun grantWriteSecure(done: (Boolean) -> Unit) {
         viewModelScope.launch {
             val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "pm grant com.aadil.turboenhancer.full android.permission.WRITE_SECURE_SETTINGS")
-            _message.value = r.fold({ "Done. Turbo Enhancer can now turn Wireless debugging on after a restart." }, { "Couldn't grant it: ${it.message}" })
+            _message.value = r.fold({ "Done. HyperOTA can now turn Wireless debugging on after a restart." }, { "Couldn't grant it: ${it.message}" })
             done(r.isSuccess)
         }
     }
@@ -808,12 +808,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun launchIo(block: suspend () -> Unit) { viewModelScope.launch(Dispatchers.IO) { block() } }
     suspend fun onMain(block: () -> Unit) = withContext(Dispatchers.Main) { block() }
 
-    /** Downloads a newer Turbo Enhancer from the release and hands it to the installer, which checks the signature. */
+    /** Downloads a newer HyperOTA from the release and hands it to the installer, which checks the signature. */
     fun selfUpdate(rel: com.aadil.novaupdater.tools.AppRelease, done: () -> Unit) {
         viewModelScope.launch {
             val app = getApplication<Application>()
             val dest = java.io.File(app.cacheDir, "dl/self-${rel.version}.apk")
-            val notify = com.aadil.novaupdater.tools.DownloadNotice(app, "Turbo Enhancer ${rel.version}")
+            val notify = com.aadil.novaupdater.tools.DownloadNotice(app, "HyperOTA ${rel.version}")
             val r = withContext(Dispatchers.IO) {
                 runCatching {
                     com.aadil.novaupdater.core.Downloader.download(rel.apkUrl, dest, emptyMap()) { p -> notify.progress(p) }

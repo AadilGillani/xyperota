@@ -1,8 +1,8 @@
 # Communities: plan and feature list
 
-A Reddit-style community for every phone, inside Turbo Enhancer.
+A Reddit-style community for every phone, inside HyperOTA.
 
-## Inside Turbo Enhancer, not a separate app
+## Inside HyperOTA, not a separate app
 
 - The app already knows the phone's codename, model and build, so it can open the right community,
   join it for you and fill in your build number on posts. A second app would have to read all that again.
@@ -30,7 +30,7 @@ A Reddit-style community for every phone, inside Turbo Enhancer.
 ## In this update (0.8)
 
 - A community for every phone, made from the phone's codename the first time an owner signs in;
-  13 phone and 5 topic communities to start (HyperOS, Help desk, Update news, Themes, Turbo Enhancer app).
+  13 phone and 5 topic communities to start (HyperOS, Help desk, Update news, Themes, HyperOTA app).
 - Your phone's community is joined for you; join or leave any other; a bell per community for
   alerts on every new post.
 - Feeds: Joined, My phone, Popular; sort by Hot, New, Top week, Top all time; post search

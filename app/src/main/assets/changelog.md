@@ -1,4 +1,5 @@
 ## 0.9
+- New name: Turbo Enhancer is now HyperOTA. Your settings and lists stay as they were.
 - New HyperOS look by default: Overview laid out like the HyperOS Updater, Settings-style lists, no outlines, HyperOS blue
 - Uses your phone's own font, which is MiSans on HyperOS
 - Appearance: HyperOS or Turbo style; System, Light, Dark or AMOLED; HyperOS blue, Monet (wallpaper colours) or six other colours
@@ -15,11 +16,11 @@
 - Updates tab count sits on the icon's corner; new tab icons
 - Spec sheet in GSMArena style: photo, four key figures, maker specs, camera lenses and Wi-Fi standard
 - What's next card: estimated next update, next security patch and next HyperOS version, with what each estimate is based on
-- News: new builds for your phone and Turbo Enhancer news
+- News: new builds for your phone and HyperOTA news
 - End of support list inside the app
-- Check for app updates and update Turbo Enhancer inside the app
+- Check for app updates and update HyperOTA inside the app
 - Update all: downloads now show progress in the app and in a notification
-- Links open turboenhancer.app instead of other sites once it's online
+- Links open hyperota.app instead of other sites once it's online
 - Tablets and unfolded foldables get a side navigation rail
 - Hidden developer settings
 

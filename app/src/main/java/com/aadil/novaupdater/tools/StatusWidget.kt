@@ -43,7 +43,7 @@ class StatusWidget : AppWidgetProvider() {
         private fun views(context: Context): RemoteViews {
             val d = runCatching { DeviceInfoReader.read() }.getOrNull()
             val v = RemoteViews(context.packageName, R.layout.widget_status)
-            v.setTextViewText(R.id.w_build, d?.romBuild?.raw?.ifEmpty { d.osLabel } ?: "Turbo Enhancer")
+            v.setTextViewText(R.id.w_build, d?.romBuild?.raw?.ifEmpty { d.osLabel } ?: "HyperOTA")
             v.setTextViewText(R.id.w_update, prefs(context).getString("update", null) ?: "Open the app to check for updates")
             val patch = Build.VERSION.SECURITY_PATCH
             val months = runCatching { ChronoUnit.MONTHS.between(LocalDate.parse(patch), LocalDate.now()) }.getOrNull()

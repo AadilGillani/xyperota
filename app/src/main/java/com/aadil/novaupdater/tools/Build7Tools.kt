@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 
 // ---------------------------------------------------------------- Undo log
 
-/** One change Turbo Enhancer made, with the command that puts it back (if there is one). */
+/** One change HyperOTA made, with the command that puts it back (if there is one). */
 data class TweakEntry(val id: Long, val time: Long, val title: String, val undo: String?, val note: String?)
 
 /**
@@ -344,7 +344,7 @@ object SystemAppRollback {
 
 /**
  * After a restart, waits for Wi-Fi and turns Wireless debugging back on, so Shizuku (with its own
- * "start on boot" option) and Turbo Enhancer's ADB mode can reconnect. Needs a one-time grant of
+ * "start on boot" option) and HyperOTA's ADB mode can reconnect. Needs a one-time grant of
  * WRITE_SECURE_SETTINGS through Shizuku or ADB. Only runs on Wi-Fi networks you marked as trusted.
  */
 object AutoStart {

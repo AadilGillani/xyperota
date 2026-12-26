@@ -1,12 +1,12 @@
 # Store listing draft (Play edition)
 
-**Title (30 max):** Turbo Enhancer: App Updater
+**Title (30 max):** HyperOTA: App Updater
 
 **Short description (80 max):** Check HyperOS & MIUI system app and ROM updates. Free, no ads.
 
 **Full description:**
 
-Turbo Enhancer helps you keep a Xiaomi, Redmi or POCO phone up to date. It works with phones on HyperOS and MIUI.
+HyperOTA helps you keep a Xiaomi, Redmi or POCO phone up to date. It works with phones on HyperOS and MIUI.
 
 What it does
 - Shows your phone's model, codename, ROM build, branch and security patch.
@@ -28,4 +28,4 @@ Notes
 hyperos, miui, xiaomi, redmi, poco, android, app-updater, apk-analyzer, kotlin, jetpack-compose
 
 # Repo description
-Turbo Enhancer: free, ad-free updater and inspector for Xiaomi, Redmi and POCO phones on HyperOS and MIUI. Not affiliated with Xiaomi.
+HyperOTA: free, ad-free updater and inspector for Xiaomi, Redmi and POCO phones on HyperOS and MIUI. Not affiliated with Xiaomi.

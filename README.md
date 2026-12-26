@@ -1,4 +1,4 @@
-# Turbo Enhancer
+# HyperOTA
 
 A free, ad-free updater and inspector for HyperOS & MIUI phones. Works with Xiaomi, Redmi and POCO phones on HyperOS and MIUI.
 
@@ -13,7 +13,7 @@ A free, ad-free updater and inspector for HyperOS & MIUI phones. Works with Xiao
 - **System apps:** lists your HyperOS/MIUI system apps, compares them with MobileOS Updates (Global or China), and shows what's newer.
 - **All apps:** checks every installed app against APKMirror's public pages and feeds.
 - **Inside each app (LibChecker-style):** native libraries, ABIs, frameworks, activities, services, receivers, providers, permissions and known tracker SDKs.
-- **Safe install flow:** you download the APK on the source site, pick the file, and Turbo Enhancer checks the package name, version and signing key and shows exactly what changes inside the app before Android asks you to confirm. Root installer appears only on rooted phones.
+- **Safe install flow:** you download the APK on the source site, pick the file, and HyperOTA checks the package name, version and signing key and shows exactly what changes inside the app before Android asks you to confirm. Root installer appears only on rooted phones.
 - **Change history:** records what each app update changed (components, permissions, trackers, libraries).
 - **Community reports (optional):** warn before updating a version others report as broken. Needs your own free Supabase project; see `docs/REPORTS_SETUP.md`.
 - **Themes:** Nova Dark, Material You and AMOLED true black.

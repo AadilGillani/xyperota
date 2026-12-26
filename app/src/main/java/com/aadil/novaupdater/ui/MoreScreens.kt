@@ -98,11 +98,11 @@ fun ChangesScreen(vm: MainViewModel) {
                 Spacer(Modifier.height(14.dp))
                 GlassCard {
                     Text(
-                        if (s.firstRun) "Turbo Enhancer just took a snapshot of every app." else "No app changes recorded yet.",
+                        if (s.firstRun) "HyperOTA just took a snapshot of every app." else "No app changes recorded yet.",
                         color = Nova.Text, fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "From now on, whenever an app updates, open Turbo Enhancer and it will list the activities, services, " +
+                        "From now on, whenever an app updates, open HyperOTA and it will list the activities, services, " +
                             "receivers, permissions, trackers and libraries that were added or removed.",
                         color = Nova.TextDim, fontSize = 13.sp,
                     )
@@ -176,7 +176,7 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
-            ScreenHeader("Settings", "Make Turbo Enhancer yours")
+            ScreenHeader("Settings", "Make HyperOTA yours")
 
             GroupTitle("Appearance")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -304,7 +304,7 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
 
             GroupTitle("About")
             SettingsGroup {
-                SettingRow(Icons.Rounded.Bolt, Nova.Accent, "Turbo Enhancer ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, for HyperOS & MIUI phones",
+                SettingRow(Icons.Rounded.Bolt, Nova.Accent, "HyperOTA ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, for HyperOS & MIUI phones",
                     onClick = {
                         if (devUnlocked) { showDev = true } else {
                             taps++

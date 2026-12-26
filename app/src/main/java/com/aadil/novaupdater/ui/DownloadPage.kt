@@ -42,7 +42,7 @@ import com.aadil.novaupdater.data.DownloadUiState
 
 /**
  * Shows the exact version's page on MobileOS Updates inside the app. When you tap the site's own
- * Download button, Turbo Enhancer receives the file, checks it and installs it. Links to other
+ * Download button, HyperOTA receives the file, checks it and installs it. Links to other
  * sites (ads) open in your browser instead of inside the app.
  */
 @SuppressLint("SetJavaScriptEnabled")
@@ -98,7 +98,7 @@ fun DownloadPage(
                     when {
                         state.downloading -> "Downloading… ${(state.progress * 100).toInt()}%"
                         state.error != null -> state.error
-                        else -> "Tap the site's Download button. Turbo Enhancer checks the file and installs it for you."
+                        else -> "Tap the site's Download button. HyperOTA checks the file and installs it for you."
                     },
                     color = if (state.error != null) Nova.Amber else Nova.Text, fontSize = 13.sp,
                 )

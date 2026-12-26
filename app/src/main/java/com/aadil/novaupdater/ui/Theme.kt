@@ -22,10 +22,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** How the app is laid out: like a HyperOS system app, or Turbo Enhancer's own look. */
+/** How the app is laid out: like a HyperOS system app, or HyperOTA's own look. */
 enum class UiStyle(val label: String, val description: String) {
     HYPEROS("HyperOS", "Looks like HyperOS Settings and Updater"),
-    STANDARD("Turbo", "Turbo Enhancer's own look, with gradients"),
+    STANDARD("Classic", "The original look, with gradients"),
 }
 
 /** Light or dark. */
@@ -40,7 +40,7 @@ enum class ThemeMode(val label: String, val description: String) {
 enum class Accent(val label: String, val primary: Color, val secondary: Color) {
     HYPER("HyperOS blue", Color(0xFF3482FF), Color(0xFF3482FF)),
     MONET("Monet", Color(0xFF3482FF), Color(0xFF3482FF)),
-    TURBO("Turbo", Color(0xFF4F8CFF), Color(0xFF8B5CFF)),
+    TURBO("Violet", Color(0xFF4F8CFF), Color(0xFF8B5CFF)),
     VOLT("Green", Color(0xFF22B573), Color(0xFF00B3A1)),
     FLARE("Orange", Color(0xFFFF7A2F), Color(0xFFFF4F7B)),
     ROSE("Rose", Color(0xFFF2508F), Color(0xFFB45CFF)),

@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit
 
 // ---------------------------------------------------------------- Our website's addresses
 
-/** Page addresses on turboenhancer.app, from assets/links.json (the same list the website publishes). */
+/** Page addresses on hyperota.app, from assets/links.json (the same list the website publishes). */
 object Site {
     private var pages: Map<String, String>? = null
     private var base = SiteLinks.BASE + "/"
@@ -42,7 +42,7 @@ object Site {
 
 data class NewsItem(val date: String, val tag: String, val title: String, val body: String, val link: String?, val mine: Boolean = false)
 
-/** News from the Turbo Enhancer website (live when online, otherwise the copy bundled with the app), plus builds for this phone. */
+/** News from the HyperOTA website (live when online, otherwise the copy bundled with the app), plus builds for this phone. */
 object News {
     private fun parse(text: String): List<NewsItem> = runCatching {
         val arr = JSONObject(text).getJSONArray("posts")
@@ -167,7 +167,7 @@ object NextUpdate {
 
 data class AppRelease(val version: String, val apkUrl: String, val name: String, val notes: String)
 
-/** Checks the project's GitHub release for a newer Turbo Enhancer. Works while the release is public. */
+/** Checks the project's GitHub release for a newer HyperOTA. Works while the release is public. */
 object AppUpdater {
     const val RELEASE_API = "https://api.github.com/repos/AadilGillani/nova-updater/releases/tags/test-build"
 
@@ -183,7 +183,7 @@ object AppUpdater {
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .first { a -> val n = a.getString("name"); n.endsWith(".apk") && (n.contains("-play-") == play) }
             val name = apk.getString("name")
-            val version = Regex("""TurboEnhancer-([0-9][0-9.]*)""").find(name)?.groupValues?.get(1) ?: error("Unknown version")
+            val version = Regex("""HyperOTA-([0-9][0-9.]*)""").find(name)?.groupValues?.get(1) ?: error("Unknown version")
             AppRelease(version, apk.getString("browser_download_url"), name, o.optString("body"))
         }
     }
@@ -247,7 +247,7 @@ class DownloadNotice(private val context: Context, private val label: String) {
     fun done(ok: Boolean) {
         if (!allowed()) return
         val n = builder().setSmallIcon(if (ok) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error)
-            .setContentText(if (ok) "Downloaded. Checking and installing in Turbo Enhancer." else "Download failed. Open Turbo Enhancer to try again.")
+            .setContentText(if (ok) "Downloaded. Checking and installing in HyperOTA." else "Download failed. Open HyperOTA to try again.")
             .setAutoCancel(true).build()
         runCatching { androidx.core.app.NotificationManagerCompat.from(context).notify(id, n) }
     }

@@ -85,7 +85,7 @@ object BuildPage {
                 file(incremental)?.substringAfterLast('/'), file(incremental), size(incremental, false)),
             RomFile("Fastboot ROM", "Flashed from a computer with Mi Flash. Needs an unlocked bootloader and usually wipes the phone.",
                 file(fastboot)?.substringAfterLast('/'), file(fastboot), size(fastboot, true)),
-            RomFile("Firmware images", if (firmwareListed) "Separate partition images. Only listed on other sites, so Turbo Enhancer doesn't link them." else "Separate partition images, for advanced flashing.",
+            RomFile("Firmware images", if (firmwareListed) "Separate partition images. Only listed on other sites, so HyperOTA doesn't link them." else "Separate partition images, for advanced flashing.",
                 null, null, null),
         )
     }

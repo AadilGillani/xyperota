@@ -5,7 +5,7 @@ import kotlin.system.exitProcess
 
 /**
  * Runs inside Shizuku's process with shell (ADB-level) permissions. It only runs the
- * package and role commands that Turbo Enhancer's tools build; see ShellBridge.ALLOWED.
+ * package and role commands that HyperOTA's tools build; see ShellBridge.ALLOWED.
  */
 class ShellService : IShellService.Stub {
 

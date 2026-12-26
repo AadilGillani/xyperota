@@ -17,7 +17,7 @@ jobs:
         shell: bash {0}
         run: |
           mkdir -p out && cd out
-          UA="TurboEnhancer/0.8 (Android; personal update checker)"
+          UA="HyperOTA/0.8 (Android; personal update checker)"
           curl -sL -A "$UA" "https://mobileosupdates.com/hyperos/rothko/version/OS4.0.1.0.XNNEUXM" -o page.html
           wc -c page.html > summary.txt
           grep -o '<script[^>]*src="[^"]*"' page.html | head -40 > scripts.txt
@@ -32,7 +32,7 @@ jobs:
         shell: bash {0}
         run: |
           cd out
-          UA="TurboEnhancer/0.8 (Android; personal update checker)"
+          UA="HyperOTA/0.8 (Android; personal update checker)"
           grep -n -o '.\{0,200\}js-generator-content.\{0,600\}' page.html | head -20 > generator.txt
           awk '/function loadGeneratorContent/{f=1} f{print; n++} n>80{exit}' page.html > loadfn.txt
           grep -o -i '.\{0,300\}\.tgz.\{0,300\}' page.html | head -10 > tgz.txt
@@ -43,7 +43,7 @@ jobs:
         shell: bash {0}
         run: |
           cd out
-          UA="TurboEnhancer/0.8 (Android; personal update checker)"
+          UA="HyperOTA/0.8 (Android; personal update checker)"
           curl -sL -A "$UA" "https://mobileosupdates.com/xiaomi-update-life" -o eol.html
           wc -c eol.html >> summary.txt
           grep -n -o -E '.{0,120}(fetch\(|\.json|const (devices|data|allDevices)|var (devices|data)|JSON\.parse|codename":).{0,240}' eol.html | head -30 > eol_data.txt

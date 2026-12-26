@@ -1,6 +1,6 @@
 {
- "note": "Addresses the Turbo Enhancer app opens on turboenhancer.app. Replace {build}, {id}, {codename} and {model}. Everything except system app update downloads should open here.",
- "base": "https://turboenhancer.app/",
+ "note": "Addresses the HyperOTA app opens on hyperota.app. Replace {build}, {id}, {codename} and {model}. Everything except system app update downloads should open here.",
+ "base": "https://hyperota.app/",
  "pages": {
   "build": "builds/{build}/",
   "build_index": "builds/index.json",
