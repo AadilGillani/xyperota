@@ -62,6 +62,25 @@ Every device gets its own community inside the app — 13+ phone communities plu
 
 [**xyperota.app**](https://xyperota.app) mirrors the app on the web: ~97 pages of device codenames, ROM builds, flashing guides, EOL dates, secret codes and update news. The website shows normal ads to fund development.
 
+## 🤝 Contributors Welcome — Contributors Required!
+
+> **A message from Aadil:** Assalam-o-Alaikum and welcome! 👋 XyperOTA is built by one student developer in Lahore, and it has grown bigger than one person. **This project needs contributors — and that could be you.** You do not need to be an expert. A small pull request is a real contribution: a translation, a codename added to the database, a device test report, a documentation fix, or a bug report all help thousands of Xiaomi, Redmi & POCO users. Every contributor's name goes in our contributors list below with thanks. ❤️
+
+**Easy ways to contribute (no coding needed for most):**
+- 🌍 Translations — Urdu, Hindi, and your language
+- 🏷️ Codename database — add/verify device codenames and model numbers
+- 📱 Device testing — install XyperOTA on your phone and report what works
+- 📝 Documentation, FAQ and typo fixes
+- 🐛 Bug reports — found something broken? Tell us!
+
+**Start in 3 steps:**
+1. Pick a [good first issue](https://github.com/AadilGillani/nova-updater/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) and comment "I am working on this".
+2. Fork the repo, make your change (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+3. Open a pull request — we review kindly and merge fast.
+
+### 🌟 Contributors
+Thank you to everyone who helps XyperOTA grow — your name will appear here after your first merged PR!
+
 ## 💛 Support
 
 XyperOTA is built by one student developer. Current goal: **$25 for the Google Play developer account** so the app can reach the Play Store. A **Pro version ($2)** with ad-free experience and premium features is planned after Play launch.
