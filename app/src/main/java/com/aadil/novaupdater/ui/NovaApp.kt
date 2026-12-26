@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -228,7 +229,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                     .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 64.dp, height = 38.dp), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
                             .size(width = 52.dp, height = 32.dp)
@@ -242,14 +243,19 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         )
                     }
                     if (t == Tab.SYSTEM && badge > 0) {
+                        // Fixed-size badge inside the tab's bounds, so it never gets cut and doesn't grow with large fonts.
+                        val badgeText = if (badge > 99) "99+" else "$badge"
+                        val small = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toSp() }
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)
-                                .offset(x = 6.dp, y = (-4).dp)
-                                .clip(CircleShape)
+                                .height(18.dp)
+                                .widthIn(min = 18.dp)
+                                .clip(RoundedCornerShape(9.dp))
                                 .background(Nova.Red)
-                                .padding(horizontal = 5.dp, vertical = 1.dp),
-                        ) { Text("$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(badgeText, color = Color.White, fontSize = small, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
                     }
                 }
                 Spacer(Modifier.height(4.dp))

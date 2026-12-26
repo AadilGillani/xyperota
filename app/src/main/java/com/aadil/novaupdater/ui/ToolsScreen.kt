@@ -104,7 +104,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES }
+private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM }
 
 @Composable
 fun ToolsScreen(vm: MainViewModel) {
@@ -121,7 +121,10 @@ fun ToolsScreen(vm: MainViewModel) {
         ToolPage.CHANGES -> SubPage("App changes", back) { ChangesScreen(vm) }
         ToolPage.SPECS -> SubPage("Spec sheet", back) { SpecsPage(vm) }
         ToolPage.PERMISSIONS -> SubPage("Permission audit", back) { PermissionsPage(vm) }
-        ToolPage.BATTERY -> SubPage("Battery history", back) { BatteryPage(vm) }
+        ToolPage.BATTERY -> SubPage("Battery", back) { BatteryPage2(vm) }
+        ToolPage.SECRET -> SubPage("Secret codes", back) { SecretCodesPage(vm) }
+        ToolPage.PHONES -> SubPage("Phones, specs and rankings", back) { PhonesPage(vm) }
+        ToolPage.GCAM -> SubPage("GCam finder", back) { GcamPage(vm) }
         ToolPage.SUPPORT -> SubPage("Support & EOL", back) { SupportPage(vm) }
         ToolPage.ROMS -> SubPage("System updates", back) { RomBrowser(vm) }
         ToolPage.DECODER -> SubPage("Model and build decoder", back) { DecoderPage(vm) }
@@ -150,7 +153,7 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
                     vm.toast("Choose Arrange items in Recents, then Vertically for the stacked style.")
                 } else {
                     runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    vm.toast("Open Home screen, then Arrange items in Recents, and pick Vertically or Horizontally.")
+                    vm.toast("Your phone doesn't let other apps open that page directly. In Settings, open Home screen, then Arrange items in Recents.")
                 }
             }
             ToolCard(Icons.Rounded.Search, Nova.Accent, "Decoder", "Explains a model number or build number") { open(ToolPage.DECODER) }
@@ -158,7 +161,10 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
             ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent2, "Codename explorer", "Phones by codename, naming themes and unused names") { open(ToolPage.CODENAMES) }
             ToolCard(Icons.Rounded.PhoneAndroid, Nova.Green, "Spec sheet", "Your phone's specs, read from the phone") { open(ToolPage.SPECS) }
             ToolCard(Icons.Rounded.PrivacyTip, Nova.Red, "Permission audit", "Which apps can use the camera, mic and location") { open(ToolPage.PERMISSIONS) }
-            ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Green, "Battery history", "Level, temperature and cycles over time") { open(ToolPage.BATTERY) }
+            ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Green, "Battery", "Health, temperature, charges today, usage graph and battery saver") { open(ToolPage.BATTERY) }
+            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison") { open(ToolPage.PHONES) }
+            ToolCard(Icons.Rounded.Lock, Nova.Red, "Secret codes", "Checked Xiaomi dialer codes, with warnings") { open(ToolPage.SECRET) }
+            ToolCard(Icons.Rounded.Search, Nova.Cyan, "GCam finder", "Camera2 support and where to find GCam for your phone") { open(ToolPage.GCAM) }
             ToolCard(Icons.Rounded.Difference, Nova.Accent, "App changes", "What each app update changed inside the app") { open(ToolPage.CHANGES) }
         }
     }
@@ -404,7 +410,12 @@ private fun SupportPage(vm: MainViewModel) {
                     if (i > 0) ThinDivider()
                     Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(n, color = Nova.Text, modifier = Modifier.weight(1f))
-                        if (life?.isAer == true && listOfNotNull(vm.device.marketName).any { it.equals(n, true) }) StatusChip("Yours", Nova.Green)
+                        val cn = remember(n) { vm.codenameFor(n) }
+                        if (cn != null) {
+                            Text(cn, color = Nova.Accent, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(Nova.Accent.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp))
+                        }
+                        if (cn?.split(", ")?.contains(vm.device.codename) == true) { Spacer(Modifier.width(6.dp)); StatusChip("Yours", Nova.Green) }
                     }
                 }
             }

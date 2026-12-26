@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Turbo Enhancer</string>
+    <string name="widget_desc">Your build, update status, security patch age and end-of-support countdown</string>
 </resources>

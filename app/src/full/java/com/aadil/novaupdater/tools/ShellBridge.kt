@@ -23,6 +23,7 @@ object ShellBridge {
         "pm enable --user 0 ",
         "cmd package install-existing --user 0 ",
         "cmd role add-role-holder --user 0 android.app.role.DIALER ",
+        "cmd power set-mode ",
     )
 
     private const val REQUEST_CODE = 4711

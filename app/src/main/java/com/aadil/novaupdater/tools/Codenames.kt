@@ -43,6 +43,39 @@ data class CodePhone(val codename: String, val name: String, val extra: String?)
  */
 object DeviceCodes {
 
+    /** model number -> (phone, codename, device code), and phone name -> codenames. */
+    class Index(val byModel: Map<String, Triple<String, String, String>>, val byName: Map<String, String>)
+
+    @Volatile private var index: Index? = null
+
+    private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9+]"), "")
+
+    fun index(context: Context): Index {
+        index?.let { return it }
+        val byModel = HashMap<String, Triple<String, String, String>>()
+        val byName = HashMap<String, String>()
+        runCatching {
+            val root = JSONObject(context.assets.open("device_codes.json").bufferedReader().use { it.readText() })
+            val arr = root.getJSONArray("codes")
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val code = o.getString("code")
+                val devs = o.optJSONArray("devices"); val cns = o.optJSONArray("codenames"); val models = o.optJSONArray("model_numbers")
+                val phone = if (devs != null) (0 until devs.length()).joinToString(" / ") { devs.optString(it) } else ""
+                val cn = if (cns != null) (0 until cns.length()).joinToString(", ") { cns.optString(it) } else ""
+                if (models != null) for (j in 0 until models.length()) byModel[models.optString(j).uppercase()] = Triple(phone, cn, code)
+                if (devs != null && cn.isNotEmpty()) for (j in 0 until devs.length()) byName[norm(devs.optString(j))] = cn
+            }
+        }
+        return Index(byModel, byName).also { index = it }
+    }
+
+    fun codenameFor(context: Context, phoneName: String): String? {
+        val idx = index(context)
+        val n = norm(phoneName)
+        return idx.byName[n] ?: idx.byName[n.removeSuffix("5g")] ?: idx.byName[n + "5g"]
+    }
+
     fun allCodes(): List<String> = ('A'..'Z').flatMap { a -> ('A'..'Z').map { b -> "$a$b" } }
 
     fun load(context: Context): Map<String, DeviceCode> = runCatching {

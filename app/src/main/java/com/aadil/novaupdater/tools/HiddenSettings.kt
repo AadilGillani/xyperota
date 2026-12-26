@@ -151,7 +151,10 @@ object HiddenSettings {
                 val simple = cls.substringAfterLast('.').substringAfterLast('$')
                 if (simple.contains("Trampoline", true) || simple.contains("Receiver", true) || simple.contains("Alias", true)) continue
                 val intent = Intent().setComponent(ComponentName(pkg, cls))
+                // Home and Recents screens only count when they belong to the home screen app itself.
                 val r = rules.firstOrNull { it.pattern.containsMatchIn(simple) }
+                    ?.takeUnless { it.category == "Home & recents" && pkg != "com.miui.home" }
+                    ?.takeUnless { simple.contains("battery", true) && it.category != "Battery & power" }
                 if (r != null) {
                     out.putIfAbsent(r.title, Shortcut(r.title, r.description, intent, r.category, "c:$pkg/$cls"))
                 } else if (simple.contains("Settings", true) || simple.contains("Activity", true)) {
@@ -167,9 +170,19 @@ object HiddenSettings {
     fun clearCache() { cache = null }
 
     /** The Home screen settings page, where HyperOS keeps "Arrange items in Recents". */
-    fun recentsShortcut(context: Context): Shortcut? =
-        available(context).firstOrNull { it.title == "Home screen settings" }
-            ?: available(context).firstOrNull { it.category == "Home & recents" }
+    fun recentsShortcut(context: Context): Shortcut? {
+        available(context).firstOrNull { it.title == "Home screen settings" }?.let { return it }
+        // Any exported settings screen of the home screen app (com.miui.home) itself.
+        val pm = context.packageManager
+        val acts = runCatching {
+            if (Build.VERSION.SDK_INT >= 33) pm.getPackageInfo("com.miui.home", PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong())).activities
+            else @Suppress("DEPRECATION") pm.getPackageInfo("com.miui.home", PackageManager.GET_ACTIVITIES).activities
+        }.getOrNull().orEmpty()
+        val a = acts.filter { it.exported && it.enabled && it.permission == null && it.name.contains("Setting", true) }
+            .sortedBy { if (it.name.contains("Home", true) || it.name.contains("Launcher", true)) 0 else 1 }
+            .firstOrNull() ?: return null
+        return Shortcut("Home screen settings", "Arrange items in Recents", Intent().setComponent(ComponentName("com.miui.home", a.name)), "Home & recents", "c:recents")
+    }
 
     private fun resolves(pm: PackageManager, intent: Intent): Boolean {
         val ri = if (Build.VERSION.SDK_INT >= 33) pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(0))

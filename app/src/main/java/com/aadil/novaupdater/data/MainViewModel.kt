@@ -261,7 +261,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching { repo.checkFirmware(device.codename, device.romBuild, force) }
             }
             _system.value = result.fold(
-                onSuccess = { SystemUiState(firmware = it) },
+                onSuccess = {
+                    runCatching {
+                        com.aadil.novaupdater.tools.StatusWidget.save(getApplication(),
+                            update = if (it.updateAvailable) "Update: ${it.latestForMyBranch?.raw}" else "System is up to date")
+                    }
+                    SystemUiState(firmware = it)
+                },
                 onFailure = { SystemUiState(error = "Couldn't reach MobileOS Updates: ${it.message}") },
             )
         }
@@ -676,6 +682,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val names = listOfNotNull(_system.value.firmware?.deviceName, device.marketName)
             _lifecycle.value = withContext(Dispatchers.IO) { runCatching { repo.lifecycle(device.codename, names) }.getOrNull() }
+            _lifecycle.value?.eolDate?.let { runCatching { com.aadil.novaupdater.tools.StatusWidget.save(getApplication(), eol = it) } }
         }
     }
 
@@ -698,7 +705,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toast(msg: String) { _message.value = msg }
 
+    suspend fun recordBattery() = withContext(Dispatchers.IO) { runCatching { com.aadil.novaupdater.tools.BatteryLog.record(getApplication()) } }
+
+    fun setBatterySaver(on: Boolean) {
+        viewModelScope.launch {
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "cmd power set-mode " + if (on) "1" else "0")
+            _message.value = r.fold({ if (on) "Battery saver on." else "Battery saver off." }, { "Couldn't switch battery saver: ${it.message}" })
+        }
+    }
+
     suspend fun deviceList() = withContext(Dispatchers.IO) { runCatching { repo.deviceList() }.getOrDefault(emptyList()) }
+    init {
+        com.aadil.novaupdater.tools.Decoder.lookup = { m ->
+            com.aadil.novaupdater.tools.DeviceCodes.index(getApplication()).byModel[m]
+        }
+    }
+
+    fun codenameFor(name: String) = com.aadil.novaupdater.tools.DeviceCodes.codenameFor(getApplication(), name)
+
     suspend fun deviceCodes() = withContext(Dispatchers.IO) { com.aadil.novaupdater.tools.DeviceCodes.load(getApplication()) }
 
     fun batteryLog() = com.aadil.novaupdater.tools.BatteryLog.read(getApplication())

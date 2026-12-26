@@ -30,8 +30,8 @@ object BatteryLog {
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
         val f = file(context)
         val last = read(context).lastOrNull()
-        // At most one entry every 20 minutes.
-        if (last != null && System.currentTimeMillis() - last.time < 20 * 60 * 1000L) return
+        // At most one entry every 10 minutes, unless charging started or stopped.
+        if (last != null && System.currentTimeMillis() - last.time < 10 * 60 * 1000L && last.charging == charging) return
         f.appendText("${System.currentTimeMillis()},$level,$temp,${cycles ?: ""},$health,$charging\n")
         val lines = f.readLines()
         if (lines.size > 2000) f.writeText(lines.takeLast(1500).joinToString("\n", postfix = "\n"))
@@ -43,4 +43,46 @@ object BatteryLog {
             if (p.size < 6) null else BatteryEntry(p[0].toLong(), p[1].toInt(), p[2].toFloat(), p[3].toIntOrNull(), p[4], p[5].toBoolean())
         }
     }.getOrDefault(emptyList())
+}
+
+
+/** Health and today's numbers, worked out from the phone and the local log. */
+object BatteryStats {
+    /** Health as the phone's battery driver reports it (full charge now vs. new), if readable. */
+    fun healthPercent(): Int? = runCatching {
+        val dir = java.io.File("/sys/class/power_supply/battery")
+        val full = java.io.File(dir, "charge_full").readText().trim().toDouble()
+        val design = java.io.File(dir, "charge_full_design").readText().trim().toDouble()
+        ((full / design) * 100).toInt().takeIf { it in 30..120 }
+    }.getOrNull()
+
+    /** How many times charging started today, from the log. */
+    fun chargesToday(entries: List<BatteryEntry>): Int {
+        val start = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        var count = 0
+        var prev: Boolean? = null
+        for (e in entries) {
+            if (e.time >= start && e.charging && prev == false) count++
+            prev = e.charging
+        }
+        return count
+    }
+}
+
+class BatteryLogWorker(context: Context, params: androidx.work.WorkerParameters) : androidx.work.CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        runCatching { BatteryLog.record(applicationContext) }
+        return Result.success()
+    }
+
+    companion object {
+        private const val NAME = "battery_log"
+        fun set(context: Context, on: Boolean) {
+            val wm = androidx.work.WorkManager.getInstance(context)
+            if (on) {
+                val req = androidx.work.PeriodicWorkRequestBuilder<BatteryLogWorker>(15, java.util.concurrent.TimeUnit.MINUTES).build()
+                wm.enqueueUniquePeriodicWork(NAME, androidx.work.ExistingPeriodicWorkPolicy.KEEP, req)
+            } else wm.cancelUniqueWork(NAME)
+        }
+    }
 }
