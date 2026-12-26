@@ -207,6 +207,7 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
                 InfoRow("Android", "${d.androidRelease} (API ${d.sdkInt})")
                 InfoRow("Security patch", d.securityPatch)
                 InfoRow("Codename", d.codename)
+                if (d.romBuild.deviceCode.isNotEmpty()) InfoRow("Device code", d.romBuild.deviceCode)
                 InfoRow("Manufacturer", d.manufacturer)
             }
         }

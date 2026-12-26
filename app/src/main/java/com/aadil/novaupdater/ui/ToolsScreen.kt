@@ -104,7 +104,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER }
+private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES }
 
 @Composable
 fun ToolsScreen(vm: MainViewModel) {
@@ -125,6 +125,8 @@ fun ToolsScreen(vm: MainViewModel) {
         ToolPage.SUPPORT -> SubPage("Support & EOL", back) { SupportPage(vm) }
         ToolPage.ROMS -> SubPage("System updates", back) { RomBrowser(vm) }
         ToolPage.DECODER -> SubPage("Model and build decoder", back) { DecoderPage(vm) }
+        ToolPage.CODES -> SubPage("Device codes AA–ZZ", back) { DeviceCodesPage(vm) }
+        ToolPage.CODENAMES -> SubPage("Codename explorer", back) { CodenameExplorer(vm) }
     }
 }
 
@@ -152,6 +154,8 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
                 }
             }
             ToolCard(Icons.Rounded.Search, Nova.Accent, "Decoder", "Explains a model number or build number") { open(ToolPage.DECODER) }
+            ToolCard(Icons.Rounded.Search, Nova.Cyan, "Device codes AA–ZZ", "Which two-letter build codes are used, and by which phones") { open(ToolPage.CODES) }
+            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent2, "Codename explorer", "Phones by codename, naming themes and unused names") { open(ToolPage.CODENAMES) }
             ToolCard(Icons.Rounded.PhoneAndroid, Nova.Green, "Spec sheet", "Your phone's specs, read from the phone") { open(ToolPage.SPECS) }
             ToolCard(Icons.Rounded.PrivacyTip, Nova.Red, "Permission audit", "Which apps can use the camera, mic and location") { open(ToolPage.PERMISSIONS) }
             ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Green, "Battery history", "Level, temperature and cycles over time") { open(ToolPage.BATTERY) }

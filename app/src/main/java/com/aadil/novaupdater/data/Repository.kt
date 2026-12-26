@@ -206,6 +206,10 @@ class Repository(context: Context) {
         }
     }
 
+    /** Every phone on MobileOS Updates' device list: codename to name. */
+    fun deviceList(): List<Pair<String, String>> =
+        Parsers.parseDeviceList(http.get("${Parsers.MOBILEOS_BASE}/devices", maxAgeMs = 3 * DAY))
+
     /** One page of an app's releases on MobileOS Updates, plus its screenshots. */
     fun appPage(pkg: String, channel: Channel, page: Int): AppPageData {
         val url = "${Parsers.MOBILEOS_BASE}/apps/$pkg/?reg=${channel.query}" + if (page > 1) "&page=$page" else ""

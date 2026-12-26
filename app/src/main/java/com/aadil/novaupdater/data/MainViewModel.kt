@@ -696,6 +696,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toast(msg: String) { _message.value = msg }
 
+    suspend fun deviceList() = withContext(Dispatchers.IO) { runCatching { repo.deviceList() }.getOrDefault(emptyList()) }
+    suspend fun deviceCodes() = withContext(Dispatchers.IO) { com.aadil.novaupdater.tools.DeviceCodes.load(getApplication()) }
+
     fun batteryLog() = com.aadil.novaupdater.tools.BatteryLog.read(getApplication())
 
     suspend fun specSheet() = withContext(Dispatchers.IO) {

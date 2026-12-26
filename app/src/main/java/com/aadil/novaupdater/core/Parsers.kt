@@ -88,7 +88,7 @@ data class RomBuild(val raw: String) {
         val REGION_NAMES = mapOf(
             "MI" to "Global", "EU" to "EEA", "IN" to "India", "CN" to "China",
             "RU" to "Russia", "ID" to "Indonesia", "TR" to "Turkey", "TW" to "Taiwan",
-            "JP" to "Japan", "KR" to "Korea", "LM" to "Latin America", "TH" to "Thailand",
+            "JP" to "Japan", "KR" to "Korea", "LM" to "Latin America", "TH" to "Thailand", "MX" to "Mexico",
         )
     }
 }
@@ -160,7 +160,7 @@ object Parsers {
      * Relative paths are resolved against the page address.
      */
     fun parseScreenshots(html: String, pkg: String, pageUrl: String): List<String> {
-        val name = Regex.escape(pkg) + """_(\d+)\.(?:webp|png|jpe?g)"""
+        val name = Regex.escape(pkg) + """_(\d+)(?:_thumb)?\.(?:webp|png|jpe?g)"""
         val attr = Regex("""(?i)(?:src|data-src|data-lazy-src|href)\s*=\s*["']([^"'\s]*?$name[^"'\s]*)["']""")
         val found = attr.findAll(html).map { it.groupValues[1] to (it.groupValues[2].toIntOrNull() ?: 0) }.toList()
         val base = runCatching { java.net.URL(pageUrl) }.getOrNull()
@@ -216,6 +216,14 @@ object Parsers {
     fun parseDevicePhoto(html: String): String? =
         Regex("""(?i)<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']""").find(html)?.groupValues?.get(1)
             ?.takeIf { it.startsWith("https://") && it.contains("devicephotos") }
+
+    /** Phones on the MobileOS Updates device list: codename to name. */
+    fun parseDeviceList(html: String): List<Pair<String, String>> =
+        Regex("""(?is)<a[^>]+href=["'][^"']*/hyperos/([a-z0-9_]+)/?["'][^>]*>(.*?)</a>""").findAll(html)
+            .map { it.groupValues[1] to stripTags(it.groupValues[2]).replace(Regex("\\s+"), " ").trim() }
+            .filter { it.second.length in 2..80 }
+            .groupBy { it.first }.map { (code, names) -> code to names.map { it.second }.maxByOrNull { it.length }!! }
+            .sortedBy { it.first }
 
     /** Device names (H3 headings) on Xiaomi's Android Enterprise Recommended page. */
     fun parseAerDevices(html: String): List<String> =

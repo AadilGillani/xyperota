@@ -63,6 +63,10 @@ class LiveSourcesTest {
             log("eol: ${Parsers.parseEolDate(page)} photo=${Parsers.parseDevicePhoto(page)}")
         }.onFailure { log("romrows failed: $it") }
         runCatching {
+            val dl = Parsers.parseDeviceList(get("https://mobileosupdates.com/devices"))
+            log("devices: ${dl.size}; " + dl.take(6).joinToString { "${it.first}=${it.second}" } + "; rothko=" + dl.firstOrNull { it.first == "rothko" }?.second)
+        }.onFailure { log("devices failed: $it") }
+        runCatching {
             val aer = Parsers.parseAerDevices(get("https://www.mi.com/global/support/android-enterprise-recommended/"))
             log("aer: ${aer.size}; 14T Pro=${aer.any { it.equals("Xiaomi 14T Pro", true) }}; " + aer.take(5).joinToString())
         }.onFailure { log("aer failed: $it") }
