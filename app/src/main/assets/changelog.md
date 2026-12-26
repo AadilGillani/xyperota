@@ -1,3 +1,6 @@
+## 0.9.2
+- Community is switched on: a Community tab for your phone, with posts, comments and votes. Sign in with Google to post
+
 ## 0.9.1
 - Overview laid out like HyperOS's About phone page: the XyperOTA wordmark, your full OS version, then device, storage, OS version, Android version and security update
 - Launch animation: a short XyperOTA intro, tap to skip, with an off switch in Settings › Appearance

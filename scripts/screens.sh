@@ -25,7 +25,7 @@ has() { dump | grep -q "text=\"$1\""; }
 launch() {
   A am force-stop $PKG; sleep 1
   A monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 9
-  if dump | grep -q 'text="Continue"'; then shot "first-launch-$1"; tap Continue; fi
+  if dump | grep -q 'text="Continue"'; then shot "first-launch-$1"; for k in 1 2 3; do tap Continue; sleep 2; dump | grep -q 'text="Continue"' || break; done; fi
   if dump | grep -q "What's new"; then A input keyevent 4; sleep 2; fi
 }
 swipe_up() { local h; h=$(A wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2); local w; w=$(A wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f1); A input swipe $((w/2)) $((h*7/10)) $((w/2)) $((h*3/10)) 300; sleep 1; }
@@ -45,16 +45,17 @@ fi
 # ---- After: this build, over the old one
 adb install -r new.apk >/dev/null && A pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 A cmd uimode night no
-launch 0.9.1; shot after-home-light
+launch 0.9.2; shot after-home-light
 swipe_up; swipe_up; shot after-home-light-2
 swipe_up; swipe_up; shot after-home-light-3
 tap Tools; shot after-tools-light
 for i in 1 2 3 4 5 6; do swipe_up; done; shot after-tools-scrolled
 tap Battery || true; sleep 3; shot after-tool-page; A input keyevent 4; sleep 2; shot after-tools-after-back
+tap Community && shot after-community-light
 tap Settings; shot after-settings-light
 swipe_up; shot after-settings-light-2
 A cmd uimode night yes; sleep 3
-launch 0.9.1; shot after-home-dark
+launch 0.9.2; shot after-home-dark
 tap Tools; shot after-tools-dark
 tap Overview || true
 # Device codes with upcoming phones
@@ -65,17 +66,17 @@ A cmd uimode night no
 
 # ---- Large font
 A settings put system font_scale 1.3; sleep 2
-launch 0.9.1; shot after-home-largefont
+launch 0.9.2; shot after-home-largefont
 tap Tools; shot after-tools-largefont
 tap Settings; shot after-settings-largefont
 A settings put system font_scale 1.0
 
 # ---- Tablet (about 800 dp wide)
 A wm size 1600x2560; A wm density 320; sleep 3
-launch 0.9.1; shot after-tablet-home
+launch 0.9.2; shot after-tablet-home
 tap Tools; shot after-tablet-tools
 # ---- Unfolded foldable, landscape-ish inner screen (about 840 x 700 dp)
 A wm size 2208x1840; A wm density 420; sleep 3
-launch 0.9.1; shot after-fold-home
+launch 0.9.2; shot after-fold-home
 A wm size reset; A wm density reset
 ls -la shots
