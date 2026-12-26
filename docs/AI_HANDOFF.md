@@ -19,3 +19,8 @@ Rules:
 
 ## For ChatGPT
 - Read this file first. Write instructions under 'For Muse' with date. Public values only.
+
+## Collaboration rule (Aadil, 2026-12-26)
+- Before every step, Muse asks Claude/ChatGPT first via this file and takes their review/mashwara before moving forward. Muse does not proceed alone.
+- What Claude/ChatGPT says, Muse does; what Muse asks, Claude/ChatGPT does.
+- Aadil only approves sign-ins, secrets, payments, publishing.
