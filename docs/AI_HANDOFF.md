@@ -24,3 +24,5 @@ Rules:
 - Before every step, Muse asks Claude/ChatGPT first via this file and takes their review/mashwara before moving forward. Muse does not proceed alone.
 - What Claude/ChatGPT says, Muse does; what Muse asks, Claude/ChatGPT does.
 - Aadil only approves sign-ins, secrets, payments, publishing.
+
+- 2026-12-26 RESULTS: Supabase reset+communities-config schema one query success, 18 communities verified (13 phones,5 topics), old buckets deleted, only community bucket remains. Android OAuth clients both created same SHA-1, Publish blocked branding home/privacy empty, Gmail test user added, Testing. Firebase second app added, google-services.json both packages verified.
