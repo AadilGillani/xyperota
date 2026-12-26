@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Fetch
+        shell: bash {0}
         run: |
           mkdir -p out && cd out
           UA="TurboEnhancer/0.8 (Android; personal update checker)"
@@ -28,6 +29,7 @@ jobs:
             curl -sL -A "$UA" "$u" | grep -o -i '.\{0,250\}changelog.\{0,250\}' | head -12 >> js_changelog.txt
           done
       - name: More
+        shell: bash {0}
         run: |
           cd out
           UA="TurboEnhancer/0.8 (Android; personal update checker)"
