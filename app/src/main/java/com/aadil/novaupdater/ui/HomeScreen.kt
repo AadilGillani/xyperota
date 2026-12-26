@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +69,13 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
     val context = LocalContext.current
     var showBranches by remember { mutableStateOf(false) }
     var showBuildCheck by remember { mutableStateOf(false) }
+    var showRoms by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
+    val life by vm.lifecycle.collectAsState()
+    LaunchedEffect(Unit) { vm.loadLifecycle() }
     if (showBuildCheck) BuildCheckDialog(vm) { showBuildCheck = false }
+    if (showRoms) FullPage("System updates", { showRoms = false }) { RomBrowser(vm) }
+    if (showBackup) BackupChecklist(onClose = { showBackup = false }) { showBackup = false; openSystemUpdater(context) }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
@@ -136,14 +143,12 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
             ) { vm.checkSystem(force = true) }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickAction(Modifier.weight(1f), Icons.Filled.SystemUpdate, "System updater") { openSystemUpdater(context) }
+                QuickAction(Modifier.weight(1f), Icons.Filled.SystemUpdate, "System updater") { showBackup = true }
                 QuickAction(Modifier.weight(1f), Icons.Filled.Search, "Check a build") { showBuildCheck = true }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickAction(Modifier.weight(1f), Icons.Filled.Language, "All builds") {
-                    openUrl(context, system.firmware?.pageUrl ?: "https://mobileosupdates.com/hyperos/${d.codename}")
-                }
+                QuickAction(Modifier.weight(1f), Icons.Filled.Language, "All builds") { showRoms = true }
                 if (INSTALL_ENABLED) {
                     QuickAction(Modifier.weight(1f), Icons.Filled.FileOpen, "Install a file", onClick = onPickFile)
                 } else {
@@ -165,6 +170,12 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
                     Nova.Amber,
                 )
             }
+        }
+
+        // Support and end of life
+        item {
+            SectionHeader("Support", color = Nova.Accent2)
+            SupportCard(life?.eolDate, life?.isAer, d.securityPatch)
         }
 
         // Quick stats

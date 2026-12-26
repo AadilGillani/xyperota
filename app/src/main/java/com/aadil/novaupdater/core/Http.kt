@@ -46,6 +46,34 @@ class Http(private val cacheDir: File) {
         }
     }
 
+    /** Binary download with a long-lived disk cache, used for screenshots. */
+    @Throws(IOException::class)
+    fun getBytes(url: String, maxAgeMs: Long = 7 * 24 * 60 * 60 * 1000L): ByteArray {
+        val file = File(cacheDir, "img_" + sha1(url))
+        if (file.exists() && System.currentTimeMillis() - file.lastModified() < maxAgeMs) return file.readBytes()
+        val host = URL(url).host
+        politeWait(host)
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", USER_AGENT)
+        }
+        try {
+            if (conn.responseCode !in 200..299) {
+                if (file.exists()) return file.readBytes()
+                throw IOException("HTTP ${conn.responseCode} for $url")
+            }
+            val bytes = conn.inputStream.use { it.readBytes() }
+            cacheDir.mkdirs()
+            file.writeBytes(bytes)
+            return bytes
+        } finally {
+            conn.disconnect()
+            synchronized(lastHit) { lastHit[host] = System.currentTimeMillis() }
+        }
+    }
+
     private fun politeWait(host: String) {
         val gap = if (host.contains("apkmirror")) 3_000L else 400L
         val last = synchronized(lastHit) { lastHit[host] } ?: return
@@ -54,7 +82,7 @@ class Http(private val cacheDir: File) {
     }
 
     fun clear() {
-        cacheDir.listFiles()?.filter { it.name.startsWith("http_") }?.forEach { it.delete() }
+        cacheDir.listFiles()?.filter { it.name.startsWith("http_") || it.name.startsWith("img_") }?.forEach { it.delete() }
     }
 
     private fun sha1(s: String): String =
@@ -62,6 +90,6 @@ class Http(private val cacheDir: File) {
 
     companion object {
         const val DEFAULT_MAX_AGE = 3 * 60 * 60 * 1000L // 3 hours
-        const val USER_AGENT = "TurboEnhancer/0.3 (Android; personal update checker)"
+        const val USER_AGENT = "TurboEnhancer/0.4 (Android; personal update checker)"
     }
 }

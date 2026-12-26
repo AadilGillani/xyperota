@@ -80,14 +80,16 @@ fun AppDetailSheet(
     onUnlinkApkMirror: () -> Unit,
     installEnabled: Boolean,
     onDismiss: () -> Unit,
+    loadImage: suspend (String) -> ByteArray? = { null },
+    onInstallVersion: (com.aadil.novaupdater.core.RemoteRelease) -> Unit = {},
+    onLoadMore: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val st = d.system
     // Preloaded during the update check, so this opens instantly.
     val mirrorItem = d.apkMirror ?: st?.apkMirror
     val mirrorPath = d.apkMirrorPath ?: st?.apkMirrorPath
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Nova.BgBottom) {
+    FullPage(d.app.label, onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -139,6 +141,72 @@ fun AppDetailSheet(
                     )
                 }
             }
+
+            // About
+            val about = com.aadil.novaupdater.core.AppInfoText.about(d.app.packageName)
+            SectionHeader("About this app", color = Nova.Accent2)
+            GlassCard {
+                Text(about?.what ?: if (d.app.isSystem) "A system app on your phone." else "An app you installed.", color = Nova.Text)
+                about?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text("If it's turned off", color = Nova.TextDim, fontSize = 12.sp)
+                    Text(it.ifOff, color = Nova.TextDim, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("What's new: Xiaomi doesn't publish notes for most system app updates. After you download an update, Turbo Enhancer shows exactly what changed inside it.",
+                    color = Nova.TextFaint, fontSize = 12.sp)
+            }
+
+            // Screenshots
+            if (d.screenshots.isNotEmpty()) {
+                SectionHeader("Screenshots", d.screenshots.size, Nova.Cyan)
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(d.screenshots.size) { i ->
+                        RemoteImage(d.screenshots[i], loadImage,
+                            Modifier.width(150.dp).height(300.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)))
+                    }
+                }
+                Text("Screenshots from MobileOS Updates.", color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+
+            // Version history
+            SectionHeader("Version history", d.releases.size.takeIf { it > 0 }, Nova.Accent)
+            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                when {
+                    d.releases.isEmpty() && d.pageLoading -> Text("Loading versions…", color = Nova.TextDim, modifier = Modifier.padding(vertical = 10.dp))
+                    d.releases.isEmpty() -> Text(d.pageError ?: "No versions listed.", color = Nova.TextDim, modifier = Modifier.padding(vertical = 10.dp))
+                }
+                d.releases.forEachIndexed { i, r ->
+                    if (i > 0) ThinDivider()
+                    val newer = r.versionCode > d.app.versionCode
+                    val same = r.versionCode == d.app.versionCode
+                    Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(r.versionName, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2)
+                            Text(listOfNotNull(r.date, r.size, r.region.label.takeIf { r.region != com.aadil.novaupdater.core.Region.UNKNOWN }).joinToString("  ·  "),
+                                color = Nova.TextDim, fontSize = 12.sp)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        when {
+                            same -> StatusChip("Installed", Nova.Green)
+                            newer && installEnabled -> Text("Install", color = Nova.Accent, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { onInstallVersion(r) }.padding(8.dp))
+                            newer -> Text("Page", color = Nova.Accent, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clickable { openUrl(context, r.pageUrl) }.padding(8.dp))
+                            else -> Text("Older", color = Nova.TextFaint, fontSize = 12.sp,
+                                modifier = Modifier.clickable { openUrl(context, r.pageUrl) }.padding(8.dp))
+                        }
+                    }
+                }
+                d.nextPage?.let { p ->
+                    Text(if (d.pageLoading) "Loading…" else "Show older versions", color = Nova.Accent, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth().clickable(enabled = !d.pageLoading) { onLoadMore(p) }.padding(vertical = 12.dp))
+                }
+            }
+            Text(
+                "Older versions can't be installed over a newer one: Android blocks downgrades unless you first remove the update in the app's settings (Uninstall updates), which goes back to the factory version.",
+                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+            )
 
             // Sources
             SectionHeader("Sources")

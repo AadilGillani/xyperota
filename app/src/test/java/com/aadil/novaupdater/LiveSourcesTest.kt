@@ -17,7 +17,7 @@ class LiveSourcesTest {
     private fun get(url: String): String {
         Thread.sleep(3_000)
         val c = URL(url).openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "TurboEnhancer/0.2 (CI parser check)")
+        c.setRequestProperty("User-Agent", "TurboEnhancer/0.4 (CI parser check)")
         c.connectTimeout = 20_000; c.readTimeout = 30_000
         return c.inputStream.bufferedReader().use { it.readText() }
     }
@@ -46,30 +46,34 @@ class LiveSourcesTest {
             log("apkm feed: ${items.size} items; first=${items.firstOrNull()?.title} v=${items.firstOrNull()?.versionName} desc=${items.firstOrNull()?.description?.take(80)}")
         }.onFailure { log("apkm feed failed: $it") }
         runCatching {
-            val rel = Parsers.parseAppReleases(get("https://mobileosupdates.com/apps/com.miui.home/?reg=gl"), "com.miui.home")
-            log("launcher gl: " + rel.take(5).joinToString(" | ") { "${it.versionName} ${it.versionCode} ${it.date}" })
-            val first = rel.firstOrNull()
-            if (first != null) {
-                val page = get(first.pageUrl)
-                val text = Parsers.stripTags(page)
-                log("dl page len=${page.length} text: " + text.take(380))
-                log("dl page text2: " + text.drop(380).take(380))
-                val hrefs = Regex("href=[\"']([^\"']+)[\"']").findAll(page).map { it.groupValues[1] }
-                    .filter { it.contains(".apk", true) || it.contains("download", true) || it.contains("dl", true) }.distinct().take(12).toList()
-                log("dl hrefs: " + hrefs.joinToString(" , "))
-                val android = Regex("(?i)(android[^.<]{0,40})").findAll(text).map { it.value }.distinct().take(8).toList()
-                log("dl android mentions: " + android.joinToString(" | "))
-                val i = page.indexOf("download.mobileosupdates.com")
-                if (i >= 0) log("dl host ctx: " + page.substring(maxOf(0, i - 300), minOf(page.length, i + 300)).replace(Regex("\\s+"), " "))
-                val b = page.indexOf("<button")
-                if (b >= 0) log("button ctx: " + page.substring(b, minOf(page.length, b + 600)).replace(Regex("\\s+"), " "))
-                val sc = Regex("(?is)<script[^>]*>(.*?)</script>").findAll(page).map { it.groupValues[1] }
-                    .filter { it.contains("download", true) }.map { it.replace(Regex("\\s+"), " ").take(380) }.take(3).toList()
-                sc.forEachIndexed { k, t -> log("script$k: $t") }
-                val btn = Regex("(?is)<(a|button)[^>]*(download|dl-btn|btn)[^>]*>").findAll(page).map { it.value.take(160) }.distinct().take(6).toList()
-                log("dl buttons: " + btn.joinToString(" ## "))
+            val url = "https://mobileosupdates.com/apps/com.miui.home/?reg=gl"
+            val page = get(url)
+            val shots = Parsers.parseScreenshots(page, "com.miui.home", url)
+            log("screens: ${shots.size} " + shots.take(2).joinToString(" , ") + " next=" + Parsers.hasNextPage(page, 1))
+            if (shots.isEmpty()) {
+                val i = page.indexOf("com.miui.home_1")
+                if (i >= 0) log("shot ctx: " + page.substring(maxOf(0, i - 250), minOf(page.length, i + 80)).replace(Regex("\\s+"), " "))
             }
-        }.onFailure { log("launcher failed: $it") }
+        }.onFailure { log("screens failed: $it") }
+        runCatching {
+            val page = get("https://mobileosupdates.com/hyperos/rothko")
+            val rows = Parsers.parseRomRows(page, "rothko")
+            log("romrows: ${rows.size}; " + rows.take(6).joinToString(" | ") { "${it.build} ${it.region} ${it.date} beta=${it.beta}" })
+            log("regions: " + rows.groupBy { it.region }.mapValues { it.value.size })
+            log("eol: ${Parsers.parseEolDate(page)} photo=${Parsers.parseDevicePhoto(page)}")
+        }.onFailure { log("romrows failed: $it") }
+        runCatching {
+            val aer = Parsers.parseAerDevices(get("https://www.mi.com/global/support/android-enterprise-recommended/"))
+            log("aer: ${aer.size}; 14T Pro=${aer.any { it.equals("Xiaomi 14T Pro", true) }}; " + aer.take(5).joinToString())
+        }.onFailure { log("aer failed: $it") }
+        runCatching {
+            for (u in listOf("https://mobileosupdates.com/hyperos-4-devices", "https://mobileosupdates.com/android17-devices")) {
+                val t = Parsers.stripTags(get(u))
+                val i = t.indexOf("14T Pro")
+                log("${u.substringAfterLast('/')}: rothko=${Regex("(?i)\\brothko\\b").containsMatchIn(t)} 14TPro=${i >= 0} " +
+                    (if (i >= 0) t.substring(maxOf(0, i - 80), minOf(t.length, i + 80)).replace(Regex("\\s+"), " ") else ""))
+            }
+        }.onFailure { log("lists failed: $it") }
         File("build").mkdirs()
         File("build/live-check.txt").writeText(out.toString())
         println(out)

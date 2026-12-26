@@ -12,8 +12,8 @@ android {
         applicationId = "com.aadil.turboenhancer"
         minSdk = 28
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
 
     signingConfigs {
@@ -65,6 +65,8 @@ android {
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        resources.excludes += "META-INF/DEPENDENCIES"
     }
 }
 
@@ -85,5 +87,8 @@ dependencies {
     // Shizuku is only in the GitHub (full) edition, for the debloater and dialer switch.
     "fullImplementation"("dev.rikka.shizuku:api:13.1.5")
     "fullImplementation"("dev.rikka.shizuku:provider:13.1.5")
+    "fullImplementation"("com.github.MuntashirAkon:libadb-android:3.1.1")
+    "fullImplementation"("org.conscrypt:conscrypt-android:2.5.3")
+    "fullImplementation"("org.bouncycastle:bcpkix-jdk18on:1.78.1")
     testImplementation("junit:junit:4.13.2")
 }

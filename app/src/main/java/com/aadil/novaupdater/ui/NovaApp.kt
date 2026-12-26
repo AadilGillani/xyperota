@@ -149,6 +149,9 @@ fun NovaApp(vm: MainViewModel) {
             onUnlinkApkMirror = { vm.unlinkApkMirror(d.app) },
             installEnabled = INSTALL_ENABLED,
             onDismiss = { vm.closeDetail() },
+            loadImage = { vm.screenshotBytes(it) },
+            onInstallVersion = { r -> vm.installVersion(d.app, r) },
+            onLoadMore = { p -> vm.loadAppPage(d.app.packageName, p) },
         )
         if (linkFor) {
             LinkApkMirrorDialog(
@@ -176,12 +179,13 @@ fun NovaApp(vm: MainViewModel) {
     }
 
     download?.let { dl ->
-        DownloadPage(
+        // A new page for every app, so Update all never shows the previous app's page.
+        androidx.compose.runtime.key(dl.pageUrl) { DownloadPage(
             state = dl,
             onDownload = { url, ua, cookies -> vm.onWebDownload(url, ua, cookies) },
             onSkip = { vm.skipQueueItem() },
             onClose = { vm.cancelDownload() },
-        )
+        ) }
     }
 
     apkCheck?.let { c ->

@@ -42,6 +42,21 @@ data class AppStatus(
     val sourcePage: String get() = "${Parsers.MOBILEOS_BASE}/apps/${app.packageName}/"
 }
 
+/** One page of an app's MobileOS Updates listing: releases, screenshots, and whether more pages exist. */
+data class AppPageData(
+    val releases: List<RemoteRelease>,
+    val screenshots: List<String>,
+    val page: Int,
+    val hasMore: Boolean,
+    val pageUrl: String,
+)
+
+/** Support dates for the phone. eolDate is when it stops getting updates (MobileOS Updates' "EOL Status"). */
+data class Lifecycle(val eolDate: String?, val photo: String?, val aerDevices: List<String>, val isAer: Boolean?)
+
+/** Whether an upcoming update list names this phone, and the newest published build of it. */
+data class Eligibility(val label: String, val listed: Boolean?, val publishedBuild: RomBuild?)
+
 data class BuildCheckResult(
     val pageUrl: String,
     val totalBuilds: Int,
@@ -101,10 +116,12 @@ class Repository(context: Context) {
 
     fun clearCache() = http.clear()
 
-    private companion object {
-        const val DAY = 24 * 60 * 60 * 1000L
-        const val APKMIRROR = "https://www.apkmirror.com"
-        const val FEED_MAX_AGE = 6 * 60 * 60 * 1000L
+    companion object {
+        const val AER_URL = "https://www.mi.com/global/support/android-enterprise-recommended/"
+        const val EOL_LIST_URL = "https://mobileosupdates.com/eol"
+        private const val DAY = 24 * 60 * 60 * 1000L
+        private const val APKMIRROR = "https://www.apkmirror.com"
+        private const val FEED_MAX_AGE = 6 * 60 * 60 * 1000L
     }
 
     /** Package names MobileOS Updates tracks. */
@@ -164,17 +181,63 @@ class Repository(context: Context) {
     }
 
     /** Which upcoming releases list this phone, from MobileOS Updates' published eligibility pages. */
-    fun eligibility(codename: String): List<Pair<String, Boolean?>> {
+    /**
+     * Which upcoming update lists name this phone. Lists are matched on the codename and the
+     * marketing name, and a published build for the phone also counts as "out".
+     */
+    fun eligibility(codename: String, marketName: String?, builds: List<RomBuild>): List<Eligibility> {
         val pages = listOf(
-            "HyperOS 4.0" to "${Parsers.MOBILEOS_BASE}/hyperos-4-devices",
-            "HyperOS 4.1" to "${Parsers.MOBILEOS_BASE}/hyperos-4-1-devices",
-            "Android 17" to "${Parsers.MOBILEOS_BASE}/android17-devices",
+            Triple("HyperOS 4.0", "${Parsers.MOBILEOS_BASE}/hyperos-4-devices", 4 to 0),
+            Triple("HyperOS 4.1", "${Parsers.MOBILEOS_BASE}/hyperos-4-1-devices", 4 to 1),
+            Triple("Android 17", "${Parsers.MOBILEOS_BASE}/android17-devices", null),
         )
-        val word = Regex("(?i)(?<![a-z0-9_])" + Regex.escape(codename) + "(?![a-z0-9_])")
-        return pages.map { (label, url) ->
-            label to runCatching { word.containsMatchIn(http.get(url, maxAgeMs = 12 * 60 * 60 * 1000L)) }.getOrNull()
+        val names = listOfNotNull(codename, marketName?.takeIf { it.length > 3 && it != codename })
+        val words = names.map { Regex("(?i)(?<![a-z0-9_])" + Regex.escape(it) + "(?![a-z0-9_+])") }
+        return pages.map { (label, url, os) ->
+            val out = builds.filter { b ->
+                if (os != null) b.isHyperOs && b.numbers.getOrNull(0) == os.first && b.numbers.getOrNull(1) == os.second
+                else b.androidVersion == 17
+            }.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
+            val listed = runCatching {
+                val html = http.get(url, maxAgeMs = 12 * 60 * 60 * 1000L)
+                words.any { it.containsMatchIn(html) }
+            }.getOrNull()
+            Eligibility(label, listed, out)
         }
     }
+
+    /** One page of an app's releases on MobileOS Updates, plus its screenshots. */
+    fun appPage(pkg: String, channel: Channel, page: Int): AppPageData {
+        val url = "${Parsers.MOBILEOS_BASE}/apps/$pkg/?reg=${channel.query}" + if (page > 1) "&page=$page" else ""
+        val html = http.get(url)
+        val releases = Parsers.parseAppReleases(html, pkg).filter { channelMatches(it, channel) }
+        val shots = if (page == 1) Parsers.parseScreenshots(html, pkg, url) else emptyList()
+        return AppPageData(releases, shots, page, Parsers.hasNextPage(html, page), "${Parsers.MOBILEOS_BASE}/apps/$pkg/")
+    }
+
+    fun screenshot(url: String): ByteArray = http.getBytes(url)
+
+    /** Every build listed on the phone's MobileOS Updates page, with region and date where shown. */
+    fun romRows(codename: String, force: Boolean): List<com.aadil.novaupdater.core.RomRow> {
+        val html = http.get("${Parsers.MOBILEOS_BASE}/hyperos/${codename.lowercase()}", force = force)
+        return Parsers.parseRomRows(html, codename)
+    }
+
+    /** End-of-support date and photo from the phone's MobileOS Updates page, plus Xiaomi's AER list. */
+    fun lifecycle(codename: String, names: List<String>): Lifecycle {
+        val html = runCatching { http.get("${Parsers.MOBILEOS_BASE}/hyperos/${codename.lowercase()}") }.getOrNull()
+        val aer = runCatching { Parsers.parseAerDevices(http.get(AER_URL, maxAgeMs = 7 * 24 * 60 * 60 * 1000L)) }.getOrNull()
+        val norm = { x: String -> x.lowercase().replace(Regex("[^a-z0-9+]"), "") }
+        val mine = names.map(norm).filter { it.length > 3 }
+        val isAer = aer?.let { list -> list.any { d -> norm(d) in mine } }
+        return Lifecycle(
+            eolDate = html?.let { Parsers.parseEolDate(it) },
+            photo = html?.let { Parsers.parseDevicePhoto(it) },
+            aerDevices = aer.orEmpty(),
+            isAer = isAer,
+        )
+    }
+
 
     /**
      * "Check this build": looks for a build on the phone's public MobileOS Updates page.

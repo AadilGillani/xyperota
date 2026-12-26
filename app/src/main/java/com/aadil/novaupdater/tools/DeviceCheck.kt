@@ -16,7 +16,15 @@ import java.time.temporal.ChronoUnit
 
 enum class CheckLevel { GOOD, INFO, WARN }
 
-data class CheckItem(val title: String, val value: String, val level: CheckLevel, val note: String? = null)
+data class CheckItem(
+    val title: String,
+    val value: String,
+    val level: CheckLevel,
+    val note: String? = null,
+    val category: String = "Security",
+    /** 0..1 for items shown as a bar or ring, like storage used. */
+    val fraction: Float? = null,
+)
 
 /** Read-only phone checks. Nothing here changes any setting. */
 object DeviceCheck {
@@ -45,7 +53,7 @@ object DeviceCheck {
 
         val dev = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
         val adb = Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
-        out += CheckItem("Developer options", if (dev) "On" else "Off", CheckLevel.INFO)
+        out += CheckItem("Developer options", if (dev) "On" else "Off", CheckLevel.INFO, category = "System")
         out += CheckItem("USB debugging", if (adb) "On" else "Off", if (adb) CheckLevel.WARN else CheckLevel.GOOD,
             if (adb) "Turn it off when you're not using a computer." else null)
 
@@ -59,24 +67,66 @@ object DeviceCheck {
                 else -> "Unknown"
             }
             val temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f
-            out += CheckItem("Battery health", health, if (health == "Good") CheckLevel.GOOD else CheckLevel.INFO, "Reported by the phone")
-            out += CheckItem("Battery temperature", "%.1f °C".format(temp), if (temp < 40) CheckLevel.GOOD else CheckLevel.WARN)
+            val level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+            out += CheckItem("Battery level", "$level%", CheckLevel.INFO, category = "Battery", fraction = level / 100f)
+            out += CheckItem("Battery health", health, if (health == "Good") CheckLevel.GOOD else CheckLevel.WARN, "Reported by the phone", "Battery")
+            out += CheckItem("Battery temperature", "%.1f °C".format(temp), if (temp < 40) CheckLevel.GOOD else CheckLevel.WARN,
+                if (temp < 40) "Normal" else "Let it cool down", "Battery")
             if (Build.VERSION.SDK_INT >= 34) {
                 val cycles = battery.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1)
-                if (cycles >= 0) out += CheckItem("Charge cycles", "$cycles", CheckLevel.INFO, "Reported by the phone")
+                if (cycles >= 0) out += CheckItem("Charge cycles", "$cycles", CheckLevel.INFO, "Reported by the phone", "Battery")
             }
         }
 
         val am = context.getSystemService(ActivityManager::class.java)
         val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
-        out += CheckItem("Memory", "%.1f GB free of %.1f GB".format(mem.availMem / 1e9, mem.totalMem / 1e9), CheckLevel.INFO)
+        out += CheckItem("Memory", "%.1f GB free of %.1f GB".format(mem.availMem / 1e9, mem.totalMem / 1e9), CheckLevel.INFO,
+            category = "Storage & memory", fraction = 1f - mem.availMem.toFloat() / mem.totalMem)
 
         val fs = StatFs(Environment.getDataDirectory().path)
         val free = fs.availableBytes / 1e9
         out += CheckItem("Storage", "%.0f GB free of %.0f GB".format(free, fs.totalBytes / 1e9),
-            if (free > 5) CheckLevel.GOOD else CheckLevel.WARN, if (free <= 5) "Updates need free space." else null)
+            if (free > 5) CheckLevel.GOOD else CheckLevel.WARN, if (free <= 5) "Updates need free space." else "Enough room for updates",
+            "Storage & memory", 1f - fs.availableBytes.toFloat() / fs.totalBytes)
 
-        out += CheckItem("Processor", Build.SUPPORTED_ABIS.firstOrNull() ?: "?", CheckLevel.INFO, Build.HARDWARE)
+        // More security features
+        val km = context.getSystemService(android.app.KeyguardManager::class.java)
+        val secure = km?.isDeviceSecure == true
+        out += CheckItem("Screen lock", if (secure) "Set" else "None", if (secure) CheckLevel.GOOD else CheckLevel.WARN,
+            if (secure) null else "Set a PIN, pattern or password.")
+        if (Build.VERSION.SDK_INT >= 30) {
+            val bm = context.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
+            val bio = bm?.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            out += CheckItem("Fingerprint or face", when (bio) {
+                android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS -> "Set up"
+                android.hardware.biometrics.BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "Not set up"
+                else -> "Not available"
+            }, CheckLevel.INFO)
+        }
+        val dpm = context.getSystemService(android.app.admin.DevicePolicyManager::class.java)
+        val enc = dpm?.storageEncryptionStatus
+        val encrypted = enc == android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE ||
+            enc == android.app.admin.DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER
+        out += CheckItem("Encryption", if (encrypted) "On" else "Off", if (encrypted) CheckLevel.GOOD else CheckLevel.WARN)
+
+        // Network
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        val vpn = caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true
+        out += CheckItem("VPN", if (vpn) "Active" else "Off", CheckLevel.INFO, category = "Network")
+        val dns = runCatching { Settings.Global.getString(context.contentResolver, "private_dns_mode") }.getOrNull()
+        out += CheckItem("Private DNS", when (dns) { "hostname" -> "Custom"; "opportunistic" -> "Automatic"; "off" -> "Off"; else -> "Automatic" },
+            CheckLevel.INFO, "Encrypts the names of sites you visit", "Network")
+        val connection = when {
+            caps == null -> "Offline"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile data"
+            else -> "Other"
+        }
+        out += CheckItem("Connection", connection, CheckLevel.INFO, category = "Network")
+
+        out += CheckItem("Android version", "Android ${Build.VERSION.RELEASE}", CheckLevel.INFO, "API ${Build.VERSION.SDK_INT}", "System")
+        out += CheckItem("Processor", Build.SUPPORTED_ABIS.firstOrNull() ?: "?", CheckLevel.INFO, Build.HARDWARE, "System")
         return out
     }
 

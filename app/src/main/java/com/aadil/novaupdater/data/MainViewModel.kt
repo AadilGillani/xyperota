@@ -84,7 +84,17 @@ data class DetailUiState(
     val analysis: AppAnalysis? = null,
     val reports: ReportSummary? = null,
     val reportsError: String? = null,
+    val releases: List<com.aadil.novaupdater.core.RemoteRelease> = emptyList(),
+    val screenshots: List<String> = emptyList(),
+    val pageLoading: Boolean = false,
+    val pageError: String? = null,
+    val nextPage: Int? = null,
+    val sourcePage: String? = null,
 )
+
+/** One app in an Update all run, with how it went. */
+data class QueueItem(val pkg: String, val label: String, val version: String, val state: QueueState, val note: String? = null)
+enum class QueueState { WAITING, ACTIVE, DONE, SKIPPED, FAILED }
 
 data class ChangesUiState(
     val scanning: Boolean = false,
@@ -159,6 +169,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var lastCheckedFile: java.io.File? = null
     private var queue: List<AppStatus> = emptyList()
     private var queueIndex = -1
+    private val _updateAll = MutableStateFlow<List<QueueItem>>(emptyList())
+    val updateAll: StateFlow<List<QueueItem>> = _updateAll.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -428,6 +440,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else d
             }
         }
+        loadAppPage(pkg, 1)
         val targetCode = system?.latest?.versionCode
         if (ReportsConfig.enabled) {
             viewModelScope.launch {
@@ -444,6 +457,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun closeDetail() {
         _detail.value = null
     }
+
+    /** Loads a page of the app's versions (and its screenshots) from MobileOS Updates. */
+    fun loadAppPage(pkg: String, page: Int) {
+        _detail.update { d -> if (d?.app?.packageName == pkg) d.copy(pageLoading = true, pageError = null) else d }
+        val channel = _apps.value.channel
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { repo.appPage(pkg, channel, page) } }
+            _detail.update { d ->
+                if (d?.app?.packageName != pkg) return@update d
+                r.fold(
+                    { p ->
+                        d.copy(
+                            pageLoading = false,
+                            releases = (d.releases + p.releases).distinctBy { it.versionCode }.sortedByDescending { it.versionCode },
+                            screenshots = if (page == 1) p.screenshots else d.screenshots,
+                            nextPage = if (p.hasMore) page + 1 else null,
+                            sourcePage = p.pageUrl,
+                        )
+                    },
+                    { e ->
+                        d.copy(
+                            pageLoading = false,
+                            pageError = if (e.message?.contains("404") == true) "MobileOS Updates doesn't list this app." else "Couldn't load versions: ${e.message}",
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    suspend fun screenshotBytes(url: String): ByteArray? = withContext(Dispatchers.IO) { runCatching { repo.screenshot(url) }.getOrNull() }
 
     fun apkMirrorSearchUrl(pkg: String) = repo.apkMirrorSearchUrl(pkg)
     fun apkMirrorAppUrl(path: String) = repo.apkMirrorAppUrl(path)
@@ -464,35 +508,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startUpdateAll() {
         queue = _apps.value.updates
         queueIndex = -1
-        advanceQueue()
+        _updateAll.value = queue.map { QueueItem(it.app.packageName, it.app.label, it.latest?.versionName ?: "", QueueState.WAITING) }
+        if (queue.isEmpty()) {
+            _message.value = "There's nothing to update right now."
+            return
+        }
+        advanceQueue(null)
     }
 
-    private fun advanceQueue() {
+    private fun markQueue(state: QueueState, note: String?) {
+        val i = queueIndex
+        if (i < 0) return
+        _updateAll.update { list -> list.mapIndexed { idx, q -> if (idx == i) q.copy(state = state, note = note) else q } }
+    }
+
+    /** Records how the current app went, then opens the next one. */
+    private fun advanceQueue(outcome: QueueState? = QueueState.DONE, note: String? = null) {
         if (queue.isEmpty()) return
+        if (outcome != null) markQueue(outcome, note)
         queueIndex++
         if (queueIndex >= queue.size) {
-            _message.value = "Update all finished (${queue.size} apps)."
+            val done = _updateAll.value.count { it.state == QueueState.DONE }
+            _message.value = "Update all finished: $done of ${queue.size} handed to the installer."
             queue = emptyList(); queueIndex = -1
             scanApps(force = false)
             return
         }
+        markQueue(QueueState.ACTIVE, "Opening the download page")
         startDownload(queue[queueIndex])
     }
 
     fun skipQueueItem() {
         _download.value = null
-        advanceQueue()
+        advanceQueue(QueueState.SKIPPED, "Skipped")
     }
 
     fun cancelDownload() {
         _download.value = null
+        if (queue.isNotEmpty()) {
+            markQueue(QueueState.SKIPPED, "Stopped")
+            _updateAll.update { l -> l.map { if (it.state == QueueState.WAITING) it.copy(state = QueueState.SKIPPED, note = "Stopped") else it } }
+        }
         queue = emptyList(); queueIndex = -1
+    }
+
+    fun clearUpdateAll() {
+        if (queue.isEmpty()) _updateAll.value = emptyList()
+    }
+
+    /** Opens the download page for one specific version from the app page's version history. */
+    fun installVersion(app: InstalledApp, release: com.aadil.novaupdater.core.RemoteRelease) {
+        closeDetail()
+        _download.value = DownloadUiState(app = app, pageUrl = release.pageUrl, versionName = release.versionName, versionCode = release.versionCode)
     }
 
     /** Called when you tap the site's own download button in the in-app page. */
     fun onWebDownload(url: String, userAgent: String?, cookies: String?) {
         val d = _download.value ?: return
         _download.value = d.copy(downloading = true, progress = 0f, error = null)
+        if (queue.isNotEmpty()) markQueue(QueueState.ACTIVE, "Downloading")
         viewModelScope.launch {
             val app = getApplication<Application>()
             val dest = java.io.File(app.cacheDir, "dl/${d.app.packageName}-${d.versionCode}.apk")
@@ -521,6 +595,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }.onFailure { e ->
+                if (queue.isNotEmpty()) markQueue(QueueState.ACTIVE, "Download failed. Try again or tap Skip.")
                 _download.update { it?.copy(downloading = false, error = e.message ?: "Download failed") }
             }
         }
@@ -553,7 +628,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val src = check.files.firstOrNull() ?: lastCheckedFile
             if (src == null || check.files.size > 1) {
                 _message.value = "File Manager can only install single APK files, not bundles."
-                advanceQueue()
+                advanceQueue(QueueState.FAILED, "Bundle: File Manager can't install it")
                 return@launch
             }
             val r = withContext(Dispatchers.IO) {
@@ -570,7 +645,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "Saved to Downloads/TurboEnhancer. Open it in File Manager and tap Install."
                 }
             }.onFailure { _message.value = "Couldn't save the file: ${it.message}" }
-            advanceQueue()
+            advanceQueue(
+                if (r.isSuccess) QueueState.DONE else QueueState.FAILED,
+                if (r.isSuccess) "Opened in File Manager" else "Couldn't save the file",
+            )
+        }
+    }
+
+    // ---------- System update builds and support dates ----------
+
+    data class RomUiState(val loading: Boolean = false, val rows: List<com.aadil.novaupdater.core.RomRow> = emptyList(), val error: String? = null)
+
+    private val _roms = MutableStateFlow(RomUiState())
+    val roms: StateFlow<RomUiState> = _roms.asStateFlow()
+
+    fun loadRoms(force: Boolean = false) {
+        if (_roms.value.loading) return
+        _roms.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { repo.romRows(device.codename, force) } }
+            _roms.value = r.fold({ RomUiState(rows = it) }, { RomUiState(error = it.message ?: "Couldn't load builds") })
+        }
+    }
+
+    private val _lifecycle = MutableStateFlow<Lifecycle?>(null)
+    val lifecycle: StateFlow<Lifecycle?> = _lifecycle.asStateFlow()
+
+    fun loadLifecycle() {
+        if (_lifecycle.value != null) return
+        viewModelScope.launch {
+            val names = listOfNotNull(_system.value.firmware?.deviceName, device.marketName)
+            _lifecycle.value = withContext(Dispatchers.IO) { runCatching { repo.lifecycle(device.codename, names) }.getOrNull() }
         }
     }
 
@@ -581,18 +686,85 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun runDeviceCheck() {
         viewModelScope.launch {
-            _checks.value = withContext(Dispatchers.IO) { com.aadil.novaupdater.tools.DeviceCheck.run(getApplication()) }
+            _checks.value = withContext(Dispatchers.IO) {
+                runCatching { com.aadil.novaupdater.tools.BatteryLog.record(getApplication()) }
+                com.aadil.novaupdater.tools.DeviceCheck.run(getApplication())
+            }
         }
+        loadLifecycle()
+    }
+
+    fun toast(msg: String) { _message.value = msg }
+
+    fun batteryLog() = com.aadil.novaupdater.tools.BatteryLog.read(getApplication())
+
+    suspend fun specSheet() = withContext(Dispatchers.IO) {
+        runCatching { com.aadil.novaupdater.tools.SpecSheet.read(getApplication(), device.copy(marketName = _system.value.firmware?.deviceName ?: device.marketName)) }
+            .getOrDefault(emptyList())
+    }
+
+    suspend fun permissionAudit(includeSystem: Boolean) = withContext(Dispatchers.IO) {
+        runCatching { com.aadil.novaupdater.tools.PermissionAudit.run(getApplication(), includeSystem) }.getOrDefault(emptyList())
+    }
+
+    // Favourite hidden settings
+    private val _favourites = MutableStateFlow(
+        application.getSharedPreferences("tools", android.content.Context.MODE_PRIVATE).getStringSet("fav_settings", emptySet()).orEmpty(),
+    )
+    val favourites: StateFlow<Set<String>> = _favourites.asStateFlow()
+
+    fun toggleFavourite(id: String) {
+        val next = _favourites.value.let { if (id in it) it - id else it + id }
+        _favourites.value = next
+        getApplication<Application>().getSharedPreferences("tools", android.content.Context.MODE_PRIVATE).edit().putStringSet("fav_settings", next).apply()
+    }
+
+    // Wireless ADB mode
+    private val _adb = MutableStateFlow(false)
+    val adb: StateFlow<Boolean> = _adb.asStateFlow()
+    private val _adbBusy = MutableStateFlow(false)
+    val adbBusy: StateFlow<Boolean> = _adbBusy.asStateFlow()
+
+    fun adbPair(port: Int, code: String) {
+        _adbBusy.value = true
+        viewModelScope.launch {
+            val sb = com.aadil.novaupdater.tools.ShellBridge
+            val r = sb.adbPair(getApplication(), port, code)
+            _message.value = r.fold({ "Paired. Now tap Connect." }, { "Pairing failed: ${it.message}" })
+            _adbBusy.value = false
+        }
+    }
+
+    fun adbConnect(port: Int?) {
+        _adbBusy.value = true
+        viewModelScope.launch {
+            val sb = com.aadil.novaupdater.tools.ShellBridge
+            val r = sb.adbConnect(getApplication(), port)
+            _adb.value = sb.adbConnected(getApplication())
+            _message.value = r.fold({ "ADB mode connected." }, { it.message ?: "Couldn't connect." })
+            _adbBusy.value = false
+            refreshShizuku()
+        }
+    }
+
+    fun adbDisconnect() {
+        com.aadil.novaupdater.tools.ShellBridge.adbDisconnect(getApplication())
+        _adb.value = false
+        refreshShizuku()
     }
 
     fun shortcuts() = com.aadil.novaupdater.tools.HiddenSettings.available(getApplication())
 
-    private val _eligibility = MutableStateFlow<List<Pair<String, Boolean?>>>(emptyList())
-    val eligibility: StateFlow<List<Pair<String, Boolean?>>> = _eligibility.asStateFlow()
+    private val _eligibility = MutableStateFlow<List<Eligibility>>(emptyList())
+    val eligibility: StateFlow<List<Eligibility>> = _eligibility.asStateFlow()
 
     fun loadEligibility() {
         viewModelScope.launch {
-            _eligibility.value = withContext(Dispatchers.IO) { repo.eligibility(device.codename) }
+            val fw = _system.value.firmware ?: withContext(Dispatchers.IO) {
+                runCatching { repo.checkFirmware(device.codename, device.romBuild, false) }.getOrNull()
+            }?.also { f -> _system.update { it.copy(firmware = f) } }
+            val name = fw?.deviceName ?: device.marketName
+            _eligibility.value = withContext(Dispatchers.IO) { repo.eligibility(device.codename, name, fw?.builds.orEmpty()) }
         }
     }
 
@@ -618,7 +790,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshShizuku() {
         val sb = com.aadil.novaupdater.tools.ShellBridge
-        _shizuku.value = when { sb.hasPermission() -> 2; sb.isRunning() -> 1; else -> 0 }
+        _adb.value = sb.adbConnected(getApplication())
+        _shizuku.value = when { sb.hasPermission() || _adb.value -> 2; sb.isRunning() -> 1; else -> 0 }
     }
 
     fun requestShizuku() {
@@ -745,7 +918,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissApkCheck() {
         _apkCheck.value = null
         _apkCheckReports.value = null
-        advanceQueue()
+        advanceQueue(QueueState.SKIPPED, "Not installed")
     }
 
     fun install(check: ApkCheck) {
@@ -769,7 +942,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (queue.isEmpty()) scanApps(force = false)
             scanChanges()
         }
-        advanceQueue()
+        when (st) {
+            is InstallState.Done -> advanceQueue(QueueState.DONE, "Installed")
+            is InstallState.Failed -> advanceQueue(QueueState.FAILED, st.message)
+            else -> advanceQueue(QueueState.SKIPPED, null)
+        }
     }
 
     /** After HyperOS refused an install, hand the same file to File Manager. */

@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit
 class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        runCatching { BatteryLog.record(applicationContext) }
         val d = DeviceInfoReader.read()
         val st = runCatching { Repository(applicationContext).checkFirmware(d.codename, d.romBuild, force = true) }
             .getOrElse { return Result.retry() }

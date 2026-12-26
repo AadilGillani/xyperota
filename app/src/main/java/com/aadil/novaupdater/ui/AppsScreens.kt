@@ -68,6 +68,22 @@ fun SystemAppsScreen(vm: MainViewModel) {
     var showUntracked by remember { mutableStateOf(false) }
     fun match(a: InstalledApp) = query.isBlank() || a.label.contains(query, true) || a.packageName.contains(query, true)
     val blocked = s.statuses.filter { it.isBlocked }
+    var openPkg by remember { mutableStateOf<String?>(null) }
+    val queue by vm.updateAll.collectAsState()
+    @Composable
+    fun tile(st: AppStatus, state: TileState, subtitle: String?) {
+        val pkg = st.app.packageName
+        AppTile(
+            st.app,
+            from = if (state == TileState.UPDATE) st.app.versionName else null,
+            to = if (state == TileState.UPDATE) st.latest?.versionName else null,
+            subtitle = subtitle, state = state,
+            expanded = openPkg == pkg,
+            onExpand = { openPkg = if (openPkg == pkg) null else pkg },
+            onAction = { if (INSTALL_ENABLED) vm.startDownload(st) else vm.openDetail(st.app, st) },
+            details = { AppQuickInfo(st.app, st, INSTALL_ENABLED, { vm.startDownload(st) }) { vm.openDetail(st.app, st) } },
+        ) { vm.openDetail(st.app, st) }
+    }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
@@ -101,26 +117,28 @@ fun SystemAppsScreen(vm: MainViewModel) {
                     color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp),
                 )
             }
+            if (queue.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                UpdateAllCard(queue) { vm.clearUpdateAll() }
+            }
             Spacer(Modifier.height(12.dp))
             SearchBox(query) { query = it }
         }
 
         appSection("Ready to update", s.updates.filter { match(it.app) }, accent = true) { st ->
-            AppTile(st.app, from = st.app.versionName, to = st.latest?.versionName, state = TileState.UPDATE) {
-                vm.openDetail(st.app, st)
-            }
+            tile(st, TileState.UPDATE, null)
         }
         if (blocked.isNotEmpty()) {
             appSection("Not for this phone", blocked.filter { match(it.app) }, accent = false) { st ->
-                AppTile(st.app, subtitle = st.blockedReason, state = TileState.BLOCKED) { vm.openDetail(st.app, st) }
+                tile(st, TileState.BLOCKED, st.blockedReason)
             }
         }
         appSection("Up to date", s.upToDate.filter { match(it.app) && !it.isBlocked }, accent = false) { st ->
-            AppTile(st.app, subtitle = st.app.versionName, state = TileState.OK) { vm.openDetail(st.app, st) }
+            tile(st, TileState.OK, st.app.versionName)
         }
         if (s.failed.isNotEmpty()) {
             appSection("Couldn't check", s.failed.filter { match(it.app) }, accent = false) { st ->
-                AppTile(st.app, subtitle = st.error ?: "", state = TileState.NEUTRAL) { vm.openDetail(st.app, st) }
+                tile(st, TileState.NEUTRAL, st.error ?: "")
             }
         }
         if (s.untracked.isNotEmpty()) {
@@ -160,6 +178,7 @@ fun AllAppsScreen(vm: MainViewModel) {
     val checked = s.results
     val updates = s.updates.filter { match(it.app) }
     val rest = s.apps.filter { match(it) && checked[it.packageName]?.hasUpdate != true }
+    var openPkg by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 32.dp)) {
         item {
@@ -198,7 +217,10 @@ fun AllAppsScreen(vm: MainViewModel) {
         if (updates.isNotEmpty()) {
             item { SectionHeader("Updates found", updates.size, Nova.Accent2) }
             items(updates, key = { "a_" + it.app.packageName }) { st ->
-                AppTile(st.app, from = st.app.versionName, to = st.latestVersion, state = TileState.UPDATE) { vm.openDetail(st.app, null) }
+                val pkg = st.app.packageName
+                AppTile(st.app, from = st.app.versionName, to = st.latestVersion, state = TileState.UPDATE,
+                    expanded = openPkg == pkg, onExpand = { openPkg = if (openPkg == pkg) null else pkg },
+                    details = { AppQuickInfo(st.app, null, false, null) { vm.openDetail(st.app, null) } }) { vm.openDetail(st.app, null) }
             }
         }
         item { SectionHeader("Installed", rest.size, Nova.Green) }
@@ -210,7 +232,9 @@ fun AllAppsScreen(vm: MainViewModel) {
                 st.notFound -> "${a.versionName}  ·  not linked to APKMirror"
                 else -> "${a.versionName}  ·  up to date"
             }
-            AppTile(a, subtitle = sub, state = if (st != null && !st.notFound && st.error == null) TileState.OK else TileState.NEUTRAL) {
+            AppTile(a, subtitle = sub, state = if (st != null && !st.notFound && st.error == null) TileState.OK else TileState.NEUTRAL,
+                expanded = openPkg == a.packageName, onExpand = { openPkg = if (openPkg == a.packageName) null else a.packageName },
+                details = { AppQuickInfo(a, null, false, null) { vm.openDetail(a, null) } }) {
                 vm.openDetail(a, null)
             }
         }
@@ -283,8 +307,19 @@ fun AppTile(
     to: String? = null,
     subtitle: String? = null,
     state: TileState,
+    expanded: Boolean = false,
+    onExpand: (() -> Unit)? = null,
+    onAction: (() -> Unit)? = null,
+    details: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
+  Column(
+    Modifier
+        .fillMaxWidth()
+        .padding(vertical = 4.dp)
+        .clip(RoundedCornerShape(20.dp))
+        .background(Nova.Card),
+  ) {
     val stripe = when (state) {
         TileState.UPDATE -> Nova.Accent
         TileState.OK -> Nova.Green
@@ -294,10 +329,7 @@ fun AppTile(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Nova.Card)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onExpand ?: onClick)
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -329,7 +361,7 @@ fun AppTile(
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(Nova.accentGradient)
-                        .clickable(onClick = onClick),
+                        .clickable(onClick = onAction ?: onClick),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Download, "Update", tint = Color.White, modifier = Modifier.size(22.dp)) }
                 TileState.OK -> Icon(Icons.Rounded.CheckCircle, "Up to date", tint = Nova.Green, modifier = Modifier.size(22.dp))
@@ -337,6 +369,44 @@ fun AppTile(
                 TileState.NEUTRAL -> Icon(Icons.Rounded.ChevronRight, null, tint = Nova.TextFaint, modifier = Modifier.size(22.dp))
             }
         }
+    }
+    if (details != null) {
+        androidx.compose.animation.AnimatedVisibility(expanded) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { details() }
+        }
+    }
+  }
+}
+
+/** What an expanded row shows: versions, what the app does, and buttons for the update and the app page. */
+@Composable
+fun AppQuickInfo(app: InstalledApp, st: AppStatus?, installEnabled: Boolean, onUpdate: (() -> Unit)?, onPage: () -> Unit) {
+    val about = com.aadil.novaupdater.core.AppInfoText.about(app.packageName)
+    ThinDivider()
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Fact("Installed", app.versionName, Modifier.weight(1f))
+        st?.latest?.let { Fact(if (st.newer) "New" else "Latest", it.versionName, Modifier.weight(1f), if (st.newer) Nova.Accent else Nova.Text) }
+    }
+    st?.latest?.let { r ->
+        val meta = listOfNotNull(r.date, r.size).joinToString("  ·  ")
+        if (meta.isNotEmpty()) Text(meta, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+    Spacer(Modifier.height(10.dp))
+    Text("What it does", color = Nova.TextDim, fontSize = 12.sp)
+    Text(about?.what ?: if (app.isSystem) "A system app on your phone." else "An app you installed.", color = Nova.Text, fontSize = 14.sp)
+    Spacer(Modifier.height(6.dp))
+    Text("What's new", color = Nova.TextDim, fontSize = 12.sp)
+    Text(
+        "Xiaomi doesn't publish notes for most app updates. The app page shows the version history, screenshots and what changed inside the app.",
+        color = Nova.TextDim, fontSize = 13.sp,
+    )
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (onUpdate != null && st?.hasUpdate == true && installEnabled) {
+            GradientButton("Update", Modifier.weight(1f), Icons.Rounded.Download, height = 44.dp, onClick = onUpdate)
+        }
+        OutlineButton("App page", Modifier.weight(1f), onClick = onPage)
     }
 }
 
@@ -445,3 +515,32 @@ fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
 
 @Composable
 fun ThinDivider() = HorizontalDivider(color = Nova.Stroke, thickness = 1.dp)
+
+
+/** Progress of an Update all run: one line per app. */
+@Composable
+fun UpdateAllCard(items: List<com.aadil.novaupdater.data.QueueItem>, onClear: () -> Unit) {
+    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+        val done = items.count { it.state == com.aadil.novaupdater.data.QueueState.DONE }
+        val running = items.any { it.state == com.aadil.novaupdater.data.QueueState.ACTIVE || it.state == com.aadil.novaupdater.data.QueueState.WAITING }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Update all  ·  $done of ${items.size} done", color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (!running) Text("Clear", color = Nova.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onClear))
+        }
+        items.forEach { q ->
+            val (label, color) = when (q.state) {
+                com.aadil.novaupdater.data.QueueState.WAITING -> "Waiting" to Nova.TextDim
+                com.aadil.novaupdater.data.QueueState.ACTIVE -> (q.note ?: "Working") to Nova.Accent
+                com.aadil.novaupdater.data.QueueState.DONE -> (q.note ?: "Done") to Nova.Green
+                com.aadil.novaupdater.data.QueueState.SKIPPED -> (q.note ?: "Skipped") to Nova.TextFaint
+                com.aadil.novaupdater.data.QueueState.FAILED -> (q.note ?: "Failed") to Nova.Red
+            }
+            Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(q.pkg, 26.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(q.label, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, color = color, fontSize = 12.sp, maxLines = 2, modifier = Modifier.width(150.dp))
+            }
+        }
+    }
+}

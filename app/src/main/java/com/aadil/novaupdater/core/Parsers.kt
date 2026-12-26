@@ -43,6 +43,16 @@ data class FeedItem(val title: String, val link: String, val pubDate: String?, v
 }
 
 /** A HyperOS / MIUI ROM build string, e.g. OS3.0.304.0.WNNMIXM or V14.0.6.0.TMOMIXM. */
+/** One build row on a phone's MobileOS Updates page. */
+data class RomRow(val build: String, val regionText: String?, val date: String?, val beta: Boolean, val pageUrl: String) {
+    val rom: RomBuild get() = RomBuild(build.substringBefore(".PRE").substringBefore("-"))
+    /** Region tab name: the page's own label, or the build's region code. */
+    val region: String get() {
+        val r = regionText?.removeSuffix(" Global")
+        return if (r == null || r == "Unknown") (if (rom.isValid) rom.regionName else "Unknown") else r
+    }
+}
+
 data class RomBuild(val raw: String) {
     private val m = ROM_REGEX.matchEntire(raw.trim())
     val isValid: Boolean get() = m != null
@@ -145,6 +155,26 @@ object Parsers {
         return byCode.values.toList()
     }
 
+    /**
+     * Screenshot images on a MobileOS Updates app page, named like com.miui.home_1.webp.
+     * Relative paths are resolved against the page address.
+     */
+    fun parseScreenshots(html: String, pkg: String, pageUrl: String): List<String> {
+        val name = Regex.escape(pkg) + """_(\d+)\.(?:webp|png|jpe?g)"""
+        val attr = Regex("""(?i)(?:src|data-src|data-lazy-src|href)\s*=\s*["']([^"'\s]*?$name[^"'\s]*)["']""")
+        val found = attr.findAll(html).map { it.groupValues[1] to (it.groupValues[2].toIntOrNull() ?: 0) }.toList()
+        val base = runCatching { java.net.URL(pageUrl) }.getOrNull()
+        return found
+            .mapNotNull { (src, n) -> runCatching { (if (base != null) java.net.URL(base, src) else java.net.URL(src)).toString() to n }.getOrNull() }
+            .filter { it.first.startsWith("https://") }
+            .distinctBy { it.second }
+            .sortedBy { it.second }
+            .map { it.first }
+    }
+
+    /** True when the page links to a further page of releases. */
+    fun hasNextPage(html: String, page: Int): Boolean = html.contains("page=${page + 1}")
+
     /** The phone's marketing name from a MobileOS Updates device page title, e.g. "Xiaomi 14T Pro". */
     fun parseDeviceName(html: String): String? {
         val title = Regex("(?is)<h1[^>]*>(.*?)</h1>").find(html)?.groupValues?.get(1)?.let { stripTags(it) }
@@ -154,6 +184,49 @@ object Parsers {
             .first().trim()
         return cut.takeIf { it.length in 3..40 && it.any { ch -> ch.isLetter() } }
     }
+
+    /**
+     * Build rows on a MobileOS Updates device page: each build links to /hyperos/<codename>/version/<build>,
+     * followed by its Android version, HyperOS version, region name and sometimes a date and "Beta".
+     */
+    fun parseRomRows(html: String, codename: String): List<RomRow> {
+        val link = Regex("""/hyperos/${Regex.escape(codename.lowercase())}/version/([A-Za-z0-9._-]+)""", RegexOption.IGNORE_CASE)
+        val matches = link.findAll(html).toList()
+        val out = LinkedHashMap<String, RomRow>()
+        matches.forEachIndexed { i, m ->
+            val build = m.groupValues[1].trimEnd('/')
+            if (out.containsKey(build)) return@forEachIndexed
+            val end = if (i + 1 < matches.size) matches[i + 1].range.first else minOf(html.length, m.range.last + 2000)
+            val text = stripTags(html.substring(m.range.last + 1, end)).replace(Regex("\\s+"), " ")
+            val region = REGION_TEXTS.firstOrNull { text.contains(it, ignoreCase = true) }
+            val date = Regex("""\b(20\d\d-\d\d-\d\d)\b""").find(text)?.groupValues?.get(1)
+            val beta = text.contains("Beta", ignoreCase = true) || !RomBuild(build).isStable
+            out[build] = RomRow(build, region, date, beta, "$MOBILEOS_BASE/hyperos/${codename.lowercase()}/version/$build")
+        }
+        return out.values.toList()
+    }
+
+    /** "EOL Status" date on a MobileOS Updates device page, like 2029-09-26. */
+    fun parseEolDate(html: String): String? {
+        val text = stripTags(html).replace(Regex("\\s+"), " ")
+        return Regex("""EOL\s*Status\s*:?\s*(20\d\d-\d\d-\d\d)""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+    }
+
+    /** The phone photo a MobileOS Updates device page uses for sharing (og:image), when it's a device photo. */
+    fun parseDevicePhoto(html: String): String? =
+        Regex("""(?i)<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']""").find(html)?.groupValues?.get(1)
+            ?.takeIf { it.startsWith("https://") && it.contains("devicephotos") }
+
+    /** Device names (H3 headings) on Xiaomi's Android Enterprise Recommended page. */
+    fun parseAerDevices(html: String): List<String> =
+        Regex("(?is)<h3[^>]*>(.*?)</h3>").findAll(html).map { stripTags(it.groupValues[1]).replace(Regex("\\s+"), " ").trim() }
+            .filter { it.length in 3..60 && Regex("(?i)xiaomi|redmi|poco|mi |leica").containsMatchIn(it) }
+            .distinct().toList()
+
+    private val REGION_TEXTS = listOf(
+        "EEA Global", "Russia Global", "Indonesia Global", "Turkey Global", "Taiwan Global", "Japan Global",
+        "India Global", "China", "Global", "Unknown",
+    )
 
     /** Every ROM build string on a MobileOS Updates device page, newest first per branch. */
     fun parseFirmware(html: String): List<RomBuild> =

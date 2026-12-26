@@ -1,17 +1,22 @@
 package com.aadil.novaupdater.ui
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,21 +27,43 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Difference
+import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Upcoming
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -45,6 +72,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,46 +82,78 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aadil.novaupdater.core.AppInfoText
 import com.aadil.novaupdater.data.MainViewModel
+import com.aadil.novaupdater.tools.BatteryEntry
+import com.aadil.novaupdater.tools.CheckItem
 import com.aadil.novaupdater.tools.CheckLevel
 import com.aadil.novaupdater.tools.DeviceCheck
 import com.aadil.novaupdater.tools.HiddenSettings
+import com.aadil.novaupdater.tools.PermissionGroup
 import com.aadil.novaupdater.tools.Safety
+import com.aadil.novaupdater.tools.Shortcut
 import com.aadil.novaupdater.tools.ShellBridge
+import com.aadil.novaupdater.tools.SpecGroup
+import java.time.LocalDate
+import java.time.Period
+import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES }
+private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS }
 
 @Composable
 fun ToolsScreen(vm: MainViewModel) {
     var page by rememberSaveable { mutableStateOf<ToolPage?>(null) }
     BackHandler(enabled = page != null) { page = null }
+    val back = { page = null }
     when (page) {
         null -> ToolsHome(vm) { page = it }
-        ToolPage.CHECK -> SubPage("Device check", { page = null }) { DeviceCheckPage(vm) }
-        ToolPage.HIDDEN -> SubPage("Hidden settings", { page = null }) { HiddenPage() }
-        ToolPage.UPCOMING -> SubPage("Upcoming updates", { page = null }) { UpcomingPage(vm) }
-        ToolPage.DEBLOAT -> SubPage("Debloater", { page = null }) { DebloatPage(vm) }
-        ToolPage.DIALER -> SubPage("Phone app", { page = null }) { DialerPage(vm) }
-        ToolPage.CHANGES -> SubPage("App changes", { page = null }) { ChangesScreen(vm) }
+        ToolPage.CHECK -> SubPage("Device check", back) { DeviceCheckPage(vm) }
+        ToolPage.HIDDEN -> SubPage("Hidden settings", back) { HiddenPage(vm) }
+        ToolPage.UPCOMING -> SubPage("Upcoming updates", back) { UpcomingPage(vm) }
+        ToolPage.DEBLOAT -> SubPage("Debloater", back) { DebloatPage(vm) }
+        ToolPage.DIALER -> SubPage("Phone app", back) { DialerPage(vm) }
+        ToolPage.CHANGES -> SubPage("App changes", back) { ChangesScreen(vm) }
+        ToolPage.SPECS -> SubPage("Spec sheet", back) { SpecsPage(vm) }
+        ToolPage.PERMISSIONS -> SubPage("Permission audit", back) { PermissionsPage(vm) }
+        ToolPage.BATTERY -> SubPage("Battery history", back) { BatteryPage(vm) }
+        ToolPage.SUPPORT -> SubPage("Support & EOL", back) { SupportPage(vm) }
+        ToolPage.ROMS -> SubPage("System updates", back) { RomBrowser(vm) }
     }
 }
 
 @Composable
 private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
+    val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
             ScreenHeader("Tools", "Extras for HyperOS & MIUI phones")
-            ToolCard(Icons.Rounded.HealthAndSafety, Nova.Green, "Device check", "Bootloader, root, patch age, battery and storage") { open(ToolPage.CHECK) }
-            ToolCard(Icons.Rounded.Upcoming, Nova.Accent, "Upcoming updates", "Which new HyperOS and Android versions list your phone, plus tracker alerts") { open(ToolPage.UPCOMING) }
-            ToolCard(Icons.Rounded.VisibilityOff, Nova.Accent2, "Hidden settings", "Shortcuts to settings screens your phone has but hides") { open(ToolPage.HIDDEN) }
-            ToolCard(Icons.Rounded.CleaningServices, Nova.Amber, "Debloater", if (ShellBridge.SUPPORTED) "Turn off preinstalled apps safely, with one-tap restore (needs Shizuku)" else "Available in the GitHub edition") { open(ToolPage.DEBLOAT) }
+            ToolCard(Icons.Rounded.HealthAndSafety, Nova.Green, "Device check", "Score, security, support dates, storage and battery") { open(ToolPage.CHECK) }
+            ToolCard(Icons.Rounded.Upcoming, Nova.Accent, "System updates", "Every build for your phone by region, with changelogs") { open(ToolPage.ROMS) }
+            ToolCard(Icons.Rounded.NotificationsActive, Nova.Accent, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts") { open(ToolPage.UPCOMING) }
+            ToolCard(Icons.Rounded.Verified, Nova.Cyan, "Support & EOL", "When your phone stops getting updates, and AER status") { open(ToolPage.SUPPORT) }
+            ToolCard(Icons.Rounded.VisibilityOff, Nova.Accent2, "Hidden settings", "Settings screens your phone has but doesn't show") { open(ToolPage.HIDDEN) }
+            ToolCard(Icons.Rounded.CleaningServices, Nova.Amber, "Debloater",
+                if (ShellBridge.SUPPORTED) "Turn off preinstalled apps, with what each one does" else "Available in the GitHub edition") { open(ToolPage.DEBLOAT) }
             ToolCard(Icons.Rounded.Call, Nova.Cyan, "Phone app", "Switch between the Xiaomi and Google phone apps") { open(ToolPage.DIALER) }
+            ToolCard(Icons.Rounded.ViewCarousel, Nova.Accent2, "Recents style", "Opens Home screen settings: Arrange items in Recents") {
+                val s = HiddenSettings.recentsShortcut(context)
+                if (s != null && HiddenSettings.open(context, s)) {
+                    vm.toast("Choose Arrange items in Recents, then Vertically for the stacked style.")
+                } else {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    vm.toast("Open Home screen, then Arrange items in Recents, and pick Vertically or Horizontally.")
+                }
+            }
+            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Green, "Spec sheet", "Your phone's specs, read from the phone") { open(ToolPage.SPECS) }
+            ToolCard(Icons.Rounded.PrivacyTip, Nova.Red, "Permission audit", "Which apps can use the camera, mic and location") { open(ToolPage.PERMISSIONS) }
+            ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Green, "Battery history", "Level, temperature and cycles over time") { open(ToolPage.BATTERY) }
             ToolCard(Icons.Rounded.Difference, Nova.Accent, "App changes", "What each app update changed inside the app") { open(ToolPage.CHANGES) }
-            ToolCard(Icons.Rounded.ViewCarousel, Nova.TextDim, "Recents style", "If your phone offers it, it's in Home screen settings under Hidden settings") { open(ToolPage.HIDDEN) }
         }
     }
 }
@@ -102,13 +162,7 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
 private fun ToolCard(icon: ImageVector, tint: Color, title: String, subtitle: String, onClick: () -> Unit) {
     GlassCard(modifier = Modifier.padding(vertical = 5.dp), padding = PaddingValues(16.dp), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(tint.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp)) }
+            IconBubble(icon, tint, 44)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
@@ -120,10 +174,18 @@ private fun ToolCard(icon: ImageVector, tint: Color, title: String, subtitle: St
 }
 
 @Composable
+fun IconBubble(icon: ImageVector, tint: Color, sizeDp: Int = 40) {
+    Box(
+        Modifier.size(sizeDp.dp).clip(RoundedCornerShape((sizeDp / 3).dp)).background(tint.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = tint, modifier = Modifier.size((sizeDp * 0.55f).dp)) }
+}
+
+@Composable
 private fun SubPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     Column {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Back", tint = Nova.Text) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Nova.Text) }
             Text(title, color = Nova.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         content()
@@ -133,30 +195,211 @@ private fun SubPage(title: String, onBack: () -> Unit, content: @Composable () -
 // ---------------------------------------------------------------- Device check
 
 @Composable
+private fun levelColor(l: CheckLevel): Color = when (l) { CheckLevel.GOOD -> Nova.Green; CheckLevel.WARN -> Nova.Amber; CheckLevel.INFO -> Nova.Accent }
+
+/** "2 years 9 months left" from an ISO date. */
+fun timeLeft(iso: String?): Pair<String, Boolean>? {
+    val end = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return null
+    val now = LocalDate.now()
+    if (!end.isAfter(now)) return "Ended" to false
+    val p = Period.between(now, end)
+    val parts = listOfNotNull(
+        p.years.takeIf { it > 0 }?.let { "$it year" + if (it > 1) "s" else "" },
+        p.months.takeIf { it > 0 }?.let { "$it month" + if (it > 1) "s" else "" },
+        if (p.years == 0 && p.months == 0) "${p.days} days" else null,
+    )
+    return parts.joinToString(" ") + " left" to true
+}
+
+fun prettyDate(iso: String?): String =
+    runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("d MMM yyyy")) }.getOrDefault(iso ?: "Unknown")
+
+@Composable
 private fun DeviceCheckPage(vm: MainViewModel) {
     val list by vm.checks.collectAsState()
+    val life by vm.lifecycle.collectAsState()
+    val system by vm.system.collectAsState()
     LaunchedEffect(Unit) { vm.runDeviceCheck() }
+    val rated = list.filter { it.level != CheckLevel.INFO }
+    val good = rated.count { it.level == CheckLevel.GOOD }
+    val warn = rated.size - good
+    val score = DeviceCheck.score(list)
+    val name = system.firmware?.deviceName ?: vm.device.marketName
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
-            val score = DeviceCheck.score(list)
-            GlassCard(brush = Nova.heroGradient) {
-                Text("$score", color = Nova.Text, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                Text("out of 100 on the security checks", color = Nova.TextDim, fontSize = 13.sp)
-                Text("Read-only: nothing on your phone is changed.", color = Nova.TextFaint, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(vm.device.codename, color = Nova.TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                }
+                IconButton(onClick = { vm.runDeviceCheck() }) { Icon(Icons.Rounded.Refresh, "Run again", tint = Nova.Text) }
             }
-            Spacer(Modifier.height(10.dp))
-        }
-        items(list, key = { it.title }) { c ->
-            val color = when (c.level) { CheckLevel.GOOD -> Nova.Green; CheckLevel.WARN -> Nova.Amber; CheckLevel.INFO -> Nova.Accent }
-            GlassCard(modifier = Modifier.padding(vertical = 4.dp), padding = PaddingValues(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(color))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(c.title, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                        c.note?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
+            Spacer(Modifier.height(8.dp))
+            GlassCard(brush = Nova.heroGradient) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val ringColor = when { score >= 80 -> Nova.Green; score >= 60 -> Nova.Amber; else -> Nova.Red }
+                    ProgressRing(score / 100f, 180.dp, ringColor, stroke = 14.dp) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text("$score", color = Nova.Text, fontSize = 52.sp, fontWeight = FontWeight.Bold)
+                                Text("/100", color = Nova.TextDim, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
+                            }
+                            Text(when { score >= 80 -> "Excellent"; score >= 60 -> "Good"; else -> "Needs attention" }, color = ringColor,
+                                fontWeight = FontWeight.SemiBold)
+                        }
                     }
-                    Text(c.value, color = color, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2)
+                    Spacer(Modifier.height(12.dp))
+                    Text("$good of ${rated.size} checks passed", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CountPill(Icons.Rounded.CheckCircle, "$good", "Healthy", Nova.Green, Modifier.weight(1f))
+                        CountPill(Icons.Rounded.Error, "$warn", "To look at", Nova.Amber, Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("Read-only: nothing on your phone is changed.", color = Nova.TextFaint, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            SectionHeader("Support & updates", color = Nova.Accent2)
+            SupportCard(life?.eolDate, life?.isAer, vm.device.securityPatch)
+        }
+        val order = listOf("Security", "System", "Network", "Battery", "Storage & memory")
+        val icons = mapOf("Security" to Icons.Rounded.Shield, "System" to Icons.Rounded.Android, "Network" to Icons.Rounded.Wifi,
+            "Battery" to Icons.Rounded.BatteryChargingFull, "Storage & memory" to Icons.Rounded.Storage)
+        order.forEach { cat ->
+            val rows = list.filter { it.category == cat }
+            if (rows.isEmpty()) return@forEach
+            item(key = cat) {
+                SectionHeader(cat, color = Nova.Cyan)
+                if (cat == "Storage & memory") {
+                    GlassCard {
+                        Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                            rows.forEach { r ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                                    val f = r.fraction ?: 0f
+                                    ProgressRing(f, 96.dp, if (f > 0.9f) Nova.Amber else Nova.Accent) {
+                                        Text("${(f * 100).toInt()}%", color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(r.title + " used", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                                    Text(r.value, color = Nova.TextDim, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                        rows.forEachIndexed { i, r ->
+                            if (i > 0) ThinDivider()
+                            CheckRow(r, icons[cat] ?: Icons.Rounded.Shield)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CountPill(icon: ImageVector, count: String, label: String, color: Color, modifier: Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(18.dp)).background(color.copy(alpha = 0.14f)).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(count, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = Nova.TextDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun CheckRow(r: CheckItem, icon: ImageVector) {
+    val c = levelColor(r.level)
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBubble(icon, c, 36)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(r.title, color = Nova.Text, fontWeight = FontWeight.SemiBold)
+            r.note?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            r.value, color = c, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 5.dp),
+        )
+    }
+}
+
+/** EOL date, time left and AER, shared by Device check, Support & EOL and Overview. */
+@Composable
+fun SupportCard(eol: String?, aer: Boolean?, patch: String) {
+    GlassCard {
+        val left = timeLeft(eol)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val total = 5 * 365f
+            val remainingDays = runCatching { java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(eol)).toFloat() }.getOrNull()
+            ProgressRing(((remainingDays ?: 0f) / total).coerceIn(0f, 1f), 96.dp, if (left?.second == false) Nova.Red else Nova.Green) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(eol?.take(4) ?: "?", color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Text("EOL", color = Nova.TextDim, fontSize = 11.sp)
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (eol != null) "Updates until ${prettyDate(eol)}" else "Support end date not found", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                left?.let { Text(it.first, color = if (it.second) Nova.Green else Nova.Red, fontWeight = FontWeight.SemiBold) }
+                Text("Security patches and system updates stop after this date.", color = Nova.TextDim, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        ThinDivider()
+        InfoRow("Security patch", "$patch · ${patchAge(patch)}")
+        InfoRow("Android Enterprise Recommended", when (aer) { true -> "Yes"; false -> "No"; null -> "Checking…" },
+            when (aer) { true -> Nova.Green; else -> Nova.TextDim })
+        Text("EOL date from MobileOS Updates; AER list from Xiaomi's AER page.", color = Nova.TextFaint, fontSize = 11.sp)
+    }
+}
+
+private fun patchAge(patch: String): String = runCatching {
+    val m = java.time.temporal.ChronoUnit.MONTHS.between(LocalDate.parse(patch), LocalDate.now())
+    if (m <= 0) "this month" else "$m month" + (if (m > 1) "s" else "") + " old"
+}.getOrDefault("")
+
+// ---------------------------------------------------------------- Support & EOL
+
+@Composable
+private fun SupportPage(vm: MainViewModel) {
+    val life by vm.lifecycle.collectAsState()
+    var showEol by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { vm.loadLifecycle() }
+    if (showEol) InAppPage("EOL tracker", com.aadil.novaupdater.data.Repository.EOL_LIST_URL, "mobileosupdates.com") { showEol = false }
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+        item {
+            SupportCard(life?.eolDate, life?.isAer, vm.device.securityPatch)
+            Spacer(Modifier.height(12.dp))
+            OutlineButton("Open the full EOL list", Modifier.fillMaxWidth()) { showEol = true }
+            SectionHeader("Android Enterprise Recommended phones", life?.aerDevices?.size, Nova.Cyan)
+            Text("Phones that Google and Xiaomi certify for work use, with regular security updates.",
+                color = Nova.TextDim, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            SearchBox(query) { query = it }
+            Spacer(Modifier.height(8.dp))
+        }
+        val list = life?.aerDevices.orEmpty().filter { query.isBlank() || it.contains(query, true) }
+        if (life == null) item { Text("Loading…", color = Nova.TextDim) }
+        else if (list.isEmpty()) item { Text("Couldn't load Xiaomi's AER list right now.", color = Nova.TextDim) }
+        item {
+            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                list.forEachIndexed { i, n ->
+                    if (i > 0) ThinDivider()
+                    Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(n, color = Nova.Text, modifier = Modifier.weight(1f))
+                        if (life?.isAer == true && listOfNotNull(vm.device.marketName).any { it.equals(n, true) }) StatusChip("Yours", Nova.Green)
+                    }
                 }
             }
         }
@@ -165,21 +408,70 @@ private fun DeviceCheckPage(vm: MainViewModel) {
 
 // ---------------------------------------------------------------- Hidden settings
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HiddenPage() {
+private fun HiddenPage(vm: MainViewModel) {
     val context = LocalContext.current
-    val list = remember { HiddenSettings.available(context) }
-    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+    val favs by vm.favourites.collectAsState()
+    val list by produceState<List<Shortcut>?>(null) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HiddenSettings.available(context) }
+    }
+    var query by remember { mutableStateOf("") }
+    LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 32.dp)) {
         item {
-            Text(
-                "Only screens your phone lets other apps open are shown. They're your phone's own settings.",
-                color = Nova.TextDim, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp),
+            Text("Screens your phone lets other apps open. They're your phone's own settings; nothing is changed until you change it there.",
+                color = Nova.TextDim, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Spacer(Modifier.height(8.dp))
+            SearchBox(query) { query = it }
+        }
+        val all = list
+        if (all == null) {
+            item { Text("Looking for screens…", color = Nova.TextDim, modifier = Modifier.padding(16.dp)) }
+            return@LazyColumn
+        }
+        val filtered = all.filter { query.isBlank() || it.title.contains(query, true) || it.description.contains(query, true) }
+        val favList = filtered.filter { it.id in favs }
+        val sections = buildList {
+            if (favList.isNotEmpty()) add("Favourites" to favList)
+            HiddenSettings.CATEGORIES.forEach { c -> filtered.filter { it.category == c }.takeIf { it.isNotEmpty() }?.let { add(c to it) } }
+        }
+        sections.forEach { (title, items) ->
+            item(key = "h_$title") {
+                SectionHeader(title, items.size, if (title == "Favourites") Nova.Red else Nova.Accent)
+                if (title == "Other screens") {
+                    Text("Unnamed screens found on your phone. Some may need extra steps or show nothing.",
+                        color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
+                    items.forEach { s ->
+                        SettingTile(s, s.id in favs, Modifier.weight(1f), onFav = { vm.toggleFavourite(s.id) }) {
+                            if (!HiddenSettings.open(context, s)) vm.toast("Your phone didn't open that screen.")
+                        }
+                    }
+                    if (items.size % 2 == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingTile(s: Shortcut, fav: Boolean, modifier: Modifier, onFav: () -> Unit, onOpen: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(22.dp)).background(Nova.Card).clickable(onClick = onOpen).padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            IconBubble(Icons.Rounded.Search, Nova.Accent2, 32)
+            Spacer(Modifier.weight(1f))
+            Icon(
+                if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Favourite",
+                tint = if (fav) Nova.Red else Nova.TextFaint,
+                modifier = Modifier.size(22.dp).clickable(onClick = onFav),
             )
-            if (list.isEmpty()) NoteBox("No extra settings screens were found on this phone.", Nova.Accent)
         }
-        items(list, key = { it.title }) { s ->
-            ToolCard(Icons.Rounded.Search, Nova.Accent2, s.title, s.description) { HiddenSettings.open(context, s) }
-        }
+        Spacer(Modifier.height(10.dp))
+        Text(s.title, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(s.description, color = Nova.TextDim, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -194,23 +486,43 @@ private fun UpcomingPage(vm: MainViewModel) {
         vm.setTrackerAlerts(granted)
     }
     LaunchedEffect(Unit) { vm.loadEligibility() }
+    val d = vm.device
+    val fw = system.firmware
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             GlassCard {
-                Text("Your phone (${vm.device.codename})", color = Nova.TextDim, fontSize = 12.sp)
-                Spacer(Modifier.height(6.dp))
-                if (elig.isEmpty()) Text("Checking the published lists…", color = Nova.TextDim)
-                elig.forEach { (label, on) ->
-                    InfoRow(
-                        label,
-                        when (on) { true -> "Listed"; false -> "Not listed yet"; null -> "Couldn't check" },
-                        when (on) { true -> Nova.Green; false -> Nova.TextDim; null -> Nova.Amber },
-                    )
-                }
-                system.firmware?.newestAnywhere?.let {
-                    InfoRow("Newest build seen", "${it.osLabel} (${it.regionName})")
+                Text(fw?.deviceName ?: d.marketName, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(d.codename, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.height(8.dp))
+                BuildLine("Installed", d.romBuild.raw.ifEmpty { "Unknown" }, d.romBuild.takeIf { it.isValid }?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
+                val mine = fw?.latestForMyBranch
+                BuildLine("Newest for your region", mine?.raw ?: "Checking…",
+                    mine?.let { if (it.raw == d.romBuild.raw) "You're on it" else "${it.osLabel} · Android ${it.androidVersion ?: "?"}" })
+                val any = fw?.newestAnywhere
+                BuildLine("Newest anywhere", any?.raw ?: "Checking…", any?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
+            }
+            SectionHeader("Update lists")
+            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                if (elig.isEmpty()) Text("Checking the published lists…", color = Nova.TextDim, modifier = Modifier.padding(vertical = 12.dp))
+                elig.forEachIndexed { i, e ->
+                    if (i > 0) ThinDivider()
+                    val (value, color) = when {
+                        e.publishedBuild != null -> "Out in ${e.publishedBuild.regionName}" to Nova.Green
+                        e.listed == true -> "Listed, not out yet" to Nova.Accent
+                        e.listed == false -> "Not listed yet" to Nova.TextDim
+                        else -> "Couldn't check" to Nova.Amber
+                    }
+                    Column(Modifier.padding(vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(e.label, color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(value, color = color, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                        e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
+                    }
                 }
             }
+            Text("Android 17 arrives with HyperOS 4, so they usually show up together. \"Out\" means a build for your phone is published somewhere, often China first.",
+                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
             Spacer(Modifier.height(12.dp))
             GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -218,10 +530,8 @@ private fun UpcomingPage(vm: MainViewModel) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Tracker alerts", color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "Checks the public build tracker every 30 minutes and notifies you when a new build for your phone is listed, with its page.",
-                            color = Nova.TextDim, fontSize = 12.sp,
-                        )
+                        Text("Checks every 30 minutes and tells you when a new build for your phone is listed.",
+                            color = Nova.TextDim, fontSize = 12.sp)
                     }
                     Switch(
                         checked = alerts,
@@ -233,12 +543,114 @@ private fun UpcomingPage(vm: MainViewModel) {
                     )
                 }
             }
-            Text(
-                "Source: MobileOS Updates, a public, fan-made build tracker. Turbo Enhancer doesn't ask Xiaomi's servers about builds that aren't public.",
-                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-            )
+            Text("Source: MobileOS Updates, a public, fan-made build tracker. Turbo Enhancer doesn't ask Xiaomi's servers about builds that aren't public.",
+                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
         }
     }
+}
+
+@Composable
+private fun BuildLine(label: String, build: String, sub: String?) {
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Text(label, color = Nova.TextDim, fontSize = 12.sp)
+        Text(build, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, fontSize = 15.sp)
+        sub?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
+    }
+}
+
+// ---------------------------------------------------------------- Connection (Shizuku or wireless ADB)
+
+@Composable
+fun ConnectionCard(vm: MainViewModel) {
+    val shizuku by vm.shizuku.collectAsState()
+    val adb by vm.adb.collectAsState()
+    val busy by vm.adbBusy.collectAsState()
+    val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    var pairPort by remember { mutableStateOf("") }
+    var pairCode by remember { mutableStateOf("") }
+    var connectPort by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { vm.refreshShizuku() }
+    GlassCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBubble(Icons.Rounded.Lan, if (shizuku == 2) Nova.Green else Nova.Amber, 36)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        adb -> "Connected with wireless ADB"
+                        shizuku == 2 -> "Connected with Shizuku"
+                        shizuku == 1 -> "Shizuku is running"
+                        else -> "Not connected"
+                    }, color = Nova.Text, fontWeight = FontWeight.SemiBold,
+                )
+                Text("Needed to turn apps off or switch the phone app. No root.", color = Nova.TextDim, fontSize = 12.sp)
+            }
+        }
+        if (shizuku == 1) {
+            Spacer(Modifier.height(10.dp))
+            GradientButton("Allow in Shizuku", Modifier.fillMaxWidth(), height = 48.dp) { vm.requestShizuku() }
+        }
+        if (shizuku != 2 && ShellBridge.ADB_SUPPORTED) {
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+                Text("Use wireless ADB instead", color = Nova.Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = Nova.Accent)
+            }
+            AnimatedVisibility(expanded) {
+                Column {
+                    Text(
+                        "1. Turn on Developer options, then Wireless debugging (Wi-Fi must be on).\n" +
+                            "2. Open Wireless debugging in a floating window or split screen, and tap Pair device with pairing code.\n" +
+                            "3. Type the port and the 6-digit code here, then Pair.\n" +
+                            "4. Tap Connect. Next time, only Connect is needed while Wireless debugging is on.",
+                        color = Nova.TextDim, fontSize = 13.sp,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlineButton("Open Wireless debugging", Modifier.fillMaxWidth()) {
+                        val i = Intent("android.settings.WIRELESS_DEBUGGING_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+                        runCatching { context.startActivity(i) }.onFailure {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NumberField("Pairing port", pairPort, Modifier.weight(1f)) { pairPort = it }
+                        NumberField("Code", pairCode, Modifier.weight(1f)) { pairCode = it }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    GradientButton(if (busy) "Working…" else "Pair", Modifier.fillMaxWidth(), height = 48.dp,
+                        enabled = !busy && pairPort.toIntOrNull() != null && pairCode.length == 6) {
+                        vm.adbPair(pairPort.toInt(), pairCode)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    NumberField("Connect port (optional)", connectPort, Modifier.fillMaxWidth()) { connectPort = it }
+                    Spacer(Modifier.height(8.dp))
+                    OutlineButton(if (busy) "Working…" else "Connect", Modifier.fillMaxWidth()) {
+                        if (!busy) vm.adbConnect(connectPort.toIntOrNull())
+                    }
+                }
+            }
+        }
+        if (adb) {
+            Spacer(Modifier.height(8.dp))
+            Text("Disconnect", color = Nova.TextFaint, fontSize = 13.sp, modifier = Modifier.clickable { vm.adbDisconnect() })
+        }
+    }
+}
+
+@Composable
+private fun NumberField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value, onValueChange = { onChange(it.filter(Char::isDigit).take(6)) }, label = { Text(label) },
+        singleLine = true, modifier = modifier,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Nova.Text, unfocusedTextColor = Nova.Text,
+            focusedBorderColor = Nova.Accent, unfocusedBorderColor = Nova.Stroke,
+            focusedLabelColor = Nova.Accent, unfocusedLabelColor = Nova.TextDim,
+        ),
+    )
 }
 
 // ---------------------------------------------------------------- Debloater
@@ -248,19 +660,21 @@ private fun DebloatPage(vm: MainViewModel) {
     val rows by vm.debloat.collectAsState()
     val shizuku by vm.shizuku.collectAsState()
     var filter by remember { mutableStateOf<Safety?>(null) }
+    var open by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.refreshDebloat() }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
-            when {
-                !ShellBridge.SUPPORTED -> NoteBox("The debloater is part of the GitHub edition, because it needs Shizuku.", Nova.Accent)
-                shizuku == 0 -> NoteBox("Start Shizuku first (it's a free app that gives ADB-level access without root), then come back.", Nova.Amber)
-                shizuku == 1 -> GradientButton("Allow Turbo Enhancer in Shizuku", Modifier.fillMaxWidth()) { vm.requestShizuku() }
-                else -> NoteBox("Apps are turned off, not deleted. Turn any of them back on here, or restore them all at once.", Nova.Green)
+            if (!ShellBridge.SUPPORTED) {
+                NoteBox("The debloater is part of the GitHub edition, because it needs Shizuku or wireless ADB.", Nova.Accent)
+            } else {
+                ConnectionCard(vm)
+                Spacer(Modifier.height(8.dp))
+                NoteBox("Apps are turned off, not deleted. Tap any app to see what it does and what you'd lose.", Nova.Green)
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterPill("All", filter == null) { filter = null }
-                Safety.entries.filter { it != Safety.UNSAFE }.forEach { s -> FilterPill(s.label, filter == s) { filter = s } }
+                Safety.entries.forEach { s -> FilterPill(s.label, filter == s) { filter = s } }
             }
             if (rows.any { it.disabledByUs }) {
                 Spacer(Modifier.height(10.dp))
@@ -275,24 +689,37 @@ private fun DebloatPage(vm: MainViewModel) {
                 Safety.EXPERT -> Nova.Amber
                 Safety.UNSAFE -> Nova.Red
             }
-            GlassCard(modifier = Modifier.padding(vertical = 4.dp), padding = PaddingValues(14.dp)) {
+            val about = AppInfoText.about(r.entry.pkg)
+            val expanded = open == r.entry.pkg
+            GlassCard(modifier = Modifier.padding(vertical = 4.dp), padding = PaddingValues(14.dp),
+                onClick = { open = if (expanded) null else r.entry.pkg }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(r.entry.pkg, 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(r.entry.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                        Text(r.entry.safety.label, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(r.entry.note, color = Nova.TextDim, fontSize = 12.sp)
+                        Text(r.entry.safety.label + if (!r.enabled) "  ·  Off" else "", color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        if (!expanded) Text(about?.what ?: r.entry.note, color = Nova.TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (r.entry.safety == Safety.UNSAFE) {
                         Text("Protected", color = Nova.TextFaint, fontSize = 12.sp)
                     } else {
                         Switch(
-                            checked = r.enabled,
-                            enabled = shizuku == 2,
+                            checked = r.enabled, enabled = shizuku == 2,
                             onCheckedChange = { vm.setAppEnabled(r, it) },
                             colors = SwitchDefaults.colors(checkedTrackColor = Nova.Green),
                         )
+                    }
+                }
+                AnimatedVisibility(expanded) {
+                    Column(Modifier.padding(top = 10.dp)) {
+                        Text("What it does", color = Nova.TextDim, fontSize = 12.sp)
+                        Text(about?.what ?: r.entry.note, color = Nova.Text, fontSize = 14.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("If you turn it off", color = Nova.TextDim, fontSize = 12.sp)
+                        Text(about?.ifOff ?: r.entry.safety.description, color = Nova.Text, fontSize = 14.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(r.entry.pkg, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }
                 }
             }
@@ -320,40 +747,160 @@ private fun DialerPage(vm: MainViewModel) {
     val context = LocalContext.current
     val shizuku by vm.shizuku.collectAsState()
     var current by remember { mutableStateOf(vm.currentDialer()) }
-    LaunchedEffect(Unit) { vm.refreshShizuku() }
     val pm = context.packageManager
-    fun installed(p: String) = pm.getLaunchIntentForPackage(p) != null
+    fun installed(p: String) = runCatching { pm.getApplicationInfo(p, 0); true }.getOrDefault(false)
     val xiaomi = "com.android.contacts"
     val google = "com.google.android.dialer"
-    Column(Modifier.padding(horizontal = 18.dp)) {
-        GlassCard {
-            InfoRow("Current phone app", when (current) { xiaomi -> "Xiaomi"; google -> "Google"; null -> "Unknown"; else -> current ?: "" })
-            InfoRow("Xiaomi phone app", if (installed(xiaomi)) "Installed" else "Not installed")
-            InfoRow("Google phone app", if (installed(google)) "Installed" else "Not installed")
-        }
-        Spacer(Modifier.height(12.dp))
-        if (ShellBridge.SUPPORTED && shizuku == 2) {
-            if (installed(xiaomi)) GradientButton("Use the Xiaomi phone app", Modifier.fillMaxWidth()) {
-                vm.setDialer(xiaomi); current = xiaomi
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+        item {
+            GlassCard {
+                InfoRow("Phone app now", when (current) { xiaomi -> "Xiaomi"; google -> "Google"; null -> "Unknown"; else -> current ?: "" })
+                InfoRow("Xiaomi Phone ($xiaomi)", if (installed(xiaomi)) "Installed" else "Not installed")
+                InfoRow("Google Phone ($google)", if (installed(google)) "Installed" else "Not installed")
+            }
+            Spacer(Modifier.height(12.dp))
+            if (ShellBridge.SUPPORTED) {
+                ConnectionCard(vm)
+                Spacer(Modifier.height(12.dp))
+                GlassCard {
+                    Text("What switching does", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                    Text("1. Makes the app you pick the default phone app (Android's own setting).\n" +
+                        "2. Calls, the call screen and the dial pad then use that app.\n" +
+                        "3. Restore switches back the same way. Nothing is uninstalled.", color = Nova.TextDim, fontSize = 13.sp)
+                    Spacer(Modifier.height(10.dp))
+                    if (installed(xiaomi)) GradientButton("Use Xiaomi Phone", Modifier.fillMaxWidth(), height = 48.dp, enabled = shizuku == 2) {
+                        vm.setDialer(xiaomi); current = xiaomi
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (installed(google)) OutlineButton("Use Google Phone", Modifier.fillMaxWidth()) {
+                        if (shizuku == 2) { vm.setDialer(google); current = google } else vm.toast("Connect Shizuku or wireless ADB first.")
+                    }
+                }
             }
             Spacer(Modifier.height(8.dp))
-            if (installed(google)) OutlineButton("Use the Google phone app", Modifier.fillMaxWidth()) {
-                vm.setDialer(google); current = google
-            }
-        } else {
             OutlineButton("Open default apps", Modifier.fillMaxWidth()) {
-                HiddenSettings.available(context).firstOrNull { it.title == "Default apps" }?.let { HiddenSettings.open(context, it) }
+                runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
-            Text(
-                "Pick the phone app under Default apps. With Shizuku (GitHub edition), Turbo Enhancer can switch it in one tap.",
-                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
-            )
+            Text("You can always pick the phone app yourself under Default apps.", color = Nova.TextFaint, fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp))
         }
-        if (!installed(xiaomi)) {
-            Text(
-                "The Xiaomi phone app isn't on this phone. If MobileOS Updates lists it for your region, install it from System updates first.",
-                color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp),
-            )
+    }
+}
+
+// ---------------------------------------------------------------- Spec sheet
+
+@Composable
+private fun SpecsPage(vm: MainViewModel) {
+    val groups by produceState<List<SpecGroup>?>(null) { value = vm.specSheet() }
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+        item {
+            Text("Read from your phone, so it's exact for this unit. A spec database for every phone comes later.",
+                color = Nova.TextDim, fontSize = 13.sp)
+        }
+        val g = groups
+        if (g == null) item { Text("Reading…", color = Nova.TextDim) }
+        else items(g, key = { it.title }) { grp ->
+            SectionHeader(grp.title, color = Nova.Accent)
+            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                grp.rows.forEachIndexed { i, (k, v) ->
+                    if (i > 0) ThinDivider()
+                    Row(Modifier.padding(vertical = 9.dp)) {
+                        Text(k, color = Nova.TextDim, fontSize = 13.sp, modifier = Modifier.width(120.dp))
+                        Text(v, color = Nova.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Permission audit
+
+@Composable
+private fun PermissionsPage(vm: MainViewModel) {
+    val context = LocalContext.current
+    var includeSystem by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<String?>(null) }
+    val groups by produceState<List<PermissionGroup>?>(null, includeSystem) { value = vm.permissionAudit(includeSystem) }
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+        item {
+            Text("Apps that are allowed each permission right now. Tap an app to change it in its settings.",
+                color = Nova.TextDim, fontSize = 13.sp)
+            ToggleRow("Include system apps", includeSystem) { includeSystem = it }
+        }
+        val g = groups
+        if (g == null) item { Text("Checking apps…", color = Nova.TextDim) }
+        else items(g, key = { it.title }) { grp ->
+            val expanded = open == grp.title
+            GlassCard(modifier = Modifier.padding(vertical = 4.dp), padding = PaddingValues(14.dp),
+                onClick = { open = if (expanded) null else grp.title }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBubble(Icons.Rounded.Lock, if (grp.apps.isEmpty()) Nova.Green else Nova.Amber, 36)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(grp.title, color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                        Text(grp.description, color = Nova.TextDim, fontSize = 12.sp)
+                    }
+                    Text("${grp.apps.size}", color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+                AnimatedVisibility(expanded) {
+                    Column(Modifier.padding(top = 8.dp)) {
+                        grp.apps.forEach { (pkg, label) ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    runCatching {
+                                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    }
+                                }.padding(vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AppIcon(pkg, 30.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(label, color = Nova.Text, modifier = Modifier.weight(1f))
+                                Icon(Icons.Rounded.ChevronRight, null, tint = Nova.TextFaint)
+                            }
+                        }
+                        if (grp.apps.isEmpty()) Text("No apps have this.", color = Nova.TextDim)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Battery history
+
+@Composable
+private fun BatteryPage(vm: MainViewModel) {
+    val entries by produceState<List<BatteryEntry>>(emptyList()) { value = vm.batteryLog() }
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
+        item {
+            Text("Recorded when you open Device check and, with tracker alerts on, every 30 minutes. Stays on your phone.",
+                color = Nova.TextDim, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            if (entries.isNotEmpty()) {
+                GlassCard {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Fact("Entries", "${entries.size}")
+                        Fact("Hottest", "%.1f °C".format(entries.maxOf { it.tempC }))
+                        Fact("Average", "%.1f °C".format(entries.map { it.tempC }.average()))
+                        entries.lastOrNull { it.cycles != null }?.cycles?.let { Fact("Cycles", "$it") }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            } else {
+                NoteBox("No entries yet. Open Device check, or turn on tracker alerts to record in the background.", Nova.Accent)
+            }
+        }
+        items(entries.reversed().take(200), key = { it.time }) { e ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(e.time)),
+                    color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                MiniBar(e.level / 100f, if (e.charging) Nova.Green else Nova.Accent, Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text("${e.level}% · " + "%.1f°".format(e.tempC), color = Nova.Text, fontSize = 12.sp)
+            }
         }
     }
 }
