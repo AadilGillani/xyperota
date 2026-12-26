@@ -7,28 +7,29 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.outlined.Difference
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.SpaceDashboard
+import androidx.compose.material.icons.outlined.SystemUpdateAlt
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Difference
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.SpaceDashboard
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,22 +42,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.data.INSTALL_ENABLED
-import com.aadil.novaupdater.data.InstallerChoice
 import com.aadil.novaupdater.data.MainViewModel
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Filled.Home),
-    SYSTEM("System", Icons.Filled.Widgets),
-    ALL("All apps", Icons.Filled.Apps),
-    CHANGES("Changes", Icons.Filled.History),
-    SETTINGS("Settings", Icons.Filled.Settings),
+enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
+    HOME("Overview", Icons.Outlined.SpaceDashboard, Icons.Rounded.SpaceDashboard),
+    SYSTEM("System", Icons.Outlined.SystemUpdateAlt, Icons.Rounded.SystemUpdateAlt),
+    ALL("Apps", Icons.Outlined.GridView, Icons.Rounded.GridView),
+    CHANGES("Changes", Icons.Outlined.Difference, Icons.Rounded.Difference),
+    SETTINGS("Settings", Icons.Outlined.Tune, Icons.Rounded.Tune),
 }
 
 @Composable
@@ -66,7 +64,8 @@ fun NovaApp(vm: MainViewModel) {
     val apkCheck by vm.apkCheck.collectAsState()
     val apkCheckReports by vm.apkCheckReports.collectAsState()
     val installState by vm.installState.collectAsState()
-    val installer by vm.installer.collectAsState()
+    val viaFileManager by vm.viaFileManager.collectAsState()
+    val download by vm.download.collectAsState()
     val message by vm.message.collectAsState()
     val apps by vm.apps.collectAsState()
     var expectedPackage by remember { mutableStateOf<String?>(null) }
@@ -76,30 +75,27 @@ fun NovaApp(vm: MainViewModel) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.inspectApk(uri, expectedPackage)
     }
-    val pickTypes = arrayOf(
-        "application/vnd.android.package-archive",
-        "application/octet-stream",
-        "application/zip",
-    )
+    val pickTypes = arrayOf("application/vnd.android.package-archive", "application/octet-stream", "application/zip")
 
     Box(
         Modifier
             .fillMaxSize()
             .background(Nova.background),
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-        ) {
+        Column(Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = tab,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "tab",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .statusBarsPadding(),
             ) { t ->
                 when (t) {
-                    Tab.HOME -> HomeScreen(vm) { tab = it }
+                    Tab.HOME -> HomeScreen(vm, onOpenTab = { tab = it }, onPickFile = {
+                        expectedPackage = null
+                        picker.launch(pickTypes)
+                    })
                     Tab.SYSTEM -> SystemAppsScreen(vm)
                     Tab.ALL -> AllAppsScreen(vm)
                     Tab.CHANGES -> ChangesScreen(vm)
@@ -109,23 +105,37 @@ fun NovaApp(vm: MainViewModel) {
                     }
                 }
             }
+            NavigationBar(containerColor = Nova.Card, tonalElevation = 0.dp) {
+                Tab.entries.forEach { t ->
+                    val on = t == tab
+                    NavigationBarItem(
+                        selected = on,
+                        onClick = { tab = t },
+                        icon = {
+                            val badge = if (t == Tab.SYSTEM) apps.updates.size else 0
+                            BadgedBox(badge = { if (badge > 0) Badge(containerColor = Nova.Red) { Text("$badge") } }) {
+                                Icon(if (on) t.selectedIcon else t.icon, t.label)
+                            }
+                        },
+                        label = { Text(t.label, fontSize = 11.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Nova.Accent,
+                            selectedTextColor = Nova.Text,
+                            indicatorColor = Nova.Accent.copy(alpha = 0.16f),
+                            unselectedIconColor = Nova.TextDim,
+                            unselectedTextColor = Nova.TextDim,
+                        ),
+                    )
+                }
+            }
         }
-
-        BottomBar(
-            selected = tab,
-            badge = apps.updates.size,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        ) { tab = it }
 
         message?.let { m ->
             Snackbar(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 92.dp),
                 containerColor = Nova.CardHigh,
                 contentColor = Nova.Text,
                 action = { TextButton(onClick = { vm.clearMessage() }) { Text("OK") } },
@@ -139,6 +149,7 @@ fun NovaApp(vm: MainViewModel) {
             reportsEnabled = vm.reportsEnabled,
             apkMirrorUrl = { vm.apkMirrorAppUrl(it) },
             apkMirrorSearchUrl = { vm.apkMirrorSearchUrl(it) },
+            onDownloadInstall = { st -> vm.startDownload(st) },
             onPickApk = { pkg ->
                 expectedPackage = pkg
                 picker.launch(pickTypes)
@@ -174,70 +185,31 @@ fun NovaApp(vm: MainViewModel) {
         }
     }
 
+    download?.let { dl ->
+        DownloadPage(
+            state = dl,
+            onDownload = { url, ua, cookies -> vm.onWebDownload(url, ua, cookies) },
+            onSkip = { vm.skipQueueItem() },
+            onClose = { vm.cancelDownload() },
+        )
+    }
+
     apkCheck?.let { c ->
         ApkCheckDialog(
             check = c,
             reports = apkCheckReports,
-            installerLabel = if (installer == InstallerChoice.ROOT) "Root" else "Android package installer",
+            viaFileManager = viaFileManager,
             onInstall = {
                 vm.closeDetail()
-                vm.install(c)
+                if (viaFileManager) vm.installWithFileManager(c) else vm.install(c)
             },
             onDismiss = { vm.dismissApkCheck() },
         )
     }
 
-    InstallStateDialog(installState) { vm.clearInstallState() }
-}
-
-@Composable
-private fun BottomBar(selected: Tab, badge: Int, modifier: Modifier, onSelect: (Tab) -> Unit) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
-            .background(Nova.Card.copy(alpha = 0.96f))
-            .border(1.dp, Nova.Stroke, RoundedCornerShape(30.dp))
-            .padding(vertical = 8.dp),
-    ) {
-        Tab.entries.forEach { t ->
-            val on = t == selected
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable { onSelect(t) }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box {
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (on) Nova.Accent.copy(alpha = 0.18f) else Color.Transparent)
-                            .padding(horizontal = 14.dp, vertical = 4.dp),
-                    ) {
-                        Icon(t.icon, t.label, tint = if (on) Nova.Accent else Nova.TextDim, modifier = Modifier.size(24.dp))
-                    }
-                    if (t == Tab.SYSTEM && badge > 0) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(Nova.Red),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-                    }
-                }
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    t.label,
-                    color = if (on) Nova.Text else Nova.TextDim,
-                    fontSize = 11.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                )
-            }
-        }
-    }
+    InstallStateDialog(
+        state = installState,
+        onFileManager = { vm.retryWithFileManager() },
+        onDismiss = { vm.clearInstallState() },
+    )
 }

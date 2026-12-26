@@ -1,31 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Original Turbo Enhancer icon: soft-gradient rounded square with a bolt-shaped up arrow. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M24,4h60a20,20 0,0 1,20 20v60a20,20 0,0 1,-20 20h-60a20,20 0,0 1,-20 -20v-60a20,20 0,0 1,20 -20z">
+    <path android:pathData="M30,6h48c13.3,0 24,10.7 24,24v48c0,13.3 -10.7,24 -24,24h-48c-13.3,0 -24,-10.7 -24,-24v-48c0,-13.3 10.7,-24 24,-24z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="4" android:startY="4"
-                android:endX="104" android:endY="104"
-                android:startColor="#FF1C2B5E"
-                android:endColor="#FF3A1F7A" />
+                android:startX="10" android:startY="6"
+                android:endX="98" android:endY="102"
+                android:startColor="#FF6FB6FF"
+                android:centerColor="#FF4F7CFF"
+                android:endColor="#FF7A5CFF" />
         </aapt:attr>
     </path>
+    <!-- soft highlight -->
     <path
-        android:pathData="M54,22a32,32 0,1 1,-0.1 0"
-        android:strokeWidth="5"
-        android:strokeColor="#FF3FE0F5"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:trimPathEnd="0.78" />
+        android:fillColor="#22FFFFFF"
+        android:pathData="M30,6h48c13.3,0 24,10.7 24,24v8c-20,-12 -60,-12 -96,6v-14c0,-13.3 10.7,-24 24,-24z" />
+    <!-- bolt arrow -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M54,34l16,18h-10v20h-12v-20h-10z" />
-    <path
-        android:fillColor="#FF4F8CFF"
-        android:pathData="M82,30m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+        android:pathData="M58,22L34,58h16l-6,28l26,-38h-16z" />
 </vector>

@@ -1,6 +1,7 @@
 package com.aadil.novaupdater.data
 
 import android.content.Context
+import com.aadil.novaupdater.ui.Accent
 import com.aadil.novaupdater.ui.ThemeMode
 
 enum class InstallerChoice(val label: String, val description: String) {
@@ -14,6 +15,10 @@ class Settings(context: Context) {
     var theme: ThemeMode
         get() = runCatching { ThemeMode.valueOf(prefs.getString("theme", null) ?: "") }.getOrDefault(ThemeMode.NOVA)
         set(v) = prefs.edit().putString("theme", v.name).apply()
+
+    var accent: Accent
+        get() = runCatching { Accent.valueOf(prefs.getString("accent", null) ?: "") }.getOrDefault(Accent.TURBO)
+        set(v) = prefs.edit().putString("accent", v.name).apply()
 
     var channel: Channel
         get() = runCatching { Channel.valueOf(prefs.getString("channel", null) ?: "") }.getOrDefault(Channel.GLOBAL)

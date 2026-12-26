@@ -40,7 +40,7 @@ sealed interface InstallState {
     data object Idle : InstallState
     data class Working(val message: String) : InstallState
     data class Done(val packageName: String) : InstallState
-    data class Failed(val message: String) : InstallState
+    data class Failed(val message: String, val useFileManager: Boolean = false) : InstallState
 }
 
 object ApkInstaller {
@@ -67,7 +67,7 @@ object ApkInstaller {
         return inspectFile(context, raw, work, expectedPackage)
     }
 
-    /** Same checks for a file Nova Updater downloaded itself. */
+    /** Same checks for a file Turbo Enhancer downloaded itself. */
     fun inspectDownloaded(context: Context, file: File, expectedPackage: String?): ApkCheck {
         val work = File(context.cacheDir, "incoming_" + file.nameWithoutExtension).apply { deleteRecursively(); mkdirs() }
         val raw = File(work, "picked.bin")
@@ -106,7 +106,7 @@ object ApkInstaller {
         val newCode = AppScanner.longVersionCode(info)
         val oldCode = installed?.let { AppScanner.longVersionCode(it) }
         if (installed == null) {
-            warnings += "This app isn't installed. Nova Updater is meant for updating apps you already have."
+            warnings += "This app isn't installed. Turbo Enhancer is meant for updating apps you already have."
         } else {
             if (!certMatch) {
                 problems += "The signing key doesn't match the installed app. Android would refuse it, " +
@@ -260,6 +260,15 @@ class InstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> ApkInstaller.report(InstallState.Done(pkg))
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                if (PublicDownloads.isIsolationError(msg)) {
+                    ApkInstaller.report(
+                        InstallState.Failed(
+                            "On HyperOS, system apps update through File Manager. Tap Open in File Manager, then Install.",
+                            useFileManager = true,
+                        ),
+                    )
+                    return
+                }
                 ApkInstaller.report(
                     InstallState.Failed(
                         when (status) {

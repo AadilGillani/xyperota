@@ -1,6 +1,6 @@
 # Roadmap
 
-Working name: Nova Updater. "HyperLens" is a candidate name; its trademark and store availability haven't been checked.
+Working name: Turbo Enhancer. "HyperLens" is a candidate name; its trademark and store availability haven't been checked.
 
 Principles: free, no ads, no account, local-first. Every install is user-confirmed and passes the safety checks. No firmware flashing, no bootloader or anti-rollback tricks, no spoofed requests to Xiaomi's servers.
 

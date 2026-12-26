@@ -1,7 +1,7 @@
 package com.aadil.novaupdater.core
 
 /**
- * Pure-Kotlin parsers for the public pages and feeds Nova Updater reads.
+ * Pure-Kotlin parsers for the public pages and feeds Turbo Enhancer reads.
  * No Android imports here, so these can be unit-tested on a plain JVM.
  */
 

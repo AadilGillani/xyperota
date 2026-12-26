@@ -19,9 +19,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 enum class ThemeMode(val label: String, val description: String) {
-    NOVA("Nova Dark", "Deep navy with blue and violet glow"),
+    NOVA("Midnight", "Deep navy with a soft glow"),
     MATERIAL_YOU("Material You", "Colours from your wallpaper (Android 12+)"),
     AMOLED("AMOLED Black", "True black background, saves battery on OLED screens"),
+}
+
+/** Accent colours you can pick in Settings (ignored by Material You, which uses your wallpaper). */
+enum class Accent(val label: String, val primary: Color, val secondary: Color) {
+    TURBO("Turbo blue", Color(0xFF4F8CFF), Color(0xFF8B5CFF)),
+    VOLT("Volt", Color(0xFF2ED47A), Color(0xFF00C2A8)),
+    FLARE("Flare", Color(0xFFFF8A3D), Color(0xFFFF4F7B)),
+    ROSE("Rose", Color(0xFFFF5FA2), Color(0xFFB45CFF)),
+    AQUA("Aqua", Color(0xFF29C5F6), Color(0xFF4F8CFF)),
+    AMBER("Amber", Color(0xFFFFC233), Color(0xFFFF8A3D)),
 }
 
 @Immutable
@@ -110,13 +120,13 @@ private val type = Typography(
 )
 
 @Composable
-fun NovaTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+fun NovaTheme(mode: ThemeMode, accent: Accent = Accent.TURBO, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dynamic = mode == ThemeMode.MATERIAL_YOU && Build.VERSION.SDK_INT >= 31
     val palette = when {
         dynamic -> paletteFrom(dynamicDarkColorScheme(context))
-        mode == ThemeMode.AMOLED -> AmoledPalette
-        else -> NovaDarkPalette
+        mode == ThemeMode.AMOLED -> AmoledPalette.copy(accent = accent.primary, accent2 = accent.secondary)
+        else -> NovaDarkPalette.copy(accent = accent.primary, accent2 = accent.secondary)
     }
     val scheme = if (dynamic) {
         dynamicDarkColorScheme(context).let { if (mode == ThemeMode.AMOLED) it.copy(background = Color.Black) else it }

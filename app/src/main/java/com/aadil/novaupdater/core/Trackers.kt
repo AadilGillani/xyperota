@@ -2,7 +2,7 @@ package com.aadil.novaupdater.core
 
 /**
  * Known analytics, advertising and crash-reporting SDKs, matched by the class-name prefix
- * of an app's components. Written for Nova Updater; extend it as needed.
+ * of an app's components. Written for Turbo Enhancer; extend it as needed.
  * (A later version can load the open Exodus Privacy tracker list instead.)
  */
 object Trackers {

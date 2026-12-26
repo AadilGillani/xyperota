@@ -9,11 +9,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.aadil.novaupdater"
+        applicationId = "com.aadil.turboenhancer"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
     }
 
     signingConfigs {
@@ -32,12 +32,12 @@ android {
         // GitHub edition: full app inventory and the verified installer.
         create("full") {
             dimension = "edition"
+            applicationIdSuffix = ".full"
             buildConfigField("boolean", "INSTALL_ENABLED", "true")
         }
         // Play edition: no QUERY_ALL_PACKAGES, no REQUEST_INSTALL_PACKAGES, no installing.
         create("play") {
             dimension = "edition"
-            applicationIdSuffix = ".play"
             versionNameSuffix = "-play"
             buildConfigField("boolean", "INSTALL_ENABLED", "false")
         }

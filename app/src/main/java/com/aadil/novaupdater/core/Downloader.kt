@@ -12,13 +12,14 @@ import java.net.URL
 object Downloader {
 
     @Throws(IOException::class)
-    fun download(url: String, dest: File, onProgress: (Float) -> Unit): File {
+    fun download(url: String, dest: File, headers: Map<String, String> = emptyMap(), onProgress: (Float) -> Unit): File {
         dest.parentFile?.mkdirs()
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 60_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", Http.USER_AGENT)
+            headers.forEach { (k, v) -> setRequestProperty(k, v) }
         }
         try {
             val code = conn.responseCode

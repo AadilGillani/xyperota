@@ -25,8 +25,17 @@ data class AppStatus(
     /** Newest release overall for the chosen channel (may be a newer major line). */
     val newestOverall: RemoteRelease?,
     val error: String? = null,
+    /** Why the newest release can't go on this phone, if we know. */
+    val blockedReason: String? = null,
+    /** Preloaded APKMirror data (from its feed), so the app sheet opens instantly. */
+    val apkMirrorPath: String? = null,
+    val apkMirror: FeedItem? = null,
 ) {
-    val hasUpdate: Boolean get() = latest != null && latest.versionCode > app.versionCode
+    /** A newer release exists in the same version line. */
+    val newer: Boolean get() = latest != null && latest.versionCode > app.versionCode
+    /** Offered as an update: newer and not known to be incompatible. */
+    val hasUpdate: Boolean get() = newer && blockedReason == null
+    val isBlocked: Boolean get() = newer && blockedReason != null
     val newerLineAvailable: Boolean
         get() = newestOverall != null && newestOverall.versionCode > app.versionCode &&
             newestOverall.versionCode != latest?.versionCode
@@ -67,6 +76,20 @@ data class ApkMirrorStatus(
         }
 }
 
+/** Releases known not to install on this phone (learned when a downloaded file fails the checks). */
+class CompatStore(private val file: File) {
+    private val props = java.util.Properties().apply {
+        if (file.exists()) runCatching { file.inputStream().use { load(it) } }
+    }
+
+    fun blockedReason(pkg: String, versionCode: Long): String? = props.getProperty("$pkg@$versionCode")
+
+    fun markBlocked(pkg: String, versionCode: Long, reason: String) {
+        props.setProperty("$pkg@$versionCode", reason)
+        runCatching { file.outputStream().use { props.store(it, "incompatible releases") } }
+    }
+}
+
 /** The site refused automatic access (HTTP 403/429). We stop asking instead of retrying. */
 class SourceRefused : java.io.IOException("APKMirror refused the request")
 
@@ -98,11 +121,22 @@ class Repository(context: Context) {
             .filter { channelMatches(it, channel) }
         val newest = releases.maxByOrNull { it.versionCode }
         val myMajor = majorOf(installed.versionName)
+        // Only the same major line counts as an update. A newer major line is often built for a
+        // newer HyperOS/Android and may not install, so it's shown separately.
         val sameLine = releases
             .filter { myMajor == null || majorOf(it.versionName) == null || majorOf(it.versionName) == myMajor }
             .maxByOrNull { it.versionCode }
-        return AppStatus(installed, tracked = true, latest = sameLine ?: newest, newestOverall = newest)
+        val blocked = sameLine?.let { compat.blockedReason(installed.packageName, it.versionCode) }
+        val mirrorPath = apkMirrorPathFor(installed.packageName)
+        val mirror = mirrorPath?.let { runCatching { apkMirrorStatus(installed, includeBetas = false, force = false).latest }.getOrNull() }
+        return AppStatus(
+            installed, tracked = true, latest = sameLine, newestOverall = newest,
+            blockedReason = blocked, apkMirrorPath = mirrorPath, apkMirror = mirror,
+        )
     }
+
+    /** Remembers releases that turned out not to fit this phone, so they aren't offered again. */
+    val compat = CompatStore(File(app.filesDir, "incompatible.properties"))
 
     private fun channelMatches(r: RemoteRelease, channel: Channel): Boolean = when (channel) {
         // The site already filters by ?reg=, so only drop releases that are clearly the other region.
@@ -179,7 +213,7 @@ class Repository(context: Context) {
 
     /**
      * The APKMirror app page for a package, if known: built-in for some Xiaomi apps, or linked by
-     * you (paste the app's APKMirror link). Nova Updater never searches APKMirror automatically.
+     * you (paste the app's APKMirror link). Turbo Enhancer never searches APKMirror automatically.
      */
     fun apkMirrorPathFor(pkg: String): String? {
         ApkMirrorSlugs.map[pkg]?.let { return "/apk/xiaomi-inc/$it/" }

@@ -3,7 +3,34 @@ package com.aadil.novaupdater.ui
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Source
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,13 +78,10 @@ import java.util.Date
 @Composable
 fun ChangesScreen(vm: MainViewModel) {
     val s by vm.changes.collectAsState()
-    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    Text("Changes", color = Nova.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-                    Text("What each app update changed inside the app", color = Nova.TextDim, fontSize = 14.sp)
-                }
+                Column(Modifier.weight(1f)) { ScreenHeader("Changes", "What each app update changed inside the app") }
                 ScanRing(56.dp, active = s.scanning) {
                     Icon(Icons.Filled.History, null, tint = Nova.Text, modifier = Modifier.size(20.dp))
                 }
@@ -69,11 +93,11 @@ fun ChangesScreen(vm: MainViewModel) {
                 Spacer(Modifier.height(14.dp))
                 GlassCard {
                     Text(
-                        if (s.firstRun) "Nova Updater just took a snapshot of every app." else "No app changes recorded yet.",
+                        if (s.firstRun) "Turbo Enhancer just took a snapshot of every app." else "No app changes recorded yet.",
                         color = Nova.Text, fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "From now on, whenever an app updates, open Nova Updater and it will list the activities, services, " +
+                        "From now on, whenever an app updates, open Turbo Enhancer and it will list the activities, services, " +
                             "receivers, permissions, trackers and libraries that were added or removed.",
                         color = Nova.TextDim, fontSize = 13.sp,
                     )
@@ -126,118 +150,203 @@ private fun ChangeCard(r: ChangeRecord) {
 @Composable
 fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
     val theme by vm.theme.collectAsState()
-    val installer by vm.installer.collectAsState()
+    val accent by vm.accent.collectAsState()
     val apps by vm.apps.collectAsState()
     val all by vm.all.collectAsState()
     val context = LocalContext.current
-    val canInstall = context.packageManager.canRequestPackageInstalls()
+    val canInstall = INSTALL_ENABLED && context.packageManager.canRequestPackageInstalls()
 
-    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
-            Text("Settings", color = Nova.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            SectionHeader("Theme")
-            ThemeMode.entries.forEach { m ->
-                val disabled = m == ThemeMode.MATERIAL_YOU && Build.VERSION.SDK_INT < 31
-                ChoiceCard(m.label, if (disabled) "Needs Android 12 or newer" else m.description, theme == m) {
-                    if (!disabled) vm.setTheme(m)
+            ScreenHeader("Settings", "Make Turbo Enhancer yours")
+
+            GroupTitle("Appearance")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ThemeMode.entries.forEach { m ->
+                    val disabled = m == ThemeMode.MATERIAL_YOU && Build.VERSION.SDK_INT < 31
+                    ThemePreview(Modifier.weight(1f), m, selected = theme == m, enabled = !disabled) { vm.setTheme(m) }
                 }
             }
-
-            SectionHeader("System app region")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Show updates from", color = Nova.Text, modifier = Modifier.weight(1f))
-                SegmentedToggle(Channel.entries, apps.channel, { it.label }) { vm.setChannel(it) }
-            }
-            Text(
-                "China builds often arrive first but may only include English and Chinese. Global is the safe choice.",
-                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
-            )
-
-            SectionHeader("Installer")
-            ChoiceCard(InstallerChoice.SYSTEM.label, InstallerChoice.SYSTEM.description, installer == InstallerChoice.SYSTEM) {
-                vm.setInstaller(InstallerChoice.SYSTEM)
-            }
-            if (vm.suPresent) {
-                ChoiceCard(InstallerChoice.ROOT.label, InstallerChoice.ROOT.description, installer == InstallerChoice.ROOT) {
-                    vm.setInstaller(InstallerChoice.ROOT)
-                }
-            } else {
-                Text("Root and Shizuku installers are planned for later versions.", color = Nova.TextFaint, fontSize = 12.sp)
-            }
-            Spacer(Modifier.height(8.dp))
-            GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (canInstall) Icons.Filled.CheckCircle else Icons.Filled.Security, null,
-                        tint = if (canInstall) Nova.Green else Nova.Amber,
-                    )
-                    Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.height(12.dp))
+            SettingsGroup {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Accent colour", color = Nova.Text, fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (canInstall) "Allowed to install updates" else "Allow Nova Updater to install apps",
-                        color = Nova.Text, modifier = Modifier.weight(1f),
+                        if (theme == ThemeMode.MATERIAL_YOU) "Material You uses your wallpaper's colours" else accent.label,
+                        color = Nova.TextDim, fontSize = 12.sp,
                     )
-                }
-                if (!canInstall) {
-                    Spacer(Modifier.height(10.dp))
-                    OutlineButton("Open setting", Modifier.fillMaxWidth()) {
-                        runCatching {
-                            context.startActivity(
-                                Intent(
-                                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:" + context.packageName),
-                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Accent.entries.forEach { a ->
+                            val on = a == accent
+                            Box(
+                                Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(Brush.linearGradient(listOf(a.primary, a.secondary)))
+                                    .then(if (on) Modifier.border(3.dp, Nova.Text, CircleShape) else Modifier)
+                                    .alpha(if (theme == ThemeMode.MATERIAL_YOU) 0.35f else 1f)
+                                    .clickable(enabled = theme != ThemeMode.MATERIAL_YOU) { vm.setAccent(a) },
+                                contentAlignment = Alignment.Center,
+                            ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
                         }
                     }
                 }
             }
-            if (INSTALL_ENABLED) {
-                Spacer(Modifier.height(10.dp))
-                GradientButton("Install an APK file", Modifier.fillMaxWidth(), Icons.Filled.FileOpen, onClick = onPickAnyApk)
+
+            GroupTitle("Updates")
+            SettingsGroup {
+                SettingRow(Icons.Rounded.Public, Nova.Accent, "Builds from", "Global is safest. China builds may only have English and Chinese.") {
+                    SegmentedToggle(Channel.entries, apps.channel, { it.label }) { vm.setChannel(it) }
+                }
+                ThinDivider()
+                SettingRow(Icons.Rounded.Science, Nova.Accent2, "Beta versions", "Show beta releases in Apps") {
+                    Switch(all.includeBetas, { vm.setIncludeBetas(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
+                }
+                ThinDivider()
+                SettingRow(Icons.Rounded.PhoneAndroid, Nova.Cyan, "System apps in Apps", "Also list preinstalled apps there") {
+                    Switch(all.includeSystem, { vm.setIncludeSystemInAll(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
+                }
             }
 
-            SectionHeader("All apps")
-            ToggleRow("Include system apps", all.includeSystem) { vm.setIncludeSystemInAll(it) }
-            ToggleRow("Include beta versions", all.includeBetas) { vm.setIncludeBetas(it) }
-            Spacer(Modifier.height(6.dp))
-            OutlineButton("Clear download cache", Modifier.fillMaxWidth(), Icons.Filled.DeleteSweep) { vm.clearCache() }
+            GroupTitle("Installing")
+            SettingsGroup {
+                if (INSTALL_ENABLED) {
+                    SettingRow(
+                        if (canInstall) Icons.Rounded.VerifiedUser else Icons.Rounded.Security,
+                        if (canInstall) Nova.Green else Nova.Amber,
+                        if (canInstall) "Allowed to install updates" else "Allow installing updates",
+                        if (canInstall) "Android asks you to confirm each one" else "Tap to open the setting",
+                        onClick = if (canInstall) null else {
+                            {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            Uri.parse("package:" + context.packageName),
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                    ThinDivider()
+                    SettingRow(Icons.Rounded.FolderOpen, Nova.Accent, "HyperOS system apps", "Install through Xiaomi's File Manager, the way HyperOS allows")
+                    ThinDivider()
+                    SettingRow(Icons.Rounded.FileOpen, Nova.Accent2, "Install an APK file", "Check a file and see what changes first", onClick = onPickAnyApk)
+                } else {
+                    SettingRow(Icons.Rounded.Info, Nova.TextDim, "Installing isn't part of this edition", "Download pages open in your browser")
+                }
+            }
 
-            SectionHeader("Community reports")
-            Text(
-                if (vm.reportsEnabled) "On. Reports are shared with other Nova Updater users."
-                else "Off in this build. Add your free Supabase project's URL and key in ReportsConfig to switch them on.",
-                color = Nova.TextDim, fontSize = 13.sp,
-            )
+            GroupTitle("Storage")
+            SettingsGroup {
+                SettingRow(Icons.Rounded.CleaningServices, Nova.Cyan, "Clear saved pages", "Forces fresh checks next time", onClick = { vm.clearCache() })
+            }
 
-            SectionHeader("About")
-            GlassCard {
-                Text("Nova Updater 0.1", color = Nova.Text, fontWeight = FontWeight.Bold)
-                Text(
-                    "Free, no ads. System app versions come from MobileOS Updates and APKMirror's public pages and feeds. " +
-                        "Downloads open on those sites; Nova Updater checks every file before Android installs it. " +
-                        "Not affiliated with Xiaomi, MobileOS Updates or APKMirror.",
-                    color = Nova.TextDim, fontSize = 13.sp,
+            GroupTitle("Community")
+            SettingsGroup {
+                SettingRow(
+                    Icons.Rounded.Forum, Nova.Amber, "Problem reports",
+                    if (vm.reportsEnabled) "On: see and share reports about updates" else "Not switched on in this build yet",
                 )
             }
+
+            GroupTitle("About")
+            SettingsGroup {
+                SettingRow(Icons.Rounded.Bolt, Nova.Accent, "Turbo Enhancer ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, for HyperOS & MIUI phones")
+                ThinDivider()
+                SettingRow(Icons.Rounded.Source, Nova.TextDim, "Data sources", "MobileOS Updates (fan-made site) and APKMirror's public feeds")
+            }
+            Text(
+                "Not affiliated with or endorsed by Xiaomi. Xiaomi, HyperOS and MIUI are trademarks of Xiaomi Corporation.",
+                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp, start = 4.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun ChoiceCard(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
-    GlassCard(
-        modifier = Modifier
-            .padding(vertical = 4.dp)
-            .then(if (selected) Modifier.border(2.dp, Nova.Accent, RoundedCornerShape(26.dp)) else Modifier),
-        padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        onClick = onClick,
+private fun GroupTitle(text: String) {
+    Text(
+        text.uppercase(), color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
+        modifier = Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    GlassCard(padding = PaddingValues(0.dp), content = content)
+}
+
+@Composable
+private fun SettingRow(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, color = Nova.TextDim, fontSize = 12.sp)
-            }
-            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = Nova.Accent)
+        Box(
+            Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(tint.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            if (subtitle != null) Text(subtitle, color = Nova.TextDim, fontSize = 12.sp)
         }
+        if (trailing != null) {
+            Spacer(Modifier.width(8.dp))
+            trailing()
+        } else if (onClick != null) {
+            Icon(Icons.Rounded.ChevronRight, null, tint = Nova.TextFaint)
+        }
+    }
+}
+
+/** A small preview of each theme, so you can see it before picking. */
+@Composable
+private fun ThemePreview(modifier: Modifier, mode: ThemeMode, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val (bg, card, accentColor) = when (mode) {
+        ThemeMode.NOVA -> Triple(NovaDarkPalette.bgBottom, NovaDarkPalette.cardHigh, NovaDarkPalette.accent)
+        ThemeMode.AMOLED -> Triple(Color.Black, AmoledPalette.cardHigh, NovaDarkPalette.accent)
+        ThemeMode.MATERIAL_YOU -> Triple(Color(0xFF1E1B24), Color(0xFF3A3346), Color(0xFFD0BCFF))
+    }
+    Column(
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .border(if (selected) 2.dp else 1.dp, if (selected) Nova.Accent else Nova.Stroke, RoundedCornerShape(20.dp))
+            .background(Nova.Card)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(10.dp),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(70.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(bg)
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.fillMaxWidth(0.7f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(card))
+            Box(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(6.dp)).background(card))
+            Box(Modifier.fillMaxWidth(0.45f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(accentColor))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(mode.label, color = Nova.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

@@ -110,7 +110,7 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Source: MobileOS Updates, a fan-made site. Nova Updater doesn't contact Xiaomi's servers.",
+                    "Source: MobileOS Updates, a fan-made site. Turbo Enhancer doesn't contact Xiaomi's servers.",
                     color = Nova.TextFaint, fontSize = 11.sp,
                 )
             }

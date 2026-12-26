@@ -19,8 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
@@ -42,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -50,10 +54,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.core.RomBuild
+import com.aadil.novaupdater.data.INSTALL_ENABLED
 import com.aadil.novaupdater.data.MainViewModel
 
 @Composable
-fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
+fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Unit = {}) {
     val d = vm.device
     val system by vm.system.collectAsState()
     val apps by vm.apps.collectAsState()
@@ -64,39 +69,45 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
     var showBuildCheck by remember { mutableStateOf(false) }
     if (showBuildCheck) BuildCheckDialog(vm) { showBuildCheck = false }
 
-    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 120.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                LogoMark(40.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("v0.1", color = Nova.TextFaint, fontSize = 14.sp, fontFamily = FontFamily.Monospace)
-                    Text("Nova Updater", color = Nova.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                    Text("Turbo Enhancer", color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("for HyperOS & MIUI phones", color = Nova.TextDim, fontSize = 13.sp)
                 }
                 IconButton(onClick = { vm.refreshAll() }) {
-                    Icon(Icons.Filled.Refresh, "Refresh", tint = Nova.Text)
+                    Icon(Icons.Filled.Refresh, "Refresh everything", tint = Nova.Text)
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
         }
 
-        // Device card
+        // Device card: a version ring instead of a phone picture.
         item {
             GlassCard(brush = Nova.heroGradient) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(d.marketName, color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("THIS PHONE", color = Nova.TextDim, fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            "${d.codename}  ·  ${d.model}",
-                            color = Nova.TextDim, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
-                        )
+                        Text(d.marketName, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text(d.codename, color = Nova.TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StatusChip(d.osLabel, Nova.Accent)
                             StatusChip("Android ${d.androidRelease}", Nova.Green)
+                            if (d.romBuild.isValid) StatusChip(d.romBuild.regionName, Nova.Accent2)
                         }
                     }
-                    ScanRing(86.dp, active = system.loading) {
-                        Icon(Icons.Filled.PhoneAndroid, null, tint = Nova.Text, modifier = Modifier.size(30.dp))
+                    ScanRing(92.dp, active = system.loading) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                d.osLabel.substringAfterLast(' ').ifEmpty { "?" },
+                                color = Nova.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                            )
+                            Text(d.osLabel.substringBeforeLast(' '), color = Nova.TextDim, fontSize = 10.sp)
+                        }
                     }
                 }
             }
@@ -120,17 +131,22 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !system.loading,
             ) { vm.checkSystem(force = true) }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlineButton("System updater", Modifier.weight(1f), Icons.Filled.SystemUpdate) {
-                    openSystemUpdater(context)
-                }
-                OutlineButton("ROM page", Modifier.weight(1f), Icons.Filled.Language) {
-                    openUrl(context, system.firmware?.pageUrl ?: "https://mobileosupdates.com/hyperos/${d.codename}")
-                }
+                QuickAction(Modifier.weight(1f), Icons.Filled.SystemUpdate, "System updater") { openSystemUpdater(context) }
+                QuickAction(Modifier.weight(1f), Icons.Filled.Search, "Check a build") { showBuildCheck = true }
             }
             Spacer(Modifier.height(10.dp))
-            OutlineButton("Check a build", Modifier.fillMaxWidth(), Icons.Filled.Search) { showBuildCheck = true }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickAction(Modifier.weight(1f), Icons.Filled.Language, "All builds") {
+                    openUrl(context, system.firmware?.pageUrl ?: "https://mobileosupdates.com/hyperos/${d.codename}")
+                }
+                if (INSTALL_ENABLED) {
+                    QuickAction(Modifier.weight(1f), Icons.Filled.FileOpen, "Install a file", onClick = onPickFile)
+                } else {
+                    QuickAction(Modifier.weight(1f), Icons.Filled.Widgets, "System apps") { onOpenTab(Tab.SYSTEM) }
+                }
+            }
         }
 
         // Android base mismatch: update checks can be wrong when the build's Android letter
@@ -150,7 +166,7 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
 
         // Quick stats
         item {
-            SectionHeader("At a glance")
+            SectionHeader("Updates")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile(
                     Modifier.weight(1f), Icons.Filled.Widgets, "System apps",
@@ -214,8 +230,8 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit) {
         item {
             Spacer(Modifier.height(14.dp))
             Text(
-                "ROM data from MobileOS Updates (fan-made, not Xiaomi). System updates install through " +
-                    "Xiaomi's own updater; Nova Updater never flashes anything.",
+                "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own " +
+                    "updater; Turbo Enhancer never flashes anything. Not affiliated with or endorsed by Xiaomi.",
                 color = Nova.TextFaint, fontSize = 12.sp,
             )
         }
@@ -308,6 +324,37 @@ private fun Timeline(points: List<Triple<String, String, String>>, color: Color)
                 Text(p.third, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
         }
+    }
+}
+
+@Composable
+private fun QuickAction(modifier: Modifier, icon: ImageVector, label: String, onClick: () -> Unit) {
+    GlassCard(modifier = modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Nova.Accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = Nova.Accent, modifier = Modifier.size(18.dp)) }
+            Spacer(Modifier.width(10.dp))
+            Text(label, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+        }
+    }
+}
+
+/** The app's mark: a rounded square with a soft gradient and a lightning arrow. */
+@Composable
+fun LogoMark(size: androidx.compose.ui.unit.Dp) {
+    Box(
+        Modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.3f))
+            .background(Brush.linearGradient(listOf(Nova.Accent, Nova.Accent2))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Filled.Bolt, null, tint = Color.White, modifier = Modifier.size(size * 0.6f))
     }
 }
 

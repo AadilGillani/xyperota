@@ -17,7 +17,7 @@ class LiveSourcesTest {
     private fun get(url: String): String {
         Thread.sleep(3_000)
         val c = URL(url).openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "NovaUpdater/0.1 (CI parser check)")
+        c.setRequestProperty("User-Agent", "TurboEnhancer/0.2 (CI parser check)")
         c.connectTimeout = 20_000; c.readTimeout = 30_000
         return c.inputStream.bufferedReader().use { it.readText() }
     }

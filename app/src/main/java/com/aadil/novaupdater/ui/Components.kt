@@ -128,7 +128,10 @@ fun GradientButton(
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, color = if (enabled) Color.White else Nova.TextFaint, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(
+            text, color = if (enabled) Color.White else Nova.TextFaint, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -150,7 +153,7 @@ fun OutlineButton(text: String, modifier: Modifier = Modifier, icon: ImageVector
             Icon(icon, null, tint = Nova.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(text, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

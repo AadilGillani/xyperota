@@ -24,7 +24,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val theme by vm.theme.collectAsState()
-            NovaTheme(theme) { NovaApp(vm) }
+            val accent by vm.accent.collectAsState()
+            NovaTheme(theme, accent) { NovaApp(vm) }
         }
     }
 }

@@ -27,6 +27,10 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +59,7 @@ import com.aadil.novaupdater.core.ApkCheck
 import com.aadil.novaupdater.core.AppAnalysis
 import com.aadil.novaupdater.core.AppDiff
 import com.aadil.novaupdater.core.InstallState
+import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
 import com.aadil.novaupdater.data.ReportKind
 import com.aadil.novaupdater.data.ReportSummary
@@ -68,6 +73,7 @@ fun AppDetailSheet(
     reportsEnabled: Boolean,
     apkMirrorUrl: (String) -> String,
     apkMirrorSearchUrl: (String) -> String,
+    onDownloadInstall: (AppStatus) -> Unit,
     onPickApk: (String) -> Unit,
     onReport: () -> Unit,
     onLinkApkMirror: () -> Unit,
@@ -77,6 +83,10 @@ fun AppDetailSheet(
 ) {
     val context = LocalContext.current
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val st = d.system
+    // Preloaded during the update check, so this opens instantly.
+    val mirrorItem = d.apkMirror ?: st?.apkMirror
+    val mirrorPath = d.apkMirrorPath ?: st?.apkMirrorPath
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Nova.BgBottom) {
         Column(
             Modifier
@@ -86,142 +96,102 @@ fun AppDetailSheet(
                 .padding(bottom = 40.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(d.app.packageName, 64.dp)
+                AppIcon(d.app.packageName, 60.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(d.app.label, color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Text(d.app.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-                    Text("Installed: ${d.app.versionName} (${d.app.versionCode})", color = Nova.TextFaint, fontSize = 12.sp)
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VersionChip("Installed", d.app.versionName, Nova.TextDim)
+                if (st != null && st.newer && st.latest != null) VersionChip("New", st.latest.versionName, Nova.Accent)
+            }
 
-            // Community reports warning comes first when it matters.
             d.reports?.let { r ->
                 if (r.shouldWarn) {
                     Spacer(Modifier.height(14.dp))
-                    WarningBox(
-                        "${r.problems} people reported problems with this version. Read the reports before updating.",
-                        Nova.Red,
-                    )
+                    NoteBox("${r.problems} people had problems with this version. You might want to wait.", Nova.Amber)
                 }
             }
 
-            // MobileOS Updates (system apps)
-            d.system?.let { st ->
-                SectionHeader("MobileOS Updates")
-                GlassCard {
-                    val latest = st.latest
-                    if (latest == null) {
-                        Text(st.error ?: "No releases found for your region.", color = Nova.TextDim)
-                    } else {
-                        InfoRow("Newest for you", latest.versionName, if (st.hasUpdate) Nova.Accent else Nova.Green)
-                        InfoRow("Version code", latest.versionCode.toString())
-                        latest.date?.let { InfoRow("Released", it) }
-                        latest.size?.let { InfoRow("Size", it) }
-                        if (st.newerLineAvailable) {
-                            InfoRow("Newer major version", st.newestOverall?.versionName ?: "", Nova.Amber)
-                            Text(
-                                "A newer major version exists. It may be made for a newer HyperOS than yours, so " +
-                                    "check it suits your system before installing.",
-                                color = Nova.TextDim, fontSize = 12.sp,
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlineButton("Download page", Modifier.weight(1f), Icons.Filled.Language) {
-                                openUrl(context, latest.pageUrl)
-                            }
-                            OutlineButton("All versions", Modifier.weight(1f), Icons.Filled.Search) {
-                                openUrl(context, st.sourcePage)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // APKMirror
-            SectionHeader("APKMirror", color = Nova.Accent2)
-            GlassCard {
+            // Main action
+            if (st != null && st.latest != null) {
+                Spacer(Modifier.height(16.dp))
                 when {
-                    d.apkMirrorLoading -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Nova.Accent2, strokeWidth = 2.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Looking up this app on APKMirror…", color = Nova.TextDim)
+                    st.isBlocked -> NoteBox(st.blockedReason ?: "This version doesn't fit your phone.", Nova.Amber)
+                    st.hasUpdate && installEnabled -> GradientButton(
+                        "Download and install ${st.latest.versionName}",
+                        Modifier.fillMaxWidth(), Icons.Rounded.Download,
+                    ) { onDownloadInstall(st) }
+                    st.hasUpdate -> OutlineButton("Open download page", Modifier.fillMaxWidth(), Icons.Rounded.OpenInBrowser) {
+                        openUrl(context, st.latest.pageUrl)
                     }
-                    d.apkMirror != null -> {
-                        val item = d.apkMirror
-                        InfoRow("Latest", item.versionName ?: item.title, Nova.Accent2)
-                        item.pubDate?.let { InfoRow("Published", it.substringBeforeLast(":").take(22)) }
-                        item.description?.takeIf { it.isNotBlank() }?.let {
-                            Spacer(Modifier.height(6.dp))
-                            Text("What's new (from APKMirror)", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(it.take(600), color = Nova.Text, fontSize = 13.sp)
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        OutlineButton("Open release on APKMirror", Modifier.fillMaxWidth(), Icons.Filled.Language) {
-                            openUrl(context, item.link)
-                        }
-                    }
-                    d.apkMirrorPath != null -> {
-                        Text("Linked to APKMirror, but its feed has no newer stable release right now.", color = Nova.TextDim)
-                        Spacer(Modifier.height(10.dp))
-                        OutlineButton("Open on APKMirror", Modifier.fillMaxWidth(), Icons.Filled.Language) {
-                            openUrl(context, apkMirrorUrl(d.apkMirrorPath))
-                        }
-                    }
-                    else -> {
-                        Text(
-                            "Not tracked on APKMirror yet. Search for it in your browser, copy the app's APKMirror link, " +
-                                "then tap Link page. Nova Updater then checks its feed, at most every 6 hours.",
-                            color = Nova.TextDim, fontSize = 13.sp,
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlineButton("Search", Modifier.weight(1f), Icons.Filled.Search) {
-                                openUrl(context, apkMirrorSearchUrl(d.app.packageName))
-                            }
-                            OutlineButton("Link page", Modifier.weight(1f), Icons.Filled.Language, onClick = onLinkApkMirror)
-                        }
-                    }
+                    else -> NoteBox("You're on the newest version for your phone.", Nova.Green)
                 }
-                if (d.apkMirrorPath != null) {
+                if (st.newerLineAvailable) {
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        "Unlink this APKMirror page",
+                        "A newer major version (${st.newestOverall?.versionName}) exists, made for newer HyperOS or Android. " +
+                            "It isn't offered here because it may not install on your phone.",
                         color = Nova.TextFaint, fontSize = 12.sp,
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .clickable(onClick = onUnlinkApkMirror),
                     )
                 }
             }
 
-            // Install
-            SectionHeader("Install an update", color = Nova.Green)
-            if (!installEnabled) GlassCard {
-                Text(
-                    "This edition can't install apps. Download the update on the source page and install it there, " +
-                        "or use the full edition from GitHub.",
-                    color = Nova.TextDim, fontSize = 13.sp,
-                )
-            } else GlassCard {
-                Text(
-                    "1. Download the APK from one of the pages above.\n" +
-                        "2. Tap below and pick the downloaded file.\n" +
-                        "3. Nova Updater checks the package, version and signing key, and shows what changes inside the app.\n" +
-                        "4. Android asks you to confirm the install.",
-                    color = Nova.TextDim, fontSize = 13.sp,
-                )
-                Spacer(Modifier.height(12.dp))
-                GradientButton("Choose downloaded APK", Modifier.fillMaxWidth(), Icons.Filled.FileOpen) {
-                    onPickApk(d.app.packageName)
+            // Sources
+            SectionHeader("Sources")
+            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                if (st != null && st.latest != null) {
+                    SourceRow(
+                        title = "MobileOS Updates",
+                        subtitle = listOfNotNull(st.latest.versionName, st.latest.date, st.latest.size).joinToString("  ·  "),
+                        action = "Version page",
+                    ) { openUrl(context, st.latest.pageUrl) }
+                    ThinDivider()
+                }
+                when {
+                    mirrorItem != null -> SourceRow(
+                        title = "APKMirror",
+                        subtitle = (mirrorItem.versionName ?: mirrorItem.title) + "  ·  opens in your browser",
+                        action = "Version page",
+                    ) { openUrl(context, mirrorItem.link) }
+                    mirrorPath != null -> SourceRow(
+                        title = "APKMirror",
+                        subtitle = "Linked  ·  no newer stable release in its feed",
+                        action = "Open",
+                    ) { openUrl(context, apkMirrorUrl(mirrorPath)) }
+                    else -> SourceRow(
+                        title = "APKMirror",
+                        subtitle = "Not linked. Search it, copy the app's link, then tap Link.",
+                        action = "Search",
+                    ) { openUrl(context, apkMirrorSearchUrl(d.app.packageName)) }
+                }
+                Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (mirrorPath == null) {
+                        Text("Link APKMirror page", color = Nova.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable(onClick = onLinkApkMirror))
+                    } else {
+                        Text("Unlink APKMirror", color = Nova.TextFaint, fontSize = 13.sp,
+                            modifier = Modifier.clickable(onClick = onUnlinkApkMirror))
+                    }
+                    if (installEnabled) {
+                        Text("Install a file I downloaded", color = Nova.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable { onPickApk(d.app.packageName) })
+                    }
                 }
             }
+            Text(
+                "APKMirror asks apps to send you to its website for downloads, so that source opens in your browser.",
+                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+            )
 
             // Reports
-            SectionHeader("Community reports", color = Nova.Amber)
+            SectionHeader("Community", color = Nova.Amber)
             GlassCard {
                 if (!reportsEnabled) {
-                    Text("Reports aren't switched on in this build yet (see the setup guide).", color = Nova.TextDim, fontSize = 13.sp)
+                    Text("Community reports aren't switched on in this build yet.", color = Nova.TextDim, fontSize = 13.sp)
                 } else {
                     ReportsSummaryView(d.reports, d.reportsError)
                     Spacer(Modifier.height(10.dp))
@@ -233,11 +203,59 @@ fun AppDetailSheet(
             SectionHeader("Inside this app", color = Nova.Cyan)
             val a = d.analysis
             if (a == null) {
-                Text("Analysing…", color = Nova.TextDim)
+                Text("Reading the app…", color = Nova.TextDim)
             } else {
                 AnalysisView(a)
             }
         }
+    }
+}
+
+@Composable
+private fun SourceRow(title: String, subtitle: String, action: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(subtitle, color = Nova.TextDim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(action, color = Nova.Accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+    }
+}
+
+@Composable
+fun VersionChip(label: String, value: String, color: Color) {
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(color.copy(alpha = 0.12f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(label, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(value, color = Nova.Text, fontSize = 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A calm, friendly information box (used instead of alarming warnings for normal situations). */
+@Composable
+fun NoteBox(text: String, color: Color) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(color.copy(alpha = 0.12f))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Info, null, tint = color, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = Nova.Text, fontSize = 13.sp)
     }
 }
 
@@ -332,7 +350,7 @@ fun WarningBox(text: String, color: Color) {
 fun ApkCheckDialog(
     check: ApkCheck,
     reports: ReportSummary?,
-    installerLabel: String,
+    viaFileManager: Boolean,
     onInstall: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -367,7 +385,14 @@ fun ApkCheckDialog(
                     if (check.signatureMatches) "Matches installed app" else "Doesn't match",
                     if (check.signatureMatches) Nova.Green else Nova.Red,
                 )
-                InfoRow("Installer", installerLabel)
+                InfoRow("Installs with", if (viaFileManager) "File Manager (HyperOS system app)" else "Android package installer")
+                if (viaFileManager && check.canInstall) {
+                    Spacer(Modifier.height(6.dp))
+                    NoteBox(
+                        "On HyperOS, system apps update through File Manager. Tap Open in File Manager, then Install.",
+                        Nova.Accent,
+                    )
+                }
                 check.problems.forEach { Spacer(Modifier.height(6.dp)); WarningBox(it, Nova.Red) }
                 check.warnings.forEach { Spacer(Modifier.height(6.dp)); WarningBox(it, Nova.Amber) }
                 reports?.let { r ->
@@ -381,8 +406,8 @@ fun ApkCheckDialog(
                 DiffView(check.diff)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Only install APKs you trust. A modified or mismatched APK can break your phone or put your data at risk. " +
-                        "Android will still ask you to confirm.",
+                    "A matching signing key means the same developer made it. It doesn't prove an update is bug-free, " +
+                        "so read what changes above. You confirm the install in the next step.",
                     color = Nova.TextFaint, fontSize = 11.sp,
                 )
                 if (check.canInstall && needsExtraConfirm) {
@@ -395,7 +420,7 @@ fun ApkCheckDialog(
             TextButton(
                 onClick = onInstall,
                 enabled = check.canInstall && (!needsExtraConfirm || confirmedWarning),
-            ) { Text("Install", fontWeight = FontWeight.Bold) }
+            ) { Text(if (viaFileManager) "Open in File Manager" else "Install", fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
@@ -438,7 +463,7 @@ fun DiffView(diff: AppDiff?) {
 // ---------------------------------------------------------------- Install progress
 
 @Composable
-fun InstallStateDialog(state: InstallState, onDismiss: () -> Unit) {
+fun InstallStateDialog(state: InstallState, onFileManager: () -> Unit, onDismiss: () -> Unit) {
     if (state is InstallState.Idle) return
     AlertDialog(
         onDismissRequest = { if (state !is InstallState.Working) onDismiss() },
@@ -448,7 +473,7 @@ fun InstallStateDialog(state: InstallState, onDismiss: () -> Unit) {
                 when (state) {
                     is InstallState.Working -> "Installing"
                     is InstallState.Done -> "Updated"
-                    is InstallState.Failed -> "Not installed"
+                    is InstallState.Failed -> if (state.useFileManager) "One more step" else "Not installed"
                     InstallState.Idle -> ""
                 },
                 color = Nova.Text,
@@ -472,7 +497,14 @@ fun InstallStateDialog(state: InstallState, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            if (state !is InstallState.Working) TextButton(onClick = onDismiss) { Text("OK") }
+            if (state is InstallState.Failed && state.useFileManager) {
+                TextButton(onClick = onFileManager) { Text("Open in File Manager", fontWeight = FontWeight.Bold) }
+            } else if (state !is InstallState.Working) {
+                TextButton(onClick = onDismiss) { Text("OK") }
+            }
+        },
+        dismissButton = {
+            if (state is InstallState.Failed && state.useFileManager) TextButton(onClick = onDismiss) { Text("Not now") }
         },
     )
 }
