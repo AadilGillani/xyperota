@@ -1,0 +1,95 @@
+name: Communities offline verification
+on:
+  push:
+    branches: [ 'qa/communities-746d571' ]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build both debug editions
+        id: apk
+        run: |
+          bash gradlew :app:assembleFullDebug :app:assemblePlayDebug --continue --console=plain
+          test -s app/build/outputs/apk/full/debug/app-full-debug.apk
+          test -s app/build/outputs/apk/play/debug/app-play-debug.apk
+      - name: Test both editions without live traffic
+        run: |
+          bash gradlew :app:testFullDebugUnitTest :app:testPlayDebugUnitTest --continue --console=plain
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          for edition in ("Full", "Play"):
+              folder = pathlib.Path("app/build/test-results/test" + edition + "DebugUnitTest")
+              report, = folder.glob("TEST-*.SupaHeadersTest.xml")
+              root = ET.parse(report).getroot()
+              assert int(root.get("tests")) >= 4
+              assert all(int(root.get(k)) == 0 for k in ("skipped", "errors", "failures"))
+              print(edition, "passed", [case.get("name") for case in root.findall("testcase")])
+          PY
+      - name: Prepare signed-out smoke checks
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          cat > smoke.py <<'PY'
+          import re, subprocess, time, xml.etree.ElementTree as ET
+
+          def adb(*args):
+              return subprocess.check_output(["adb", *args], text=True, timeout=60)
+
+          def find(label, tap=False):
+              for _ in range(7):
+                  time.sleep(1)
+                  adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+                  root = ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml"))
+                  for node in root.iter("node"):
+                      if node.get("package") != pkg or label not in (node.get("text"), node.get("content-desc")):
+                          continue
+                      if tap:
+                          left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+                          adb("shell", "input", "tap", str((left+right)//2), str((top+bottom)//2))
+                      return
+              raise AssertionError(f"{pkg}: missing {label}")
+
+          adb("shell", "svc", "wifi", "disable")
+          adb("shell", "svc", "data", "disable")
+          for flavor, suffix in (("full", ".full"), ("play", "")):
+              pkg = "com.aadil.turboenhancer" + suffix
+              adb("install", "-g", f"app/build/outputs/apk/{flavor}/debug/app-{flavor}-debug.apk")
+              adb("shell", "am", "start", "-W", "-n", pkg + "/com.aadil.novaupdater.MainActivity")
+              find("Continue", True)
+              find("Community", True)
+              find("All communities")
+              find("New post", True)
+              find("Continue with Google")
+              adb("shell", "input", "keyevent", "4")
+              find("Overview", True)
+              find("Tools")
+              assert adb("shell", "pidof", pkg).strip()
+              print(pkg, "passed offline guest navigation and sign-in gate")
+          PY
+      - name: Signed-out Android 15 emulator
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: python3 smoke.py
