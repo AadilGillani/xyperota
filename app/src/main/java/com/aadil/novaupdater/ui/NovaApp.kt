@@ -85,6 +85,10 @@ enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: Image
 @Composable
 fun NovaApp(vm: MainViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    // A tool page opens over the current tab, so the list underneath keeps its scroll position.
+    var toolPage by rememberSaveable { mutableStateOf<ToolPage?>(null) }
+    // Each tab keeps its own saved state (scroll position, search text) while you visit other tabs.
+    val tabStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val detail by vm.detail.collectAsState()
     val apkCheck by vm.apkCheck.collectAsState()
     val apkCheckReports by vm.apkCheckReports.collectAsState()
@@ -123,18 +127,20 @@ fun NovaApp(vm: MainViewModel) {
                     .then(if (wide) Modifier.widthIn(max = 840.dp) else Modifier)
                     .statusBarsPadding(),
             ) { t ->
+                tabStates.SaveableStateProvider(t.name) {
                 when (t) {
                     Tab.HOME -> HomeScreen(vm, onOpenTab = { tab = it }, onPickFile = {
                         expectedPackage = null
                         picker.launch(pickTypes)
-                    })
+                    }, onOpenTool = { toolPage = it })
                     Tab.SYSTEM -> SystemAppsScreen(vm)
                     Tab.ALL -> AllAppsScreen(vm)
-                    Tab.TOOLS -> ToolsScreen(vm)
+                    Tab.TOOLS -> ToolsScreen(vm) { toolPage = it }
                     Tab.SETTINGS -> SettingsScreen(vm) {
                         expectedPackage = null
                         picker.launch(pickTypes)
                     }
+                }
                 }
             }
             if (!wide) BottomBar(selected = tab, badge = apps.updates.size) { tab = it }
@@ -153,6 +159,8 @@ fun NovaApp(vm: MainViewModel) {
             ) { Text(m) }
         }
     }
+
+    toolPage?.let { p -> ToolHost(vm, p) { toolPage = null } }
 
     detail?.let { d ->
         AppDetailSheet(
@@ -233,10 +241,11 @@ fun NovaApp(vm: MainViewModel) {
 /** Turbo Enhancer's own bottom bar: the selected tab gets a filled gradient tile. */
 @Composable
 private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
+    val hyper = Nova.Hyper
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Nova.Card)
+            .background(if (hyper) Nova.BgTop else Nova.Card)
             .navigationBarsPadding()
             .padding(horizontal = 6.dp, vertical = 8.dp),
     ) {
@@ -255,12 +264,12 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         Modifier
                             .size(width = 52.dp, height = 32.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (on) Nova.accentGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))),
+                            .background(if (on && !hyper) Nova.accentGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             if (on) t.selectedIcon else t.icon, t.label,
-                            tint = if (on) Color.White else Nova.TextDim, modifier = Modifier.size(22.dp),
+                            tint = if (on) (if (hyper) Nova.Accent else Color.White) else Nova.TextDim, modifier = Modifier.size(if (hyper) 25.dp else 22.dp),
                         )
                     }
                     if (t == Tab.SYSTEM && badge > 0) {
@@ -292,7 +301,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     t.label, maxLines = 1, softWrap = false,
-                    color = if (on) Nova.Text else Nova.TextDim, fontSize = 11.sp,
+                    color = if (on) (if (hyper) Nova.Accent else Nova.Text) else Nova.TextDim, fontSize = 11.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 )
             }
@@ -304,6 +313,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
 /** Navigation on tablets, unfolded foldables and landscape: a rail on the left instead of the bottom bar. */
 @Composable
 private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
+    val hyper = Nova.Hyper
     Column(
         Modifier
             .fillMaxHeight()
@@ -324,9 +334,9 @@ private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                 Box(contentAlignment = Alignment.Center) {
                     Box(
                         Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (on) Nova.accentGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))),
+                            .background(if (on) (if (hyper) Nova.Accent.copy(alpha = 0.14f) else Nova.accentGradient) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(if (on) t.selectedIcon else t.icon, t.label, tint = if (on) Color.White else Nova.TextDim, modifier = Modifier.size(22.dp)) }
+                    ) { Icon(if (on) t.selectedIcon else t.icon, t.label, tint = if (on) (if (hyper) Nova.Accent else Color.White) else Nova.TextDim, modifier = Modifier.size(22.dp)) }
                     if (t == Tab.SYSTEM && badge > 0) {
                         Box(
                             Modifier.align(Alignment.Center).offset(x = 16.dp, y = (-12).dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(Nova.Red),
@@ -334,7 +344,7 @@ private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         ) { Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                     }
                 }
-                Text(t.label, maxLines = 1, softWrap = false, color = if (on) Nova.Text else Nova.TextDim, fontSize = 11.sp,
+                Text(t.label, maxLines = 1, softWrap = false, color = if (on) (if (hyper) Nova.Accent else Nova.Text) else Nova.TextDim, fontSize = 11.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(top = 4.dp))
             }
         }

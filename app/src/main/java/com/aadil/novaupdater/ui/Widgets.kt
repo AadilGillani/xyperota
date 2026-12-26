@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,6 +83,18 @@ fun MiniBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
 @Composable
 fun FullPage(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Dark status bar icons on light themes, inside this page's own window too.
+        val view = androidx.compose.ui.platform.LocalView.current
+        val light = Nova.Light
+        androidx.compose.runtime.SideEffect {
+            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
+                androidx.core.view.WindowCompat.getInsetsController(w, view).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+            }
+        }
+        val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
         Column(
             Modifier
                 .fillMaxSize()
@@ -90,11 +104,16 @@ fun FullPage(title: String, onBack: () -> Unit, actions: @Composable () -> Unit 
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Nova.Text) }
-                Text(title, color = Nova.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                Text(title, color = Nova.Text, fontSize = 20.sp, fontWeight = if (Nova.Hyper) FontWeight.SemiBold else FontWeight.Bold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 actions()
             }
-            content()
+            // On tablets and unfolded foldables the page stays a readable width, centred.
+            Column(
+                Modifier.fillMaxWidth().weight(1f).wrapContentWidth(Alignment.CenterHorizontally)
+                    .then(if (wide) Modifier.widthIn(max = 840.dp) else Modifier),
+                content = content,
+            )
         }
     }
 }

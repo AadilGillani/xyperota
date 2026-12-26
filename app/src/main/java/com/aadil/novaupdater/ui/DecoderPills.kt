@@ -109,7 +109,7 @@ fun BuildPillsCard(input: String) {
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 ) {
                     Row {
-                        Text(p.text, color = if (on) Color.White else Nova.Text, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(p.text, color = if (on) Color.White else Nova.Text, fontFamily = Nova.Mono, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text(" ?", color = if (on) Color.White else c, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     Text(p.label, color = if (on) Color.White else Nova.TextDim, fontSize = 11.sp, maxLines = 1)

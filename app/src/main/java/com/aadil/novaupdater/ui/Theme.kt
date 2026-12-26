@@ -1,11 +1,14 @@
 package com.aadil.novaupdater.ui
 
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -15,23 +18,34 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-enum class ThemeMode(val label: String, val description: String) {
-    NOVA("Midnight", "Deep navy with a soft glow"),
-    MATERIAL_YOU("Material You", "Colours from your wallpaper (Android 12+)"),
-    AMOLED("AMOLED Black", "True black background, saves battery on OLED screens"),
+/** How the app is laid out: like a HyperOS system app, or Turbo Enhancer's own look. */
+enum class UiStyle(val label: String, val description: String) {
+    HYPEROS("HyperOS", "Looks like HyperOS Settings and Updater"),
+    STANDARD("Turbo", "Turbo Enhancer's own look, with gradients"),
 }
 
-/** Accent colours you can pick in Settings (ignored by Material You, which uses your wallpaper). */
+/** Light or dark. */
+enum class ThemeMode(val label: String, val description: String) {
+    SYSTEM("System", "Follows your phone's dark mode"),
+    LIGHT("Light", "Always light"),
+    DARK("Dark", "Always dark"),
+    AMOLED("AMOLED", "True black, saves battery on OLED screens"),
+}
+
+/** Colours you can pick in Settings. MONET takes them from your wallpaper (Android 12+). */
 enum class Accent(val label: String, val primary: Color, val secondary: Color) {
-    TURBO("Turbo blue", Color(0xFF4F8CFF), Color(0xFF8B5CFF)),
-    VOLT("Volt", Color(0xFF2ED47A), Color(0xFF00C2A8)),
-    FLARE("Flare", Color(0xFFFF8A3D), Color(0xFFFF4F7B)),
-    ROSE("Rose", Color(0xFFFF5FA2), Color(0xFFB45CFF)),
-    AQUA("Aqua", Color(0xFF29C5F6), Color(0xFF4F8CFF)),
-    AMBER("Amber", Color(0xFFFFC233), Color(0xFFFF8A3D)),
+    HYPER("HyperOS blue", Color(0xFF3482FF), Color(0xFF3482FF)),
+    MONET("Monet", Color(0xFF3482FF), Color(0xFF3482FF)),
+    TURBO("Turbo", Color(0xFF4F8CFF), Color(0xFF8B5CFF)),
+    VOLT("Green", Color(0xFF22B573), Color(0xFF00B3A1)),
+    FLARE("Orange", Color(0xFFFF7A2F), Color(0xFFFF4F7B)),
+    ROSE("Rose", Color(0xFFF2508F), Color(0xFFB45CFF)),
+    AQUA("Aqua", Color(0xFF14A9E0), Color(0xFF4F8CFF)),
+    AMBER("Amber", Color(0xFFF5A700), Color(0xFFFF8A3D)),
 }
 
 @Immutable
@@ -51,6 +65,8 @@ data class NovaPalette(
     val textDim: Color,
     val textFaint: Color,
     val hero: List<Color>,
+    val hyper: Boolean = false,
+    val light: Boolean = false,
 )
 
 val NovaDarkPalette = NovaPalette(
@@ -68,14 +84,52 @@ val AmoledPalette = NovaDarkPalette.copy(
     hero = listOf(Color(0xFF0B0F1F), Color(0xFF050505), Color(0xFF120B22)),
 )
 
-fun paletteFrom(scheme: ColorScheme): NovaPalette = NovaDarkPalette.copy(
-    bgTop = scheme.background,
-    bgBottom = scheme.surfaceContainerLow,
-    card = scheme.surfaceContainer,
+val NovaLightPalette = NovaPalette(
+    bgTop = Color(0xFFF3F5FB), bgBottom = Color(0xFFE9EEFA),
+    card = Color.White, cardHigh = Color(0xFFEDF0F7), stroke = Color(0xFFDCE1EE),
+    accent = Color(0xFF3A6FF0), accent2 = Color(0xFF7B4DF2), cyan = Color(0xFF0098C7),
+    green = Color(0xFF16A35A), amber = Color(0xFFD98700), red = Color(0xFFE5374A),
+    text = Color(0xFF10172B), textDim = Color(0xFF5B6684), textFaint = Color(0xFF8D97B3),
+    hero = listOf(Color(0xFFE3EAFF), Color(0xFFF1F3FC), Color(0xFFEDE5FF)),
+    light = true,
+)
+
+/** HyperOS Settings colours: light grey page, white cards, no outlines. */
+val HyperLightPalette = NovaPalette(
+    bgTop = Color(0xFFF7F7F7), bgBottom = Color(0xFFF7F7F7),
+    card = Color.White, cardHigh = Color(0xFFF0F0F0), stroke = Color(0xFFE8E8E8),
+    accent = Color(0xFF3482FF), accent2 = Color(0xFF3482FF), cyan = Color(0xFF14A9E0),
+    green = Color(0xFF1DB26B), amber = Color(0xFFFF8A00), red = Color(0xFFF2443A),
+    text = Color(0xFF1A1A1A), textDim = Color(0xFF8C8C8C), textFaint = Color(0xFFB0B0B0),
+    hero = listOf(Color.White, Color.White, Color.White),
+    hyper = true, light = true,
+)
+
+val HyperDarkPalette = HyperLightPalette.copy(
+    bgTop = Color(0xFF0E0E0E), bgBottom = Color(0xFF0E0E0E),
+    card = Color(0xFF1E1E1E), cardHigh = Color(0xFF2A2A2A), stroke = Color(0xFF2C2C2C),
+    accent = Color(0xFF4D93FF), accent2 = Color(0xFF4D93FF),
+    green = Color(0xFF2BC37B), amber = Color(0xFFFF9F2E), red = Color(0xFFFF5A50),
+    text = Color(0xFFF2F2F2), textDim = Color(0xFF8F8F8F), textFaint = Color(0xFF5E5E5E),
+    hero = listOf(Color(0xFF1E1E1E), Color(0xFF1E1E1E), Color(0xFF1E1E1E)),
+    light = false,
+)
+
+val HyperAmoledPalette = HyperDarkPalette.copy(
+    bgTop = Color.Black, bgBottom = Color.Black,
+    card = Color(0xFF141414), cardHigh = Color(0xFF222222), stroke = Color(0xFF1E1E1E),
+    hero = listOf(Color(0xFF141414), Color(0xFF141414), Color(0xFF141414)),
+)
+
+/** Builds the app's palette from Monet colours, keeping the status colours of the base palette. */
+fun paletteFrom(scheme: ColorScheme, base: NovaPalette, amoled: Boolean): NovaPalette = base.copy(
+    bgTop = if (amoled) Color.Black else if (base.hyper) scheme.surfaceContainerLow else scheme.background,
+    bgBottom = if (amoled) Color.Black else scheme.surfaceContainerLow,
+    card = if (amoled) Color(0xFF121212) else if (base.hyper) scheme.surfaceContainerLowest.takeIf { base.light } ?: scheme.surfaceContainer else scheme.surfaceContainer,
     cardHigh = scheme.surfaceContainerHighest,
     stroke = scheme.outlineVariant,
     accent = scheme.primary,
-    accent2 = scheme.tertiary,
+    accent2 = if (base.hyper) scheme.primary else scheme.tertiary,
     cyan = scheme.secondary,
     text = scheme.onSurface,
     textDim = scheme.onSurfaceVariant,
@@ -83,7 +137,7 @@ fun paletteFrom(scheme: ColorScheme): NovaPalette = NovaDarkPalette.copy(
     hero = listOf(scheme.primaryContainer, scheme.surfaceContainerHigh, scheme.tertiaryContainer),
 )
 
-val LocalNova = staticCompositionLocalOf { NovaDarkPalette }
+val LocalNova = staticCompositionLocalOf { HyperLightPalette }
 
 /** Theme colours. Read them only from composable code. */
 object Nova {
@@ -102,44 +156,74 @@ object Nova {
     val TextDim: Color @Composable @ReadOnlyComposable get() = LocalNova.current.textDim
     val TextFaint: Color @Composable @ReadOnlyComposable get() = LocalNova.current.textFaint
 
-    val background: Brush @Composable @ReadOnlyComposable get() = Brush.verticalGradient(listOf(BgTop, BgBottom))
-    val accentGradient: Brush @Composable @ReadOnlyComposable get() = Brush.horizontalGradient(listOf(Accent, Accent2))
-    val heroGradient: Brush @Composable @ReadOnlyComposable get() = Brush.linearGradient(LocalNova.current.hero)
+    /** True in the HyperOS style. */
+    val Hyper: Boolean @Composable @ReadOnlyComposable get() = LocalNova.current.hyper
+    val Light: Boolean @Composable @ReadOnlyComposable get() = LocalNova.current.light
+
+    /** Codes and build numbers: the system font in the HyperOS style (MiSans on HyperOS), monospace otherwise. */
+    val Mono: FontFamily @Composable @ReadOnlyComposable get() = if (LocalNova.current.hyper) FontFamily.Default else FontFamily.Monospace
+
+    private fun solid(c: Color) = Brush.linearGradient(listOf(c, c))
+
+    val background: Brush
+        @Composable @ReadOnlyComposable get() = if (Hyper) solid(BgTop) else Brush.verticalGradient(listOf(BgTop, BgBottom))
+    val accentGradient: Brush
+        @Composable @ReadOnlyComposable get() = if (Hyper) solid(Accent) else Brush.horizontalGradient(listOf(Accent, Accent2))
+    val heroGradient: Brush
+        @Composable @ReadOnlyComposable get() = if (Hyper) solid(Card) else Brush.linearGradient(LocalNova.current.hero)
     val greenGradient: Brush
-        @Composable @ReadOnlyComposable get() = Brush.linearGradient(listOf(Green.copy(alpha = 0.22f), Card))
+        @Composable @ReadOnlyComposable get() = if (Hyper) solid(Card) else Brush.linearGradient(listOf(Green.copy(alpha = 0.22f), Card))
     val amberGradient: Brush
-        @Composable @ReadOnlyComposable get() = Brush.linearGradient(listOf(Amber.copy(alpha = 0.22f), Card))
+        @Composable @ReadOnlyComposable get() = if (Hyper) solid(Card) else Brush.linearGradient(listOf(Amber.copy(alpha = 0.22f), Card))
 }
 
-private val type = Typography(
-    displaySmall = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+private fun typography(hyper: Boolean) = Typography(
+    displaySmall = TextStyle(fontSize = 34.sp, fontWeight = if (hyper) FontWeight.SemiBold else FontWeight.Bold, letterSpacing = (-0.5).sp),
     headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold),
     titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
     bodyMedium = TextStyle(fontSize = 14.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp),
+    labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = if (hyper) 0.sp else 0.4.sp),
 )
 
+/** Whether the app is showing light colours, for the status bar icons. */
 @Composable
-fun NovaTheme(mode: ThemeMode, accent: Accent = Accent.TURBO, content: @Composable () -> Unit) {
+fun isLightTheme(mode: ThemeMode): Boolean = when (mode) {
+    ThemeMode.LIGHT -> true
+    ThemeMode.SYSTEM -> !isSystemInDarkTheme()
+    else -> false
+}
+
+@Composable
+fun NovaTheme(style: UiStyle, mode: ThemeMode, accent: Accent, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val dynamic = mode == ThemeMode.MATERIAL_YOU && Build.VERSION.SDK_INT >= 31
+    val light = isLightTheme(mode)
+    val amoled = mode == ThemeMode.AMOLED
+    val hyper = style == UiStyle.HYPEROS
+    val base = when {
+        hyper && light -> HyperLightPalette
+        hyper && amoled -> HyperAmoledPalette
+        hyper -> HyperDarkPalette
+        light -> NovaLightPalette
+        amoled -> AmoledPalette
+        else -> NovaDarkPalette
+    }
+    val dynamic = accent == Accent.MONET && Build.VERSION.SDK_INT >= 31
+    val dynScheme = if (dynamic) (if (light) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)) else null
     val palette = when {
-        dynamic -> paletteFrom(dynamicDarkColorScheme(context))
-        mode == ThemeMode.AMOLED -> AmoledPalette.copy(accent = accent.primary, accent2 = accent.secondary)
-        else -> NovaDarkPalette.copy(accent = accent.primary, accent2 = accent.secondary)
+        dynScheme != null -> paletteFrom(dynScheme, base, amoled)
+        accent == Accent.MONET -> base
+        hyper && (accent == Accent.HYPER) -> base
+        else -> base.copy(accent = accent.primary, accent2 = if (hyper) accent.primary else accent.secondary)
     }
-    val scheme = if (dynamic) {
-        dynamicDarkColorScheme(context).let { if (mode == ThemeMode.AMOLED) it.copy(background = Color.Black) else it }
-    } else {
-        darkColorScheme(
-            primary = palette.accent, secondary = palette.accent2, tertiary = palette.cyan,
-            background = palette.bgTop, surface = palette.card, surfaceVariant = palette.cardHigh,
-            onPrimary = Color.White, onBackground = palette.text, onSurface = palette.text,
-            onSurfaceVariant = palette.textDim, outline = palette.stroke, error = palette.red,
-            surfaceContainer = palette.card, surfaceContainerHigh = palette.cardHigh,
-        )
-    }
+    val scheme = (dynScheme ?: if (light) lightColorScheme() else darkColorScheme()).copy(
+        primary = palette.accent, secondary = palette.accent2, tertiary = palette.cyan,
+        background = palette.bgTop, surface = palette.card, surfaceVariant = palette.cardHigh,
+        onPrimary = Color.White, onBackground = palette.text, onSurface = palette.text,
+        onSurfaceVariant = palette.textDim, outline = palette.stroke, error = palette.red,
+        surfaceContainer = palette.card, surfaceContainerHigh = palette.cardHigh,
+        surfaceContainerHighest = palette.cardHigh, surfaceContainerLow = palette.card,
+    )
     CompositionLocalProvider(LocalNova provides palette) {
-        MaterialTheme(colorScheme = scheme, typography = type, content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography(hyper), content = content)
     }
 }

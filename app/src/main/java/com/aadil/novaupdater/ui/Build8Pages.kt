@@ -229,7 +229,7 @@ fun DeveloperPage(vm: MainViewModel, onLock: () -> Unit) {
 }
 
 @Suppress("unused")
-private val mono = FontFamily.Monospace
+private val mono = Nova.Mono
 
 // ---------------------------------------------------------------- EOL list
 

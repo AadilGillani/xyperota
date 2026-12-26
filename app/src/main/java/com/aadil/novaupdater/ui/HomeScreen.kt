@@ -21,6 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Upcoming
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.FileOpen
@@ -60,7 +63,170 @@ import com.aadil.novaupdater.data.INSTALL_ENABLED
 import com.aadil.novaupdater.data.MainViewModel
 
 @Composable
-fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Unit = {}) {
+fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Unit = {}, onOpenTool: (ToolPage) -> Unit = {}) {
+    if (Nova.Hyper) HyperHome(vm, onOpenTab, onPickFile, onOpenTool) else ClassicHome(vm, onOpenTab, onPickFile, onOpenTool)
+}
+
+/**
+ * Overview in the HyperOS style, laid out like HyperOS's own Updater: the version as a large number,
+ * the update status under it, one main button, then grouped rows like HyperOS Settings.
+ */
+@Composable
+private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Unit, onOpenTool: (ToolPage) -> Unit) {
+    val d = vm.device
+    val system by vm.system.collectAsState()
+    val apps by vm.apps.collectAsState()
+    val all by vm.all.collectAsState()
+    val changes by vm.changes.collectAsState()
+    val life by vm.lifecycle.collectAsState()
+    val context = LocalContext.current
+    var showBuildCheck by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { vm.loadLifecycle() }
+    if (showBuildCheck) BuildCheckDialog(vm) { showBuildCheck = false }
+    if (showBackup) BackupChecklist(onClose = { showBackup = false }) { showBackup = false; openSystemUpdater(context) }
+
+    val fw = system.firmware
+    val latest = fw?.latestForMyBranch
+    val newest = fw?.newestAnywhere
+    val updateAvailable = fw?.updateAvailable == true
+    val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() } ?: fw?.deviceName ?: d.model
+
+    LazyColumn(state = androidx.compose.foundation.lazy.rememberLazyListState(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Turbo Enhancer", color = Nova.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                IconButton(onClick = { vm.refreshAll() }) { Icon(Icons.Filled.Refresh, "Refresh everything", tint = Nova.Text) }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                VersionArt(d.osLabel.substringAfterLast(' ').ifEmpty { "?" })
+                Spacer(Modifier.height(6.dp))
+                Text(d.osLabel, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                Text(d.romBuild.raw.ifEmpty { "Build unknown" }, color = Nova.TextDim, fontSize = 13.sp)
+                Spacer(Modifier.height(18.dp))
+                val (title, sub, color) = when {
+                    system.loading -> Triple("Checking for updates…", "Reading the latest builds for your phone", Nova.Accent)
+                    system.error != null -> Triple("Couldn't check", system.error ?: "", Nova.Amber)
+                    updateAvailable -> Triple("New version available", "${latest?.osLabel} · ${latest?.raw}", Nova.Accent)
+                    latest != null -> Triple("Your system is up to date", "No newer ${d.romBuild.regionName} stable build yet", Nova.Green)
+                    else -> Triple("No data for your branch", "Open All builds to look manually", Nova.Amber)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (system.loading) CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                    else Icon(if (updateAvailable) Icons.Filled.SystemUpdate else Icons.Filled.CheckCircle, null, tint = color, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(title, color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                }
+                Text(sub, color = Nova.TextDim, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.padding(top = 2.dp, start = 16.dp, end = 16.dp))
+            }
+        }
+        item {
+            if (updateAvailable) {
+                GradientButton("Open the system updater", modifier = Modifier.fillMaxWidth()) { showBackup = true }
+                Spacer(Modifier.height(10.dp))
+                OutlineButton("Check again", modifier = Modifier.fillMaxWidth()) { vm.checkSystem(force = true) }
+            } else {
+                GradientButton(if (system.loading) "Checking…" else "Check for updates", modifier = Modifier.fillMaxWidth(), enabled = !system.loading) { vm.checkSystem(force = true) }
+            }
+        }
+
+        val romAndroid = d.romBuild.androidVersion
+        val running = d.androidRelease.substringBefore('.').toIntOrNull()
+        if (romAndroid != null && running != null && romAndroid != running) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                WarningBox("Your build name says Android $romAndroid but the phone runs Android $running. Update checks for your branch may be inaccurate.", Nova.Amber)
+            }
+        }
+
+        item {
+            SectionHeader("System updates")
+            SettingsGroup {
+                SettingRow(Icons.Filled.Language, Color(0xFF3482FF), "Latest for ${d.romBuild.regionName.ifEmpty { "your branch" }}",
+                    latest?.raw ?: "Not known yet", value = latest?.osLabel?.removePrefix("HyperOS ")?.let { "HyperOS $it" },
+                    onClick = { onOpenTool(ToolPage.ROMS) })
+                if (newest != null && newest.raw != latest?.raw) {
+                    SettingRow(Icons.Filled.Upcoming, Color(0xFF8A5CF6), "Newest anywhere", "${newest.raw} · ${newest.regionName}",
+                        value = newest.osLabel, onClick = { onOpenTool(ToolPage.ROMS) })
+                }
+                SettingRow(Icons.Filled.SystemUpdate, Color(0xFF1DB26B), "Open the system updater", "Backup checklist first, then Xiaomi's updater", onClick = { showBackup = true })
+                SettingRow(Icons.Filled.Search, Color(0xFF14A9E0), "Check a build number", "See if a build is newer, older or for another region", onClick = { showBuildCheck = true })
+                if (INSTALL_ENABLED) SettingRow(Icons.Filled.FileOpen, Color(0xFF7D8694), "Install an APK file", "Check a file and see what changes first", onClick = onPickFile)
+            }
+        }
+
+        item { NextUpdateCard(vm) }
+
+        item {
+            SectionHeader("Your phone")
+            SettingsGroup {
+                SettingRow(Icons.Filled.PhoneAndroid, Color(0xFF3482FF), name, "${d.codename} · ${d.model} · Android ${d.androidRelease}",
+                    value = d.romBuild.regionName.takeIf { d.romBuild.isValid }, onClick = { onOpenTool(ToolPage.SPECS) })
+                SettingRow(Icons.Filled.Shield, Color(0xFF1DB26B), "Support and end of life", "Security patch ${d.securityPatch}",
+                    value = timeLeft(life?.eolDate)?.first, onClick = { onOpenTool(ToolPage.SUPPORT) })
+                SettingRow(Icons.Filled.Newspaper, Color(0xFFFF8A00), "News", "New builds for your phone and Turbo Enhancer news", onClick = { onOpenTool(ToolPage.NEWS) })
+            }
+        }
+
+        item {
+            SectionHeader("App updates")
+            SettingsGroup {
+                SettingRow(Icons.Filled.Widgets, Color(0xFF3482FF), "System apps", "Xiaomi and Google apps on your phone",
+                    value = if (apps.updates.isEmpty()) "Up to date" else "${apps.updates.size} updates", onClick = { onOpenTab(Tab.SYSTEM) })
+                SettingRow(Icons.Filled.Apps, Color(0xFF8A5CF6), "All apps", "Apps you installed",
+                    value = if (all.updates.isEmpty()) "Up to date" else "${all.updates.size} updates", onClick = { onOpenTab(Tab.ALL) })
+                SettingRow(Icons.Filled.History, Color(0xFF7D8694), "App changes", "What each update changed inside the app",
+                    value = "${changes.records.size}", onClick = { onOpenTool(ToolPage.CHANGES) })
+            }
+        }
+
+        item {
+            SectionHeader("Your ROM")
+            GlassCard {
+                InfoRow("Build", d.romBuild.raw.ifEmpty { "Unknown" })
+                InfoRow("System", d.osLabel)
+                InfoRow("Branch", if (d.romBuild.isValid) d.romBuild.regionName + if (d.romBuild.isStable) " Stable" else " (beta/special)" else "Unknown")
+                InfoRow("Android", "${d.androidRelease} (API ${d.sdkInt})")
+                InfoRow("Security patch", d.securityPatch)
+                InfoRow("Codename", d.codename)
+                if (d.romBuild.deviceCode.isNotEmpty()) InfoRow("Device code", d.romBuild.deviceCode)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own " +
+                    "updater; Turbo Enhancer never flashes anything. Not affiliated with or endorsed by Xiaomi.",
+                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
+    }
+}
+
+/** The version as a large soft-blue number with a glow behind it: Turbo Enhancer's own artwork, not Xiaomi's logo. */
+@Composable
+private fun VersionArt(number: String) {
+    val accent = Nova.Accent
+    Box(Modifier.size(width = 240.dp, height = 132.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(200.dp, 132.dp)) {
+            drawOval(
+                Brush.radialGradient(listOf(accent.copy(alpha = 0.18f), Color.Transparent), center = center, radius = size.width * 0.55f),
+            )
+        }
+        Text(
+            number, fontSize = 92.sp, fontWeight = FontWeight.Medium, letterSpacing = (-3).sp, maxLines = 1,
+            style = androidx.compose.ui.text.TextStyle(
+                brush = Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.45f))),
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            ),
+        )
+    }
+}
+
+/** Overview in Turbo Enhancer's own style. */
+@Composable
+private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Unit, onOpenTool: (ToolPage) -> Unit) {
     val d = vm.device
     val system by vm.system.collectAsState()
     val apps by vm.apps.collectAsState()
@@ -103,7 +269,7 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
                         val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() }
                             ?: system.firmware?.deviceName ?: d.model
                         Text(name, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                        Text("${d.codename}  ·  ${d.model}", color = Nova.TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                        Text("${d.codename}  ·  ${d.model}", color = Nova.TextDim, fontSize = 13.sp, fontFamily = Nova.Mono, maxLines = 1)
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             StatusChip("Android ${d.androidRelease}", Nova.Green)
@@ -176,6 +342,11 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
         item {
             SectionHeader("Support", color = Nova.Accent2)
             SupportCard(life?.eolDate, life?.isAer, d.securityPatch)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickAction(Modifier.weight(1f), Icons.Filled.PhoneAndroid, "Spec sheet") { onOpenTool(ToolPage.SPECS) }
+                QuickAction(Modifier.weight(1f), Icons.Filled.Newspaper, "News") { onOpenTool(ToolPage.NEWS) }
+            }
         }
 
         // Estimates for the next update, patch and HyperOS version
@@ -196,7 +367,7 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
                 StatTile(
                     Modifier.weight(1f), Icons.Filled.History, "App changes",
                     "${changes.records.size}", "recorded", Nova.Green,
-                ) { onOpenTab(Tab.TOOLS) }
+                ) { onOpenTool(ToolPage.CHANGES) }
             }
         }
 
@@ -225,7 +396,7 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
                     shown.forEach { b ->
                         Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(b.raw, color = Nova.Text, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                Text(b.raw, color = Nova.Text, fontFamily = Nova.Mono, fontSize = 13.sp)
                                 Text(
                                     "${b.osLabel} · ${b.regionName}" + (b.androidVersion?.let { " · Android $it" } ?: "") +
                                         if (!b.isStable) " · beta" else "",
@@ -339,7 +510,7 @@ private fun Timeline(points: List<Triple<String, String, String>>, color: Color)
                 Spacer(Modifier.height(8.dp))
                 Text(p.first, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(p.second, color = Nova.TextDim, fontSize = 12.sp)
-                Text(p.third, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                Text(p.third, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
             }
         }
     }

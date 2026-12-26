@@ -32,6 +32,27 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.EventBusy
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Inventory
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.SettingsBackupRestore
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.BatteryChargingFull
@@ -105,115 +126,205 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL }
+/** Every tool page. Tool pages open over the current screen, so the list underneath keeps its place. */
+enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS }
+
+/** One line in the Tools list and its search. */
+data class ToolEntry(val page: ToolPage, val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val keywords: String = "")
+
+/** A group of tools. [home] groups are shown in the Tools list; the rest are found on Overview and in search. */
+data class ToolGroup(val title: String, val entries: List<ToolEntry>, val home: Boolean = true)
 
 @Composable
-fun ToolsScreen(vm: MainViewModel) {
-    var page by rememberSaveable { mutableStateOf<ToolPage?>(null) }
-    BackHandler(enabled = page != null) { page = null }
-    val back = { page = null }
-    when (page) {
-        null -> ToolsHome(vm) { page = it }
-        ToolPage.CHECK -> SubPage("Device check", back) { DeviceCheckPage(vm) }
-        ToolPage.HIDDEN -> SubPage("Hidden settings", back) { HiddenPage(vm) }
-        ToolPage.UPCOMING -> SubPage("Upcoming updates", back) { UpcomingPage(vm) }
-        ToolPage.DEBLOAT -> SubPage("Debloater", back) { DebloatPage(vm) }
-        ToolPage.DIALER -> SubPage("Phone app", back) { DialerPage(vm) }
-        ToolPage.CHANGES -> SubPage("App changes", back) { ChangesScreen(vm) }
-        ToolPage.SPECS -> SubPage("Spec sheet", back) { SpecsPage(vm) }
-        ToolPage.PERMISSIONS -> SubPage("Permission audit", back) { PermissionsPage(vm) }
-        ToolPage.BATTERY -> SubPage("Battery", back) { BatteryPage2(vm) }
-        ToolPage.SECRET -> SubPage("Secret codes", back) { SecretCodesPage(vm) }
-        ToolPage.PHONES -> SubPage("Phones, specs and rankings", back) { PhonesPage(vm) }
-        ToolPage.GCAM -> SubPage("GCam finder", back) { GcamPage(vm) }
-        ToolPage.SUPPORT -> SubPage("Support & EOL", back) { SupportPage(vm) }
-        ToolPage.ROMS -> SubPage("System updates", back) { RomBrowser(vm) }
-        ToolPage.DECODER -> SubPage("Model and build decoder", back) { DecoderPage(vm) }
-        ToolPage.CODES -> SubPage("Device codes AA–ZZ", back) { DeviceCodesPage(vm) }
-        ToolPage.CODENAMES -> SubPage("Codename explorer", back) { CodenameExplorer(vm) }
-        ToolPage.ROLLBACK -> SubPage("Anti-rollback check", back) { AntiRollbackPage(vm) }
-        ToolPage.VERIFY -> SubPage("ROM download verifier", back) { VerifyPage(vm) }
-        ToolPage.FLASHING -> SubPage("Unlock and flashing guides", back) { FlashingGuidesPage(vm) }
-        ToolPage.BEFORE -> SubPage("Before you update", back) { BeforeUpdatePage(vm) }
-        ToolPage.HARDWARE -> SubPage("Screen and hardware tests", back) { HardwareTestsPage(vm) }
-        ToolPage.HEAT -> SubPage("Heat and throttling test", back) { HeatTestPage(vm) }
-        ToolPage.ROLLOUT -> SubPage("Rollout alerts by region", back) { RolloutAlertsPage(vm) }
-        ToolPage.NOTIF -> SubPage("Notification fixer", back) { NotificationFixerPage(vm) }
-        ToolPage.ADS -> SubPage("Turn off ads", back) { AdsWizardPage(vm) }
-        ToolPage.DOCTOR -> SubPage("Update doctor", back) { UpdateDoctorPage(vm) }
-        ToolPage.ROLLBACKAPP -> SubPage("Undo a system app update", back) { RollbackPage(vm) }
-        ToolPage.AUTOSTART -> SubPage("Auto-start after restart", back) { AutoStartPage(vm) }
-        ToolPage.PROFILES -> SubPage("Debloat lists", back) { DebloatProfilesPage(vm) }
-        ToolPage.UNDO -> SubPage("Undo log", back) { UndoLogPage(vm) }
-        ToolPage.NEWS -> SubPage("News", back) { NewsPage(vm) }
-        ToolPage.EOL -> SubPage("End of support list", back) { EolListPage(vm) }
-    }
+fun toolGroups(): List<ToolGroup> {
+    val blue = Color(0xFF3482FF); val green = Color(0xFF1DB26B); val orange = Color(0xFFFF8A00); val red = Color(0xFFF2443A)
+    val purple = Color(0xFF8A5CF6); val teal = Color(0xFF14A9E0); val grey = Color(0xFF7D8694)
+    val debloatNote = if (ShellBridge.SUPPORTED) "Turn off preinstalled apps, with what each one does" else "Available in the GitHub edition"
+    return listOf(
+        ToolGroup("Updates", listOf(
+            ToolEntry(ToolPage.ROMS, "All builds for your phone", "Every region, with changelogs and ROM files", Icons.Rounded.SystemUpdate, blue, "rom recovery fastboot ota firmware changelog"),
+            ToolEntry(ToolPage.UPCOMING, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts", Icons.Rounded.Upcoming, purple, "hyperos 4 android 17"),
+            ToolEntry(ToolPage.ROLLOUT, "Rollout alerts by region", "A notification when a build reaches the regions you pick", Icons.Rounded.Public, teal, "notification region"),
+            ToolEntry(ToolPage.DOCTOR, "Update doctor", "Why you don't have the update yet", Icons.Rounded.MedicalServices, green),
+            ToolEntry(ToolPage.BEFORE, "Before you update", "Backup and battery checklist", Icons.Rounded.Checklist, orange, "backup"),
+            ToolEntry(ToolPage.CHANGES, "App changes", "What each app update changed inside the app", Icons.Rounded.Difference, blue, "diff"),
+            ToolEntry(ToolPage.ROLLBACKAPP, "Undo a system app update", "Go back to the version that came with your system", Icons.Rounded.SettingsBackupRestore, grey, "rollback uninstall updates"),
+        )),
+        ToolGroup("ROMs and flashing", listOf(
+            ToolEntry(ToolPage.VERIFY, "ROM download verifier", "Check a downloaded ROM's MD5", Icons.Rounded.Verified, green, "md5 checksum"),
+            ToolEntry(ToolPage.ROLLBACK, "Anti-rollback check", "Whether a fastboot package can go on your phone", Icons.Rounded.Lock, red, "arb"),
+            ToolEntry(ToolPage.FLASHING, "Unlock and flashing guides", "Bootloader unlock, Mi Flash and going back to stock", Icons.Rounded.LockOpen, orange, "bootloader mi flash fastboot"),
+        )),
+        ToolGroup("Fixes and tweaks", listOf(
+            ToolEntry(ToolPage.NOTIF, "Notification fixer", "Late WhatsApp or bank alerts? Fix what stops them", Icons.Rounded.NotificationsActive, orange, "battery autostart"),
+            ToolEntry(ToolPage.ADS, "Turn off ads", "Every place HyperOS shows ads, one by one", Icons.Rounded.VisibilityOff, red, "msa recommendations"),
+            ToolEntry(ToolPage.HIDDEN, "Hidden settings", "Settings screens your phone has but doesn't show", Icons.Rounded.Tune, purple, "activities"),
+            ToolEntry(ToolPage.DIALER, "Phone app", "Switch between the Xiaomi and Google phone apps", Icons.Rounded.Call, green, "dialer"),
+            ToolEntry(ToolPage.RECENTS, "Recents style", "Opens Home screen settings: Arrange items in Recents", Icons.Rounded.ViewCarousel, teal, "launcher"),
+            ToolEntry(ToolPage.AUTOSTART, "Auto-start after restart", "Turn Wireless debugging back on for Shizuku", Icons.Rounded.RestartAlt, grey, "shizuku adb"),
+        )),
+        ToolGroup("Debloat", listOf(
+            ToolEntry(ToolPage.DEBLOAT, "Debloater", debloatNote, Icons.Rounded.CleaningServices, orange, "bloatware disable"),
+            ToolEntry(ToolPage.PROFILES, "Debloat lists", "Save, share and restore the apps you turned off", Icons.Rounded.Inventory, blue),
+            ToolEntry(ToolPage.UNDO, "Undo log", "Every change the app made, with one-tap undo", Icons.Rounded.History, grey),
+        )),
+        ToolGroup("Health and tests", listOf(
+            ToolEntry(ToolPage.CHECK, "Device check", "Score, security, support dates, storage and battery", Icons.Rounded.HealthAndSafety, green),
+            ToolEntry(ToolPage.BATTERY, "Battery", "Health, temperature, usage graph and battery saver", Icons.Rounded.BatteryChargingFull, green),
+            ToolEntry(ToolPage.HARDWARE, "Screen and hardware tests", "Dead pixels, touch, speaker, vibration and sensors", Icons.Rounded.TouchApp, blue, "pixel touch speaker sensor"),
+            ToolEntry(ToolPage.HEAT, "Heat and throttling test", "How much your phone slows down when hot", Icons.Rounded.Thermostat, red, "throttle temperature"),
+            ToolEntry(ToolPage.PERMISSIONS, "Permission audit", "Which apps can use the camera, mic and location", Icons.Rounded.PrivacyTip, purple, "privacy"),
+        )),
+        ToolGroup("Xiaomi library", listOf(
+            ToolEntry(ToolPage.PHONES, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison", Icons.Rounded.PhoneAndroid, blue, "compare"),
+            ToolEntry(ToolPage.EOL, "End of support list", "When each Xiaomi phone stops getting updates", Icons.Rounded.EventBusy, orange, "eol"),
+            ToolEntry(ToolPage.DECODER, "Model and build decoder", "Explains a model number or build number", Icons.Rounded.Search, teal),
+            ToolEntry(ToolPage.CODES, "Device codes AA to ZZ", "Build codes in use, and upcoming phones", Icons.Rounded.GridView, purple, "upcoming unreleased"),
+            ToolEntry(ToolPage.CODENAMES, "Codename explorer", "Phones by codename and naming themes", Icons.Rounded.Badge, green),
+            ToolEntry(ToolPage.SECRET, "Secret codes", "Checked Xiaomi dialer codes, with warnings", Icons.Rounded.Dialpad, red, "dialer"),
+            ToolEntry(ToolPage.GCAM, "GCam finder", "Camera2 support and where to find GCam", Icons.Rounded.PhotoCamera, grey, "camera google"),
+        )),
+        ToolGroup("Your phone", listOf(
+            ToolEntry(ToolPage.SPECS, "Spec sheet", "Your phone's specs", Icons.Rounded.Memory, blue, "specifications"),
+            ToolEntry(ToolPage.SUPPORT, "Support and end of life", "When your phone stops getting updates, and AER", Icons.Rounded.Shield, green, "eol aer"),
+            ToolEntry(ToolPage.NEWS, "News", "New builds for your phone and Turbo Enhancer news", Icons.Rounded.Newspaper, orange),
+        ), home = false),
+    )
 }
 
 @Composable
-private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
+fun toolTitle(page: ToolPage): String = toolGroups().flatMap { it.entries }.firstOrNull { it.page == page }?.title ?: ""
+
+/** Opens a tool page over whatever is on screen. Recents style is an action, not a page. */
+@Composable
+fun ToolHost(vm: MainViewModel, page: ToolPage, onBack: () -> Unit) {
     val context = LocalContext.current
-    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
+    if (page == ToolPage.RECENTS) {
+        LaunchedEffect(Unit) {
+            val s = HiddenSettings.recentsShortcut(context)
+            if (s != null && HiddenSettings.open(context, s)) {
+                vm.toast("Choose Arrange items in Recents, then Vertically for the stacked style.")
+            } else {
+                runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                vm.toast("Your phone doesn't let other apps open that page directly. In Settings, open Home screen, then Arrange items in Recents.")
+            }
+            onBack()
+        }
+        return
+    }
+    FullPage(toolTitle(page), onBack) {
+        when (page) {
+            ToolPage.CHECK -> DeviceCheckPage(vm)
+            ToolPage.HIDDEN -> HiddenPage(vm)
+            ToolPage.UPCOMING -> UpcomingPage(vm)
+            ToolPage.DEBLOAT -> DebloatPage(vm)
+            ToolPage.DIALER -> DialerPage(vm)
+            ToolPage.CHANGES -> ChangesScreen(vm)
+            ToolPage.SPECS -> SpecsPage(vm)
+            ToolPage.PERMISSIONS -> PermissionsPage(vm)
+            ToolPage.BATTERY -> BatteryPage2(vm)
+            ToolPage.SECRET -> SecretCodesPage(vm)
+            ToolPage.PHONES -> PhonesPage(vm)
+            ToolPage.GCAM -> GcamPage(vm)
+            ToolPage.SUPPORT -> SupportPage(vm)
+            ToolPage.ROMS -> RomBrowser(vm)
+            ToolPage.DECODER -> DecoderPage(vm)
+            ToolPage.CODES -> DeviceCodesPage(vm)
+            ToolPage.CODENAMES -> CodenameExplorer(vm)
+            ToolPage.ROLLBACK -> AntiRollbackPage(vm)
+            ToolPage.VERIFY -> VerifyPage(vm)
+            ToolPage.FLASHING -> FlashingGuidesPage(vm)
+            ToolPage.BEFORE -> BeforeUpdatePage(vm)
+            ToolPage.HARDWARE -> HardwareTestsPage(vm)
+            ToolPage.HEAT -> HeatTestPage(vm)
+            ToolPage.ROLLOUT -> RolloutAlertsPage(vm)
+            ToolPage.NOTIF -> NotificationFixerPage(vm)
+            ToolPage.ADS -> AdsWizardPage(vm)
+            ToolPage.DOCTOR -> UpdateDoctorPage(vm)
+            ToolPage.ROLLBACKAPP -> RollbackPage(vm)
+            ToolPage.AUTOSTART -> AutoStartPage(vm)
+            ToolPage.PROFILES -> DebloatProfilesPage(vm)
+            ToolPage.UNDO -> UndoLogPage(vm)
+            ToolPage.NEWS -> NewsPage(vm)
+            ToolPage.EOL -> EolListPage(vm)
+            ToolPage.RECENTS -> Unit
+        }
+    }
+}
+
+/** The Tools tab: search, recently used, then tools in groups. */
+@Composable
+fun ToolsScreen(vm: MainViewModel, open: (ToolPage) -> Unit) {
+    val groups = toolGroups()
+    val all = remember(groups) { groups.flatMap { it.entries } }
+    val recent by vm.recentTools.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    val q = query.trim().lowercase()
+    val hits = if (q.isEmpty()) emptyList() else all.filter { e ->
+        q.split(' ').filter { it.isNotBlank() }.all { w -> "${e.title} ${e.subtitle} ${e.keywords}".lowercase().contains(w) }
+    }
+    val openTool: (ToolEntry) -> Unit = { e -> vm.noteToolOpened(e.page.name); open(e.page) }
+    LazyColumn(
+        state = rememberLazyListState(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+    ) {
         item {
             ScreenHeader("Tools", "Extras for HyperOS & MIUI phones")
-            ToolCard(Icons.Rounded.Upcoming, Nova.Accent, "News", "New builds for your phone and Turbo Enhancer news") { open(ToolPage.NEWS) }
-            ToolCard(Icons.Rounded.NotificationsActive, Nova.Amber, "Notification fixer", "Late WhatsApp or bank alerts? Fix the settings that stop them") { open(ToolPage.NOTIF) }
-            ToolCard(Icons.Rounded.VisibilityOff, Nova.Red, "Turn off ads", "Every place HyperOS shows ads, one by one") { open(ToolPage.ADS) }
-            ToolCard(Icons.Rounded.Upcoming, Nova.Cyan, "Update doctor", "Why you don't have the update yet") { open(ToolPage.DOCTOR) }
-            ToolCard(Icons.Rounded.HealthAndSafety, Nova.Green, "Device check", "Score, security, support dates, storage and battery") { open(ToolPage.CHECK) }
-            ToolCard(Icons.Rounded.Upcoming, Nova.Accent, "System updates", "Every build for your phone by region, with changelogs") { open(ToolPage.ROMS) }
-            ToolCard(Icons.Rounded.NotificationsActive, Nova.Accent, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts") { open(ToolPage.UPCOMING) }
-            ToolCard(Icons.Rounded.NotificationsActive, Nova.Cyan, "Rollout alerts by region", "A notification when a new build reaches the regions you pick") { open(ToolPage.ROLLOUT) }
-            ToolCard(Icons.Rounded.Verified, Nova.Green, "Before you update", "Backup and battery checklist, then the system updater") { open(ToolPage.BEFORE) }
-            ToolCard(Icons.Rounded.Verified, Nova.Cyan, "ROM download verifier", "Check a downloaded ROM's MD5 before installing it") { open(ToolPage.VERIFY) }
-            ToolCard(Icons.Rounded.Lock, Nova.Amber, "Anti-rollback check", "Whether a fastboot package can go on your phone") { open(ToolPage.ROLLBACK) }
-            ToolCard(Icons.Rounded.Lock, Nova.Red, "Unlock and flashing guides", "Bootloader unlock wait, Mi Flash and going back to stock") { open(ToolPage.FLASHING) }
-            ToolCard(Icons.Rounded.Verified, Nova.Cyan, "Support & EOL", "When your phone stops getting updates, and AER status") { open(ToolPage.SUPPORT) }
-            ToolCard(Icons.Rounded.Verified, Nova.Amber, "End of support list", "When each Xiaomi phone stops getting security updates") { open(ToolPage.EOL) }
-            ToolCard(Icons.Rounded.VisibilityOff, Nova.Accent2, "Hidden settings", "Settings screens your phone has but doesn't show") { open(ToolPage.HIDDEN) }
-            ToolCard(Icons.Rounded.CleaningServices, Nova.Amber, "Debloater",
-                if (ShellBridge.SUPPORTED) "Turn off preinstalled apps, with what each one does" else "Available in the GitHub edition") { open(ToolPage.DEBLOAT) }
-            ToolCard(Icons.Rounded.CleaningServices, Nova.Accent2, "Debloat lists", "Save, share and restore the apps you turned off") { open(ToolPage.PROFILES) }
-            ToolCard(Icons.Rounded.Difference, Nova.Amber, "Undo a system app update", "Go back to the version that came with your system") { open(ToolPage.ROLLBACKAPP) }
-            ToolCard(Icons.Rounded.Lock, Nova.Cyan, "Auto-start after restart", "Turn Wireless debugging back on for Shizuku, on trusted Wi-Fi") { open(ToolPage.AUTOSTART) }
-            ToolCard(Icons.Rounded.Difference, Nova.Accent, "Undo log", "Every change the app made, with one-tap undo") { open(ToolPage.UNDO) }
-            ToolCard(Icons.Rounded.Call, Nova.Cyan, "Phone app", "Switch between the Xiaomi and Google phone apps") { open(ToolPage.DIALER) }
-            ToolCard(Icons.Rounded.ViewCarousel, Nova.Accent2, "Recents style", "Opens Home screen settings: Arrange items in Recents") {
-                val s = HiddenSettings.recentsShortcut(context)
-                if (s != null && HiddenSettings.open(context, s)) {
-                    vm.toast("Choose Arrange items in Recents, then Vertically for the stacked style.")
-                } else {
-                    runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    vm.toast("Your phone doesn't let other apps open that page directly. In Settings, open Home screen, then Arrange items in Recents.")
-                }
+            ToolSearchField(query) { query = it }
+        }
+        if (q.isNotEmpty()) {
+            item {
+                SectionHeader(if (hits.isEmpty()) "No tools match \"$query\"" else "Results", hits.size.takeIf { it > 0 })
+                if (hits.isNotEmpty()) SettingsGroup { hits.forEachIndexed { i, e -> if (i > 0) ThinDivider(); ToolRow(e) { openTool(e) } } }
             }
-            ToolCard(Icons.Rounded.Search, Nova.Accent, "Decoder", "Explains a model number or build number") { open(ToolPage.DECODER) }
-            ToolCard(Icons.Rounded.Search, Nova.Cyan, "Device codes AA–ZZ", "Which two-letter build codes are used, and by which phones") { open(ToolPage.CODES) }
-            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent2, "Codename explorer", "Phones by codename, naming themes and unused names") { open(ToolPage.CODENAMES) }
-            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Green, "Spec sheet", "Your phone's specs, read from the phone") { open(ToolPage.SPECS) }
-            ToolCard(Icons.Rounded.PrivacyTip, Nova.Red, "Permission audit", "Which apps can use the camera, mic and location") { open(ToolPage.PERMISSIONS) }
-            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent2, "Screen and hardware tests", "Dead pixels, touch, speaker, vibration, flashlight and sensors") { open(ToolPage.HARDWARE) }
-            ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Red, "Heat and throttling test", "How much your phone slows down when it gets hot") { open(ToolPage.HEAT) }
-            ToolCard(Icons.Rounded.BatteryChargingFull, Nova.Green, "Battery", "Health, temperature, charges today, usage graph and battery saver") { open(ToolPage.BATTERY) }
-            ToolCard(Icons.Rounded.PhoneAndroid, Nova.Accent, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison") { open(ToolPage.PHONES) }
-            ToolCard(Icons.Rounded.Lock, Nova.Red, "Secret codes", "Checked Xiaomi dialer codes, with warnings") { open(ToolPage.SECRET) }
-            ToolCard(Icons.Rounded.Search, Nova.Cyan, "GCam finder", "Camera2 support and where to find GCam for your phone") { open(ToolPage.GCAM) }
-            ToolCard(Icons.Rounded.Difference, Nova.Accent, "App changes", "What each app update changed inside the app") { open(ToolPage.CHANGES) }
+            return@LazyColumn
+        }
+        val recentEntries = recent.mapNotNull { id -> all.firstOrNull { it.page.name == id } }
+        if (recentEntries.isNotEmpty()) {
+            item {
+                SectionHeader("Recently used")
+                SettingsGroup { recentEntries.forEachIndexed { i, e -> if (i > 0) ThinDivider(); ToolRow(e) { openTool(e) } } }
+            }
+        }
+        groups.filter { it.home }.forEach { g ->
+            item(key = g.title) {
+                SectionHeader(g.title)
+                SettingsGroup { g.entries.forEachIndexed { i, e -> if (i > 0) ThinDivider(); ToolRow(e) { openTool(e) } } }
+            }
+        }
+        item {
+            Text(
+                "Spec sheet, Support and end of life, and News are on Overview, under Your phone.",
+                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp, top = 16.dp, end = 12.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun ToolCard(icon: ImageVector, tint: Color, title: String, subtitle: String, onClick: () -> Unit) {
-    GlassCard(modifier = Modifier.padding(vertical = 5.dp), padding = PaddingValues(16.dp), onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(icon, tint, 44)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(subtitle, color = Nova.TextDim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            Icon(Icons.Rounded.ChevronRight, null, tint = Nova.TextFaint)
+fun ToolRow(e: ToolEntry, onClick: () -> Unit) = SettingRow(e.icon, e.tint, e.title, e.subtitle, onClick = onClick)
+
+@Composable
+private fun ToolSearchField(value: String, onChange: (String) -> Unit) {
+    val shape = RoundedCornerShape(if (Nova.Hyper) 14.dp else 18.dp)
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).clip(shape).background(if (Nova.Hyper) Nova.CardHigh else Nova.Card)
+            .then(if (Nova.Hyper) Modifier else Modifier.border(1.dp, Nova.Stroke, shape)).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = Nova.TextDim, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text("Search tools", color = Nova.TextDim, fontSize = 16.sp)
+            androidx.compose.foundation.text.BasicTextField(
+                value, onChange, singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = Nova.Text, fontSize = 16.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Nova.Accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (value.isNotEmpty()) {
+            IconButton(onClick = { onChange("") }, modifier = Modifier.size(32.dp)) { Icon(Icons.Rounded.Close, "Clear", tint = Nova.TextDim) }
         }
     }
 }
@@ -224,17 +335,6 @@ fun IconBubble(icon: ImageVector, tint: Color, sizeDp: Int = 40) {
         Modifier.size(sizeDp.dp).clip(RoundedCornerShape((sizeDp / 3).dp)).background(tint.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = tint, modifier = Modifier.size((sizeDp * 0.55f).dp)) }
-}
-
-@Composable
-private fun SubPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Column {
-        Row(Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Nova.Text) }
-            Text(title, color = Nova.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        content()
-    }
 }
 
 // ---------------------------------------------------------------- Device check
@@ -275,7 +375,7 @@ private fun DeviceCheckPage(vm: MainViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(name, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text(vm.device.codename, color = Nova.TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                    Text(vm.device.codename, color = Nova.TextDim, fontSize = 13.sp, fontFamily = Nova.Mono)
                 }
                 IconButton(onClick = { vm.runDeviceCheck() }) { Icon(Icons.Rounded.Refresh, "Run again", tint = Nova.Text) }
             }
@@ -445,7 +545,7 @@ private fun SupportPage(vm: MainViewModel) {
                         Text(n, color = Nova.Text, modifier = Modifier.weight(1f))
                         val cn = remember(n) { vm.codenameFor(n) }
                         if (cn != null) {
-                            Text(cn, color = Nova.Accent, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                            Text(cn, color = Nova.Accent, fontSize = 12.sp, fontFamily = Nova.Mono,
                                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Nova.Accent.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp))
                         }
                         if (cn?.split(", ")?.contains(vm.device.codename) == true) { Spacer(Modifier.width(6.dp)); StatusChip("Yours", Nova.Green) }
@@ -542,7 +642,7 @@ private fun UpcomingPage(vm: MainViewModel) {
         item {
             GlassCard {
                 Text(fw?.deviceName ?: d.marketName, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(d.codename, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                Text(d.codename, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                 Spacer(Modifier.height(8.dp))
                 BuildLine("Installed", d.romBuild.raw.ifEmpty { "Unknown" }, d.romBuild.takeIf { it.isValid }?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
                 val mine = fw?.latestForMyBranch
@@ -568,7 +668,7 @@ private fun UpcomingPage(vm: MainViewModel) {
                             Text(value, color = color, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 170.dp))
                         }
-                        e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
+                        e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono) }
                     }
                 }
             }
@@ -604,7 +704,7 @@ private fun UpcomingPage(vm: MainViewModel) {
 private fun BuildLine(label: String, build: String, sub: String?) {
     Column(Modifier.padding(vertical = 6.dp)) {
         Text(label, color = Nova.TextDim, fontSize = 12.sp)
-        Text(build, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, fontSize = 15.sp)
+        Text(build, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontFamily = Nova.Mono, fontSize = 15.sp)
         sub?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
     }
 }
@@ -770,7 +870,7 @@ private fun DebloatPage(vm: MainViewModel) {
                         Text("If you turn it off", color = Nova.TextDim, fontSize = 12.sp)
                         Text(about?.ifOff ?: r.entry.safety.description, color = Nova.Text, fontSize = 14.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text(r.entry.pkg, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                        Text(r.entry.pkg, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
                     }
                 }
             }
@@ -880,7 +980,7 @@ private fun SpecsPage(vm: MainViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(vm.device.marketName, color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("${vm.device.model} · ${vm.device.codename}", color = Nova.TextDim, fontSize = 13.sp)
-                        Text(vm.device.romBuild.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                        Text(vm.device.romBuild.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -1056,7 +1156,7 @@ private fun DecoderPage(vm: MainViewModel) {
                     rows.forEachIndexed { i, (part, meaning) ->
                         if (i > 0) ThinDivider()
                         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(part, color = Nova.Accent, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                            Text(part, color = Nova.Accent, fontFamily = Nova.Mono, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.width(110.dp))
                             Text(meaning, color = Nova.Text, modifier = Modifier.weight(1f))
                         }

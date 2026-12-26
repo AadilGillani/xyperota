@@ -12,13 +12,24 @@ enum class InstallerChoice(val label: String, val description: String) {
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("nova_settings", Context.MODE_PRIVATE)
 
+    // New keys in 0.9, so everyone starts on the HyperOS look.
     var theme: ThemeMode
-        get() = runCatching { ThemeMode.valueOf(prefs.getString("theme", null) ?: "") }.getOrDefault(ThemeMode.NOVA)
-        set(v) = prefs.edit().putString("theme", v.name).apply()
+        get() = runCatching { ThemeMode.valueOf(prefs.getString("theme_mode", null) ?: "") }.getOrDefault(ThemeMode.SYSTEM)
+        set(v) = prefs.edit().putString("theme_mode", v.name).apply()
+
+    var style: com.aadil.novaupdater.ui.UiStyle
+        get() = runCatching { com.aadil.novaupdater.ui.UiStyle.valueOf(prefs.getString("ui_style", null) ?: "") }
+            .getOrDefault(com.aadil.novaupdater.ui.UiStyle.HYPEROS)
+        set(v) = prefs.edit().putString("ui_style", v.name).apply()
 
     var accent: Accent
-        get() = runCatching { Accent.valueOf(prefs.getString("accent", null) ?: "") }.getOrDefault(Accent.TURBO)
-        set(v) = prefs.edit().putString("accent", v.name).apply()
+        get() = runCatching { Accent.valueOf(prefs.getString("colour", null) ?: "") }.getOrDefault(Accent.HYPER)
+        set(v) = prefs.edit().putString("colour", v.name).apply()
+
+    /** Tools opened lately, newest first. */
+    var recentTools: List<String>
+        get() = prefs.getString("recent_tools", "")!!.split(',').filter { it.isNotBlank() }
+        set(v) = prefs.edit().putString("recent_tools", v.joinToString(",")).apply()
 
     var channel: Channel
         get() = runCatching { Channel.valueOf(prefs.getString("channel", null) ?: "") }.getOrDefault(Channel.GLOBAL)

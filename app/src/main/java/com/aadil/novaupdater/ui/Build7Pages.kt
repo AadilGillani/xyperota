@@ -244,7 +244,7 @@ fun UpdateDoctorPage(vm: MainViewModel) {
             GlassCard(brush = Nova.heroGradient) {
                 Text(when (worst) { 2 -> "Found something that blocks updates"; 1 -> "Nothing blocks updates, but read the notes"; else -> "Nothing on your phone blocks updates" },
                     color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("${vm.device.romBuild.raw} · ${vm.device.model}", color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                Text("${vm.device.romBuild.raw} · ${vm.device.model}", color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
             }
             Spacer(Modifier.height(8.dp))
             GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
@@ -302,7 +302,7 @@ fun RollbackPage(vm: MainViewModel) {
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(a.label, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text(a.version ?: a.pkg, color = Nova.TextDim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                Text(a.version ?: a.pkg, color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono)
                             }
                             when {
                                 locked -> Text("Protected", color = Nova.TextFaint, fontSize = 12.sp)

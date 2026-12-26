@@ -88,7 +88,7 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                             r.matches.forEach {
                                 Text(
                                     "${it.raw}  ·  ${it.regionName}" + (if (it.isStable) "" else "  ·  beta"),
-                                    color = Nova.Text, fontFamily = FontFamily.Monospace, fontSize = 13.sp,
+                                    color = Nova.Text, fontFamily = Nova.Mono, fontSize = 13.sp,
                                 )
                             }
                         } else {

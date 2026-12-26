@@ -34,7 +34,16 @@ object Codenames {
 }
 
 /** One device code (the two letters after the Android letter in a build, like KH in V13.0.2.0.SKHMIXM). */
-data class DeviceCode(val code: String, val phones: List<CodePhone>)
+data class DeviceCode(val code: String, val phones: List<CodePhone>, val upcoming: List<String> = emptyList(), val estimate: String? = null)
+
+/** A phone that isn't on sale yet (or not yet outside China). Its device code stays null until a public build shows it. */
+data class UpcomingPhone(
+    val name: String, val brand: String, val codename: String?, val models: List<String>, val deviceCode: String?,
+    val codeStatus: String, val status: String, val confidence: String, val expected: String, val regions: List<String>,
+    val specs: String, val notes: String, val sources: List<String>,
+)
+data class CancelledPhone(val name: String, val status: String, val notes: String)
+class UpcomingList(val built: String, val note: String, val phones: List<UpcomingPhone>, val cancelled: List<CancelledPhone>, val pattern: String)
 data class CodePhone(val codename: String, val name: String, val extra: String?)
 
 /**
@@ -106,7 +115,39 @@ object DeviceCodes {
                     CodePhone(p.optString("codename"), p.optString("name"), extra)
                 }
             }
-            code to DeviceCode(code, phones)
+            val up = o.optJSONArray("upcoming_devices")
+            code to DeviceCode(
+                code, phones,
+                upcoming = if (up != null) (0 until up.length()).map { up.optString(it) } else emptyList(),
+                estimate = o.optString("next_code_area_estimate").takeIf { it.isNotEmpty() && !o.optBoolean("used") },
+            )
         }
     }.getOrDefault(emptyMap())
+
+    private fun strings(a: org.json.JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+
+    /** Upcoming phones from the bundled list. Cancelled or paused phones come separately and never show as coming. */
+    fun upcoming(context: Context): UpcomingList? = runCatching {
+        val root = JSONObject(context.assets.open("device_codes.json").bufferedReader().use { it.readText() })
+        val arr = root.optJSONArray("upcoming_devices") ?: return@runCatching null
+        val phones = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.optBoolean("upcoming", true) }.map { o ->
+            val models = o.optJSONArray("model_numbers")
+            UpcomingPhone(
+                name = o.optString("name"), brand = o.optString("brand"),
+                codename = o.optString("codename").takeIf { it.isNotEmpty() && it != "null" },
+                models = if (models == null) emptyList() else (0 until models.length()).map { j ->
+                    val m = models.optJSONObject(j); if (m == null) models.optString(j) else m.optString("model") + (m.optString("region").takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "")
+                },
+                deviceCode = o.optString("device_code").takeIf { it.isNotEmpty() && it != "null" },
+                codeStatus = o.optString("device_code_status"), status = o.optString("status"),
+                confidence = o.optString("confidence"), expected = o.optString("expected_launch"),
+                regions = strings(o.optJSONArray("regions")), specs = o.optString("specs"), notes = o.optString("notes"),
+                sources = o.optJSONArray("sources")?.let { a -> (0 until a.length()).map { j -> a.getJSONObject(j).let { s -> s.optString("name") + (s.optString("date").takeIf { it.isNotEmpty() }?.let { ", $it" } ?: "") } } }.orEmpty(),
+            )
+        }
+        val c = root.optJSONArray("cancelled_or_paused")
+        val cancelled = if (c == null) emptyList() else (0 until c.length()).map { c.getJSONObject(it) }.map { CancelledPhone(it.optString("name"), it.optString("status"), it.optString("notes")) }
+        UpcomingList(root.optString("built"), root.optString("upcoming_note"), phones, cancelled,
+            root.optJSONObject("code_allocation_pattern")?.optString("summary").orEmpty())
+    }.getOrNull()
 }

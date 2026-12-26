@@ -40,6 +40,9 @@ import com.aadil.novaupdater.tools.DeviceCodes
 @Composable
 fun DeviceCodesPage(vm: MainViewModel) {
     val codes by produceState<Map<String, DeviceCode>?>(null) { value = vm.deviceCodes() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val upcoming = remember { com.aadil.novaupdater.tools.DeviceCodes.upcoming(ctx) }
+    var openPhone by remember { mutableStateOf<String?>(null) }
     val mine = vm.device.romBuild.deviceCode
     var picked by remember { mutableStateOf<String?>(mine.ifEmpty { null }) }
     var letter by remember { mutableStateOf(mine.firstOrNull() ?: 'A') }
@@ -54,6 +57,9 @@ fun DeviceCodesPage(vm: MainViewModel) {
                 StatusChip("$used used", Nova.Accent)
                 StatusChip("${676 - used} free or unknown", Nova.TextDim)
             }
+            Spacer(Modifier.height(6.dp))
+            Text("Orange squares are codes of phones not on sale yet. An orange outline marks a free code that's most likely to go to the next phones, which is an estimate.",
+                color = Nova.TextFaint, fontSize = 12.sp)
             if (known.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 NoteBox("The full code list is still being put together from public sources. It arrives in the next build; your own code is shown now.", Nova.Accent)
@@ -75,14 +81,17 @@ fun DeviceCodesPage(vm: MainViewModel) {
                     chunk.forEach { code ->
                         val used1 = known[code]?.phones?.isNotEmpty() == true || code == mine
                         val isMine = code == mine
+                        val soon = known[code]?.upcoming?.isNotEmpty() == true
+                        val likely = !used1 && known[code]?.estimate == "Most likely"
                         Box(
                             Modifier.weight(1f).aspectRatio(1.3f).clip(RoundedCornerShape(12.dp))
-                                .background(if (used1) Nova.Accent.copy(alpha = 0.22f) else Nova.Card)
+                                .background(when { soon -> Nova.Amber.copy(alpha = 0.25f); used1 -> Nova.Accent.copy(alpha = 0.22f); else -> Nova.Card })
+                                .then(if (likely) Modifier.border(1.dp, Nova.Amber.copy(alpha = 0.6f), RoundedCornerShape(12.dp)) else Modifier)
                                 .then(if (isMine) Modifier.border(2.dp, Nova.Green, RoundedCornerShape(12.dp)) else Modifier)
                                 .clickable { picked = code },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(code, color = if (used1) Nova.Text else Nova.TextFaint, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                            Text(code, color = if (used1) Nova.Text else Nova.TextFaint, fontWeight = FontWeight.Bold, fontFamily = Nova.Mono)
                         }
                     }
                     repeat(6 - chunk.size) { Spacer(Modifier.weight(1f)) }
@@ -94,13 +103,72 @@ fun DeviceCodesPage(vm: MainViewModel) {
                     Text("Code $code", color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     val phones = known[code]?.phones.orEmpty()
                     if (code == mine) Text("Your phone: ${vm.device.marketName} (${vm.device.codename})", color = Nova.Green)
-                    if (phones.isEmpty() && code != mine) Text("No phone known with this code yet.", color = Nova.TextDim)
+                    val dc = known[code]
+                    dc?.upcoming?.forEach { u -> Text("Coming: $u", color = Nova.Amber, fontWeight = FontWeight.SemiBold) }
+                    if (phones.isEmpty() && code != mine) {
+                        Text("No phone known with this code yet.", color = Nova.TextDim)
+                        dc?.estimate?.let { e ->
+                            Text("Chance it goes to an upcoming phone: $e. This is an estimate from how Xiaomi gave out recent codes, not a leak.",
+                                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
                     phones.forEach { p ->
                         Spacer(Modifier.height(6.dp))
                         Text(p.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
                         Text(listOfNotNull(p.codename, p.extra).joinToString(" · "), color = Nova.TextDim, fontSize = 12.sp)
                     }
                 }
+            }
+        }
+        upcoming?.let { up ->
+            item {
+                SectionHeader("Upcoming phones", up.phones.size, Nova.Amber)
+                Text("Not on sale yet, or on sale only in China so far, as of ${up.built}. Every line comes from a named public source. " +
+                    "A code shows as not public yet until a real build carries it; we never guess one.", color = Nova.TextDim, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+            }
+            items(up.phones.size) { i ->
+                val p = up.phones[i]
+                val open = openPhone == p.name
+                GlassCard(modifier = Modifier.padding(vertical = 4.dp), onClick = { openPhone = if (open) null else p.name }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(listOfNotNull(p.codename, p.expected.substringBefore(" (").takeIf { it.isNotBlank() }).joinToString(" · "),
+                                color = Nova.TextDim, fontSize = 12.sp, maxLines = 2)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        StatusChip(p.deviceCode ?: "Not public yet", if (p.deviceCode != null) Nova.Accent else Nova.TextDim)
+                    }
+                    if (open) {
+                        Spacer(Modifier.height(8.dp))
+                        InfoRow("Device code", p.deviceCode ?: "Not public yet")
+                        InfoRow("How sure", p.confidence)
+                        InfoRow("Status", p.status)
+                        InfoRow("Expected", p.expected)
+                        if (p.models.isNotEmpty()) InfoRow("Model numbers", p.models.joinToString(", "))
+                        if (p.regions.isNotEmpty()) InfoRow("Regions", p.regions.joinToString(", "))
+                        if (p.specs.isNotBlank()) Text(p.specs, color = Nova.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                        if (p.deviceCode == null && p.codeStatus.isNotBlank()) Text(p.codeStatus, color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        if (p.notes.isNotBlank()) Text(p.notes, color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text("Sources", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                        p.sources.forEach { Text("• $it", color = Nova.TextFaint, fontSize = 12.sp) }
+                    }
+                }
+            }
+            if (up.cancelled.isNotEmpty()) item {
+                SectionHeader("Reported cancelled or paused", up.cancelled.size, Nova.TextDim)
+                GlassCard {
+                    up.cancelled.forEach { c ->
+                        Text(c.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                        Text(c.status, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                    Text("These aren't counted as coming.", color = Nova.TextFaint, fontSize = 11.sp)
+                }
+            }
+            if (up.pattern.isNotBlank()) item {
+                SectionHeader("Where the next codes may land")
+                GlassCard { Text(up.pattern, color = Nova.TextDim, fontSize = 13.sp) }
             }
         }
     }
@@ -143,7 +211,7 @@ fun CodenameExplorer(vm: MainViewModel) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                    Text(code + (Codenames.themeOf(code)?.let { "  ·  $it" } ?: ""), color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    Text(code + (Codenames.themeOf(code)?.let { "  ·  $it" } ?: ""), color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                 }
                 if (code == vm.device.codename) StatusChip("Yours", Nova.Green)
             }
@@ -153,7 +221,7 @@ fun CodenameExplorer(vm: MainViewModel) {
             SectionHeader("Internal model codes", color = Nova.Cyan)
             Codenames.INTERNAL.forEach { (k, c, n) ->
                 Row(Modifier.padding(vertical = 4.dp)) {
-                    Text(k, color = Nova.Accent, fontFamily = FontFamily.Monospace, modifier = Modifier.width(110.dp))
+                    Text(k, color = Nova.Accent, fontFamily = Nova.Mono, modifier = Modifier.width(110.dp))
                     Text("$c · $n", color = Nova.Text, fontSize = 13.sp)
                 }
             }

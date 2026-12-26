@@ -102,7 +102,7 @@ fun AppDetailSheet(
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(d.app.label, color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(d.app.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    Text(d.app.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -306,7 +306,7 @@ fun VersionChip(label: String, value: String, color: Color) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(label, color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        Text(value, color = Nova.Text, fontSize = 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = Nova.Text, fontSize = 13.sp, fontFamily = Nova.Mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -390,7 +390,7 @@ private fun ExpandList(title: String, items: Set<String>) {
         if (open) {
             Spacer(Modifier.height(8.dp))
             items.sorted().forEach {
-                Text(it, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(vertical = 2.dp))
+                Text(it, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono, modifier = Modifier.padding(vertical = 2.dp))
             }
         }
     }
@@ -444,7 +444,7 @@ fun ApkCheckDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(check.label, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(check.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                Text(check.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                 Spacer(Modifier.height(10.dp))
                 InfoRow("Installed", check.installedVersionName?.let { "$it (${check.installedVersionCode})" } ?: "Not installed")
                 InfoRow("This file", "${check.newVersionName} (${check.newVersionCode})", Nova.Accent)
@@ -521,8 +521,8 @@ fun DiffView(diff: AppDiff?) {
                 if (s.removed.isNotEmpty()) Text("−${s.removed.size}", color = Nova.Red, fontWeight = FontWeight.Bold)
             }
             if (open) {
-                s.added.forEach { Text("+ $it", color = Nova.Green, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
-                s.removed.forEach { Text("− $it", color = Nova.Red, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
+                s.added.forEach { Text("+ $it", color = Nova.Green, fontSize = 12.sp, fontFamily = Nova.Mono) }
+                s.removed.forEach { Text("− $it", color = Nova.Red, fontSize = 12.sp, fontFamily = Nova.Mono) }
             }
         }
     }

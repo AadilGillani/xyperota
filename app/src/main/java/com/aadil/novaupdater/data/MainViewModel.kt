@@ -121,6 +121,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _theme = MutableStateFlow(settings.theme)
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
+    private val _style = MutableStateFlow(settings.style)
+    val style: StateFlow<com.aadil.novaupdater.ui.UiStyle> = _style.asStateFlow()
+    fun setStyle(s: com.aadil.novaupdater.ui.UiStyle) {
+        settings.style = s
+        _style.value = s
+    }
+
+    private val _recentTools = MutableStateFlow(settings.recentTools)
+    val recentTools: StateFlow<List<String>> = _recentTools.asStateFlow()
+    fun noteToolOpened(id: String) {
+        val l = (listOf(id) + _recentTools.value.filter { it != id }).take(4)
+        settings.recentTools = l
+        _recentTools.value = l
+    }
+
     private val _accent = MutableStateFlow(settings.accent)
     val accent: StateFlow<com.aadil.novaupdater.ui.Accent> = _accent.asStateFlow()
 

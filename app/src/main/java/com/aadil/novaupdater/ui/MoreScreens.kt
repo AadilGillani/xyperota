@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +64,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -153,9 +157,11 @@ private fun ChangeCard(r: ChangeRecord) {
 // ---------------------------------------------------------------- Settings
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
     val theme by vm.theme.collectAsState()
     val accent by vm.accent.collectAsState()
+    val style by vm.style.collectAsState()
     val apps by vm.apps.collectAsState()
     val all by vm.all.collectAsState()
     val context = LocalContext.current
@@ -174,31 +180,49 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
 
             GroupTitle("Appearance")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ThemeMode.entries.forEach { m ->
-                    val disabled = m == ThemeMode.MATERIAL_YOU && Build.VERSION.SDK_INT < 31
-                    ThemePreview(Modifier.weight(1f), m, selected = theme == m, enabled = !disabled) { vm.setTheme(m) }
+                UiStyle.entries.forEach { st ->
+                    StylePreview(Modifier.weight(1f), st, selected = style == st) { vm.setStyle(st) }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             SettingsGroup {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Accent colour", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                ThemeMode.entries.forEachIndexed { i, m ->
+                    if (i > 0) ThinDivider()
+                    SettingRow(
+                        null, Nova.Accent, m.label, m.description, onClick = { vm.setTheme(m) },
+                        trailing = { RadioMark(theme == m) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            SettingsGroup {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                    val monetOk = Build.VERSION.SDK_INT >= 31
+                    Text("Colour", color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 16.sp)
                     Text(
-                        if (theme == ThemeMode.MATERIAL_YOU) "Material You uses your wallpaper's colours" else accent.label,
-                        color = Nova.TextDim, fontSize = 12.sp,
+                        when {
+                            accent == Accent.MONET && monetOk -> "Monet: colours from your wallpaper (Material You)"
+                            accent == Accent.MONET -> "Monet needs Android 12 or newer, so HyperOS blue is used"
+                            else -> accent.label
+                        },
+                        color = Nova.TextDim, fontSize = 13.sp,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Accent.entries.forEach { a ->
                             val on = a == accent
+                            val enabled = a != Accent.MONET || monetOk
+                            val fill = if (a == Accent.MONET) Brush.sweepGradient(listOf(Color(0xFFFF6B6B), Color(0xFFFFC94D), Color(0xFF5BD98B), Color(0xFF4DA3FF), Color(0xFFB57BFF), Color(0xFFFF6B6B)))
+                                else Brush.linearGradient(listOf(a.primary, if (style == UiStyle.HYPEROS) a.primary else a.secondary))
                             Box(
                                 Modifier
-                                    .size(36.dp)
+                                    .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(Brush.linearGradient(listOf(a.primary, a.secondary)))
+                                    .background(fill)
                                     .then(if (on) Modifier.border(3.dp, Nova.Text, CircleShape) else Modifier)
-                                    .alpha(if (theme == ThemeMode.MATERIAL_YOU) 0.35f else 1f)
-                                    .clickable(enabled = theme != ThemeMode.MATERIAL_YOU) { vm.setAccent(a) },
+                                    .alpha(if (enabled) 1f else 0.35f)
+                                    .clickable(enabled = enabled) { vm.setAccent(a) }
+                                    .semantics { contentDescription = a.label },
                                 contentAlignment = Alignment.Center,
                             ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
                         }
@@ -308,7 +332,12 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
 }
 
 @Composable
-private fun GroupTitle(text: String) {
+fun GroupTitle(text: String) {
+    if (Nova.Hyper) {
+        Text(text, color = Nova.TextDim, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 12.dp, top = 22.dp, bottom = 8.dp))
+        return
+    }
     Text(
         text.uppercase(), color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
         modifier = Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp),
@@ -316,78 +345,116 @@ private fun GroupTitle(text: String) {
 }
 
 @Composable
-private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
     GlassCard(padding = PaddingValues(0.dp), content = content)
 }
 
 @Composable
-private fun SettingRow(
-    icon: ImageVector,
+fun SettingRow(
+    icon: ImageVector?,
     tint: Color,
     title: String,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
+    value: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val hyper = Nova.Hyper
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = if (hyper) 60.dp else 0.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = if (hyper) 18.dp else 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(tint.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
-        Spacer(Modifier.width(14.dp))
+        if (icon != null) {
+            if (hyper) {
+                // HyperOS Settings: a small filled colour tile with a white icon.
+                Box(
+                    Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(tint),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp)) }
+                Spacer(Modifier.width(16.dp))
+            } else {
+                Box(
+                    Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tint.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
+                Spacer(Modifier.width(14.dp))
+            }
+        }
         Column(Modifier.weight(1f)) {
-            Text(title, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            if (subtitle != null) Text(subtitle, color = Nova.TextDim, fontSize = 12.sp)
+            Text(title, color = Nova.Text, fontWeight = if (hyper) FontWeight.Medium else FontWeight.SemiBold, fontSize = if (hyper) 16.sp else 15.sp)
+            if (subtitle != null) Text(subtitle, color = Nova.TextDim, fontSize = if (hyper) 13.sp else 12.sp, lineHeight = 17.sp)
+        }
+        if (value != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(value, color = Nova.TextDim, fontSize = 14.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.widthIn(max = 140.dp))
         }
         if (trailing != null) {
             Spacer(Modifier.width(8.dp))
             trailing()
         } else if (onClick != null) {
+            Spacer(Modifier.width(4.dp))
             Icon(Icons.Rounded.ChevronRight, null, tint = Nova.TextFaint)
         }
     }
 }
 
-/** A small preview of each theme, so you can see it before picking. */
+/** A radio mark for single-choice rows. */
 @Composable
-private fun ThemePreview(modifier: Modifier, mode: ThemeMode, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val (bg, card, accentColor) = when (mode) {
-        ThemeMode.NOVA -> Triple(NovaDarkPalette.bgBottom, NovaDarkPalette.cardHigh, NovaDarkPalette.accent)
-        ThemeMode.AMOLED -> Triple(Color.Black, AmoledPalette.cardHigh, NovaDarkPalette.accent)
-        ThemeMode.MATERIAL_YOU -> Triple(Color(0xFF1E1B24), Color(0xFF3A3346), Color(0xFFD0BCFF))
+fun RadioMark(on: Boolean) {
+    Box(
+        Modifier.size(22.dp).clip(CircleShape)
+            .background(if (on) Nova.Accent else Color.Transparent)
+            .border(2.dp, if (on) Nova.Accent else Nova.TextFaint, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+}
+
+/** A small drawing of each look, so you can see it before picking. */
+@Composable
+private fun StylePreview(modifier: Modifier, style: UiStyle, selected: Boolean, onClick: () -> Unit) {
+    val light = Nova.Light
+    val p = when (style) {
+        UiStyle.HYPEROS -> if (light) HyperLightPalette else HyperDarkPalette
+        UiStyle.STANDARD -> if (light) NovaLightPalette else NovaDarkPalette
     }
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
-            .clip(RoundedCornerShape(20.dp))
-            .border(if (selected) 2.dp else 1.dp, if (selected) Nova.Accent else Nova.Stroke, RoundedCornerShape(20.dp))
+            .clip(shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) Nova.Accent else Nova.Stroke, shape)
             .background(Nova.Card)
-            .alpha(if (enabled) 1f else 0.4f)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(10.dp),
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .height(70.dp)
+                .height(92.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(bg)
+                .background(if (style == UiStyle.HYPEROS) Brush.linearGradient(listOf(p.bgTop, p.bgTop)) else Brush.verticalGradient(listOf(p.bgTop, p.bgBottom)))
                 .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Box(Modifier.fillMaxWidth(0.7f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(card))
-            Box(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(6.dp)).background(card))
-            Box(Modifier.fillMaxWidth(0.45f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(accentColor))
+            if (style == UiStyle.HYPEROS) {
+                Text("3.0", color = p.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(5.dp)).background(p.card))
+                Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(p.accent))
+            } else {
+                Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(p.hero)).border(1.dp, p.stroke, RoundedCornerShape(8.dp)))
+                Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(Brush.horizontalGradient(listOf(p.accent, p.accent2))))
+                Box(Modifier.fillMaxWidth(0.6f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(p.cardHigh))
+            }
         }
         Spacer(Modifier.height(8.dp))
-        Text(mode.label, color = Nova.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(style.label, color = Nova.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(style.description, color = Nova.TextDim, fontSize = 11.sp, maxLines = 2, lineHeight = 14.sp)
     }
 }

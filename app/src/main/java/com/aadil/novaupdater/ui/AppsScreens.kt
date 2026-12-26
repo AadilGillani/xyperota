@@ -245,6 +245,13 @@ fun AllAppsScreen(vm: MainViewModel) {
 
 @Composable
 fun ScreenHeader(title: String, subtitle: String) {
+    if (Nova.Hyper) {
+        // HyperOS large title, like the top of Settings.
+        Column(Modifier.padding(start = 8.dp, top = 28.dp, bottom = 14.dp)) {
+            Text(title, color = Nova.Text, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
+        }
+        return
+    }
     Column(Modifier.padding(top = 8.dp, bottom = 14.dp)) {
         Text(title, color = Nova.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text(subtitle, color = Nova.TextDim, fontSize = 14.sp)
@@ -514,7 +521,7 @@ fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-fun ThinDivider() = HorizontalDivider(color = Nova.Stroke, thickness = 1.dp)
+fun ThinDivider() { if (!Nova.Hyper) HorizontalDivider(color = Nova.Stroke, thickness = 1.dp) }
 
 
 /** Progress of an Update all run: one line per app. */

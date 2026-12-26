@@ -108,7 +108,7 @@ fun SecretCodesPage(vm: MainViewModel) {
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Nova.Red).padding(horizontal = 8.dp, vertical = 3.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(c.code, color = if (c.danger) Nova.Red else Nova.Accent, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text(c.code, color = if (c.danger) Nova.Red else Nova.Accent, fontFamily = Nova.Mono, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                 Text(c.what, color = Nova.Text, fontWeight = FontWeight.SemiBold)
                             }
                             Icon(Icons.Rounded.ContentCopy, "Copy", tint = Nova.TextDim,
@@ -161,6 +161,21 @@ fun PhonesPage(vm: MainViewModel) {
             Text("Spec sheets shared with the Turbo Enhancer website, written from makers' pages. Rankings use only the numbers we have; phones with no number for a ranking are left out of it.",
                 color = Nova.TextDim, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
+            val up = remember { com.aadil.novaupdater.tools.DeviceCodes.upcoming(context) }
+            var showUp by remember { mutableStateOf(false) }
+            if (up != null && up.phones.isNotEmpty()) {
+                GlassCard(padding = PaddingValues(14.dp), onClick = { showUp = !showUp }) {
+                    Text("Coming soon: ${up.phones.size} phones", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                    Text(if (showUp) "Not on sale yet, from public leaks and certifications. Specs aren't known yet." else up.phones.take(3).joinToString(", ") { it.name } + "…",
+                        color = Nova.TextDim, fontSize = 12.sp)
+                    if (showUp) up.phones.forEach { u ->
+                        Text(u.name, color = Nova.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+                        Text(listOfNotNull(u.codename, "Expected: " + u.expected.substringBefore(" ("), "How sure: ${u.confidence}").joinToString(" · "), color = Nova.TextDim, fontSize = 12.sp)
+                    }
+                    if (showUp) Text("Model numbers and sources are in Tools, Device codes AA to ZZ.", color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(Rank.entries.toList()) { r ->
                     val on = r == rank
@@ -197,7 +212,7 @@ fun PhonesPage(vm: MainViewModel) {
                 Text("${i + 1}", color = Nova.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                    Text(listOfNotNull(p.code, p.chip).joinToString(" · "), color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    Text(listOfNotNull(p.code, p.chip).joinToString(" · "), color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                 }
                 Text(value, color = Nova.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.width(8.dp))

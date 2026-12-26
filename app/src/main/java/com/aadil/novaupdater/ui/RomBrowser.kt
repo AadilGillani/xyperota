@@ -110,7 +110,7 @@ fun RomBrowser(vm: MainViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(reg, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                                Text(row.build, color = Nova.TextDim, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                                Text(row.build, color = Nova.TextDim, fontFamily = Nova.Mono, fontSize = 13.sp)
                                 if (!got && newestLabel != null) {
                                     Text("$newestLabel isn't out here yet", color = Nova.Amber, fontSize = 12.sp)
                                 }
@@ -163,7 +163,7 @@ private fun BuildCard(r: RomRow, latest: Boolean, installed: Boolean, onClick: (
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(r.build, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, fontFamily = FontFamily.Monospace)
+            Text(r.build, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, fontFamily = Nova.Mono)
             Text(
                 listOfNotNull(r.rom.androidVersion?.let { "Android $it" }, r.date, if (r.beta) "Beta" else null).joinToString("  ·  "),
                 color = Nova.TextDim, fontSize = 12.sp,
@@ -210,7 +210,7 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
     FullPage("${vm.device.codename} · ${r.region}", onClose) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
             GlassCard(brush = Nova.heroGradient) {
-                Text(r.build, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 20.sp, fontFamily = FontFamily.Monospace)
+                Text(r.build, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 20.sp, fontFamily = Nova.Mono)
                 Spacer(Modifier.height(10.dp))
                 InfoRow("System", r.rom.osLabel)
                 InfoRow("Android", r.rom.androidVersion?.toString() ?: "?")
@@ -272,13 +272,13 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                         StatusChip(if (f.url != null) "Available" else "Not listed", if (f.url != null) Nova.Green else Nova.TextFaint)
                     }
                     Text(f.explain, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                    f.name?.let { Text(it, color = Nova.TextDim, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)) }
+                    f.name?.let { Text(it, color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)) }
                     size?.let { s ->
                         Text("Size: $s", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                         estimate(s)?.let { e -> Text(e, color = Nova.TextDim, fontSize = 12.sp) }
                     }
                     if (f.type.startsWith("Recovery")) published?.md5?.let { m ->
-                        Text("MD5 $m", color = Nova.TextDim, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                        Text("MD5 $m", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono,
                             modifier = Modifier.padding(top = 4.dp).clickable {
                                 context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("MD5", m))
                                 vm.toast("Copied the MD5. Check the file with Tools, ROM download verifier.")

@@ -26,7 +26,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             val theme by vm.theme.collectAsState()
             val accent by vm.accent.collectAsState()
-            NovaTheme(theme, accent) { NovaApp(vm) }
+            val style by vm.style.collectAsState()
+            val light = com.aadil.novaupdater.ui.isLightTheme(theme)
+            androidx.compose.runtime.LaunchedEffect(light) {
+                val t = android.graphics.Color.TRANSPARENT
+                enableEdgeToEdge(
+                    statusBarStyle = if (light) SystemBarStyle.light(t, t) else SystemBarStyle.dark(t),
+                    navigationBarStyle = if (light) SystemBarStyle.light(t, t) else SystemBarStyle.dark(t),
+                )
+            }
+            NovaTheme(style, theme, accent) { NovaApp(vm) }
         }
     }
 }

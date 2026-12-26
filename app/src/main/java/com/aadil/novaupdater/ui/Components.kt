@@ -64,18 +64,28 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(26.dp)
+    // HyperOS: white (or dark grey) rounded cards with no outline. Turbo: glassy cards with an outline.
+    val hyper = Nova.Hyper
+    val shape = RoundedCornerShape(if (hyper) 20.dp else 26.dp)
     var m = modifier
         .fillMaxWidth()
         .clip(shape)
     m = if (brush != null) m.background(brush) else m.background(Nova.Card)
-    m = m.border(1.dp, Nova.Stroke, shape)
+    if (!hyper) m = m.border(1.dp, Nova.Stroke, shape)
     if (onClick != null) m = m.clickable(onClick = onClick)
     Column(m.padding(padding), content = content)
 }
 
 @Composable
 fun SectionHeader(title: String, count: Int? = null, color: Color = Nova.Accent) {
+    if (Nova.Hyper) {
+        // HyperOS: a small grey group title above the card.
+        Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 8.dp, start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = Nova.TextDim, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            if (count != null) Text("  $count", color = Nova.TextFaint, fontSize = 13.sp)
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -113,10 +123,10 @@ fun GradientButton(
     height: Dp = 56.dp,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(height / 2)
+    val shape = RoundedCornerShape(if (Nova.Hyper) 16.dp else height / 2)
     Row(
         modifier
-            .height(height)
+            .height(if (Nova.Hyper) maxOf(height, 52.dp) else height)
             .clip(shape)
             .background(if (enabled) brush else Brush.horizontalGradient(listOf(Nova.CardHigh, Nova.CardHigh)))
             .clickable(enabled = enabled, onClick = onClick)
@@ -142,7 +152,7 @@ fun OutlineButton(text: String, modifier: Modifier = Modifier, icon: ImageVector
         modifier
             .height(48.dp)
             .clip(shape)
-            .border(1.dp, Nova.Stroke, shape)
+            .then(if (Nova.Hyper) Modifier else Modifier.border(1.dp, Nova.Stroke, shape))
             .background(Nova.CardHigh)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
@@ -173,8 +183,8 @@ fun StatusChip(text: String, color: Color, icon: ImageVector? = null) {
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .background(color.copy(alpha = if (Nova.Hyper) 0.12f else 0.16f))
+            .then(if (Nova.Hyper) Modifier else Modifier.border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50)))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -191,8 +201,8 @@ fun <T> SegmentedToggle(options: List<T>, selected: T, label: (T) -> String, onS
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(Nova.Card)
-            .border(1.dp, Nova.Stroke, RoundedCornerShape(50))
+            .background(if (Nova.Hyper) Nova.CardHigh else Nova.Card)
+            .then(if (Nova.Hyper) Modifier else Modifier.border(1.dp, Nova.Stroke, RoundedCornerShape(50)))
             .padding(4.dp),
     ) {
         options.forEach { o ->
@@ -200,7 +210,7 @@ fun <T> SegmentedToggle(options: List<T>, selected: T, label: (T) -> String, onS
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (on) Nova.CardHigh else Color.Transparent)
+                    .background(if (on) (if (Nova.Hyper) Nova.Card else Nova.CardHigh) else Color.Transparent)
                     .clickable { onSelect(o) }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {

@@ -218,7 +218,7 @@ fun VerifyPage(vm: MainViewModel) {
         Para("Check that a ROM you downloaded is complete and unchanged before you install it. A different MD5 means the file is damaged or not the official one, so download it again.")
         GlassCard {
             OutlinedTextField(expected, { expected = it.trim().lowercase().take(64) }, label = { Text("Published MD5") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp))
+                singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Nova.Mono, fontSize = 13.sp))
             Text("Copy it from the build page. Turbo Enhancer fills it in for builds in its own list.", color = Nova.TextFaint, fontSize = 12.sp,
                 modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(10.dp))
@@ -244,9 +244,9 @@ fun VerifyPage(vm: MainViewModel) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("MD5", color = Nova.TextDim, fontSize = 12.sp)
-                Text(md5, color = Nova.Text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.clickable { copy(context, "MD5", md5); vm.toast("Copied MD5") })
+                Text(md5, color = Nova.Text, fontFamily = Nova.Mono, fontSize = 13.sp, modifier = Modifier.clickable { copy(context, "MD5", md5); vm.toast("Copied MD5") })
                 Text("SHA-256", color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                Text(sha, color = Nova.Text, fontFamily = FontFamily.Monospace, fontSize = 12.sp, modifier = Modifier.clickable { copy(context, "SHA-256", sha); vm.toast("Copied SHA-256") })
+                Text(sha, color = Nova.Text, fontFamily = Nova.Mono, fontSize = 12.sp, modifier = Modifier.clickable { copy(context, "SHA-256", sha); vm.toast("Copied SHA-256") })
             }
         }
         if (published.isNotEmpty()) {
@@ -255,7 +255,7 @@ fun VerifyPage(vm: MainViewModel) {
                 published.filter { it.md5 != null }.forEachIndexed { i, e ->
                     if (i > 0) ThinDivider()
                     Column(Modifier.fillMaxWidth().clickable { expected = e.md5!! }.padding(vertical = 8.dp)) {
-                        Text(e.version, color = Nova.Text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(e.version, color = Nova.Text, fontFamily = Nova.Mono, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(listOfNotNull(e.device, e.region, e.size).joinToString(" · "), color = Nova.TextDim, fontSize = 12.sp)
                     }
                 }
@@ -446,7 +446,7 @@ fun HardwareTestsPage(vm: MainViewModel) {
                 if (i > 0) ThinDivider()
                 Row(Modifier.padding(vertical = 8.dp)) {
                     Text(name, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text(value, color = Nova.Accent, fontFamily = FontFamily.Monospace, fontSize = 13.sp, maxLines = 1,
+                    Text(value, color = Nova.Accent, fontFamily = Nova.Mono, fontSize = 13.sp, maxLines = 1,
                         modifier = Modifier.widthIn(max = 170.dp))
                 }
             }
@@ -620,7 +620,7 @@ fun RolloutAlertsPage(vm: MainViewModel) {
                                 .clickable { picked = if (on) picked - r else picked + r }.padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Text(r, color = if (on) Color.White else Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            newest?.let { Text(it, color = if (on) Color.White.copy(alpha = 0.8f) else Nova.TextDim, fontSize = 10.sp, fontFamily = FontFamily.Monospace) }
+                            newest?.let { Text(it, color = if (on) Color.White.copy(alpha = 0.8f) else Nova.TextDim, fontSize = 10.sp, fontFamily = Nova.Mono) }
                         }
                     }
                 }
