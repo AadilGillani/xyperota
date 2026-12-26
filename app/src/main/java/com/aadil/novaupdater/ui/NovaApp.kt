@@ -84,6 +84,9 @@ fun NovaApp(vm: MainViewModel) {
     var expectedPackage by remember { mutableStateOf<String?>(null) }
     var reportFor by remember { mutableStateOf(false) }
     var linkFor by remember { mutableStateOf(false) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var showWhatsNew by remember { mutableStateOf(WhatsNew.shouldShow(appContext, com.aadil.novaupdater.BuildConfig.VERSION_NAME)) }
+    if (showWhatsNew) FullPage("What's new in ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", { showWhatsNew = false }) { WhatsNewContent() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.inspectApk(uri, expectedPackage)

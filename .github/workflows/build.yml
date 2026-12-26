@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, build7 ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -57,8 +57,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          awk -v v="## $V" '$0==v{f=1;next} /^## /{if(f)exit} f' app/src/main/assets/changelog.md > notes.md
+          { echo "**What's new in $V**"; echo; cat notes.md; echo; echo "Install over the previous test build. SHA-256 in SHA256.txt. Test build from commit ${GITHUB_SHA::7}."; } > release.md
           gh release delete test-build --yes --cleanup-tag || true
           gh release create test-build out/* \
-            --title "Test build #${GITHUB_RUN_NUMBER}" \
-            --notes "Debug test build from commit ${GITHUB_SHA::7}. Install over the previous test build. SHA-256 in SHA256.txt." \
+            --title "Turbo Enhancer $V (test build ${GITHUB_RUN_NUMBER})" \
+            --notes-file release.md \
             --prerelease --target "${GITHUB_SHA}"

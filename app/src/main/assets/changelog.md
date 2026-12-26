@@ -1,0 +1,46 @@
+## 0.7
+- Notification fixer: checks the settings that make WhatsApp, bank and other alerts arrive late, and fixes the background limits in one tap
+- Turn off ads: a checklist of the 12 places HyperOS shows ads, with steps, plus one-tap MSA off
+- Update doctor: explains why you don't have an update yet
+- Undo a system app update: go back to the version that came with HyperOS
+- Auto-start after restart: turns Wireless debugging back on for Shizuku, on trusted Wi-Fi only
+- Debloat lists: save, share and apply lists of apps to turn off, with a warning when an update turns them back on
+- Undo log: every change the app makes, with one-tap undo and Reset all
+- What's new page in Settings, shown once after each update
+
+## 0.6.2
+- Fixed: updates refused on HyperOS with "package appears to be invalid". The home screen widget caused it, so it's left out until it's fixed
+
+## 0.6.1
+- Decoder pills: each part of a build number as a coloured pill with a tip
+
+## 0.6
+- Anti-rollback check for fastboot packages
+- ROM download verifier (MD5 and SHA-256)
+- Unlock and flashing guides with Xiaomi's waiting period
+- Before you update checklist
+- Screen and hardware tests
+- Heat and throttling test
+- Rollout alerts by region
+- Compare up to 3 phones
+- Build pages show the MD5 and warn about older builds
+
+## 0.5
+- System updates grouped by HyperOS version, with changelogs, file size and Download inside the app
+- Japan models in the decoder, AER codenames, Recents fix, tab badge fix
+- Battery page with health, temperature, charges, cycles, graph and battery saver
+- Secret codes, phones with specs and rankings, GCam finder
+
+## 0.4.1
+- Fixed the crash when opening Device check
+
+## 0.4
+- Codename explorer and AA–ZZ device codes
+- Update all progress, app pages with screenshots and version history
+- Hidden settings, wireless ADB mode, device check, system updates by region, EOL and AER, spec sheet, permission audit, battery log
+
+## 0.3
+- New bottom bar and Tools tab: device check, hidden settings, upcoming updates with alerts, debloater, phone app switch
+
+## 0.2
+- In-app download, Update all, compatibility filter and a redesign

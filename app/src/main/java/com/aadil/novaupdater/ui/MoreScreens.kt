@@ -160,6 +160,8 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
     val all by vm.all.collectAsState()
     val context = LocalContext.current
     val canInstall = INSTALL_ENABLED && context.packageManager.canRequestPackageInstalls()
+    var showWhatsNew by remember { mutableStateOf(false) }
+    if (showWhatsNew) FullPage("What's new", { showWhatsNew = false }) { WhatsNewContent() }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
@@ -271,6 +273,8 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
             GroupTitle("About")
             SettingsGroup {
                 SettingRow(Icons.Rounded.Bolt, Nova.Accent, "Turbo Enhancer ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, for HyperOS & MIUI phones")
+                ThinDivider()
+                SettingRow(Icons.Rounded.Info, Nova.Accent, "What's new", "What changed in each version", onClick = { showWhatsNew = true })
                 ThinDivider()
                 SettingRow(Icons.Rounded.Source, Nova.TextDim, "Data sources", "MobileOS Updates (fan-made site) and APKMirror's public feeds")
             }
