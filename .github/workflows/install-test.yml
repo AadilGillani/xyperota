@@ -9,6 +9,14 @@ on:
 jobs:
   install:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 36
+            target: google_apis
+          - api: 35
+            target: default
     steps:
       - uses: actions/checkout@v5
         with:
@@ -35,17 +43,22 @@ jobs:
             $BT/zipalign -c -P 16 -v 4 t/$f.apk 2>&1 | tail -3 | tee -a t/report.txt
             $BT/aapt2 dump badging t/$f.apk 2>&1 | grep -E "^package|sdkVersion|targetSdk|testOnly|native-code|application-debuggable" | tee -a t/report.txt
           done
+          unzip -Z1 t/old.apk | sort > t/old.lst; unzip -Z1 t/new.apk | sort > t/new.lst
+          echo "only in new: $(comm -13 t/old.lst t/new.lst | grep -v '^classes' | tr '\n' ' ')" | tee -a t/report.txt
+          echo "only in old: $(comm -23 t/old.lst t/new.lst | tr '\n' ' ')" | tee -a t/report.txt
+          $BT/aapt2 dump xmltree --file AndroidManifest.xml t/old.apk > t/om.txt; $BT/aapt2 dump xmltree --file AndroidManifest.xml t/new.apk > t/nm.txt
+          diff t/om.txt t/nm.txt | head -40 | tee -a t/report.txt || true
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Install on emulator (Android 14)
+      - name: Install on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
-          target: default
-          emulator-boot-timeout: 1200
+          target: ${{ matrix.target }}
+          emulator-boot-timeout: 1500
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: |
@@ -58,5 +71,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: install-report
+          name: install-report-${{ matrix.api }}
           path: t/report.txt
