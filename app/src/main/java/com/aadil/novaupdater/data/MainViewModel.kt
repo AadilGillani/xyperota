@@ -568,10 +568,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _download.value = DownloadUiState(app = app, pageUrl = release.pageUrl, versionName = release.versionName, versionCode = release.versionCode)
     }
 
+    fun onWebDownloadUnsupported() {
+        _download.update { it?.copy(downloading = false, error = "The page made the file in a way the app can't receive. Tap the menu to open the page in your browser.") }
+    }
+
     /** Called when you tap the site's own download button in the in-app page. */
     fun onWebDownload(url: String, userAgent: String?, cookies: String?) {
         val d = _download.value ?: return
+        if (d.downloading) return
         _download.value = d.copy(downloading = true, progress = 0f, error = null)
+        val notify = com.aadil.novaupdater.tools.DownloadNotice(getApplication(), d.app.label)
         if (queue.isNotEmpty()) markQueue(QueueState.ACTIVE, "Downloading")
         viewModelScope.launch {
             val app = getApplication<Application>()
@@ -585,10 +591,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching {
                     com.aadil.novaupdater.core.Downloader.download(url, dest, headers) { p ->
                         _download.update { it?.copy(progress = p) }
+                        notify.progress(p)
                     }
                     ApkInstaller.inspectDownloaded(app, dest, d.app.packageName)
                 }
             }
+            notify.done(r.isSuccess)
             r.onSuccess { check ->
                 lastCheckedFile = dest
                 _download.value = null
@@ -781,6 +789,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             done(r.isSuccess)
         }
     }
+
+    fun launchIo(block: suspend () -> Unit) { viewModelScope.launch(Dispatchers.IO) { block() } }
+    suspend fun onMain(block: () -> Unit) = withContext(Dispatchers.Main) { block() }
+
+    /** Downloads a newer Turbo Enhancer from the release and hands it to the installer, which checks the signature. */
+    fun selfUpdate(rel: com.aadil.novaupdater.tools.AppRelease, done: () -> Unit) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val dest = java.io.File(app.cacheDir, "dl/self-${rel.version}.apk")
+            val notify = com.aadil.novaupdater.tools.DownloadNotice(app, "Turbo Enhancer ${rel.version}")
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    com.aadil.novaupdater.core.Downloader.download(rel.apkUrl, dest, emptyMap()) { p -> notify.progress(p) }
+                    ApkInstaller.inspectDownloaded(app, dest, app.packageName)
+                }
+            }
+            notify.done(r.isSuccess)
+            r.onSuccess { lastCheckedFile = dest; _apkCheck.value = it }
+                .onFailure { _message.value = "Couldn't download the update: ${it.message}" }
+            done()
+        }
+    }
+
+    suspend fun buildDetails(pageUrl: String) = withContext(Dispatchers.IO) { runCatching { repo.buildDetails(pageUrl) } }
 
     suspend fun deviceList() = withContext(Dispatchers.IO) { runCatching { repo.deviceList() }.getOrDefault(emptyList()) }
     init {

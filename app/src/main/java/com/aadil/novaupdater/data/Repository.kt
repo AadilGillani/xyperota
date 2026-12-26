@@ -222,6 +222,15 @@ class Repository(context: Context) {
     fun screenshot(url: String): ByteArray = http.getBytes(url)
 
     /** Every build listed on the phone's MobileOS Updates page, with region and date where shown. */
+    /** A build's changelog and files, from its public tracker page. */
+    fun buildDetails(pageUrl: String): com.aadil.novaupdater.core.BuildDetails {
+        val html = http.get(pageUrl, maxAgeMs = 6 * 60 * 60 * 1000L)
+        val files = com.aadil.novaupdater.core.BuildPage.files(html)
+        val cl = com.aadil.novaupdater.core.BuildPage.changelogUrl(html)
+        val (lines, pending) = if (cl != null) com.aadil.novaupdater.core.BuildPage.fetchChangelog(cl, com.aadil.novaupdater.core.Http.USER_AGENT) else (emptyList<String>() to false)
+        return com.aadil.novaupdater.core.BuildDetails(lines, pending, files, com.aadil.novaupdater.core.BuildPage.built(html))
+    }
+
     fun romRows(codename: String, force: Boolean): List<com.aadil.novaupdater.core.RomRow> {
         val html = http.get("${Parsers.MOBILEOS_BASE}/hyperos/${codename.lowercase()}", force = force)
         return Parsers.parseRomRows(html, codename)

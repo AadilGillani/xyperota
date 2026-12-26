@@ -52,6 +52,7 @@ fun DownloadPage(
     onDownload: (url: String, userAgent: String?, cookies: String?) -> Unit,
     onSkip: () -> Unit,
     onClose: () -> Unit,
+    onUnsupported: () -> Unit = {},
 ) {
     val context = LocalContext.current
     Dialog(
@@ -127,11 +128,12 @@ fun DownloadPage(
                                     return true
                                 }
                             }
+                            // Any file the page hands over after you tap its Download button is fetched by the app,
+                            // so you always see progress. Before, files from the site's download server were ignored silently.
                             setDownloadListener { url, userAgent, _, _, _ ->
-                                val host = Uri.parse(url).host ?: ""
-                                if (host == "mobileosupdates.com" || host.endsWith(".mobileosupdates.com")) {
-                                    onDownload(url, userAgent, CookieManager.getInstance().getCookie(url))
-                                }
+                                val scheme = Uri.parse(url).scheme ?: ""
+                                if (scheme == "https" || scheme == "http") onDownload(url, userAgent, CookieManager.getInstance().getCookie(url))
+                                else onUnsupported()
                             }
                             loadUrl(state.pageUrl)
                         }

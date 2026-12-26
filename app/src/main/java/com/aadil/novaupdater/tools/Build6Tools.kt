@@ -96,15 +96,17 @@ object FileHash {
 
 /** Published MD5 numbers from the shared data file (assets/roms.json, same as the website). */
 object PublishedRoms {
-    data class Entry(val version: String, val device: String, val region: String, val size: String?, val md5: String?)
+    data class Entry(val version: String, val device: String, val region: String, val size: String?, val md5: String?, val changelog: List<String> = emptyList())
 
     fun load(context: Context): List<Entry> = runCatching {
         val o = org.json.JSONObject(context.assets.open("roms.json").bufferedReader().use { it.readText() })
         val arr = o.getJSONArray("releases")
         (0 until arr.length()).map { i ->
             val r = arr.getJSONObject(i)
+            val cl = r.optJSONArray("changelog")
             Entry(r.optString("version"), r.optString("device"), r.optString("region"),
-                r.optString("size").ifEmpty { null }, r.optString("md5").ifEmpty { null })
+                r.optString("size").ifEmpty { null }, r.optString("md5").ifEmpty { null },
+                if (cl == null) emptyList() else (0 until cl.length()).map { cl.optString(it) }.filter { it.isNotBlank() })
         }
     }.getOrDefault(emptyList())
 }

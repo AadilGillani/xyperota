@@ -44,7 +44,7 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val build = if (mine != null && mine in fresh) mine else fresh.first()
             val text = if (build == mine && st.updateAvailable) "New build for your phone: $build"
             else "New build listed for ${d.codename}: $build"
-            notify(applicationContext, text, "https://mobileosupdates.com/hyperos/${d.codename}/version/$build")
+            notify(applicationContext, text)
         }
         return Result.success()
     }

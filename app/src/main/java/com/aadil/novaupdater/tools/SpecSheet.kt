@@ -20,6 +20,19 @@ data class SpecGroup(val title: String, val rows: List<Pair<String, String>>)
 /** A spec sheet for this phone, read from the phone itself. Grouped the way spec sites group them. */
 object SpecSheet {
 
+    /** "Wi-Fi 7, 6E…" where Android reports it (Android 11+). */
+    fun wifiStandards(context: Context): String = runCatching {
+        val wm = context.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java)
+        if (Build.VERSION.SDK_INT < 30) return@runCatching if (wm != null) "Yes" else "No"
+        val list = listOfNotNull(
+            if (Build.VERSION.SDK_INT >= 33 && wm.isWifiStandardSupported(android.net.wifi.ScanResult.WIFI_STANDARD_11BE)) "Wi-Fi 7" else null,
+            if (wm.isWifiStandardSupported(android.net.wifi.ScanResult.WIFI_STANDARD_11AX)) "Wi-Fi 6" + (if (Build.VERSION.SDK_INT >= 30 && wm.is6GHzBandSupported) "E" else "") else null,
+            if (wm.isWifiStandardSupported(android.net.wifi.ScanResult.WIFI_STANDARD_11AC)) "Wi-Fi 5" else null,
+            if (wm.isWifiStandardSupported(android.net.wifi.ScanResult.WIFI_STANDARD_11N)) "Wi-Fi 4" else null,
+        )
+        list.ifEmpty { listOf("Yes") }.joinToString(", ")
+    }.getOrDefault("Yes")
+
     fun read(context: Context, d: DeviceInfo): List<SpecGroup> {
         val pm = context.packageManager
         val groups = mutableListOf<SpecGroup>()
@@ -92,13 +105,29 @@ object SpecSheet {
                 }
                 val px = c.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE) ?: return@mapNotNull null
                 val mp = px.width.toLong() * px.height / 1_000_000.0
-                "$facing camera $id" to "%.0f MP".format(mp)
+                val aperture = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)?.firstOrNull()
+                val focal = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull()
+                val sensor = c.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+                // 35mm-equivalent focal length from the sensor's diagonal.
+                val eq = if (focal != null && sensor != null && sensor.width > 0) {
+                    val diag = Math.sqrt((sensor.width * sensor.width + sensor.height * sensor.height).toDouble())
+                    (focal * 43.27 / diag).toInt()
+                } else null
+                val kind = when { eq == null -> null; eq < 20 -> "ultrawide"; eq < 35 -> "wide"; eq < 60 -> "portrait"; else -> "telephoto" }
+                val ois = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)?.any { it == CameraCharacteristics.LENS_OPTICAL_STABILIZATION_MODE_ON } == true
+                val parts = listOfNotNull(
+                    "%.0f MP".format(mp),
+                    aperture?.let { "f/%.1f".format(it) },
+                    eq?.let { "${it}mm" + (kind?.let { k -> " ($k)" } ?: "") },
+                    if (ois) "OIS" else null,
+                )
+                "$facing $id" to parts.joinToString(", ")
             }
         }.getOrNull().orEmpty()
         groups += SpecGroup("Camera", cams.ifEmpty { listOf("Cameras" to "Not reported") })
 
         groups += SpecGroup("Connectivity", listOf(
-            "Wi-Fi" to yes(has(PackageManager.FEATURE_WIFI)),
+            "Wi-Fi" to wifiStandards(context),
             "Wi-Fi Direct" to yes(has(PackageManager.FEATURE_WIFI_DIRECT)),
             "Bluetooth LE" to yes(has(PackageManager.FEATURE_BLUETOOTH_LE)),
             "NFC" to yes(has(PackageManager.FEATURE_NFC)),

@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -445,7 +446,8 @@ fun HardwareTestsPage(vm: MainViewModel) {
                 if (i > 0) ThinDivider()
                 Row(Modifier.padding(vertical = 8.dp)) {
                     Text(name, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Text(value, color = Nova.Accent, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+                    Text(value, color = Nova.Accent, fontFamily = FontFamily.Monospace, fontSize = 13.sp, maxLines = 1,
+                        modifier = Modifier.widthIn(max = 170.dp))
                 }
             }
             val count = sensors?.getSensorList(Sensor.TYPE_ALL)?.size ?: 0

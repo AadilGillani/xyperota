@@ -15,15 +15,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.SpaceDashboard
 import androidx.compose.material.icons.outlined.HomeRepairService
+import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.SystemSecurityUpdate
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.SpaceDashboard
 import androidx.compose.material.icons.rounded.HomeRepairService
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Construction
 import androidx.compose.material.icons.rounded.SystemSecurityUpdate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +41,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,11 +75,11 @@ import com.aadil.novaupdater.data.INSTALL_ENABLED
 import com.aadil.novaupdater.data.MainViewModel
 
 enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    HOME("Overview", Icons.Outlined.Speed, Icons.Rounded.Speed),
-    SYSTEM("Updates", Icons.Outlined.SystemSecurityUpdate, Icons.Rounded.SystemSecurityUpdate),
-    ALL("Apps", Icons.Outlined.Apps, Icons.Rounded.Apps),
-    TOOLS("Tools", Icons.Outlined.HomeRepairService, Icons.Rounded.HomeRepairService),
-    SETTINGS("Settings", Icons.Outlined.Settings, Icons.Rounded.Settings),
+    HOME("Overview", Icons.Outlined.SpaceDashboard, Icons.Rounded.SpaceDashboard),
+    SYSTEM("Updates", Icons.Outlined.SystemUpdateAlt, Icons.Rounded.SystemUpdateAlt),
+    ALL("Apps", Icons.Outlined.Widgets, Icons.Rounded.Widgets),
+    TOOLS("Tools", Icons.Outlined.Construction, Icons.Rounded.Construction),
+    SETTINGS("Settings", Icons.Outlined.Tune, Icons.Rounded.Tune),
 }
 
 @Composable
@@ -98,13 +110,17 @@ fun NovaApp(vm: MainViewModel) {
             .fillMaxSize()
             .background(Nova.background),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+        Row(Modifier.fillMaxSize()) {
+        if (wide) SideRail(selected = tab, badge = apps.updates.size) { tab = it }
+        Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedContent(
                 targetState = tab,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "tab",
                 modifier = Modifier
                     .weight(1f)
+                    .then(if (wide) Modifier.widthIn(max = 840.dp) else Modifier)
                     .statusBarsPadding(),
             ) { t ->
                 when (t) {
@@ -121,7 +137,8 @@ fun NovaApp(vm: MainViewModel) {
                     }
                 }
             }
-            BottomBar(selected = tab, badge = apps.updates.size) { tab = it }
+            if (!wide) BottomBar(selected = tab, badge = apps.updates.size) { tab = it }
+        }
         }
 
         message?.let { m ->
@@ -187,6 +204,7 @@ fun NovaApp(vm: MainViewModel) {
         androidx.compose.runtime.key(dl.pageUrl) { DownloadPage(
             state = dl,
             onDownload = { url, ua, cookies -> vm.onWebDownload(url, ua, cookies) },
+            onUnsupported = { vm.onWebDownloadUnsupported() },
             onSkip = { vm.skipQueueItem() },
             onClose = { vm.cancelDownload() },
         ) }
@@ -251,14 +269,24 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         val small = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toSp() }
                         Box(
                             Modifier
-                                .align(Alignment.TopEnd)
+                                .align(Alignment.Center)
+                                .offset(x = 13.dp, y = (-11).dp)
                                 .height(18.dp)
                                 .widthIn(min = 18.dp)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(Nova.Red)
                                 .padding(horizontal = 4.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text(badgeText, color = Color.White, fontSize = small, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+                        ) {
+                            Text(badgeText, color = Color.White, fontSize = small, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                                        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                                    ),
+                                ))
+                        }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -267,6 +295,47 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                     color = if (on) Nova.Text else Nova.TextDim, fontSize = 11.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 )
+            }
+        }
+    }
+}
+
+
+/** Navigation on tablets, unfolded foldables and landscape: a rail on the left instead of the bottom bar. */
+@Composable
+private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxHeight()
+            .width(88.dp)
+            .background(Nova.Card)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        Tab.entries.forEach { t ->
+            val on = t == selected
+            Column(
+                Modifier.clip(RoundedCornerShape(16.dp)).clickable { onSelect(t) }.padding(vertical = 6.dp, horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (on) Nova.accentGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(if (on) t.selectedIcon else t.icon, t.label, tint = if (on) Color.White else Nova.TextDim, modifier = Modifier.size(22.dp)) }
+                    if (t == Tab.SYSTEM && badge > 0) {
+                        Box(
+                            Modifier.align(Alignment.Center).offset(x = 16.dp, y = (-12).dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(Nova.Red),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    }
+                }
+                Text(t.label, maxLines = 1, softWrap = false, color = if (on) Nova.Text else Nova.TextDim, fontSize = 11.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

@@ -315,7 +315,7 @@ fun GcamPage(vm: MainViewModel) {
             Text("GCam needs Full or Level 3 on the back camera for the best results.", color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(12.dp))
             GradientButton("Find GCam versions", Modifier.fillMaxWidth()) {
-                openUrl(context, "https://www.celsoazevedo.com/files/android/google-camera/dev-suggested/")
+                openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "camera_finder"), "https://www.celsoazevedo.com/files/android/google-camera/dev-suggested/")
             }
             Text("Opens the GCam Hub's stable list in your browser, where each port's developer is credited. Turbo Enhancer doesn't host GCam files, because they're modified Google apps.",
                 color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))

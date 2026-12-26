@@ -178,6 +178,9 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
             SupportCard(life?.eolDate, life?.isAer, d.securityPatch)
         }
 
+        // Estimates for the next update, patch and HyperOS version
+        item { NextUpdateCard(vm) }
+
         // Quick stats
         item {
             SectionHeader("Updates")

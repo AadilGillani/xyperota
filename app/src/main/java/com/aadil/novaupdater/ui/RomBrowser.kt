@@ -44,6 +44,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -177,28 +178,6 @@ private fun BuildCard(r: RomRow, latest: Boolean, installed: Boolean, onClick: (
 }
 
 /** What the build page shows, read inside the app. */
-private data class BuildInfo(val changelog: List<String>, val recovery: String?, val recoveryLabel: String?, val size: String?, val built: String?, val loading: Boolean, val md5: String? = null)
-
-private const val GRAB_JS = """
-(function(){
- var out={};
- if(!window.__teClicked){var b=[].slice.call(document.querySelectorAll('a,button,span,div')).find(function(e){return /^\s*read more\s*$/i.test(e.innerText||'')});
-   if(b){window.__teClicked=1;b.click();}}
- var c=[].slice.call(document.querySelectorAll('div,section,ul,ol')).filter(function(e){var t=e.innerText||'';return /complete changelog/i.test(t)&&t.length>80&&t.length<30000&&!/loading changelog/i.test(t)&&!/read more/i.test(t)&&!/comments/i.test(t)});
- c.sort(function(a,b){return a.innerText.length-b.innerText.length});
- out.changelog=c.length?c[0].innerText:'';
- out.loading=/loading changelog/i.test(document.body.innerText||'');
- var a=[].slice.call(document.querySelectorAll('a[href]')).find(function(x){return /\.zip(\?|$)/i.test(x.href)});
- out.recovery=a?a.href:''; out.recoveryLabel=a?(a.innerText||'').trim():'';
- var t=document.body.innerText||'';
- var m=t.match(/Archive Size:?\s*([\d.]+\s*[KMG]B)/i); out.size=m?m[1]:'';
- var z=t.match(/Recovery[^\n]{0,40}?([\d.]+\s*G(?:B)?)\b/i); if(z) out.romSize=z[1];
- var bd=t.match(/Build Date:?\s*([^\n]+)/i); out.built=bd?bd[1].trim():'';
- var md=t.match(/MD5[^\n]{0,20}?\b([a-f0-9]{32})\b/i); out.md5=md?md[1].toLowerCase():'';
- return JSON.stringify(out);
-})()
-"""
-
 private fun cleanChangelog(raw: String): List<String> =
     raw.lines().map { it.trim().trimStart('•', '-', '·', '*').trim() }
         .filter { it.isNotEmpty() && !Regex("(?i)^(complete changelog|changelog|close|read more|see what's new.*)$").matches(it) }
@@ -213,55 +192,22 @@ private fun digest(lines: List<String>): Pair<String, List<String>> {
     return summary to items.take(5)
 }
 
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
     val context = LocalContext.current
-    var showPage by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf(BuildInfo(emptyList(), null, null, null, null, true)) }
     var showAll by remember { mutableStateOf(false) }
-    val sitePage by produceState(false, r.build) { value = runCatching { com.aadil.novaupdater.tools.SiteLinks.hasBuildPage(r.build) }.getOrDefault(false) }
-    val published = remember(r.build) { com.aadil.novaupdater.tools.PublishedRoms.load(context).firstOrNull { it.version == r.build }?.md5 }
-    if (showPage) {
-        if (sitePage) InAppPage(r.build, com.aadil.novaupdater.tools.SiteLinks.buildPage(r.build), "turboenhancer.app") { showPage = false }
-        else InAppPage(r.build, r.pageUrl, "mobileosupdates.com") { showPage = false }
+    var reload by remember { mutableStateOf(0) }
+    val site by produceState(false, r.build) { value = runCatching { com.aadil.novaupdater.tools.SiteLinks.isLive() }.getOrDefault(false) }
+    val published = remember(r.build) { com.aadil.novaupdater.tools.PublishedRoms.load(context).firstOrNull { it.version == r.build } }
+    // null = loading; failure shows a message with Try again.
+    val details by produceState<Result<com.aadil.novaupdater.core.BuildDetails>?>(null, r.build, reload) {
+        value = null
+        value = vm.buildDetails(r.pageUrl)
     }
+    val d = details?.getOrNull()
+    // Our own list (shared with the website) has the changelog for some builds even when the tracker doesn't.
+    val changelog = d?.changelog?.takeIf { it.isNotEmpty() } ?: published?.changelog.orEmpty()
     FullPage("${vm.device.codename} · ${r.region}", onClose) {
-        // Reads the build page in the background and shows its changelog and file details here.
-        AndroidView(
-            modifier = Modifier.size(1.dp),
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.url.host?.endsWith("mobileosupdates.com") != true
-                        override fun onPageFinished(view: WebView, url: String?) {
-                            var tries = 0
-                            fun poll() {
-                                view.evaluateJavascript(GRAB_JS) { res ->
-                                    val o = runCatching { org.json.JSONObject(org.json.JSONTokener(res).nextValue() as String) }.getOrNull()
-                                    val lines = o?.optString("changelog")?.let(::cleanChangelog).orEmpty()
-                                    tries++
-                                    if (o != null) {
-                                        info = BuildInfo(
-                                            lines, o.optString("recovery").ifEmpty { null }, o.optString("recoveryLabel").ifEmpty { null },
-                                            (o.optString("romSize").ifEmpty { null } ?: o.optString("size").ifEmpty { null }),
-                                            o.optString("built").ifEmpty { null },
-                                            loading = lines.isEmpty() && tries < 10,
-                                            md5 = o.optString("md5").ifEmpty { null },
-                                        )
-                                    }
-                                    if (lines.isEmpty() && tries < 10) view.postDelayed({ poll() }, 1500)
-                                }
-                            }
-                            poll()
-                        }
-                    }
-                    loadUrl(r.pageUrl)
-                }
-            },
-        )
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
             GlassCard(brush = Nova.heroGradient) {
                 Text(r.build, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 20.sp, fontFamily = FontFamily.Monospace)
@@ -271,7 +217,7 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                 InfoRow("Region", r.region)
                 InfoRow("Type", if (r.beta) "Beta or special build" else "Stable")
                 r.date?.let { InfoRow("Security patch", it) }
-                info.built?.let { InfoRow("Built", it.take(24)) }
+                d?.built?.let { InfoRow("Built", it.take(24)) }
                 if (r.build == vm.device.romBuild.raw) InfoRow("On your phone", "Installed", Nova.Green)
             }
             val myPatch = android.os.Build.VERSION.SECURITY_PATCH
@@ -284,64 +230,80 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
                 )
             }
 
-            SectionHeader("What's new", info.changelog.size.takeIf { it > 0 }, Nova.Accent)
+            SectionHeader("What's new", changelog.size.takeIf { it > 0 }, Nova.Accent)
             GlassCard {
                 when {
-                    info.changelog.isNotEmpty() -> {
-                        val (summary, top) = digest(info.changelog)
+                    changelog.isNotEmpty() -> {
+                        val (summary, top) = digest(changelog)
                         Text("In short", color = Nova.TextDim, fontSize = 12.sp)
                         Text(summary, color = Nova.Text, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
-                        (if (showAll) info.changelog else top).forEach { line ->
+                        (if (showAll) changelog else top).forEach { line ->
                             Row(Modifier.padding(vertical = 3.dp)) {
                                 Text("•", color = Nova.Accent, modifier = Modifier.width(14.dp))
-                                Text(line, color = Nova.Text, fontSize = 14.sp)
+                                Text(line, color = Nova.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             }
                         }
-                        if (info.changelog.size > top.size) {
+                        if (changelog.size > top.size) {
                             Text(if (showAll) "Show less" else "Show the full changelog", color = Nova.Accent, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(top = 8.dp).clickable { showAll = !showAll })
                         }
                     }
-                    info.loading -> Text("Loading the changelog…", color = Nova.TextDim)
+                    details == null -> Text("Loading the changelog… The tracker can take up to a minute to prepare one.", color = Nova.TextDim)
+                    details?.isFailure == true -> {
+                        Text("Couldn't reach the build tracker. Check your connection.", color = Nova.TextDim)
+                        Text("Try again", color = Nova.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp).clickable { reload++ })
+                    }
+                    d?.changelogPending == true -> {
+                        Text("The tracker is still preparing this changelog.", color = Nova.TextDim)
+                        Text("Try again", color = Nova.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp).clickable { reload++ })
+                    }
                     else -> Text("No changelog published for this build yet.", color = Nova.TextDim)
                 }
             }
 
             SectionHeader("Files", color = Nova.Cyan)
-            GlassCard {
-                InfoRow("Recovery ROM", info.recovery?.substringAfterLast('/')?.take(40) ?: if (info.loading) "Loading…" else "Not listed")
-                info.size?.let {
-                    InfoRow("Size", it)
-                    estimate(it)?.let { e -> Text(e, color = Nova.TextDim, fontSize = 12.sp) }
+            if (d == null) GlassCard { Text(if (details == null) "Loading…" else "Couldn't load the files.", color = Nova.TextDim) }
+            d?.files?.forEach { f ->
+                val size = f.size ?: if (f.type.startsWith("Recovery")) published?.size else null
+                GlassCard(modifier = Modifier.padding(vertical = 4.dp), padding = PaddingValues(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(f.type, color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        StatusChip(if (f.url != null) "Available" else "Not listed", if (f.url != null) Nova.Green else Nova.TextFaint)
+                    }
+                    Text(f.explain, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    f.name?.let { Text(it, color = Nova.TextDim, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)) }
+                    size?.let { s ->
+                        Text("Size: $s", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                        estimate(s)?.let { e -> Text(e, color = Nova.TextDim, fontSize = 12.sp) }
+                    }
+                    if (f.type.startsWith("Recovery")) published?.md5?.let { m ->
+                        Text("MD5 $m", color = Nova.TextDim, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(top = 4.dp).clickable {
+                                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("MD5", m))
+                                vm.toast("Copied the MD5. Check the file with Tools, ROM download verifier.")
+                            })
+                    }
+                    f.url?.let { u ->
+                        Spacer(Modifier.height(8.dp))
+                        GradientButton("Download", Modifier.fillMaxWidth(), Icons.Rounded.Download, height = 46.dp) { openUrl(context, u) }
+                    }
                 }
-                val md5 = info.md5 ?: published
-                md5?.let { m ->
-                    InfoRow("MD5", m.take(12) + "…")
-                    Text("Tap to copy the full MD5, then check the file with Tools, ROM download verifier.", color = Nova.TextDim, fontSize = 12.sp,
-                        modifier = Modifier.clickable {
-                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("MD5", m))
-                            vm.toast("Copied the MD5")
-                        })
-                }
-                Spacer(Modifier.height(10.dp))
-                GradientButton("Download", Modifier.fillMaxWidth(), Icons.Rounded.Download, enabled = info.recovery != null) {
-                    info.recovery?.let { openUrl(context, it) }
-                }
-                Text("Downloads come straight from the file host the build page lists. They open in your browser.",
-                    color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             }
+            Text("Downloads come from Xiaomi's own servers and open in your browser. Builds ending in .C05, .C06 or similar are Super OTA updates: small background updates to system parts.",
+                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(10.dp))
             OutlineButton("Copy build number", Modifier.fillMaxWidth(), Icons.Rounded.ContentCopy) {
                 context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("build", r.build))
                 vm.toast("Copied ${r.build}")
             }
-            Spacer(Modifier.height(8.dp))
-            Text(if (sitePage) "Open on turboenhancer.app" else "Full page", color = if (sitePage) Nova.Accent else Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.clickable { showPage = true }.padding(vertical = 6.dp))
+            if (site) {
+                Spacer(Modifier.height(8.dp))
+                OutlineButton("Open on turboenhancer.app", Modifier.fillMaxWidth()) { openUrl(context, com.aadil.novaupdater.tools.SiteLinks.buildPage(r.build)) }
+            }
             Text(
-                "System updates install through Xiaomi's own updater. Flashing a ROM by hand can wipe your phone, so " +
-                    "Turbo Enhancer never flashes anything.",
-                color = Nova.TextFaint, fontSize = 12.sp,
+                "System updates install through Xiaomi's own updater. Flashing a ROM by hand can wipe your phone, so Turbo Enhancer never flashes anything.",
+                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
             )
             Spacer(Modifier.height(24.dp))
         }

@@ -223,10 +223,13 @@ fun InfoRow(label: String, value: String, valueColor: Color = Nova.Text) {
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        // The label keeps its own width (up to 45% of the row) and the value takes the rest, so a long value
+        // can never squeeze the label down to one letter per line.
+        Text(label, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.fillMaxWidth(0.45f).padding(end = 12.dp))
         Text(
             value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.weight(1f),
         )
     }
 }

@@ -162,6 +162,11 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
     val canInstall = INSTALL_ENABLED && context.packageManager.canRequestPackageInstalls()
     var showWhatsNew by remember { mutableStateOf(false) }
     if (showWhatsNew) FullPage("What's new", { showWhatsNew = false }) { WhatsNewContent() }
+    // Easter egg: tap the version row 7 times to unlock developer settings.
+    var devUnlocked by remember { mutableStateOf(com.aadil.novaupdater.tools.DevMode.unlocked(context)) }
+    var taps by remember { mutableStateOf(0) }
+    var showDev by remember { mutableStateOf(false) }
+    if (showDev) FullPage("Developer settings", { showDev = false }) { DeveloperPage(vm) { devUnlocked = false; showDev = false } }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
@@ -270,9 +275,25 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                 )
             }
 
+            GroupTitle("App updates")
+            AppUpdateCard(vm, INSTALL_ENABLED)
+
             GroupTitle("About")
             SettingsGroup {
-                SettingRow(Icons.Rounded.Bolt, Nova.Accent, "Turbo Enhancer ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, for HyperOS & MIUI phones")
+                SettingRow(Icons.Rounded.Bolt, Nova.Accent, "Turbo Enhancer ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, for HyperOS & MIUI phones",
+                    onClick = {
+                        if (devUnlocked) { showDev = true } else {
+                            taps++
+                            when {
+                                taps >= 7 -> { com.aadil.novaupdater.tools.DevMode.setUnlocked(context, true); devUnlocked = true; showDev = true; vm.toast("Developer settings unlocked.") }
+                                taps >= 4 -> vm.toast("${7 - taps} more…")
+                            }
+                        }
+                    })
+                if (devUnlocked) {
+                    ThinDivider()
+                    SettingRow(Icons.Rounded.Science, Nova.Amber, "Developer settings", "Testing tools and pre-release switches", onClick = { showDev = true })
+                }
                 ThinDivider()
                 SettingRow(Icons.Rounded.Info, Nova.Accent, "What's new", "What changed in each version", onClick = { showWhatsNew = true })
                 ThinDivider()

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -104,7 +105,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO }
+private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL }
 
 @Composable
 fun ToolsScreen(vm: MainViewModel) {
@@ -144,6 +145,8 @@ fun ToolsScreen(vm: MainViewModel) {
         ToolPage.AUTOSTART -> SubPage("Auto-start after restart", back) { AutoStartPage(vm) }
         ToolPage.PROFILES -> SubPage("Debloat lists", back) { DebloatProfilesPage(vm) }
         ToolPage.UNDO -> SubPage("Undo log", back) { UndoLogPage(vm) }
+        ToolPage.NEWS -> SubPage("News", back) { NewsPage(vm) }
+        ToolPage.EOL -> SubPage("End of support list", back) { EolListPage(vm) }
     }
 }
 
@@ -153,6 +156,7 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
             ScreenHeader("Tools", "Extras for HyperOS & MIUI phones")
+            ToolCard(Icons.Rounded.Upcoming, Nova.Accent, "News", "New builds for your phone and Turbo Enhancer news") { open(ToolPage.NEWS) }
             ToolCard(Icons.Rounded.NotificationsActive, Nova.Amber, "Notification fixer", "Late WhatsApp or bank alerts? Fix the settings that stop them") { open(ToolPage.NOTIF) }
             ToolCard(Icons.Rounded.VisibilityOff, Nova.Red, "Turn off ads", "Every place HyperOS shows ads, one by one") { open(ToolPage.ADS) }
             ToolCard(Icons.Rounded.Upcoming, Nova.Cyan, "Update doctor", "Why you don't have the update yet") { open(ToolPage.DOCTOR) }
@@ -165,6 +169,7 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
             ToolCard(Icons.Rounded.Lock, Nova.Amber, "Anti-rollback check", "Whether a fastboot package can go on your phone") { open(ToolPage.ROLLBACK) }
             ToolCard(Icons.Rounded.Lock, Nova.Red, "Unlock and flashing guides", "Bootloader unlock wait, Mi Flash and going back to stock") { open(ToolPage.FLASHING) }
             ToolCard(Icons.Rounded.Verified, Nova.Cyan, "Support & EOL", "When your phone stops getting updates, and AER status") { open(ToolPage.SUPPORT) }
+            ToolCard(Icons.Rounded.Verified, Nova.Amber, "End of support list", "When each Xiaomi phone stops getting security updates") { open(ToolPage.EOL) }
             ToolCard(Icons.Rounded.VisibilityOff, Nova.Accent2, "Hidden settings", "Settings screens your phone has but doesn't show") { open(ToolPage.HIDDEN) }
             ToolCard(Icons.Rounded.CleaningServices, Nova.Amber, "Debloater",
                 if (ShellBridge.SUPPORTED) "Turn off preinstalled apps, with what each one does" else "Available in the GitHub edition") { open(ToolPage.DEBLOAT) }
@@ -416,7 +421,7 @@ private fun SupportPage(vm: MainViewModel) {
     var showEol by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.loadLifecycle() }
-    if (showEol) InAppPage("EOL tracker", com.aadil.novaupdater.data.Repository.EOL_LIST_URL, "mobileosupdates.com") { showEol = false }
+    if (showEol) FullPage("End of support list", { showEol = false }) { EolListPage(vm) }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             SupportCard(life?.eolDate, life?.isAer, vm.device.securityPatch)
@@ -560,7 +565,8 @@ private fun UpcomingPage(vm: MainViewModel) {
                     Column(Modifier.padding(vertical = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(e.label, color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(value, color = color, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(value, color = color, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 170.dp))
                         }
                         e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
                     }
@@ -836,22 +842,85 @@ private fun DialerPage(vm: MainViewModel) {
 
 @Composable
 private fun SpecsPage(vm: MainViewModel) {
-    val groups by produceState<List<SpecGroup>?>(null) { value = vm.specSheet() }
+    val context = LocalContext.current
+    val read by produceState<List<SpecGroup>?>(null) { value = vm.specSheet() }
+    val life by vm.lifecycle.collectAsState()
+    LaunchedEffect(Unit) { vm.loadLifecycle() }
+    val known = remember { com.aadil.novaupdater.tools.Phones.load(context).firstOrNull { it.code.equals(vm.device.codename, true) } }
+    // Merge the phone's own readings with the shared spec data, GSMArena-style groups.
+    val groups = remember(read, known) {
+        val g = read?.associate { it.title to it.rows }?.toMutableMap() ?: return@remember null
+        fun add(title: String, rows: List<Pair<String, String?>>, first: Boolean = false) {
+            val extra = rows.mapNotNull { (k, v) -> v?.let { k to it } }
+            if (extra.isEmpty()) return
+            val old = g[title].orEmpty().filter { o -> extra.none { it.first == o.first } }
+            g[title] = if (first) extra + old else old + extra
+        }
+        known?.let { k ->
+            add("Launch & body", listOf("Announced" to k.launch, "Shipped with" to k.os), first = false)
+            add("Display", listOf("Type" to k.panel?.let { p -> p + (k.hz?.let { ", $it Hz" } ?: "") }, "Size (maker)" to k.size?.let { "$it inches" }, "Resolution (maker)" to k.res), first = true)
+            add("Platform", listOf("Chipset (maker)" to k.chip))
+            add("Camera", listOf("Main (maker)" to k.main, "Telephoto (maker)" to k.tele, "Ultrawide (maker)" to k.uw))
+            add("Battery", listOf("Capacity (maker)" to k.battery?.let { "$it mAh" }, "Wired charging" to k.wired?.let { "${it}W" },
+                "Wireless charging" to k.wireless?.let { if (it == 0) "No" else "${it}W" }))
+            add("Updates", listOf("OS upgrades" to k.upgrades?.let { "$it" }, "Security updates" to k.security?.let { "$it years" }))
+        }
+        life?.eolDate?.let { add("Updates", listOf("Support ends" to it)) }
+        val order = listOf("Launch & body", "Network", "Platform", "Memory", "Display", "Camera", "Battery", "Connectivity", "Features", "Updates")
+        order.mapNotNull { t -> g[t]?.let { SpecGroup(t, it) } } + g.filterKeys { it !in order }.map { SpecGroup(it.key, it.value) }
+    }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
-            Text("Read from your phone, so it's exact for this unit. A spec database for every phone comes later.",
-                color = Nova.TextDim, fontSize = 13.sp)
+            GlassCard(brush = Nova.heroGradient, padding = PaddingValues(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    life?.photo?.let { url ->
+                        RemoteImage(url, { vm.screenshotBytes(it) }, Modifier.width(84.dp).height(120.dp), androidx.compose.ui.layout.ContentScale.Fit)
+                        Spacer(Modifier.width(14.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(vm.device.marketName, color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("${vm.device.model} · ${vm.device.codename}", color = Nova.TextDim, fontSize = 13.sp)
+                        Text(vm.device.romBuild.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                // Quick specs, like the strip at the top of a spec site's page.
+                val flat = read?.flatMap { it.rows }?.toMap().orEmpty()
+                val quick = listOf(
+                    "Display" to (known?.size?.let { "$it\"" } ?: flat["Size"]?.substringAfter("about ")?.substringBefore(" inches")?.let { "$it\"" } ?: "?"),
+                    "Camera" to (known?.main ?: flat.entries.firstOrNull { it.key.startsWith("Back") }?.value?.substringBefore(",") ?: "?"),
+                    "Memory" to (flat["RAM"] ?: "?"),
+                    "Battery" to (known?.battery?.let { "$it mAh" } ?: "?"),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    quick.forEach { (k, v) ->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Nova.Card.copy(alpha = 0.6f)).padding(vertical = 10.dp, horizontal = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(v, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(k, color = Nova.TextDim, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Text("Rows marked (maker) come from Xiaomi's published specs; the rest are read from this phone.",
+                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         }
         val g = groups
         if (g == null) item { Text("Reading…", color = Nova.TextDim) }
         else items(g, key = { it.title }) { grp ->
-            SectionHeader(grp.title, color = Nova.Accent)
-            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
-                grp.rows.forEachIndexed { i, (k, v) ->
-                    if (i > 0) ThinDivider()
-                    Row(Modifier.padding(vertical = 9.dp)) {
-                        Text(k, color = Nova.TextDim, fontSize = 13.sp, modifier = Modifier.width(120.dp))
-                        Text(v, color = Nova.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            // GSMArena-style table: the group name in a left column, its rows on the right.
+            GlassCard(modifier = Modifier.padding(top = 10.dp), padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                Row {
+                    Text(grp.title, color = Nova.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                        modifier = Modifier.width(78.dp).padding(top = 8.dp, end = 6.dp))
+                    Column(Modifier.weight(1f)) {
+                        grp.rows.forEachIndexed { i, (k, v) ->
+                            if (i > 0) ThinDivider()
+                            Row(Modifier.padding(vertical = 8.dp)) {
+                                Text(k, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(0.42f).padding(end = 8.dp))
+                                Text(v, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }

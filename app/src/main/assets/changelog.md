@@ -1,3 +1,17 @@
+## 0.8
+- Build pages: changelogs load reliably (the app now waits while the tracker prepares one), and every ROM type is listed: recovery, incremental OTA, fastboot and firmware
+- Fixed labels that wrapped one letter per line, on the Files card, the flashing guides and other pages
+- Updates tab count sits on the icon's corner; new tab icons
+- Spec sheet in GSMArena style: photo, four key figures, maker specs, camera lenses and Wi-Fi standard
+- What's next card: estimated next update, next security patch and next HyperOS version, with what each estimate is based on
+- News: new builds for your phone and Turbo Enhancer news
+- End of support list inside the app
+- Check for app updates and update Turbo Enhancer inside the app
+- Update all: downloads now show progress in the app and in a notification
+- Links open turboenhancer.app instead of other sites once it's online
+- Tablets and unfolded foldables get a side navigation rail
+- Hidden developer settings
+
 ## 0.7
 - Notification fixer: checks the settings that make WhatsApp, bank and other alerts arrive late, and fixes the background limits in one tap
 - Turn off ads: a checklist of the 12 places HyperOS shows ads, with steps, plus one-tap MSA off

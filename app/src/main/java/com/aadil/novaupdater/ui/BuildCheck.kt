@@ -105,7 +105,7 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                         }
                         InfoRow("Builds listed for this phone", r.totalBuilds.toString())
                         Spacer(Modifier.height(8.dp))
-                        OutlineButton("Open build list", Modifier.fillMaxWidth()) { openUrl(context, r.pageUrl) }
+                        OutlineButton("Open on turboenhancer.app", Modifier.fillMaxWidth()) { openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "build", "build" to (r.matches.firstOrNull()?.raw ?: r.newestInBranch?.raw ?: ""))) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))

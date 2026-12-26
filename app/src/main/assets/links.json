@@ -1,0 +1,31 @@
+{
+ "note": "Addresses the Turbo Enhancer app opens on turboenhancer.app. Replace {build}, {id}, {codename} and {model}. Everything except system app update downloads should open here.",
+ "base": "https://turboenhancer.app/",
+ "pages": {
+  "build": "builds/{build}/",
+  "build_index": "builds/index.json",
+  "phone_by_id": "phones/{id}/",
+  "phone_by_codename": "phones/{codename}/",
+  "phone_index": "phones/index.json",
+  "update_history_for_phone": "roms.html#{codename}",
+  "codename": "codenames.html#{codename}",
+  "decode_build": "decode.html#{build}",
+  "decode_model": "decode.html#{model}",
+  "device_codes": "codes.html",
+  "secret_codes": "secret-codes.html",
+  "enterprise_list": "aer.html",
+  "compare_phones": "phones.html#compare",
+  "camera_finder": "camera.html",
+  "flashing_guides": "flashing.html",
+  "flash_install_package": "flashing.html#ota",
+  "flash_unlock": "flashing.html#unlock",
+  "flash_fastboot": "flashing.html#fastboot",
+  "flash_relock": "flashing.html#relock",
+  "news": "news.html",
+  "whats_new": "index.html#changelog",
+  "download_app": "index.html#download",
+  "app_tools_guide": "app-tools.html",
+  "privacy": "privacy.html"
+ },
+ "missing_build": "An unknown build address shows a 'no page yet' notice with a link to decode it."
+}
