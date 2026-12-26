@@ -1,0 +1,50 @@
+name: Changelog probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ '.github/workflows/changelog-probe.yml' ]
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch changelog and page
+        shell: bash {0}
+        run: |
+          mkdir -p out && cd out
+          UA="XyperOTA/0.9 (Android; personal update checker)"
+          B=OS4.0.1.0.XNNEUXM; D=rothko
+          PAGE="https://mobileosupdates.com/hyperos/$D/version/$B"
+          curl -sL -A "$UA" "$PAGE" -o page.html
+          G=$(grep -o 'data-generator-url="[^"]*t=changelog[^"]*"' page.html | head -1 | cut -d'"' -f2 | sed 's/&amp;/\&/g')
+          echo "generator: $G" > summary.txt
+          for i in 1 2 3 4 5 6 7 8; do
+            code=$(curl -s -o changelog.html -w '%{http_code}' -A "$UA" -e "$PAGE" "$G"); echo "try $i: $code $(wc -c < changelog.html)" >> summary.txt
+            [ "$code" = 200 ] && break; sleep 6
+          done
+          python3 - <<'PY'
+          import re, html
+          s = open('changelog.html', encoding='utf-8', errors='replace').read()
+          s = re.sub(r'(?is)<(script|style).*?</\1>', '', s)
+          s = re.sub(r'(?i)<br\s*/?>|</(p|li|div|h[1-6]|tr)>', '\n', s)
+          s = re.sub(r'(?i)<li[^>]*>', '\n• ', s)
+          s = re.sub(r'<[^>]+>', '', s)
+          lines = [html.unescape(l).strip() for l in s.split('\n')]
+          out = []
+          for l in lines:
+              if l or (out and out[-1]): out.append(l)
+          open('changelog.txt', 'w').write('\n'.join(out).strip() + '\n')
+          PY
+          google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1080,6000 --virtual-time-budget=30000 --user-agent="$UA" --screenshot=page.png "$PAGE" 2>/dev/null || echo "chrome failed" >> summary.txt
+          ls -la >> summary.txt
+      - name: Save to branch
+        run: |
+          cd out
+          git init -q && git checkout -q -b changelog-output
+          git -c user.name=ci -c user.email=ci@example.invalid add . && git -c user.name=ci -c user.email=ci@example.invalid commit -qm probe
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" changelog-output
