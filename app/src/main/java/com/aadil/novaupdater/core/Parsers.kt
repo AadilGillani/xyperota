@@ -222,7 +222,9 @@ object Parsers {
         Regex("""(?is)<a[^>]+href=["'][^"']*/hyperos/([a-z0-9_]+)/?["'][^>]*>(.*?)</a>""").findAll(html)
             .map { it.groupValues[1] to stripTags(it.groupValues[2]).replace(Regex("\\s+"), " ").trim() }
             .filter { it.second.length in 2..80 }
-            .groupBy { it.first }.map { (code, names) -> code to names.map { it.second }.maxByOrNull { it.length }!! }
+            .groupBy { it.first }.map { (code, names) ->
+                code to names.map { it.second.removeSuffix(" $code").removeSuffix(code).trim() }.maxByOrNull { it.length }!!
+            }
             .sortedBy { it.first }
 
     /** Device names (H3 headings) on Xiaomi's Android Enterprise Recommended page. */
