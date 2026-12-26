@@ -1,0 +1,249 @@
+{
+  "asOf": "2026-12-26",
+  "source": "MobileOS Updates public listings",
+  "apps": [
+    {
+      "name": "Security",
+      "package": "com.miui.securitycenter",
+      "version": "14.2.2-261216.0.1",
+      "code": 40001422,
+      "listed": "2026-12-21",
+      "category": "System",
+      "note": "Battery controls and device protection vary by market. Use the system updater for your region.",
+      "mentions": []
+    },
+    {
+      "name": "Gallery",
+      "package": "com.miui.gallery",
+      "version": "5.4.4.7-1214-cn",
+      "code": 5040407,
+      "listed": "2026-12-21",
+      "category": "Media",
+      "note": "The cn suffix is a clue to the release channel. Check your region before comparing versions.",
+      "mentions": []
+    },
+    {
+      "name": "Launcher",
+      "package": "com.miui.home",
+      "version": "RELEASE-8.01.03.1383-261207-12101349-R",
+      "code": 801031383,
+      "listed": "2026-12-21",
+      "category": "Home screen",
+      "note": "Look up the package name first. POCO phones can use a different home screen app.",
+      "mentions": []
+    },
+    {
+      "name": "POCO Launcher",
+      "package": "com.mi.android.globallauncher",
+      "version": "RELEASE-8.01.03.344-261102-12111435-R",
+      "code": 801030344,
+      "listed": "2026-12-17",
+      "category": "Home screen",
+      "note": "Compare only against the launcher already installed under this package name.",
+      "mentions": []
+    },
+    {
+      "name": "Camera",
+      "package": "com.android.camera",
+      "version": "6.8.003260.8",
+      "code": 680032608,
+      "listed": "2026-12-10",
+      "category": "Media",
+      "note": "Camera libraries are tied to particular sensors and firmware. A higher code does not guarantee lens support.",
+      "mentions": [
+        {
+          "build": "OS3.0.301.0.WOQTRXM",
+          "device": "Redmi Note 14 5G / POCO M7 Pro 5G",
+          "region": "Turkey"
+        },
+        {
+          "build": "OS3.0.301.0.WPLMIXM",
+          "device": "POCO X8 Pro Max",
+          "region": "Global"
+        },
+        {
+          "build": "OS3.0.301.0.WNPMIXM",
+          "device": "POCO F6",
+          "region": "Global"
+        },
+        {
+          "build": "OS3.0.302.0.WNPEUXM",
+          "device": "POCO F6",
+          "region": "EEA"
+        },
+        {
+          "build": "OS3.0.300.0.WOJMIXM",
+          "device": "POCO X7 Pro",
+          "region": "Global"
+        },
+        {
+          "build": "OS3.0.301.0.WOAIDXM",
+          "device": "Xiaomi 15 Ultra",
+          "region": "Indonesia"
+        },
+        {
+          "build": "OS3.0.302.0.WPTTRXM",
+          "device": "Xiaomi 17T",
+          "region": "Turkey"
+        },
+        {
+          "build": "OS3.0.301.0.WPJRUXM",
+          "device": "POCO X8 Pro",
+          "region": "Russia"
+        },
+        {
+          "build": "OS3.0.301.0.WMCEUXM",
+          "device": "Xiaomi 13",
+          "region": "EEA"
+        },
+        {
+          "build": "OS3.0.302.0.WPSIDDM",
+          "device": "Xiaomi 17T Pro",
+          "region": "Indonesia"
+        }
+      ]
+    },
+    {
+      "name": "Updater",
+      "package": "com.android.updater",
+      "version": "9.8.0",
+      "code": 980,
+      "listed": "2026-12-21",
+      "category": "System",
+      "note": "This is the system update tool. A change here does not tell you that a new OS build is available.",
+      "mentions": []
+    },
+    {
+      "name": "Calendar",
+      "package": "com.android.calendar",
+      "version": "18.0.2.8",
+      "code": 180002080,
+      "listed": "2026-12-21",
+      "category": "Utilities",
+      "note": "Check which calendar your phone uses. Google Calendar has a different package name.",
+      "mentions": [
+        {
+          "build": "OS3.0.301.0.WPQRUXM",
+          "device": "Redmi Note 15 5G / POCO M8 5G",
+          "region": "Russia"
+        },
+        {
+          "build": "OS3.0.302.0.WNSTRXM",
+          "device": "Redmi Pad Pro / POCO Pad",
+          "region": "Turkey"
+        },
+        {
+          "build": "OS3.0.301.0.WNTEUXM",
+          "device": "Redmi 13 / POCO M6",
+          "region": "EEA"
+        },
+        {
+          "build": "OS3.0.303.0.WOYIDXM",
+          "device": "Xiaomi Pad 7 Pro",
+          "region": "Indonesia"
+        },
+        {
+          "build": "OS3.0.303.0.WOYRUXM",
+          "device": "Xiaomi Pad 7 Pro",
+          "region": "Russia"
+        },
+        {
+          "build": "OS3.0.303.0.WOYTRXM",
+          "device": "Xiaomi Pad 7 Pro",
+          "region": "Turkey"
+        },
+        {
+          "build": "OS3.0.303.0.WOYTWXM",
+          "device": "Xiaomi Pad 7 Pro",
+          "region": "Taiwan"
+        },
+        {
+          "build": "OS3.0.302.0.WOZIDXM",
+          "device": "Xiaomi Pad 7 / POCO Pad X1",
+          "region": "Indonesia"
+        },
+        {
+          "build": "OS3.0.302.0.WOZRUXM",
+          "device": "Xiaomi Pad 7 / POCO Pad X1",
+          "region": "Russia"
+        },
+        {
+          "build": "OS3.0.302.0.WOZTWXM",
+          "device": "Xiaomi Pad 7 / POCO Pad X1",
+          "region": "Taiwan"
+        }
+      ]
+    },
+    {
+      "name": "Recorder",
+      "package": "com.android.soundrecorder",
+      "version": "8.2.6-f23992491",
+      "code": 802060,
+      "listed": "2026-12-18",
+      "category": "Media",
+      "note": "This is the voice recorder, separate from the screen recorder. Recording features vary by region.",
+      "mentions": [
+        {
+          "build": "OS3.0.301.0.WOQTRXM",
+          "device": "Redmi Note 14 5G / POCO M7 Pro 5G",
+          "region": "Turkey"
+        },
+        {
+          "build": "OS3.0.301.0.WPLMIXM",
+          "device": "POCO X8 Pro Max",
+          "region": "Global"
+        },
+        {
+          "build": "OS3.0.301.0.WNPMIXM",
+          "device": "POCO F6",
+          "region": "Global"
+        },
+        {
+          "build": "OS3.0.302.0.WNPEUXM",
+          "device": "POCO F6",
+          "region": "EEA"
+        },
+        {
+          "build": "OS3.0.300.0.WOJMIXM",
+          "device": "POCO X7 Pro",
+          "region": "Global"
+        },
+        {
+          "build": "OS3.0.301.0.WOAIDXM",
+          "device": "Xiaomi 15 Ultra",
+          "region": "Indonesia"
+        },
+        {
+          "build": "OS3.0.302.0.WPTTRXM",
+          "device": "Xiaomi 17T",
+          "region": "Turkey"
+        },
+        {
+          "build": "OS3.0.301.0.WPJRUXM",
+          "device": "POCO X8 Pro",
+          "region": "Russia"
+        },
+        {
+          "build": "OS3.0.301.0.WMCEUXM",
+          "device": "Xiaomi 13",
+          "region": "EEA"
+        },
+        {
+          "build": "OS3.0.302.0.WPSIDDM",
+          "device": "Xiaomi 17T Pro",
+          "region": "Indonesia"
+        }
+      ]
+    },
+    {
+      "name": "Weather",
+      "package": "com.miui.weather2",
+      "version": "18.0.1.12-R",
+      "code": 180001120,
+      "listed": "2026-12-21",
+      "category": "Utilities",
+      "note": "The app and its home screen widget may change separately. Check the app version in Settings.",
+      "mentions": []
+    }
+  ]
+}
