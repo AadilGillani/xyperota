@@ -153,7 +153,7 @@ fun AppDetailSheet(
                     Text(it.ifOff, color = Nova.TextDim, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("What's new: Xiaomi doesn't publish notes for most system app updates. After you download an update, HyperOTA shows exactly what changed inside it.",
+                Text("What's new: Xiaomi doesn't publish notes for most system app updates. After you download an update, XyperOTA shows exactly what changed inside it.",
                     color = Nova.TextFaint, fontSize = 12.sp)
             }
 

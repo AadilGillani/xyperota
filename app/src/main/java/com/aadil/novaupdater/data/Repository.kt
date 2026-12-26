@@ -303,7 +303,7 @@ class Repository(context: Context) {
 
     /**
      * The APKMirror app page for a package, if known: built-in for some Xiaomi apps, or linked by
-     * you (paste the app's APKMirror link). HyperOTA never searches APKMirror automatically.
+     * you (paste the app's APKMirror link). XyperOTA never searches APKMirror automatically.
      */
     fun apkMirrorPathFor(pkg: String): String? {
         ApkMirrorSlugs.map[pkg]?.let { return "/apk/xiaomi-inc/$it/" }

@@ -1,7 +1,7 @@
 package com.aadil.novaupdater.core
 
 /**
- * HyperOTA's own short descriptions of common Xiaomi / HyperOS system apps: what each one
+ * XyperOTA's own short descriptions of common Xiaomi / HyperOS system apps: what each one
  * does, and what you'd lose if you turned it off. Written for this app in plain words.
  */
 data class AppAbout(val what: String, val ifOff: String)
@@ -24,8 +24,8 @@ object AppInfoText {
         "com.miui.screenshot" to AppAbout("Takes and edits screenshots, including long screenshots.", "Screenshots may stop working."),
         "com.android.thememanager" to AppAbout("Themes, wallpapers, icons and fonts.", "You can't change themes; current theme stays."),
         "com.miui.miwallpaper" to AppAbout("Live and super wallpapers.", "Animated wallpapers stop working."),
-        "com.mi.android.globalFileexplorer" to AppAbout("Xiaomi's File Manager. HyperOS uses it to install system app updates.", "You can't browse files with it, and system app updates from HyperOTA can't install."),
-        "com.android.fileexplorer" to AppAbout("Xiaomi's File Manager. HyperOS uses it to install system app updates.", "You can't browse files with it, and system app updates from HyperOTA can't install."),
+        "com.mi.android.globalFileexplorer" to AppAbout("Xiaomi's File Manager. HyperOS uses it to install system app updates.", "You can't browse files with it, and system app updates from XyperOTA can't install."),
+        "com.android.fileexplorer" to AppAbout("Xiaomi's File Manager. HyperOS uses it to install system app updates.", "You can't browse files with it, and system app updates from XyperOTA can't install."),
         "com.miui.cleaner" to AppAbout("Cleaner that removes junk files and caches.", "You lose the cleaner; storage isn't affected."),
         "com.miui.powerkeeper" to AppAbout("Battery and performance manager: battery saver, background limits, thermal rules.", "Battery life and heat control get worse. Keep it on."),
         "com.xiaomi.misettings" to AppAbout("Extra Xiaomi settings screens (display, sound, wellbeing and more).", "Some settings pages stop opening."),
@@ -44,7 +44,7 @@ object AppInfoText {
         "com.miui.player" to AppAbout("Xiaomi's music player.", "You lose Mi Music."),
         "com.miui.videoplayer" to AppAbout("Xiaomi's video player.", "Videos open in another player instead."),
         "com.mi.globalbrowser" to AppAbout("Xiaomi's web browser.", "You lose Mi Browser; links open in another browser."),
-        "com.xiaomi.mipicks" to AppAbout("GetApps, Xiaomi's app store. Some system apps update through it.", "You lose GetApps; HyperOTA can still update apps."),
+        "com.xiaomi.mipicks" to AppAbout("GetApps, Xiaomi's app store. Some system apps update through it.", "You lose GetApps; XyperOTA can still update apps."),
         "com.xiaomi.discover" to AppAbout("Updates Xiaomi system apps in the background.", "Automatic system app updates stop."),
         "com.xiaomi.glgm" to AppAbout("Xiaomi Games center and promotions.", "You lose the games hub."),
         "com.miui.yellowpage" to AppAbout("Looks up business caller names.", "Business caller ID may not show."),

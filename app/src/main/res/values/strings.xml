@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">HyperOTA</string>
+    <string name="app_name">XyperOTA</string>
     <string name="widget_desc">Your build, update status, security patch age and end-of-support countdown</string>
 </resources>

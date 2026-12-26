@@ -1,7 +1,7 @@
 package com.aadil.novaupdater.tools
 
 /**
- * HyperOTA's own list of Xiaomi/partner apps that are safe or risky to turn off.
+ * XyperOTA's own list of Xiaomi/partner apps that are safe or risky to turn off.
  * Written for this app (not copied from other debloaters). Apps are disabled, never removed,
  * and can be turned back on at any time.
  */
@@ -45,7 +45,7 @@ object DebloatList {
         DebloatEntry("com.miui.packageinstaller", "Package installer", Safety.UNSAFE, "Needed to install apps. Never turn off."),
     )
 
-    /** These can't be turned off from HyperOTA at all. */
+    /** These can't be turned off from XyperOTA at all. */
     val protected: Set<String> = entries.filter { it.safety == Safety.UNSAFE }.map { it.pkg }.toSet() +
         setOf("android", "com.android.phone", "com.google.android.gms", "com.android.vending", "com.android.providers.settings")
 }

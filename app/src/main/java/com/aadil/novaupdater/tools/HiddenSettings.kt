@@ -18,7 +18,7 @@ data class Shortcut(
 )
 
 /**
- * Shortcuts to settings screens that already exist on the phone. HyperOTA looks through the
+ * Shortcuts to settings screens that already exist on the phone. XyperOTA looks through the
  * screens that the Settings apps let other apps open, names the ones it recognises, and shows only
  * those. Nothing is forced open and no setting is changed.
  */

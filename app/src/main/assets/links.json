@@ -1,6 +1,6 @@
 {
- "note": "Addresses the HyperOTA app opens on hyperota.app. Replace {build}, {id}, {codename} and {model}. Everything except system app update downloads should open here.",
- "base": "https://hyperota.app/",
+ "note": "Addresses the XyperOTA app opens on xyperota.com. Replace {build}, {id}, {codename} and {model}. Everything except system app update downloads should open here.",
+ "base": "https://xyperota.com/",
  "pages": {
   "build": "builds/{build}/",
   "build_index": "builds/index.json",
@@ -25,7 +25,9 @@
   "whats_new": "index.html#changelog",
   "download_app": "index.html#download",
   "app_tools_guide": "app-tools.html",
-  "privacy": "privacy.html"
+  "privacy": "privacy.html",
+  "terms": "terms.html",
+  "legal": "legal.html"
  },
  "missing_build": "An unknown build address shows a 'no page yet' notice with a link to decode it."
 }

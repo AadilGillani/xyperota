@@ -17,7 +17,7 @@ class LiveSourcesTest {
     private fun get(url: String): String {
         Thread.sleep(3_000)
         val c = URL(url).openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "HyperOTA/0.4 (CI parser check)")
+        c.setRequestProperty("User-Agent", "XyperOTA/0.4 (CI parser check)")
         c.connectTimeout = 20_000; c.readTimeout = 30_000
         return c.inputStream.bufferedReader().use { it.readText() }
     }
@@ -62,7 +62,7 @@ class LiveSourcesTest {
             val cl = com.aadil.novaupdater.core.BuildPage.changelogUrl(html)
             log("buildpage changelog url: $cl")
             if (cl != null) {
-                val (lines, pending) = com.aadil.novaupdater.core.BuildPage.fetchChangelog(cl, "HyperOTA/0.8 (CI parser check)")
+                val (lines, pending) = com.aadil.novaupdater.core.BuildPage.fetchChangelog(cl, "XyperOTA/0.8 (CI parser check)")
                 log("buildpage changelog: ${lines.size} lines, pending=$pending; " + lines.take(4).joinToString(" / "))
             }
         }.onFailure { log("buildpage failed: $it") }

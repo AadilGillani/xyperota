@@ -90,7 +90,7 @@ fun SecretCodesPage(vm: MainViewModel) {
     }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
-            NoteBox("HyperOTA only shows and copies codes; it never dials them. Type a code in Xiaomi's own Phone app. Back up before trying codes, and note Xiaomi turns some off in updates.", Nova.Amber)
+            NoteBox("XyperOTA only shows and copies codes; it never dials them. Type a code in Xiaomi's own Phone app. Back up before trying codes, and note Xiaomi turns some off in updates.", Nova.Amber)
             Spacer(Modifier.height(6.dp))
         }
         if (data == null) item { Text("Couldn't load the code list.", color = Nova.TextDim) }
@@ -158,7 +158,7 @@ fun PhonesPage(vm: MainViewModel) {
     }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
-            Text("Spec sheets shared with the HyperOTA website, written from makers' pages. Rankings use only the numbers we have; phones with no number for a ranking are left out of it.",
+            Text("Spec sheets shared with the XyperOTA website, written from makers' pages. Rankings use only the numbers we have; phones with no number for a ranking are left out of it.",
                 color = Nova.TextDim, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             val up = remember { com.aadil.novaupdater.tools.DeviceCodes.upcoming(context) }
@@ -332,7 +332,7 @@ fun GcamPage(vm: MainViewModel) {
             GradientButton("Find GCam versions", Modifier.fillMaxWidth()) {
                 openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "camera_finder"), "https://www.celsoazevedo.com/files/android/google-camera/dev-suggested/")
             }
-            Text("Opens the GCam Hub's stable list in your browser, where each port's developer is credited. HyperOTA doesn't host GCam files, because they're modified Google apps.",
+            Text("Opens the GCam Hub's stable list in your browser, where each port's developer is credited. XyperOTA doesn't host GCam files, because they're modified Google apps.",
                 color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
@@ -373,7 +373,7 @@ fun BatteryPage2(vm: MainViewModel) {
                     Text("● Battery use", color = Nova.Accent, fontSize = 12.sp)
                     Text("● Charging", color = Nova.Green, fontSize = 12.sp)
                 }
-                if (entries.size < 3) Text("The graph fills in as HyperOTA records your battery. Turn on recording below.", color = Nova.TextDim, fontSize = 12.sp)
+                if (entries.size < 3) Text("The graph fills in as XyperOTA records your battery. Turn on recording below.", color = Nova.TextDim, fontSize = 12.sp)
             }
             Spacer(Modifier.height(10.dp))
             GlassCard {

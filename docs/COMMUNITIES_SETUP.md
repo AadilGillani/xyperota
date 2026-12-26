@@ -47,10 +47,10 @@ community.key=sb_publishable_...
 
 ### 4a. Google Cloud
 
-1. Go to https://console.cloud.google.com and make a project called `HyperOTA`.
+1. Go to https://console.cloud.google.com and make a project called `XyperOTA`.
 2. **Google Auth Platform > Branding** (or **APIs & Services > OAuth consent screen**): app name
-   `HyperOTA`, your support email, audience **External**. Add the privacy page
-   `https://hyperota.app/privacy.html`. Publish the app when it asks (only basic profile and
+   `XyperOTA`, your support email, audience **External**. Add the privacy page
+   `https://xyperota.com/privacy.html`. Publish the app when it asks (only basic profile and
    email are used, so no review is needed).
 3. **Clients > Create client**, type **Web application**, name `Supabase`.
    Under *Authorized redirect URIs* add `https://YOUR-PROJECT.supabase.co/auth/v1/callback`
@@ -116,4 +116,4 @@ Admin tab to make moderators and new topic communities.
 - Pictures are shrunk and re-saved before upload, which removes location and camera data.
 - Deleting an account in the app deletes the account, profile, posts, comments, votes, follows,
   pictures and notifications. Google Play also needs a web address for deletion requests:
-  `https://hyperota.app/community/delete-account.html`.
+  `https://xyperota.com/community/delete-account.html`.

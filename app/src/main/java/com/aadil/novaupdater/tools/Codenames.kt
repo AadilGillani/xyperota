@@ -3,7 +3,7 @@ package com.aadil.novaupdater.tools
 import android.content.Context
 import org.json.JSONObject
 
-/** Themes Xiaomi often uses for codenames. HyperOTA's own list, used to group and spot unused names. */
+/** Themes Xiaomi often uses for codenames. XyperOTA's own list, used to group and spot unused names. */
 object Codenames {
 
     val THEMES: Map<String, List<String>> = mapOf(

@@ -32,8 +32,8 @@ jobs:
           ./gradlew assembleFullDebug assemblePlayDebug --stacktrace
           mkdir -p out
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          cp app/build/outputs/apk/full/debug/app-full-debug.apk "out/HyperOTA-${V}-test-${GITHUB_RUN_NUMBER}.apk"
-          cp app/build/outputs/apk/play/debug/app-play-debug.apk "out/HyperOTA-${V}-play-test-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk "out/XyperOTA-${V}-test-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/play/debug/app-play-debug.apk "out/XyperOTA-${V}-play-test-${GITHUB_RUN_NUMBER}.apk"
           sha256sum out/*.apk | tee out/SHA256.txt
 
       - name: Check data sources (does not block the build)
@@ -49,7 +49,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HyperOTA-debug-apk
+          name: XyperOTA-debug-apk
           path: out/*
           if-no-files-found: error
 
@@ -63,6 +63,6 @@ jobs:
           { echo "**What's new in $V**"; echo; cat notes.md; echo; echo "Install over the previous test build. SHA-256 in SHA256.txt. Test build from commit ${GITHUB_SHA::7}."; } > release.md
           gh release delete test-build --yes --cleanup-tag || true
           gh release create test-build out/* \
-            --title "HyperOTA $V (test build ${GITHUB_RUN_NUMBER})" \
+            --title "XyperOTA $V (test build ${GITHUB_RUN_NUMBER})" \
             --notes-file release.md \
             --prerelease --target "${GITHUB_SHA}"

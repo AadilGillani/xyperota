@@ -107,8 +107,25 @@ fun NovaApp(vm: MainViewModel) {
     var reportFor by remember { mutableStateOf(false) }
     var linkFor by remember { mutableStateOf(false) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    // First launch: the legal notice, once.
+    val notices = remember { appContext.getSharedPreferences("nova_settings", android.content.Context.MODE_PRIVATE) }
+    var showNotice by remember { mutableStateOf(!notices.getBoolean("notice_seen", false)) }
+    if (showNotice) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            containerColor = Nova.Card,
+            title = { Text("Welcome to XyperOTA", color = Nova.Text) },
+            text = {
+                Text("A free, ad-free app and ROM update checker " + com.aadil.novaupdater.core.Legal.TAGLINE + ".\n\n" +
+                    com.aadil.novaupdater.core.Legal.NOTICE, color = Nova.TextDim)
+            },
+            confirmButton = {
+                TextButton(onClick = { notices.edit().putBoolean("notice_seen", true).apply(); showNotice = false }) { Text("Continue") }
+            },
+        )
+    }
     var showWhatsNew by remember { mutableStateOf(WhatsNew.shouldShow(appContext, com.aadil.novaupdater.BuildConfig.VERSION_NAME)) }
-    if (showWhatsNew) FullPage("What's new in ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", { showWhatsNew = false }) { WhatsNewContent() }
+    if (showWhatsNew && !showNotice) FullPage("What's new in ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", { showWhatsNew = false }) { WhatsNewContent() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.inspectApk(uri, expectedPackage)
@@ -245,7 +262,7 @@ fun NovaApp(vm: MainViewModel) {
     )
 }
 
-/** HyperOTA's own bottom bar: the selected tab gets a filled gradient tile. */
+/** XyperOTA's own bottom bar: the selected tab gets a filled gradient tile. */
 @Composable
 private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
     val hyper = Nova.Hyper

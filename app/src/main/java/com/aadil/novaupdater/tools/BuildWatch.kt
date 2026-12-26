@@ -75,7 +75,7 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val open = PendingIntent.getActivity(context, 0, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("HyperOTA")
+                .setContentTitle("XyperOTA")
                 .setContentText(text)
                 .setContentIntent(open)
                 .setAutoCancel(true)

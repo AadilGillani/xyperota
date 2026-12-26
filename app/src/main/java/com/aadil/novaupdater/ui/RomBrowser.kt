@@ -299,10 +299,10 @@ private fun BuildDetail(vm: MainViewModel, r: RomRow, onClose: () -> Unit) {
             }
             if (site) {
                 Spacer(Modifier.height(8.dp))
-                OutlineButton("Open on hyperota.app", Modifier.fillMaxWidth()) { openUrl(context, com.aadil.novaupdater.tools.SiteLinks.buildPage(r.build)) }
+                OutlineButton("Open on xyperota.com", Modifier.fillMaxWidth()) { openUrl(context, com.aadil.novaupdater.tools.SiteLinks.buildPage(r.build)) }
             }
             Text(
-                "System updates install through Xiaomi's own updater. Flashing a ROM by hand can wipe your phone, so HyperOTA never flashes anything.",
+                "System updates install through Xiaomi's own updater. Flashing a ROM by hand can wipe your phone, so XyperOTA never flashes anything.",
                 color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
             )
             Spacer(Modifier.height(24.dp))

@@ -16,7 +16,7 @@ object CrashLog {
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             runCatching {
                 val text = buildString {
-                    appendLine("HyperOTA ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}")
+                    appendLine("XyperOTA ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}")
                     appendLine("${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}), Android ${Build.VERSION.RELEASE}, ${Build.VERSION.INCREMENTAL}")
                     appendLine("Time: ${java.util.Date()}  Thread: ${t.name}")
                     appendLine()
@@ -33,7 +33,7 @@ object CrashLog {
     fun share(context: Context): Boolean {
         val text = read(context) ?: return false
         val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-            .putExtra(Intent.EXTRA_SUBJECT, "HyperOTA crash report")
+            .putExtra(Intent.EXTRA_SUBJECT, "XyperOTA crash report")
         context.startActivity(Intent.createChooser(i, "Share crash report").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return true
     }

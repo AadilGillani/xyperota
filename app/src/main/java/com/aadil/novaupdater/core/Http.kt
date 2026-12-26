@@ -90,6 +90,6 @@ class Http(private val cacheDir: File) {
 
     companion object {
         const val DEFAULT_MAX_AGE = 3 * 60 * 60 * 1000L // 3 hours
-        const val USER_AGENT = "HyperOTA/0.8 (Android; personal update checker)"
+        const val USER_AGENT = "XyperOTA/0.8 (Android; personal update checker)"
     }
 }

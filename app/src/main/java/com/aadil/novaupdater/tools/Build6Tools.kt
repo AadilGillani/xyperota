@@ -163,14 +163,17 @@ object HeatTest {
     }
 }
 
-/** Our own website's build pages. Used instead of other sites once hyperota.app is online. */
+/** Our own website's build pages. Used instead of other sites once xyperota.com is online. */
 object SiteLinks {
-    const val BASE = "https://hyperota.app"
+    const val BASE = "https://xyperota.com"
     @Volatile private var live: Boolean? = null
 
     fun buildPage(build: String) = "$BASE/builds/$build/"
 
-    suspend fun isLive(): Boolean = live ?: withContext(Dispatchers.IO) {
+    /** False until the domain is confirmed as ours, so the app never opens a site someone else may own. */
+    const val CLAIMED = false
+
+    suspend fun isLive(): Boolean = if (!CLAIMED) false else live ?: withContext(Dispatchers.IO) {
         val ok = runCatching {
             val c = URL("$BASE/").openConnection() as HttpURLConnection
             c.requestMethod = "HEAD"; c.connectTimeout = 6000; c.readTimeout = 6000

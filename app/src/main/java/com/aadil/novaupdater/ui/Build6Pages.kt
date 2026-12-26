@@ -219,7 +219,7 @@ fun VerifyPage(vm: MainViewModel) {
         GlassCard {
             OutlinedTextField(expected, { expected = it.trim().lowercase().take(64) }, label = { Text("Published MD5") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(), textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Nova.Mono, fontSize = 13.sp))
-            Text("Copy it from the build page. HyperOTA fills it in for builds in its own list.", color = Nova.TextFaint, fontSize = 12.sp,
+            Text("Copy it from the build page. XyperOTA fills it in for builds in its own list.", color = Nova.TextFaint, fontSize = 12.sp,
                 modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(10.dp))
             GradientButton(if (progress != null) "Checking…" else "Pick the downloaded file", Modifier.fillMaxWidth(), enabled = progress == null) {
@@ -260,7 +260,7 @@ fun VerifyPage(vm: MainViewModel) {
                     }
                 }
             }
-            Text("Tap one to use its MD5. From the shared list on the HyperOTA website.", color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            Text("Tap one to use its MD5. From the shared list on the XyperOTA website.", color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -333,7 +333,7 @@ fun FlashingGuidesPage(vm: MainViewModel) {
             Tags("Wipes your phone" to Nova.Red)
             Para("Xiaomi's own way to relock is to reinstall the official package with the flash_all_lock script, which is what Clean all and lock runs. Follow guide 3 with that option and the official package.", Nova.Text)
         }
-        Para("HyperOTA never flashes, unlocks or wipes anything itself.", Nova.TextFaint, 12)
+        Para("XyperOTA never flashes, unlocks or wipes anything itself.", Nova.TextFaint, 12)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -606,7 +606,7 @@ fun RolloutAlertsPage(vm: MainViewModel) {
     val rows: List<RomRow> = roms.rows
     val regions = rows.map { it.region }.filter { it != "Unknown" }.distinct().sorted()
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Para("Pick the regions you care about. Every hour, HyperOTA reads the public build list for your phone and sends a notification when a new build shows up in one of them.")
+        Para("Pick the regions you care about. Every hour, XyperOTA reads the public build list for your phone and sends a notification when a new build shows up in one of them.")
         GlassCard {
             when {
                 roms.loading && rows.isEmpty() -> Text("Loading regions…", color = Nova.TextDim)
@@ -630,7 +630,7 @@ fun RolloutAlertsPage(vm: MainViewModel) {
                 RolloutWatchWorker.setRegions(context, picked)
                 vm.toast(if (picked.isEmpty()) "Region alerts off." else "Watching ${picked.sorted().joinToString(", ")}. You'll get a notification for each new build there.")
             }
-            Text("Notifications need to be allowed for HyperOTA. The first check only records today's builds.", color = Nova.TextFaint, fontSize = 12.sp,
+            Text("Notifications need to be allowed for XyperOTA. The first check only records today's builds.", color = Nova.TextFaint, fontSize = 12.sp,
                 modifier = Modifier.padding(top = 6.dp))
         }
         Spacer(Modifier.height(24.dp))

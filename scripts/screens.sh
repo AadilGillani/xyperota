@@ -25,7 +25,8 @@ has() { dump | grep -q "text=\"$1\""; }
 launch() {
   A am force-stop $PKG; sleep 1
   A monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 9
-  if has "What's new in $1" || dump | grep -q "What's new"; then A input keyevent 4; sleep 2; fi
+  if dump | grep -q 'text="Continue"'; then shot "first-launch-$1"; tap Continue; fi
+  if dump | grep -q "What's new"; then A input keyevent 4; sleep 2; fi
 }
 swipe_up() { local h; h=$(A wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2); local w; w=$(A wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f1); A input swipe $((w/2)) $((h*7/10)) $((w/2)) $((h*3/10)) 300; sleep 1; }
 

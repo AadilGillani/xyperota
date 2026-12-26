@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** How the app is laid out: like a HyperOS system app, or HyperOTA's own look. */
+/** How the app is laid out: like a HyperOS system app, or XyperOTA's own look. */
 enum class UiStyle(val label: String, val description: String) {
     HYPEROS("HyperOS", "Looks like HyperOS Settings and Updater"),
     STANDARD("Classic", "The original look, with gradients"),

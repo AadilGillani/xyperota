@@ -98,7 +98,7 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
     LazyColumn(state = androidx.compose.foundation.lazy.rememberLazyListState(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("HyperOTA", color = Nova.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                Text("XyperOTA", color = Nova.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 8.dp))
                 IconButton(onClick = { vm.refreshAll() }) { Icon(Icons.Filled.Refresh, "Refresh everything", tint = Nova.Text) }
             }
         }
@@ -195,7 +195,7 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
                 SettingRow(Icons.Filled.Memory, Color(0xFF3482FF), "Spec sheet", "Display, chip, cameras, battery and more", onClick = { onOpenTool(ToolPage.SPECS) })
                 SettingRow(Icons.Filled.Shield, Color(0xFF1DB26B), "Support and end of life", "Security patch ${d.securityPatch}",
                     value = timeLeft(life?.eolDate)?.first, onClick = { onOpenTool(ToolPage.SUPPORT) })
-                SettingRow(Icons.Filled.Newspaper, Color(0xFFFF8A00), "News", "New builds for your phone and HyperOTA news", onClick = { onOpenTool(ToolPage.NEWS) })
+                SettingRow(Icons.Filled.Newspaper, Color(0xFFFF8A00), "News", "New builds for your phone and XyperOTA news", onClick = { onOpenTool(ToolPage.NEWS) })
             }
         }
 
@@ -224,15 +224,14 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own " +
-                    "updater; HyperOTA never flashes anything. Not affiliated with or endorsed by Xiaomi.",
+                "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own updater; XyperOTA never flashes anything. " + com.aadil.novaupdater.core.Legal.NOTICE,
                 color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
     }
 }
 
-/** The version as a large soft-blue number with a glow behind it: HyperOTA's own artwork, not Xiaomi's logo. */
+/** The version as a large soft-blue number with a glow behind it: XyperOTA's own artwork, not Xiaomi's logo. */
 @Composable
 private fun VersionArt(number: String) {
     val accent = Nova.Accent
@@ -252,7 +251,7 @@ private fun VersionArt(number: String) {
     }
 }
 
-/** Overview in HyperOTA's own style. */
+/** Overview in XyperOTA's own style. */
 @Composable
 private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Unit, onOpenTool: (ToolPage) -> Unit) {
     val d = vm.device
@@ -277,8 +276,8 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
                 LogoMark(40.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("HyperOTA", color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("for HyperOS & MIUI phones", color = Nova.TextDim, fontSize = 13.sp)
+                    Text("XyperOTA", color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(com.aadil.novaupdater.core.Legal.TAGLINE, color = Nova.TextDim, fontSize = 13.sp)
                 }
                 IconButton(onClick = { vm.refreshAll() }) {
                     Icon(Icons.Filled.Refresh, "Refresh everything", tint = Nova.Text)
@@ -447,8 +446,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
         item {
             Spacer(Modifier.height(14.dp))
             Text(
-                "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own " +
-                    "updater; HyperOTA never flashes anything. Not affiliated with or endorsed by Xiaomi.",
+                "ROM data from MobileOS Updates, a fan-made site. System updates install through Xiaomi's own updater; XyperOTA never flashes anything. " + com.aadil.novaupdater.core.Legal.NOTICE,
                 color = Nova.TextFaint, fontSize = 12.sp,
             )
         }

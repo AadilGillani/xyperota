@@ -8,7 +8,7 @@ data class CodeGroup(val id: String, val title: String, val intro: String, val c
 data class SecretCodeData(val checked: String, val groups: List<CodeGroup>, val sources: Map<String, String>, val leftOut: List<String>, val otherBrands: List<Pair<String, String>>)
 
 /**
- * Xiaomi dialer codes, from the same checked list as the HyperOTA website (assets/secret_codes.json).
+ * Xiaomi dialer codes, from the same checked list as the XyperOTA website (assets/secret_codes.json).
  * The app only shows and copies codes. It never dials one.
  */
 object SecretCodes {

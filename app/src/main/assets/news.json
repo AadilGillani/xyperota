@@ -1,7 +1,7 @@
 {
- "note": "Posts written for HyperOTA. Newest first. Build news is added automatically from data/roms.json.",
+ "note": "Posts written for XyperOTA. Newest first. Build news is added automatically from data/roms.json.",
  "posts": [
-  {"date": "2026-12-26", "tag": "App", "title": "HyperOTA 0.7 is on the way",
+  {"date": "2026-12-26", "tag": "App", "title": "XyperOTA 0.7 is on the way",
    "body": "Seven new tools: a notification fixer, a checklist to turn off ads, an update doctor that explains why you don't have an update yet, undo for system app updates, auto-start after restart, debloat lists you can share, and an undo log for every change.",
    "link": "index.html#changelog"},
   {"date": "2026-12-26", "tag": "App", "title": "0.6.2 removes the home screen widget for now",

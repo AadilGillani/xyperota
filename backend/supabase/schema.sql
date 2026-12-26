@@ -1,4 +1,4 @@
--- HyperOTA Communities: database for Supabase (free plan).
+-- XyperOTA Communities: database for Supabase (free plan).
 -- Run this whole file once in the Supabase dashboard: SQL Editor > New query > paste > Run.
 -- It is safe to run again: it creates what is missing and replaces functions and policies.
 --
@@ -892,7 +892,7 @@ insert into communities (slug, kind, name, description, rules) values
   ('help', 'topic', 'Help desk', 'Ask for help with any Xiaomi, Redmi or POCO phone. Say your phone and build number.', null),
   ('updates', 'topic', 'Update news', 'New builds and rollouts. Post the build number and region.', null),
   ('customisation', 'topic', 'Themes and customisation', 'Home screens, themes, icons, fonts and widgets.', null),
-  ('turbo-enhancer', 'topic', 'HyperOTA app', 'Ideas, bugs and feedback for the HyperOTA app.', null)
+  ('turbo-enhancer', 'topic', 'XyperOTA app', 'Ideas, bugs and feedback for the XyperOTA app.', null)
 on conflict (slug) do nothing;
 
 insert into communities (slug, kind, name, codename, description) values

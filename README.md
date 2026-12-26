@@ -1,8 +1,8 @@
-# HyperOTA
+# XyperOTA
 
-A free, ad-free updater and inspector for HyperOS & MIUI phones. Works with Xiaomi, Redmi and POCO phones on HyperOS and MIUI.
+> Independent project, not affiliated with, endorsed or sponsored by Xiaomi, and not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi, used only to describe compatible devices.
 
-> Version 0.2, test build. Not affiliated with or endorsed by Xiaomi. Xiaomi, HyperOS and MIUI are trademarks of Xiaomi Corporation.
+A free, ad-free app and ROM update checker for Xiaomi, Redmi and POCO phones.
 
 **Editions:** Play (no app installing, no full app list) and Full on GitHub (everything).
 
@@ -13,7 +13,7 @@ A free, ad-free updater and inspector for HyperOS & MIUI phones. Works with Xiao
 - **System apps:** lists your HyperOS/MIUI system apps, compares them with MobileOS Updates (Global or China), and shows what's newer.
 - **All apps:** checks every installed app against APKMirror's public pages and feeds.
 - **Inside each app (LibChecker-style):** native libraries, ABIs, frameworks, activities, services, receivers, providers, permissions and known tracker SDKs.
-- **Safe install flow:** you download the APK on the source site, pick the file, and HyperOTA checks the package name, version and signing key and shows exactly what changes inside the app before Android asks you to confirm. Root installer appears only on rooted phones.
+- **Safe install flow:** you download the APK on the source site, pick the file, and XyperOTA checks the package name, version and signing key and shows exactly what changes inside the app before Android asks you to confirm. Root installer appears only on rooted phones.
 - **Change history:** records what each app update changed (components, permissions, trackers, libraries).
 - **Community reports (optional):** warn before updating a version others report as broken. Needs your own free Supabase project; see `docs/REPORTS_SETUP.md`.
 - **Themes:** Nova Dark, Material You and AMOLED true black.

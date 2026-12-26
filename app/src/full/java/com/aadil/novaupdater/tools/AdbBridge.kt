@@ -19,7 +19,7 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
 
 /**
- * Wireless ADB mode (GitHub edition): HyperOTA pairs with the phone's own Wireless debugging,
+ * Wireless ADB mode (GitHub edition): XyperOTA pairs with the phone's own Wireless debugging,
  * like a computer would, and runs the same allow-listed commands as the Shizuku mode.
  * Uses libadb-android (Apache-2.0 option of its dual licence).
  */
@@ -37,7 +37,7 @@ class AdbBridge private constructor(dir: File) : AbsAdbConnectionManager() {
             cert = CertificateFactory.getInstance("X.509").generateCertificate(certFile.inputStream())
         } else {
             val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-            val name = X500Name("CN=HyperOTA")
+            val name = X500Name("CN=XyperOTA")
             val now = System.currentTimeMillis()
             val builder = JcaX509v3CertificateBuilder(
                 name, BigInteger.valueOf(now), Date(now - 86_400_000L), Date(now + 20L * 365 * 86_400_000L), name, kp.public,
@@ -54,7 +54,7 @@ class AdbBridge private constructor(dir: File) : AbsAdbConnectionManager() {
 
     override fun getPrivateKey(): PrivateKey = key
     override fun getCertificate(): Certificate = cert
-    override fun getDeviceName(): String = "HyperOTA"
+    override fun getDeviceName(): String = "XyperOTA"
 
     companion object {
         @Volatile private var instance: AdbBridge? = null

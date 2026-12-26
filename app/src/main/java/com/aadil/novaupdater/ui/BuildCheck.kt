@@ -105,12 +105,12 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                         }
                         InfoRow("Builds listed for this phone", r.totalBuilds.toString())
                         Spacer(Modifier.height(8.dp))
-                        OutlineButton("Open on hyperota.app", Modifier.fillMaxWidth()) { openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "build", "build" to (r.matches.firstOrNull()?.raw ?: r.newestInBranch?.raw ?: ""))) }
+                        OutlineButton("Open on xyperota.com", Modifier.fillMaxWidth()) { openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "build", "build" to (r.matches.firstOrNull()?.raw ?: r.newestInBranch?.raw ?: ""))) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Source: MobileOS Updates, a fan-made site. HyperOTA doesn't contact Xiaomi's servers.",
+                    "Source: MobileOS Updates, a fan-made site. XyperOTA doesn't contact Xiaomi's servers.",
                     color = Nova.TextFaint, fontSize = 11.sp,
                 )
             }

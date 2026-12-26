@@ -1,12 +1,12 @@
 # Store listing draft (Play edition)
 
-**Title (30 max):** HyperOTA: App Updater
+**Title (30 max):** XyperOTA: app and ROM updates
 
-**Short description (80 max):** Check HyperOS & MIUI system app and ROM updates. Free, no ads.
+**Short description (80 max):** Check system app and ROM updates for your phone. Free, no ads.
 
 **Full description:**
 
-HyperOTA helps you keep a Xiaomi, Redmi or POCO phone up to date. It works with phones on HyperOS and MIUI.
+XyperOTA helps you keep a Xiaomi, Redmi or POCO phone up to date. It works with phones on HyperOS and MIUI.
 
 What it does
 - Shows your phone's model, codename, ROM build, branch and security patch.
@@ -14,18 +14,18 @@ What it does
 - Lists your system apps and shows which have newer versions, from Global or China builds.
 - Looks inside apps: libraries, permissions, components and known tracker SDKs.
 - Records what changed inside an app after each update.
-- Themes: Midnight, Material You and AMOLED black.
+- Themes: light, dark and AMOLED, with Monet (wallpaper) colours.
 
 Free, with no ads and no account. Data comes from public sources; downloads open on the source's website.
 
-Not affiliated with or endorsed by Xiaomi. Xiaomi, HyperOS and MIUI are trademarks of Xiaomi Corporation.
+Independent project, not affiliated with, endorsed or sponsored by Xiaomi, and not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi, used only to describe compatible devices.
 
 Notes
 - Avoid speed-boost or cleaner claims; the app doesn't speed up the phone.
-- Mention brands once, as compatibility. No keyword lists.
+- Mention brands once, as compatibility. No keyword lists. No Xiaomi names in the title, no Xiaomi logos, fonts or look-alike icon, and never the word official.
 
 # GitHub topics
 hyperos, miui, xiaomi, redmi, poco, android, app-updater, apk-analyzer, kotlin, jetpack-compose
 
 # Repo description
-HyperOTA: free, ad-free updater and inspector for Xiaomi, Redmi and POCO phones on HyperOS and MIUI. Not affiliated with Xiaomi.
+XyperOTA: free, ad-free updater and inspector for Xiaomi, Redmi and POCO phones on HyperOS and MIUI. Not affiliated with Xiaomi.
