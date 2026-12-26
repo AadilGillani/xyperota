@@ -942,11 +942,11 @@ private fun BatteryPage(vm: MainViewModel) {
 @Composable
 private fun DecoderPage(vm: MainViewModel) {
     var text by remember { mutableStateOf(vm.device.romBuild.raw) }
-    val build = com.aadil.novaupdater.tools.Decoder.build(text)
+    val build = com.aadil.novaupdater.tools.Decoder.build(text.uppercase().replace(Regex("""\.[CD]\d{2}$"""), ""))
     val model = if (build == null) com.aadil.novaupdater.tools.Decoder.model(text) else null
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
-            Text("Type a build number like OS3.0.304.0.WNNMIXM, or a model number like M2012K11AG or ${vm.device.model}.",
+            Text("Type a build number like OS3.0.304.0.WNNMIXM (endings like .C07 too), or a model number like M2012K11AG or ${vm.device.model}.",
                 color = Nova.TextDim, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
@@ -968,6 +968,7 @@ private fun DecoderPage(vm: MainViewModel) {
             if (rows == null) {
                 if (text.isNotBlank()) NoteBox("That doesn't look like a Xiaomi model or build number.", Nova.Amber)
             } else {
+                if (build != null) { BuildPillsCard(text); Spacer(Modifier.height(10.dp)) }
                 GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
                     rows.forEachIndexed { i, (part, meaning) ->
                         if (i > 0) ThinDivider()
