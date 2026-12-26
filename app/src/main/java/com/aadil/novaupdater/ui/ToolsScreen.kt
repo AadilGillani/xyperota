@@ -104,7 +104,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 
-private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT }
+private enum class ToolPage { CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO }
 
 @Composable
 fun ToolsScreen(vm: MainViewModel) {
@@ -137,6 +137,13 @@ fun ToolsScreen(vm: MainViewModel) {
         ToolPage.HARDWARE -> SubPage("Screen and hardware tests", back) { HardwareTestsPage(vm) }
         ToolPage.HEAT -> SubPage("Heat and throttling test", back) { HeatTestPage(vm) }
         ToolPage.ROLLOUT -> SubPage("Rollout alerts by region", back) { RolloutAlertsPage(vm) }
+        ToolPage.NOTIF -> SubPage("Notification fixer", back) { NotificationFixerPage(vm) }
+        ToolPage.ADS -> SubPage("Turn off ads", back) { AdsWizardPage(vm) }
+        ToolPage.DOCTOR -> SubPage("Update doctor", back) { UpdateDoctorPage(vm) }
+        ToolPage.ROLLBACKAPP -> SubPage("Undo a system app update", back) { RollbackPage(vm) }
+        ToolPage.AUTOSTART -> SubPage("Auto-start after restart", back) { AutoStartPage(vm) }
+        ToolPage.PROFILES -> SubPage("Debloat lists", back) { DebloatProfilesPage(vm) }
+        ToolPage.UNDO -> SubPage("Undo log", back) { UndoLogPage(vm) }
     }
 }
 
@@ -146,6 +153,9 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
             ScreenHeader("Tools", "Extras for HyperOS & MIUI phones")
+            ToolCard(Icons.Rounded.NotificationsActive, Nova.Amber, "Notification fixer", "Late WhatsApp or bank alerts? Fix the settings that stop them") { open(ToolPage.NOTIF) }
+            ToolCard(Icons.Rounded.VisibilityOff, Nova.Red, "Turn off ads", "Every place HyperOS shows ads, one by one") { open(ToolPage.ADS) }
+            ToolCard(Icons.Rounded.Upcoming, Nova.Cyan, "Update doctor", "Why you don't have the update yet") { open(ToolPage.DOCTOR) }
             ToolCard(Icons.Rounded.HealthAndSafety, Nova.Green, "Device check", "Score, security, support dates, storage and battery") { open(ToolPage.CHECK) }
             ToolCard(Icons.Rounded.Upcoming, Nova.Accent, "System updates", "Every build for your phone by region, with changelogs") { open(ToolPage.ROMS) }
             ToolCard(Icons.Rounded.NotificationsActive, Nova.Accent, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts") { open(ToolPage.UPCOMING) }
@@ -158,6 +168,10 @@ private fun ToolsHome(vm: MainViewModel, open: (ToolPage) -> Unit) {
             ToolCard(Icons.Rounded.VisibilityOff, Nova.Accent2, "Hidden settings", "Settings screens your phone has but doesn't show") { open(ToolPage.HIDDEN) }
             ToolCard(Icons.Rounded.CleaningServices, Nova.Amber, "Debloater",
                 if (ShellBridge.SUPPORTED) "Turn off preinstalled apps, with what each one does" else "Available in the GitHub edition") { open(ToolPage.DEBLOAT) }
+            ToolCard(Icons.Rounded.CleaningServices, Nova.Accent2, "Debloat lists", "Save, share and restore the apps you turned off") { open(ToolPage.PROFILES) }
+            ToolCard(Icons.Rounded.Difference, Nova.Amber, "Undo a system app update", "Go back to the version that came with your system") { open(ToolPage.ROLLBACKAPP) }
+            ToolCard(Icons.Rounded.Lock, Nova.Cyan, "Auto-start after restart", "Turn Wireless debugging back on for Shizuku, on trusted Wi-Fi") { open(ToolPage.AUTOSTART) }
+            ToolCard(Icons.Rounded.Difference, Nova.Accent, "Undo log", "Every change the app made, with one-tap undo") { open(ToolPage.UNDO) }
             ToolCard(Icons.Rounded.Call, Nova.Cyan, "Phone app", "Switch between the Xiaomi and Google phone apps") { open(ToolPage.DIALER) }
             ToolCard(Icons.Rounded.ViewCarousel, Nova.Accent2, "Recents style", "Opens Home screen settings: Arrange items in Recents") {
                 val s = HiddenSettings.recentsShortcut(context)

@@ -26,6 +26,18 @@ object ShellBridge {
         "cmd power set-mode ",
     )
 
+    /** Exact command shapes added in build 7 (notification fixer, system app rollback, auto-start). */
+    private val PKG = "[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+"
+    val ALLOWED_EXACT = listOf(
+        Regex("cmd deviceidle whitelist [+-]$PKG"),
+        Regex("cmd appops (set $PKG RUN_ANY_IN_BACKGROUND (allow|default|ignore)|get $PKG RUN_ANY_IN_BACKGROUND)"),
+        Regex("am (set-standby-bucket $PKG (active|working_set|frequent|rare|restricted)|get-standby-bucket $PKG)"),
+        Regex("cmd package uninstall-system-updates $PKG"),
+        Regex("pm grant com\\.aadil\\.turboenhancer\\.full android\\.permission\\.WRITE_SECURE_SETTINGS"),
+    )
+
+    fun allowed(command: String) = ALLOWED.any { command.startsWith(it) } || ALLOWED_EXACT.any { it.matches(command) }
+
     private const val REQUEST_CODE = 4711
     private var service: IShellService? = null
 
@@ -76,7 +88,7 @@ object ShellBridge {
 
     /** Runs an allow-listed command through Shizuku if you allowed it, otherwise through the ADB mode. */
     suspend fun run(context: Context, command: String): Result<String> = runCatching {
-        require(ALLOWED.any { command.startsWith(it) }) { "Command not allowed" }
+        require(allowed(command)) { "Command not allowed" }
         val out = when {
             hasPermission() -> bind(context).run(command)
             adbConnected(context) -> adbRun(context, command)

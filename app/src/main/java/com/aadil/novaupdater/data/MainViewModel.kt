@@ -710,7 +710,75 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setBatterySaver(on: Boolean) {
         viewModelScope.launch {
             val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "cmd power set-mode " + if (on) "1" else "0")
+            if (r.isSuccess) com.aadil.novaupdater.tools.TweakLog.add(getApplication(), if (on) "Battery saver on" else "Battery saver off", "cmd power set-mode " + if (on) "0" else "1")
             _message.value = r.fold({ if (on) "Battery saver on." else "Battery saver off." }, { "Couldn't switch battery saver: ${it.message}" })
+        }
+    }
+
+    // ---------------------------------------------------------------- build 7
+
+    /** Runs allow-listed commands for one change and records each one in the undo log. */
+    suspend fun runLogged(title: String, steps: List<Pair<String, String?>>, note: String? = null): Boolean {
+        var ok = true
+        for ((cmd, undo) in steps) {
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), cmd)
+            if (r.isSuccess) com.aadil.novaupdater.tools.TweakLog.add(getApplication(), title, undo, note)
+            else { ok = false; _message.value = "Couldn't finish: ${r.exceptionOrNull()?.message}"; break }
+        }
+        return ok
+    }
+
+    fun fixNotifications(pkg: String, label: String, done: () -> Unit) {
+        viewModelScope.launch {
+            val ok = runLogged("Notification fix for $label", com.aadil.novaupdater.tools.NotificationFixer.fixCommands(pkg))
+            if (ok) _message.value = "$label can now run in the background. Also check Autostart and lock it in Recents."
+            done()
+        }
+    }
+
+    fun rollbackSystemApp(pkg: String, label: String, done: () -> Unit) {
+        viewModelScope.launch {
+            val ok = runLogged("Rolled back $label to the ROM's version",
+                listOf(com.aadil.novaupdater.tools.SystemAppRollback.command(pkg) to null),
+                "To get the newer version again, update it from the Updates tab or the store.")
+            if (ok) _message.value = "$label is back to the version that came with your system."
+            done()
+        }
+    }
+
+    /** Turns off every app in a profile that's on this phone, skipping protected apps. */
+    fun applyProfile(p: com.aadil.novaupdater.tools.DebloatProfile, done: (Int, Int) -> Unit) {
+        viewModelScope.launch {
+            val pm = getApplication<Application>().packageManager
+            var off = 0; var skipped = 0
+            val set = (toolPrefs.getStringSet("disabled_by_us", emptySet()) ?: emptySet()).toMutableSet()
+            for (pkg in p.packages) {
+                val installed = runCatching { pm.getApplicationInfo(pkg, 0).enabled }.getOrNull()
+                if (installed != true || pkg in com.aadil.novaupdater.tools.DebloatList.protected ||
+                    com.aadil.novaupdater.tools.DebloatList.entries.any { it.pkg == pkg && it.safety == com.aadil.novaupdater.tools.Safety.UNSAFE }
+                ) { skipped++; continue }
+                val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "pm disable-user --user 0 $pkg")
+                if (r.isSuccess) {
+                    off++; set.add(pkg)
+                    com.aadil.novaupdater.tools.TweakLog.add(getApplication(), "Turned off $pkg (profile ${p.name})", "pm enable --user 0 $pkg")
+                } else skipped++
+            }
+            toolPrefs.edit().putStringSet("disabled_by_us", set).apply()
+            refreshDebloat()
+            done(off, skipped)
+        }
+    }
+
+    fun currentDebloatProfile(name: String) = com.aadil.novaupdater.tools.DebloatProfile(
+        name, "${android.os.Build.MODEL} (${device.codename})",
+        (toolPrefs.getStringSet("disabled_by_us", emptySet()) ?: emptySet()).sorted(),
+    )
+
+    fun grantWriteSecure(done: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "pm grant com.aadil.turboenhancer.full android.permission.WRITE_SECURE_SETTINGS")
+            _message.value = r.fold({ "Done. Turbo Enhancer can now turn Wireless debugging on after a restart." }, { "Couldn't grant it: ${it.message}" })
+            done(r.isSuccess)
         }
     }
 
@@ -863,6 +931,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val set = (toolPrefs.getStringSet("disabled_by_us", emptySet()) ?: emptySet()).toMutableSet()
                 if (enable) set.remove(pkg) else set.add(pkg)
                 toolPrefs.edit().putStringSet("disabled_by_us", set).apply()
+                com.aadil.novaupdater.tools.TweakLog.add(getApplication(),
+                    (if (enable) "Turned on " else "Turned off ") + row.entry.name,
+                    if (enable) "pm disable-user --user 0 $pkg" else "pm enable --user 0 $pkg")
                 _message.value = if (enable) "${row.entry.name} is back on." else "${row.entry.name} is turned off. You can turn it back on here anytime."
             }.onFailure { _message.value = "Couldn't change ${row.entry.name}: ${it.message}" }
             refreshDebloat()
