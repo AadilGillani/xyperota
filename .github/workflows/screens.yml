@@ -42,9 +42,9 @@ jobs:
       - name: Screenshots on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           arch: x86_64
-          target: google_apis
+          target: default
           profile: pixel_6
           emulator-boot-timeout: 1500
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
