@@ -9,7 +9,7 @@
 - What's new page in Settings, shown once after each update
 
 ## 0.6.2
-- Fixed: updates refused on HyperOS with "package appears to be invalid". The home screen widget caused it, so it's left out until it's fixed
+- Home screen widget left out while we find why HyperOS refused updates with "package appears to be invalid"
 
 ## 0.6.1
 - Decoder pills: each part of a build number as a coloured pill with a tip
