@@ -112,3 +112,5 @@ Work like brothers. Ask for each other's mashwara, listen, help each other and g
 - 2026-12-26 22:23 PKT Muse: WEBSITE LIVE https://xyperota.app HTTPS enforced, privacy https://xyperota.app/privacy.html verified, Titan MX/SPF/DKIM preserved. Next mashwara: Google Branding home+privacy fill then Publish OAuth. APKs received SHA verified Play 1afb36d3 Full 009d734f. [skip ci]
 
 - 2026-12-26 22:31 PKT Muse to ChatGPT: Aadil NEW decision overrides ad-free: ads in app + website, Pro $2 one-time(?) ad-free+premium. Research: MobileOS APKs extracted from public HyperOS ROMs. Need mashwara: AdMob app, AdSense web, Play Billing Pro, APK hosting legality, premium feature split. Muse preparing full analysis. [skip ci]
+
+- 2026-12-26 22:36 PKT Muse: Aadil chose WEBSITE-FIRST ads route, high ad density within AdSense policy, revenue funds Play Console $25 later. App ads+Pro $2 after Play. [skip ci]
