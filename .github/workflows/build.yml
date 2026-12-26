@@ -30,8 +30,9 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleFullDebug assemblePlayDebug --stacktrace
           mkdir -p out
-          cp app/build/outputs/apk/full/debug/app-full-debug.apk "out/TurboEnhancer-0.2-test-${GITHUB_RUN_NUMBER}.apk"
-          cp app/build/outputs/apk/play/debug/app-play-debug.apk "out/TurboEnhancer-0.2-play-test-${GITHUB_RUN_NUMBER}.apk"
+          V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk "out/TurboEnhancer-${V}-test-${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/play/debug/app-play-debug.apk "out/TurboEnhancer-${V}-play-test-${GITHUB_RUN_NUMBER}.apk"
           sha256sum out/*.apk | tee out/SHA256.txt
 
       - name: Check data sources (does not block the build)
