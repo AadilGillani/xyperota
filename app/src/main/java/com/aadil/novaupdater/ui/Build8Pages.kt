@@ -239,8 +239,6 @@ fun DeveloperPage(vm: MainViewModel, onLock: () -> Unit) {
     }
 }
 
-@Suppress("unused")
-private val mono = Nova.Mono
 
 // ---------------------------------------------------------------- EOL list
 

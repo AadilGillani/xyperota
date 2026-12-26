@@ -90,6 +90,18 @@ data class Estimate(val title: String, val value: String, val basis: String, val
  */
 object NextUpdate {
     private fun d(s: String?) = runCatching { LocalDate.parse(s) }.getOrNull()
+    private fun month(x: LocalDate) = "${x.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${x.year}"
+
+    /**
+     * Never shows a month that has already passed: a projected month before this one becomes "Any time now",
+     * and the basis says what the pattern pointed to. [today] is a parameter for tests.
+     */
+    fun future(projected: LocalDate, today: LocalDate = LocalDate.now()): Pair<String, String?> {
+        val thisMonth = today.withDayOfMonth(1)
+        return if (projected.withDayOfMonth(1).isBefore(thisMonth)) "Any time now" to
+            "The usual pattern pointed to ${month(projected)}, which has passed, so this one is running later than usual."
+        else "Around ${month(projected)}" to null
+    }
 
     fun estimate(rows: List<RomRow>, mine: RomBuild, myPatch: String): List<Estimate> {
         val out = ArrayList<Estimate>()
@@ -107,9 +119,10 @@ object NextUpdate {
             latest != null && myDate != null && latest.isAfter(myDate) -> out += Estimate("Next update",
                 "Already out for $regionName", "A build with the ${latest} security patch is listed for your region. Xiaomi sends updates in waves, so it can take days or weeks to reach every phone.", true)
             latest != null && gap != null -> {
-                val next = latest.plusDays(gap)
-                out += Estimate("Next update", "Around ${next.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${next.year}",
-                    "Estimate: your region usually gets a new build about every $gap days (from ${gaps.size + 1} past builds). Not announced by Xiaomi.", false)
+                val (value, late) = future(latest.plusDays(gap))
+                out += Estimate("Next update", value,
+                    "Estimate: your region usually gets a new build about every $gap days (from ${gaps.size + 1} past builds; the newest has the $latest patch). " +
+                        (late?.let { "$it " } ?: "") + "Not announced by Xiaomi.", false)
             }
             else -> out += Estimate("Next update", "Not enough history", "There aren't enough past builds for your region to estimate.", false)
         }
@@ -118,8 +131,10 @@ object NextUpdate {
         if (myDate != null) {
             val step = gap ?: 90
             val nextPatch = (latest ?: myDate).plusDays(step).withDayOfMonth(1)
-            out += Estimate("Next security patch", "${nextPatch.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${nextPatch.year} or later",
-                "Estimate. Your phone has the $myPatch patch" + (newestPatch?.let { "; the newest for this phone in any region is $it" } ?: "") + ".", false)
+            val (pv, late) = future(nextPatch)
+            out += Estimate("Next security patch", if (late == null) "${month(nextPatch)} or later" else pv,
+                "Estimate. Your phone has the $myPatch patch" + (newestPatch?.let { "; the newest for this phone in any region is $it" } ?: "") + "." +
+                    (late?.let { " $it" } ?: ""), false)
         }
         // Next HyperOS version.
         val myMajor = mine.numbers.firstOrNull() ?: 0
@@ -135,10 +150,11 @@ object NextUpdate {
                     val prevMine = inRegion.filter { it.rom.numbers.firstOrNull() == myMajor }.mapNotNull { d(it.date) }.minOrNull()
                     val lag = if (prevAny != null && prevMine != null) ChronoUnit.DAYS.between(prevAny, prevMine).coerceAtLeast(0) else null
                     val start = d(firstAnywhere.date)!!
-                    val value = if (lag != null) start.plusDays(lag).let { "Around ${it.month.name.lowercase().replaceFirstChar { c -> c.uppercase() }} ${it.year}" } else "Not estimated yet"
-                    out += Estimate("HyperOS $nextMajor", value,
+                    val f = lag?.let { future(start.plusDays(it)) }
+                    out += Estimate("HyperOS $nextMajor", f?.first ?: "Not estimated yet",
                         "Estimate. It first appeared for ${firstAnywhere.region} (patch ${firstAnywhere.date})." +
-                            (lag?.let { " With HyperOS $myMajor, your region got it about $it days after the first region." } ?: "") + " Xiaomi hasn't announced a date.", false)
+                            (lag?.let { " With HyperOS $myMajor, your region got it about $it days after the first region." } ?: "") +
+                            (f?.second?.let { " $it" } ?: "") + " Xiaomi hasn't announced a date.", false)
                 }
                 else -> out += Estimate("HyperOS $nextMajor", "Not out anywhere yet", "No HyperOS $nextMajor build is listed for this phone in any region yet.", false)
             }
