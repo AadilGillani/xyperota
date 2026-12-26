@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xiaomi device codes</title>
+<meta name="claude:search" content="Xiaomi device code map on the XyperOTA site: all 676 two-letter codes from AA to ZZ that appear in HyperOS and MIUI build numbers, shown as a grid of used and free codes. Tap a code to see its phones, codenames, Android versions and builds, or search by phone. A lookup table like a periodic table of device codes.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:760px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+.stat{display:flex;gap:14px;flex-wrap:wrap}
+.stat div{background:rgba(255,255,255,.12);border-radius:18px;padding:14px 20px;min-width:8em}
+.stat b{display:block;font-family:Sora,sans-serif;font-size:36px;line-height:1.1;color:#fff}
+.stat span{color:#dfe7ff;font-size:14px}
+.gridwrap{overflow-x:auto;margin-top:14px;padding-bottom:6px}
+table.g{border-collapse:separate;border-spacing:3px;font:600 12px ui-monospace,Menlo,Consolas,monospace}
+.g th{color:var(--soft);font-weight:700;width:30px;text-align:center}
+.g td{padding:0}
+.g button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--soft);font:inherit;cursor:pointer;padding:0}
+.g button.u{background:var(--blue);border-color:var(--blue);color:#fff}
+.g button.r{box-shadow:inset 0 -4px 0 var(--hot)}
+.g button.up{box-shadow:0 0 0 3px var(--ok)}
+.g button.nx{border:2px dashed var(--ok);color:var(--ok)}
+.g button.px{border:2px dotted var(--soft)}
+.g button.dim{opacity:.25}
+.g button[aria-pressed=true]{outline:3px solid var(--hot);outline-offset:1px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:8px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.detail{border:2px solid var(--blue);border-radius:22px;padding:clamp(16px,3vw,26px);margin-top:20px}
+.detail .big{font:800 44px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--blue)}
+.detail dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:14px 0 0}
+.detail dt{color:var(--soft)}.detail dd{margin:0;overflow-wrap:anywhere}
+.detail code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links">
+<a class="hide" href="roms.html">Updates</a>
+<a class="hide" href="codenames.html">Codenames</a>
+<a href="codes.html" aria-current="page">Device codes</a>
+<a class="hide" href="decode.html">Decoder</a>
+<a class="hide" href="secret-codes.html">Secret codes</a>
+</div>
+</nav>
+</header>
+
+<main>
+<section class="band top">
+<div class="wrap">
+<div>
+<h1>Every Xiaomi device code from AA to ZZ</h1>
+<p>In a build like V13.0.2.0.SKHMIXM, the two letters after the Android letter name the phone: KH is the POCO F3 and Redmi K40. This map shows which of the 676 codes are taken, which phone took each one, and which are still free.</p>
+</div>
+<div class="stat" id="stat"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<div class="tools"><input id="q" type="search" placeholder="Search a code, phone or codename" aria-label="Search device codes"></div>
+<div class="key"><span><i style="background:var(--blue);border-color:var(--blue)"></i>Used</span><span><i style="box-shadow:inset 0 -4px 0 var(--hot)"></i>Used by two phones over time</span><span><i style="box-shadow:0 0 0 3px var(--ok)"></i>Phone still coming</span><span><i style="border:2px dashed var(--ok)"></i>Free, most likely next (estimate)</span><span><i style="border:2px dotted var(--soft)"></i>Free, possible next</span><span><i></i>Free</span><span>Rows are the first letter, columns the second.</span></div>
+<div class="note" id="nextnote" style="margin:14px 0 0"></div>
+<div class="gridwrap"><table class="g" id="grid" aria-label="Device codes AA to ZZ"></table></div>
+<div id="detail"></div>
+<p class="note" style="margin-top:24px" id="src"></p>
+</div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+let map={},sel=null;
+const fmt=d=>{if(!d)return"";const [y,m,dd]=d.split("-");return new Date(+y,+m-1,+dd).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})};
+const andr=(a,b)=>a?("Android "+a+(b&&b!==a?" to "+b:"")):"Not known";
+const text=c=>[c.code,(c.devices||[]).join(" "),(c.codenames||[]).join(" "),(c.model_codes||[]).join(" "),...(c.earlier||[]).map(e=>(e.devices||[]).join(" ")+" "+(e.codenames||[]).join(" "))].join(" ").toLowerCase();
+
+const grid=()=>{const q=$("q").value.trim().toLowerCase();
+const match=c=>{const d=map[c];if(!q)return true;if(c.toLowerCase()===q)return true;return d&&d.used?text(d).includes(q):false};
+$("grid").innerHTML=`<tr><th></th>${L.map(l=>`<th scope="col">${l}</th>`).join("")}</tr>`+L.map(a=>`<tr><th scope="row">${a}</th>${L.map(b=>{const c=a+b,d=map[c]||{};return `<td><button type="button" data-c="${c}" class="${d.used?"u":""}${d.reused?" r":""}${d.upcoming?" up":""}${!d.used&&d.next_estimate==="Most likely"?" nx":""}${!d.used&&d.next_estimate==="Possible"?" px":""}${match(c)?"":" dim"}" aria-pressed="${c===sel}" title="${esc(d.used?c+": "+(d.devices||[]).join(", "):c+": free")}">${c}</button></td>`}).join("")}</tr>`).join("")};
+
+const holder=(h,title)=>`<h3 style="margin-top:16px">${title}</h3><dl><dt>Phones</dt><dd>${(h.devices||[]).map(esc).join(", ")||"Not known"}</dd><dt>Codenames</dt><dd>${(h.codenames||[]).map(c=>`<a href="codenames.html#${esc(c)}">${esc(c)}</a>`).join(", ")||"Not known"}</dd><dt>Project code</dt><dd>${(h.model_codes||[]).map(esc).join(", ")||"Not known"}</dd><dt>Android</dt><dd>${esc(andr(h.first_android,h.latest_android))}</dd>${h.first_build?`<dt>First build</dt><dd><code>${esc(h.first_build)}</code> · ${esc(fmt(h.first_build_date))}</dd>`:h.first_build_date?`<dt>Builds</dt><dd>${esc(fmt(h.first_build_date))} to ${esc(fmt(h.latest_build_date))}</dd>`:""}${h.latest_build?`<dt>Latest build</dt><dd><code>${esc(h.latest_build)}</code> · ${esc(fmt(h.latest_build_date))}</dd>`:""}${h.builds_seen?`<dt>Builds seen</dt><dd>${esc(h.builds_seen)}</dd>`:""}${h.confidence?`<dt>Confidence</dt><dd>${esc(h.confidence)}</dd>`:""}</dl>`;
+
+const detail=()=>{if(!sel){$("detail").innerHTML="";return}
+const d=map[sel]||{};
+$("detail").innerHTML=`<div class="detail"><span class="big">${esc(sel)}</span>${d.used?holder(d,d.reused?"Now used by":"Used by")+(d.earlier||[]).map(e=>holder(e,"Used earlier by")).join("")+(d.notes?`<p class="how" style="margin-top:10px">${esc(d.notes)}</p>`:"")+(d.upcoming?`<p style="margin-top:10px"><b>Still coming:</b> ${(d.upcoming_devices||[]).map(esc).join(", ")}. <a href="upcoming.html">Upcoming phones</a></p>`:""):`<p style="margin-top:12px">No public build with ${esc(sel)} was found, so it looks free. Xiaomi may still use it for a phone that isn't out yet.</p>${d.next_estimate?`<p class="how"><b>Estimate:</b> ${esc(d.next_estimate)} to be used next. This guess comes from where Xiaomi put its newest codes. It isn't a leak.</p>`:""}`}</div>`};
+
+$("grid").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sel=b.dataset.c;history.replaceState(null,"","#"+sel);grid();detail();$("detail").scrollIntoView({block:"nearest"})});
+$("q").addEventListener("input",()=>{const q=$("q").value.trim().toUpperCase();if(/^[A-Z]{2}$/.test(q)){sel=q;detail()}grid()});
+
+fetch("data/device_codes.json").then(r=>r.json()).then(d=>{d.codes.forEach(c=>map[c.code]=c);
+const n=d.counts||{};
+const p=d.next_code_pattern;if(p)$("nextnote").innerHTML=`<b>Where the next codes will probably go:</b> ${esc(p.summary)} <b>${n.upcoming_with_known_code||0} of ${n.upcoming_devices||0} upcoming phones</b> already show a code. The rest aren't public yet. <a href="upcoming.html">See upcoming phones</a>`;
+$("stat").innerHTML=`<div><b>${n.used}</b><span>codes used</span></div><div><b>${n.free}</b><span>still free</span></div><div><b>${n.reused}</b><span>used twice</span></div>`;
+$("src").innerHTML="<b>Where this comes from:</b> build histories from the Xiaomi Firmware Updater project and project codes from the MobileModels list, built "+esc(fmt(d.built))+". "+esc(d.note_on_free||"")+" Confidence is lower where only a few builds were seen.";
+const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{2}$/.test(h))sel=h;
+grid();detail()}).catch(()=>{$("src").textContent="The code list couldn't load. Refresh the page to try again."});
+}
+</script>
+</body>
+</html>

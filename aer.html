@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xiaomi enterprise list</title>
+<meta name="claude:search" content="Xiaomi's Android Enterprise Recommended device list on the XyperOTA site: which Xiaomi and Redmi phones and tablets are on Google's business-ready list, what that promises for security updates, and a search to check one phone. A grouped, searchable device list with a short policy summary.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+.promise{display:grid;gap:10px}
+.promise div{background:rgba(255,255,255,.12);border-radius:18px;padding:16px 18px;display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:14px;align-items:center}
+.promise b{font-family:Sora,sans-serif;font-size:30px;line-height:1;color:#fff}
+.promise span{color:#e6ecff}
+.check{border:2px solid var(--blue);border-radius:22px;padding:20px;margin-bottom:26px}
+.check input{width:100%;font:inherit;font-size:16px;min-height:52px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.ans{margin-top:12px;font-size:17px;min-height:1.6em}
+.ans b{color:var(--ok)}
+.ans .no{color:var(--hot)}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.grp{background:var(--panel);border-radius:20px;padding:18px}
+.grp h3 span{color:var(--soft);font-weight:600;font-size:15px;margin-left:6px}
+.grp ul{list-style:none;margin:0;padding:0}
+.grp li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.grp li:last-child{border-bottom:0}
+.grp li a.cn{display:inline-block;font:600 12px ui-monospace,Menlo,Consolas,monospace;padding:2px 8px;border-radius:99px;background:light-dark(#e1e9ff,#1b2a5c);color:var(--ink);margin-left:4px;white-space:nowrap}
+.grp li a{color:var(--blue);font-size:14px;font-weight:600;white-space:nowrap}
+.grp li.hit{background:light-dark(#fff3e8,#2e1d10);margin:0 -10px;padding:7px 10px;border-radius:10px}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links">
+<a class="hide" href="phones.html">Phones</a>
+<a class="hide" href="roms.html">Updates</a>
+<a href="aer.html" aria-current="page">Enterprise list</a>
+<a class="hide" href="codenames.html">Codenames</a>
+<a class="hide" href="codes.html">Device codes</a>
+<a class="hide" href="decode.html">Decoder</a>
+<a class="hide" href="secret-codes.html">Secret codes</a>
+<a class="hide" href="index.html#download">Download</a>
+</div>
+</nav>
+</header>
+
+<main>
+<section class="band top">
+<div class="wrap">
+<div>
+<h1>Is your Xiaomi on Google's business-ready list?</h1>
+<p>Android Enterprise Recommended is Google's list of phones that meet its rules for work use, including how fast and how long they get security updates. Here is Xiaomi's list and what it promises.</p>
+</div>
+<div class="promise">
+<div><b>90</b><span>days at most between security patches</span></div>
+<div><b>3</b><span>years of security updates from the date the phone first shipped</span></div>
+<div><b>1+</b><span>major Android upgrade at least</span></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<div class="check">
+<label for="q"><h2 style="margin-bottom:10px">Check your phone</h2></label>
+<input id="q" type="search" placeholder="Type your model or codename, like Redmi Note 13 Pro or emerald" autocomplete="off">
+<p class="ans" id="ans" aria-live="polite"></p>
+</div>
+<div class="groups" id="groups"></div>
+<p class="note" style="margin-top:24px" id="src"></p>
+</div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. Android is a trademark of Google LLC. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const norm=s=>s.toLowerCase().replace(/\s+/g," ").trim();
+let list=[],specs={},cns={};
+const groupOf=n=>/pad/i.test(n)?"Tablets":/^redmi note/i.test(n)?"Redmi Note":/^redmi/i.test(n)?"Redmi":/^(xiaomi|mi) /i.test(n)?"Xiaomi":"Other";
+const ORDER=["Xiaomi","Redmi Note","Redmi","Tablets","Other"];
+
+const draw=()=>{
+const q=norm($("q").value);
+const hit=n=>q.length>2&&(norm(n).includes(q)||(cns[n]||[]).some(c=>c.includes(q)));
+const exact=list.find(n=>norm(n)===q);
+const parts=list.filter(hit);
+$("ans").innerHTML=q.length<3?"":exact?`<b>Yes.</b> ${esc(exact)} is on Xiaomi's list.`:parts.length?`Close matches: ${parts.slice(0,4).map(esc).join(", ")}${parts.length>4?" and more":""}.`:`<span class="no">Not on the list.</span> That doesn't mean it lacks updates, only that it isn't certified for work use.`;
+const g={};list.forEach(n=>(g[groupOf(n)]??=[]).push(n));
+$("groups").innerHTML=ORDER.filter(k=>g[k]).map(k=>`<div class="grp"><h3>${k}<span>${g[k].length}</span></h3><ul>${g[k].map(n=>`<li${hit(n)?' class="hit"':''}><span>${esc(n)}${(cns[n]||[]).map(c=>` <a class="cn" href="codenames.html#${esc(c)}">${esc(c)}</a>`).join("")}</span>${specs[norm(n)]?`<a href="phones.html#${esc(specs[norm(n)])}">Specs</a>`:""}</li>`).join("")}</ul></div>`).join("");
+};
+
+$("q").addEventListener("input",draw);
+Promise.all([fetch("data/aer.json").then(r=>r.json()),fetch("data/phones.json").then(r=>r.json()).catch(()=>[])]).then(([a,p])=>{
+list=a.devices||[];cns=a.codenames||{};p.forEach(x=>specs[norm(x.name)]=x.id);
+$("src").innerHTML=`<b>Source:</b> <a href="${esc(a.source)}">Xiaomi's Android Enterprise Recommended page</a>, ${list.length} devices, checked ${esc(a.checked)}. The 3-year promise counts from the date a phone first shipped, which Xiaomi doesn't list per model.`;
+draw()}).catch(()=>{$("groups").innerHTML='<p class="how">The list couldn\'t load. Refresh the page to try again.</p>'});
+}
+</script>
+</body>
+</html>

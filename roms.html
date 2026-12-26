@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperOS update history</title>
+<meta name="claude:search" content="HyperOS and MIUI update history on the XyperOTA site: every ROM release by phone and region, with Android version, size, MD5 and changelog. Search a phone or codename, filter by region and type, and open one phone's history across regions. A firmware tracker like a ROM download index.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+.regs{background:rgba(255,255,255,.1);border-radius:24px;padding:20px}
+.regs h3{color:#fff}
+.rg{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.rg i{height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;display:block}
+.rg i span{display:block;height:100%;background:#fff;border-radius:6px}
+.rg:first-of-type i span{background:var(--hot)}
+.rg em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.feed{display:grid;gap:10px}
+.rel{border:1px solid var(--line);border-radius:18px;background:var(--bg)}
+.rel summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 18px;min-height:44px}
+.rel summary::-webkit-details-marker{display:none}
+.rel[open]{border-color:var(--blue)}
+.rel b{display:block;font-weight:600}
+.rel .sub{color:var(--soft);font-size:14px}
+.ver{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--soft);white-space:nowrap}
+.pill.st{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.pill.bt{background:light-dark(#fff0e3,#3a2210);color:var(--hot)}
+.body{padding:0 18px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}
+@media(max-width:700px){.body{grid-template-columns:minmax(0,1fr)}.rel summary{grid-template-columns:minmax(0,1fr) auto}.rel summary .ver{grid-column:1/3;grid-row:2}}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.cl{margin:0;padding-left:18px;font-size:15px}
+.cl li.h{list-style:none;margin-left:-18px;font-weight:600;margin-top:6px}
+.dev{border:2px solid var(--blue);border-radius:24px;padding:clamp(16px,3vw,28px);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
+.cell{background:var(--panel);border-radius:16px;padding:14px}
+.cell{text-decoration:none;color:inherit}
+.cell span{display:block;color:var(--soft);font-size:14px}
+.cell b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+.btn{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.more{margin-top:14px}
+.fam{border:1px solid var(--line);border-radius:16px;margin-top:10px}
+.fam summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px;padding:12px 16px;min-height:44px;align-items:center}
+.fam ul{margin:0;padding:0 16px 14px 34px;display:grid;gap:6px}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links">
+<a class="hide" href="phones.html">Phones</a>
+<a href="roms.html" aria-current="page">Updates</a>
+<a class="hide" href="aer.html">Enterprise list</a>
+<a class="hide" href="codenames.html">Codenames</a>
+<a class="hide" href="codes.html">Device codes</a>
+<a class="hide" href="decode.html">Decoder</a>
+<a class="hide" href="secret-codes.html">Secret codes</a>
+<a class="hide" href="index.html#download">Download</a>
+</div>
+</nav>
+</header>
+
+<main>
+<section class="band top">
+<div class="wrap">
+<div>
+<h1>Every HyperOS and MIUI update, by phone and region</h1>
+<p>See which build each region got, its Android version, size, MD5 and what changed. Open a phone to compare its regions side by side.</p>
+</div>
+<div class="regs"><h3>Releases by region</h3><div id="regs"></div></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<div id="dev"></div>
+<div class="tools"><input id="q" type="search" placeholder="Search a phone, codename or build" aria-label="Search releases"></div>
+<div class="chips" id="region" role="group" aria-label="Region" style="margin-bottom:10px"></div>
+<div class="chips" id="kind" role="group" aria-label="Release type" style="margin-bottom:14px"></div>
+<p class="how" id="count"></p>
+<div class="feed" id="feed"></div>
+<div class="more"><button class="btn" id="more" type="button">Show more</button></div>
+<p class="note" style="margin-top:24px" id="src"></p>
+</div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. Release details come from a community tracker and aren't checked by Xiaomi. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const REG=["All","Global","EEA","China","India","Russia","Turkey","Indonesia","Taiwan","Japan","Other"];
+const KIND=[["all","All types"],["stable","Stable"],["beta","Beta"],["fastboot","Fastboot"],["recovery","Recovery"]];
+let rel=[],meta={},region="All",kind="all",shown=20,dev=null;
+
+const kindOf=t=>(t||"").toLowerCase();
+const fmtDate=d=>{if(!d)return"";const x=new Date(d);return isNaN(x)?"":x.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})};
+const pill=t=>`<span class="pill ${/beta/i.test(t)?"bt":"st"}">${esc(t||"Release")}</span>`;
+const changelog=c=>c&&c.length?`<ul class="cl">${c.map(l=>/^\[.*\]$|:$/.test(l)?`<li class="h">${esc(l.replace(/^\[|\]$/g,""))}</li>`:`<li>${esc(l)}</li>`).join("")}</ul>`:'<p class="how">No changelog given.</p>';
+const card=r=>`<details class="rel"><summary><span><b>${esc(r.device)}</b><span class="sub">${esc(r.region)} · ${esc(r.codename||"")}${r.date?" · "+esc(fmtDate(r.date)):""}</span></span><span class="ver">${esc(r.version)}</span>${pill(r.type)}</summary>
+<div class="body"><dl><dt>Android</dt><dd>${esc(r.android??"Not listed")}</dd><dt>Size</dt><dd>${esc(r.size||"Not listed")}</dd><dt>MD5</dt><dd class="ver">${esc(r.md5||"Not listed")}</dd><dt>Codename</dt><dd>${r.codename?`<a href="#${esc(r.codename)}">${esc(r.codename)}</a>`:""}</dd>${r.post?`<dt>Source</dt><dd><a href="https://t.me/MIUIUpdatesTracker/${encodeURIComponent(r.post)}">Tracker post</a></dd>`:""}</dl>
+<div>${changelog(r.changelog)}<p><a class="btn" href="builds/${encodeURIComponent(r.version)}/index.html">Open the build page</a></p></div></div></details>`;
+
+const filtered=()=>{const q=$("q").value.trim().toLowerCase();
+return rel.filter(r=>(region==="All"||r.region===region)&&(kind==="all"||kindOf(r.type).includes(kind))&&(!q||[r.device,r.codename,r.version].join(" ").toLowerCase().includes(q)))};
+
+const draw=()=>{const f=filtered();
+$("count").textContent=f.length+" release"+(f.length===1?"":"s");
+$("feed").innerHTML=f.slice(0,shown).map(card).join("")||'<p class="how">No release matches.</p>';
+$("more").hidden=f.length<=shown};
+
+const regs=()=>{const n={};rel.forEach(r=>n[r.region]=(n[r.region]||0)+1);
+const rows=Object.entries(n).sort((a,b)=>b[1]-a[1]),mx=rows[0]?.[1]||1;
+$("regs").innerHTML=rows.map(([k,v])=>`<div class="rg"><span>${esc(k)}</span><i><span style="width:${v/mx*100}%"></span></i><em>${v}</em></div>`).join("")};
+
+const device=()=>{
+if(!dev){$("dev").innerHTML="";return}
+const rs=rel.filter(r=>r.codename===dev);
+if(!rs.length){$("dev").innerHTML=`<div class="dev"><h2>${esc(dev)}</h2><p class="how">No releases for this codename yet.</p></div>`;return}
+const latest={};rs.forEach(r=>{if(!latest[r.region])latest[r.region]=r});
+const names=[...new Set(rs.map(r=>r.device))].join(" / ");
+const fam=v=>{const m=/^OS(\d+)\./.exec(v||"");if(m)return"HyperOS "+m[1];const n=/^V(\d+)\./.exec(v||"");return n?"MIUI "+n[1]:"Other"};
+const groups={};rs.forEach(r=>(groups[fam(r.version)]=groups[fam(r.version)]||[]).push(r));
+const order=Object.keys(groups).sort((a,b)=>(b.startsWith("Hyper")-a.startsWith("Hyper"))||(parseInt(b.replace(/\D/g,""))||0)-(parseInt(a.replace(/\D/g,""))||0));
+const vk=v=>((/^(?:OS|V)([\d.]+)\./.exec(v||"")||[,""])[1]).split(".").map(Number);
+const newer=(a,b)=>{const x=vk(a),y=vk(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
+const wait=[];[...new Set(rs.map(r=>r.region))].forEach(g=>{const inR=rs.filter(r=>r.region===g),st=inR.filter(r=>!/beta/i.test(r.type||"")),bt=inR.filter(r=>/beta/i.test(r.type||""));
+const topS=st.reduce((a,r)=>!a||newer(r.version,a.version)?r:a,null),topB=bt.reduce((a,r)=>!a||newer(r.version,a.version)?r:a,null);
+if(topB&&(!topS||newer(topB.version,topS.version)))wait.push(topB)});
+const up=wait.length?`<h3 style="margin-top:20px">Coming next</h3><p class="how">These beta builds are newer than the stable build in the same region, so a stable version is likely on the way. It isn't a promise.</p><div class="grid">${wait.map(r=>`<a class="cell" href="builds/${encodeURIComponent(r.version)}/index.html"><span>${esc(r.region)} · beta</span><b>${esc(r.version)}</b></a>`).join("")}</div>`:"";
+const fams=order.map((k,i)=>`<details class="fam"${i?"":" open"}><summary><b>${esc(k)}</b><span class="how">${groups[k].length} build${groups[k].length===1?"":"s"}</span></summary><ul>${groups[k].map(r=>`<li><a class="ver" href="builds/${encodeURIComponent(r.version)}/index.html">${esc(r.version)}</a> <span class="how">${esc(r.region)} · ${esc(r.type||"")}</span></li>`).join("")}</ul></details>`).join("");
+$("dev").innerHTML=`<div class="dev"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2 style="margin-bottom:4px">${esc(names)}</h2><p class="how">Codename ${esc(dev)} · ${rs.length} release${rs.length===1?"":"s"} listed</p></div><a class="btn" href="#" id="clr">Back to all</a></div>
+<h3 style="margin-top:12px">Newest build in each region</h3><div class="grid">${Object.values(latest).map(r=>`<div class="cell"><span>${esc(r.region)} · Android ${esc(r.android??"?")}</span><b>${esc(r.version)}</b><span>${esc(r.type||"")}${r.date?" · "+esc(fmtDate(r.date)):""}</span></div>`).join("")}</div>
+${up}<h3 style="margin-top:20px">All builds by version</h3>${fams}</div>`;
+$("clr").addEventListener("click",e=>{e.preventDefault();history.replaceState(null,"",location.pathname);dev=null;$("q").value="";device();draw()});
+};
+
+const route=()=>{const h=decodeURIComponent(location.hash.slice(1));dev=h||null;if(dev){$("q").value=dev;shown=50}device();draw();if(dev)$("dev").scrollIntoView({block:"start"})};
+
+$("region").innerHTML=REG.map(r=>`<button type="button" data-v="${r}" aria-pressed="${r===region}">${r}</button>`).join("");
+$("kind").innerHTML=KIND.map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${k===kind}">${l}</button>`).join("");
+const chip=(id,set)=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;set(b.dataset.v);$(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));shown=20;draw()});
+chip("region",v=>region=v);chip("kind",v=>kind=v);
+$("q").addEventListener("input",()=>{shown=20;draw()});
+$("more").addEventListener("click",()=>{shown+=30;draw()});
+addEventListener("hashchange",route);
+
+fetch("data/roms.json").then(r=>r.json()).then(d=>{meta=d;rel=d.releases||[];
+$("src").innerHTML=d.seed?"<b>Sample data.</b> These "+rel.length+" releases were copied from the HyperOS &amp; MIUI Updates Tracker channel to show the layout, without dates. Once the site is live, a daily job reads the channel and fills in the full history with dates.":"<b>Source:</b> HyperOS &amp; MIUI Updates Tracker, a community channel. Updated "+esc(fmtDate(d.updated))+".";
+regs();route()}).catch(()=>{$("feed").innerHTML='<p class="how">The release list couldn\'t load. Refresh the page to try again.</p>'});
+}
+</script>
+</body>
+</html>

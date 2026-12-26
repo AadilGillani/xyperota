@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xiaomi codenames</title>
+<meta name="claude:search" content="Xiaomi codename explorer on the XyperOTA site: every Xiaomi, Redmi and POCO codename grouped by theme, such as painters, gods, gems, stars and flowers, with what each name means and a tracker of which names in each set Xiaomi has used and which are still free. Searchable cards with theme filters.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.top .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.top .wrap{grid-template-columns:minmax(0,1fr)}}
+.th{background:rgba(255,255,255,.1);border-radius:24px;padding:20px}
+.tr{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 2.4em;gap:10px;align-items:center;margin:7px 0;font-size:15px;color:#fff;cursor:pointer;background:none;border:0;padding:4px 0;width:100%;text-align:left;font-family:inherit}
+.tr i{height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;display:block}
+.tr i span{display:block;height:100%;background:#fff;border-radius:6px}
+.tr em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.tr{grid-template-columns:minmax(0,1fr) 2.4em}.tr i{grid-column:1/3;grid-row:2}}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:20px}
+.set{background:var(--panel);border-radius:20px;padding:18px}
+.set h3 span{color:var(--soft);font-weight:600;font-size:15px;margin-left:6px}
+.prog{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin:4px 0 12px}
+.prog span{display:block;height:100%;background:var(--blue)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:14px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+.tag.u{background:var(--blue);border-color:var(--blue);color:#fff;text-decoration:none}
+.tag.f{border-style:dashed;color:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px}
+.cn{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--bg)}
+.cn:target{border:2px solid var(--hot)}
+.cn code{font:700 18px ui-monospace,Menlo,Consolas,monospace;color:var(--blue)}
+.cn .t{display:block;color:var(--soft);font-size:13px;margin:2px 0 8px}
+.cn .m{font-size:15px;margin:0 0 6px}
+.cn .d{font-size:14px;color:var(--soft)}
+.cn .c{font-size:13px;color:var(--hot);margin-top:6px}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links">
+<a class="hide" href="phones.html">Phones</a>
+<a class="hide" href="roms.html">Updates</a>
+<a href="codenames.html" aria-current="page">Codenames</a>
+<a class="hide" href="codes.html">Device codes</a>
+<a class="hide" href="decode.html">Decoder</a>
+<a class="hide" href="secret-codes.html">Secret codes</a>
+</div>
+</nav>
+</header>
+
+<main>
+<section class="band top">
+<div class="wrap">
+<div>
+<h1>Painters, gods and gems: the story behind Xiaomi codenames</h1>
+<p>Every Xiaomi, Redmi and POCO phone gets a codename, and most come from a theme. Pick a theme to see its phones, or check which names in a set Xiaomi hasn't used yet.</p>
+</div>
+<div class="th" id="themes" aria-label="Codenames by theme"></div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Name tracker</h2>
+<p class="how">Sets with a fixed list of members. Filled names are taken; dashed names are still free in our list.</p>
+<div class="sets" id="sets"></div>
+</div>
+</section>
+
+<section class="band" style="background:var(--panel)" id="browse">
+<div class="wrap">
+<h2>All codenames</h2>
+<div class="tools"><input id="q" type="search" placeholder="Search a codename or phone" aria-label="Search codenames"></div>
+<div class="chips" id="chips"></div>
+<p class="how" id="count" style="margin-top:12px"></p>
+<div class="cards" id="cards"></div>
+<p class="note" style="margin-top:24px;background:var(--bg)" id="src"></p>
+</div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+let all=[],theme="All",dc={};
+const cnt=()=>{const n={};all.forEach(c=>n[c.theme]=(n[c.theme]||0)+1);return Object.entries(n).sort((a,b)=>b[1]-a[1])};
+
+const pick=t=>{theme=t;$("chips").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));draw()};
+
+const draw=()=>{const q=$("q").value.trim().toLowerCase();
+const f=all.filter(c=>(theme==="All"||c.theme===theme)&&(!q||(c.code+" "+c.devices.join(" ")).toLowerCase().includes(q)));
+$("count").textContent=f.length+" codename"+(f.length===1?"":"s");
+$("cards").innerHTML=f.map(c=>`<article class="cn" id="${esc(c.code)}"><code>${esc(c.code)}</code><span class="t">${esc(c.theme)}</span>${c.meaning?`<p class="m">${esc(c.meaning)}</p>`:""}<div class="d">${c.devices.map(esc).join(" · ")}</div>${dc[c.code]?`<div class="d">Device code ${dc[c.code].map(x=>`<a href="codes.html#${esc(x)}">${esc(x)}</a>`).join(", ")}</div>`:""}${c.check?`<div class="c">${esc(c.check)}</div>`:""}</article>`).join("")||'<p class="how">No codename matches.</p>'};
+
+fetch("data/device_codes.json").then(r=>r.json()).then(d=>{d.codes.forEach(c=>{const add=(n,code)=>{(dc[n]??=[]).includes(code)||dc[n].push(code)};(c.codenames||[]).forEach(n=>add(n,c.code));(c.earlier||[]).forEach(e=>(e.codenames||[]).forEach(n=>add(n,c.code)))});if(all.length)draw()}).catch(()=>{});
+fetch("data/codenames.json").then(r=>r.json()).then(d=>{all=d.codenames.sort((a,b)=>a.code.localeCompare(b.code));
+const rows=cnt(),mx=rows[0][1];
+$("themes").innerHTML=`<h3 style="color:#fff">Codenames by theme</h3>`+rows.map(([t,n])=>`<button class="tr" type="button" data-t="${esc(t)}"><span>${esc(t)}</span><i><span style="width:${n/mx*100}%"></span></i><em>${n}</em></button>`).join("");
+$("themes").addEventListener("click",e=>{const b=e.target.closest(".tr");if(!b)return;pick(b.dataset.t);$("browse").scrollIntoView({block:"start"})});
+$("chips").innerHTML=["All",...rows.map(r=>r[0])].map(t=>`<button type="button" data-t="${esc(t)}" aria-pressed="${t===theme}">${esc(t)}</button>`).join("");
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b)pick(b.dataset.t)});
+$("sets").innerHTML=d.sets.map(s=>`<div class="set"><h3>${esc(s.name)}<span>${s.used.length} of ${s.members.length} used</span></h3><div class="prog"><span style="width:${s.used.length/s.members.length*100}%"></span></div><div class="tags">${s.members.map(m=>{const l=(s.labels||{})[m]||m;return s.used.includes(m)?`<a class="tag u" href="#${esc(m)}">${esc(l)}</a>`:`<span class="tag f">${esc(l)}</span>`}).join("")}</div></div>`).join("");
+$("src").innerHTML="<b>Where this comes from:</b> a public codename list compiled in 2025, codenames seen in the update tracker, and one app's internal list used as a cross-check. Xiaomi doesn't explain its codenames, so the themes and meanings are our reading, and the list may miss some phones. "+all.length+" codenames listed.";
+$("q").addEventListener("input",draw);draw();
+if(location.hash){const el=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(el)el.scrollIntoView()}
+}).catch(()=>{$("cards").innerHTML='<p class="how">The codename list couldn\'t load. Refresh the page to try again.</p>'});
+}
+</script>
+</body>
+</html>

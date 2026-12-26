@@ -1,0 +1,268 @@
+{
+ "as_of": "2026-12-24",
+ "sources": [
+  {
+   "name": "Android Authority, on Xiaomi's global HyperOS 4 schedule (Nov 3, 2026)",
+   "url": "https://www.androidauthority.com/xiaomi-hyperos-4-android-17-global-rollout-schedule-3731257/"
+  },
+  {
+   "name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+   "url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+  }
+ ],
+ "note": "Waves are Xiaomi's starting windows, not install dates. Build numbers come from a third-party tracker and aren't checked against Xiaomi's servers. Pilot means a limited first batch of users.",
+ "phones": [
+  {
+   "id": "xiaomi-18-pro-max",
+   "wave": null,
+   "builds": [],
+   "status": "ships",
+   "note": "Comes with HyperOS 4."
+  },
+  {
+   "id": "xiaomi-18-pro",
+   "wave": null,
+   "builds": [],
+   "status": "ships",
+   "note": "Comes with HyperOS 4."
+  },
+  {
+   "id": "xiaomi-18",
+   "wave": null,
+   "builds": [],
+   "status": "ships",
+   "note": "Comes with HyperOS 4."
+  },
+  {
+   "id": "xiaomi-17-ultra",
+   "wave": "Early November 2026",
+   "builds": [
+    {
+     "region": "Global",
+     "build": "OS4.0.3.0.XPAMIXM",
+     "stage": "public"
+    },
+    {
+     "region": "EEA",
+     "build": "OS4.0.3.0.XPAEUXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-17-pro-max",
+   "wave": null,
+   "builds": [],
+   "status": "china",
+   "note": "A China phone, so it isn't on the global schedule."
+  },
+  {
+   "id": "xiaomi-17-pro",
+   "wave": null,
+   "builds": [],
+   "status": "china",
+   "note": "A China phone, so it isn't on the global schedule."
+  },
+  {
+   "id": "xiaomi-17",
+   "wave": "Early November 2026",
+   "builds": [
+    {
+     "region": "Global",
+     "build": "OS4.0.4.0.XPCMIXM",
+     "stage": "public"
+    },
+    {
+     "region": "EEA",
+     "build": "OS4.0.3.0.XPCEUXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-17t-pro",
+   "wave": "Early November 2026",
+   "builds": [
+    {
+     "region": "Global",
+     "build": "OS4.0.6.0.XPSMIXM",
+     "stage": "public"
+    },
+    {
+     "region": "EEA",
+     "build": "OS4.0.1.0.XPSEUXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-17t",
+   "wave": "Early November 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.8.0.XPTEUXM",
+     "stage": "public"
+    },
+    {
+     "region": "Global",
+     "build": "OS4.0.8.0.XPTMIXM",
+     "stage": "pilot"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-15-ultra",
+   "wave": "Early November 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.8.0.XOAEUXM",
+     "stage": "public"
+    },
+    {
+     "region": "Global",
+     "build": "OS4.0.1.0.XOAMIXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-15",
+   "wave": "Early November 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.8.0.XOCEUXM",
+     "stage": "public"
+    },
+    {
+     "region": "Global",
+     "build": "OS4.0.1.0.XOCMIXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-15t-pro",
+   "wave": "Mid-November 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.7.0.XOSEUXM",
+     "stage": "public"
+    },
+    {
+     "region": "Global",
+     "build": "OS4.0.2.0.XOSMIXM",
+     "stage": "pilot"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-15t",
+   "wave": "Mid-November 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.5.0.XOEEUXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-14t-pro",
+   "wave": "December 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.1.0.XNNEUXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-14t",
+   "wave": "December 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.2.0.XNEEUXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "poco-f7-ultra",
+   "wave": "Mid-November 2026",
+   "builds": [
+    {
+     "region": "Global",
+     "build": "OS4.0.3.0.XOMMIXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "poco-f7-pro",
+   "wave": "Mid-November 2026",
+   "builds": [
+    {
+     "region": "Global",
+     "build": "OS4.0.2.0.XOKMIXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "poco-f7",
+   "wave": "Mid-November 2026",
+   "builds": [
+    {
+     "region": "Global",
+     "build": "OS4.0.2.0.XOLMIXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "poco-x7-pro",
+   "wave": "Mid-November 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.1.0.XOJEUXM",
+     "stage": "public"
+    },
+    {
+     "region": "Global",
+     "build": "OS4.0.2.0.XOJMIXM",
+     "stage": "public"
+    }
+   ]
+  },
+  {
+   "id": "poco-f6",
+   "wave": "December 2026",
+   "builds": [
+    {
+     "region": "EEA",
+     "build": "OS4.0.1.0.XNPEUXM",
+     "stage": "pilot"
+    }
+   ]
+  },
+  {
+   "id": "redmi-note-14-pro-plus",
+   "wave": "December 2026",
+   "builds": []
+  },
+  {
+   "id": "redmi-note-13-pro",
+   "wave": null,
+   "builds": [],
+   "status": "no",
+   "note": "Not on Xiaomi's HyperOS 4 list. Its promised Android upgrades end with Android 16."
+  }
+ ]
+}

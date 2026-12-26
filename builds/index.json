@@ -1,0 +1,282 @@
+{
+"OS3.0.301.0.WPQRUXM": {
+"path": "builds/OS3.0.301.0.WPQRUXM/",
+"device": "Redmi Note 15 5G / POCO M8 5G",
+"codename": "kunzite",
+"region": "Russia",
+"android": 16
+},
+"OS3.0.301.0.WOQTRXM": {
+"path": "builds/OS3.0.301.0.WOQTRXM/",
+"device": "Redmi Note 14 5G / POCO M7 Pro 5G",
+"codename": "beryl",
+"region": "Turkey",
+"android": 16
+},
+"OS2.0.211.0.VBNRUXM": {
+"path": "builds/OS2.0.211.0.VBNRUXM/",
+"device": "Redmi 15C / POCO C85",
+"codename": "dew",
+"region": "Russia",
+"android": 15
+},
+"OS2.0.209.0.VPOEUXM": {
+"path": "builds/OS2.0.209.0.VPOEUXM/",
+"device": "Redmi 15C 5G / 15R 5G",
+"codename": "tornado",
+"region": "EEA",
+"android": 15
+},
+"OS3.0.301.0.WPLMIXM": {
+"path": "builds/OS3.0.301.0.WPLMIXM/",
+"device": "POCO X8 Pro Max",
+"codename": "dash",
+"region": "Global",
+"android": 16
+},
+"OS2.0.207.0.VBNTRXM": {
+"path": "builds/OS2.0.207.0.VBNTRXM/",
+"device": "Redmi 15C / POCO C85",
+"codename": "dew",
+"region": "Turkey",
+"android": 15
+},
+"OS3.0.306.0.WOACNXM": {
+"path": "builds/OS3.0.306.0.WOACNXM/",
+"device": "Xiaomi 15 Ultra",
+"codename": "xuanyuan",
+"region": "China",
+"android": 16
+},
+"OS3.0.301.0.WNPMIXM": {
+"path": "builds/OS3.0.301.0.WNPMIXM/",
+"device": "POCO F6",
+"codename": "peridot",
+"region": "Global",
+"android": 16
+},
+"OS3.0.302.0.WNPEUXM": {
+"path": "builds/OS3.0.302.0.WNPEUXM/",
+"device": "POCO F6",
+"codename": "peridot",
+"region": "EEA",
+"android": 16
+},
+"OS2.0.212.0.VMGEUXM": {
+"path": "builds/OS2.0.212.0.VMGEUXM/",
+"device": "Redmi Note 12 4G NFC",
+"codename": "topaz",
+"region": "EEA",
+"android": 15
+},
+"OS3.0.7.0.WMLEUXM": {
+"path": "builds/OS3.0.7.0.WMLEUXM/",
+"device": "Xiaomi 13T Pro",
+"codename": "corot",
+"region": "EEA",
+"android": 16
+},
+"OS3.0.3.0.WMLMIXM": {
+"path": "builds/OS3.0.3.0.WMLMIXM/",
+"device": "Xiaomi 13T Pro",
+"codename": "corot",
+"region": "Global",
+"android": 16
+},
+"OS3.0.3.0.WMLRUXM": {
+"path": "builds/OS3.0.3.0.WMLRUXM/",
+"device": "Xiaomi 13T Pro",
+"codename": "corot",
+"region": "Russia",
+"android": 16
+},
+"OS1.0.28.0.ULITRXM": {
+"path": "builds/OS1.0.28.0.ULITRXM/",
+"device": "Xiaomi 12 Lite",
+"codename": "taoyao",
+"region": "Turkey",
+"android": 14
+},
+"OS1.0.28.0.ULITWXM": {
+"path": "builds/OS1.0.28.0.ULITWXM/",
+"device": "Xiaomi 12 Lite",
+"codename": "taoyao",
+"region": "Taiwan",
+"android": 14
+},
+"OS1.0.28.0.ULIRUXM": {
+"path": "builds/OS1.0.28.0.ULIRUXM/",
+"device": "Xiaomi 12 Lite",
+"codename": "taoyao",
+"region": "Russia",
+"android": 14
+},
+"OS1.0.39.0.ULIEUXM": {
+"path": "builds/OS1.0.39.0.ULIEUXM/",
+"device": "Xiaomi 12 Lite",
+"codename": "taoyao",
+"region": "EEA",
+"android": 14
+},
+"OS1.0.29.0.ULIIDXM": {
+"path": "builds/OS1.0.29.0.ULIIDXM/",
+"device": "Xiaomi 12 Lite",
+"codename": "taoyao",
+"region": "Indonesia",
+"android": 14
+},
+"OS3.0.302.0.WNSTRXM": {
+"path": "builds/OS3.0.302.0.WNSTRXM/",
+"device": "Redmi Pad Pro / POCO Pad",
+"codename": "dizi",
+"region": "Turkey",
+"android": 16
+},
+"OS3.0.5.0.WOWMIXM": {
+"path": "builds/OS3.0.5.0.WOWMIXM/",
+"device": "Redmi Pad 2 4G",
+"codename": "koto",
+"region": "Global",
+"android": 16
+},
+"OS3.0.300.0.WOJMIXM": {
+"path": "builds/OS3.0.300.0.WOJMIXM/",
+"device": "POCO X7 Pro",
+"codename": "rodin",
+"region": "Global",
+"android": 16
+},
+"OS3.0.3.0.WOVIDXM": {
+"path": "builds/OS3.0.3.0.WOVIDXM/",
+"device": "Redmi Pad 2",
+"codename": "taiko",
+"region": "Indonesia",
+"android": 16
+},
+"OS3.0.3.0.WOVRUXM": {
+"path": "builds/OS3.0.3.0.WOVRUXM/",
+"device": "Redmi Pad 2",
+"codename": "taiko",
+"region": "Russia",
+"android": 16
+},
+"OS3.0.6.0.VLACNXM": {
+"path": "builds/OS3.0.6.0.VLACNXM/",
+"device": "Xiaomi 12S Ultra",
+"codename": "thor",
+"region": "China",
+"android": 15
+},
+"OS3.0.301.0.WNTEUXM": {
+"path": "builds/OS3.0.301.0.WNTEUXM/",
+"device": "Redmi 13 / POCO M6",
+"codename": "moon",
+"region": "EEA",
+"android": 16
+},
+"OS3.0.303.0.WOYIDXM": {
+"path": "builds/OS3.0.303.0.WOYIDXM/",
+"device": "Xiaomi Pad 7 Pro",
+"codename": "muyu",
+"region": "Indonesia",
+"android": 16
+},
+"OS3.0.303.0.WOYRUXM": {
+"path": "builds/OS3.0.303.0.WOYRUXM/",
+"device": "Xiaomi Pad 7 Pro",
+"codename": "muyu",
+"region": "Russia",
+"android": 16
+},
+"OS3.0.303.0.WOYTRXM": {
+"path": "builds/OS3.0.303.0.WOYTRXM/",
+"device": "Xiaomi Pad 7 Pro",
+"codename": "muyu",
+"region": "Turkey",
+"android": 16
+},
+"OS3.0.303.0.WOYTWXM": {
+"path": "builds/OS3.0.303.0.WOYTWXM/",
+"device": "Xiaomi Pad 7 Pro",
+"codename": "muyu",
+"region": "Taiwan",
+"android": 16
+},
+"OS3.0.302.0.WOZIDXM": {
+"path": "builds/OS3.0.302.0.WOZIDXM/",
+"device": "Xiaomi Pad 7 / POCO Pad X1",
+"codename": "uke",
+"region": "Indonesia",
+"android": 16
+},
+"OS3.0.302.0.WOZRUXM": {
+"path": "builds/OS3.0.302.0.WOZRUXM/",
+"device": "Xiaomi Pad 7 / POCO Pad X1",
+"codename": "uke",
+"region": "Russia",
+"android": 16
+},
+"OS3.0.302.0.WOZTWXM": {
+"path": "builds/OS3.0.302.0.WOZTWXM/",
+"device": "Xiaomi Pad 7 / POCO Pad X1",
+"codename": "uke",
+"region": "Taiwan",
+"android": 16
+},
+"OS3.0.301.0.WOAIDXM": {
+"path": "builds/OS3.0.301.0.WOAIDXM/",
+"device": "Xiaomi 15 Ultra",
+"codename": "xuanyuan",
+"region": "Indonesia",
+"android": 16
+},
+"OS3.0.3.0.WBVIDXM": {
+"path": "builds/OS3.0.3.0.WBVIDXM/",
+"device": "Redmi A7 Pro / POCO C81 / C81 Pro",
+"codename": "arctic",
+"region": "Indonesia",
+"android": 16
+},
+"OS2.0.210.0.VBNIDXM": {
+"path": "builds/OS2.0.210.0.VBNIDXM/",
+"device": "Redmi 15C / POCO C85",
+"codename": "dew",
+"region": "Indonesia",
+"android": 15
+},
+"OS3.0.302.0.WPTTRXM": {
+"path": "builds/OS3.0.302.0.WPTTRXM/",
+"device": "Xiaomi 17T",
+"codename": "chagall",
+"region": "Turkey",
+"android": 16
+},
+"OS3.0.301.0.WPJRUXM": {
+"path": "builds/OS3.0.301.0.WPJRUXM/",
+"device": "POCO X8 Pro",
+"codename": "klee",
+"region": "Russia",
+"android": 16
+},
+"OS3.0.301.0.WMCEUXM": {
+"path": "builds/OS3.0.301.0.WMCEUXM/",
+"device": "Xiaomi 13",
+"codename": "fuxi",
+"region": "EEA",
+"android": 16
+},
+"OS3.0.302.0.WPSIDDM": {
+"path": "builds/OS3.0.302.0.WPSIDDM/",
+"device": "Xiaomi 17T Pro",
+"codename": "warhol",
+"region": "Indonesia",
+"android": 16
+},
+"OS3.0.3.0.VLBCNXM": {
+"path": "builds/OS3.0.3.0.VLBCNXM/",
+"device": "Xiaomi 12 Pro",
+"codename": "zeus",
+"region": "China",
+"android": 15
+}
+}

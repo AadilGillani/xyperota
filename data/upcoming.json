@@ -1,0 +1,942 @@
+{
+ "title": "Upcoming Xiaomi, REDMI and POCO devices",
+ "built": "2026-12-26",
+ "note": "Upcoming = not yet on sale, or on sale in China only with a global version still to come, as of 26 Dec 2026. Confidence: High = certified or confirmed by Xiaomi; Medium = in firmware, Mi Code or a certification database; Low = tipster rumour only. Every fact has a source. No device code has been invented: device_code is null until a public build shows it.",
+ "upcoming_devices": [
+  {
+   "id": "xiaomi-18t",
+   "upcoming": true,
+   "name": "Xiaomi 18T",
+   "brand": "Xiaomi",
+   "series": "Xiaomi T",
+   "china_name": "Xiaomi 18T",
+   "global_names": [
+    "Xiaomi 18T"
+   ],
+   "codename": "sanjose",
+   "project_code": "Q22",
+   "model_numbers": [
+    {
+     "model": "27022PT99G",
+     "region": "Global",
+     "source": "menow_18t"
+    },
+    {
+     "model": "27022PT99I",
+     "region": "India",
+     "source": "menow_18t"
+    },
+    {
+     "model": "M299EA",
+     "region": "China",
+     "source": "menow_18t"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Leaked in firmware and IMEI database; not announced",
+   "confidence": "Medium",
+   "expected_launch": "Early 2027 (model prefix 2702 points to about Feb 2027; Xiaomi has not confirmed)",
+   "regions": [
+    "Global",
+    "India",
+    "China",
+    "Japan",
+    "EEA"
+   ],
+   "specs": "eSIM support flagged in firmware. Chip, camera and battery not known yet.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "nokiamob_18t",
+     "name": "Nokiamob: Xiaomi 18T and 18T Pro leaked (citing XiaomiTime database find)",
+     "url": "https://nokiamob.net/2026/09/04/xiaomi-18t-and-xiaomi-18t-pro-leaked-database-reveals-early-2027-release-date/",
+     "date": "2026-09-04"
+    },
+    {
+     "id": "menow_18t",
+     "name": "Menow: Xiaomi 18T third model in code (citing XimiTimes MiCode analysis, 21 Dec 2026)",
+     "url": "https://www.menow.fr/xiaomi-18t-pro-max-trois-modeles-code-europe/",
+     "date": "2026-12-24"
+    },
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-18t-pro",
+   "upcoming": true,
+   "name": "Xiaomi 18T Pro",
+   "brand": "Xiaomi",
+   "series": "Xiaomi T",
+   "china_name": "Xiaomi 18T Pro",
+   "global_names": [
+    "Xiaomi 18T Pro"
+   ],
+   "codename": "mainz",
+   "project_code": "Q22A",
+   "model_numbers": [
+    {
+     "model": "27012PT51G",
+     "region": "Global",
+     "source": "menow_18t"
+    },
+    {
+     "model": "27012PT51I",
+     "region": "India",
+     "source": "menow_18t"
+    },
+    {
+     "model": "M251DE",
+     "region": "China",
+     "source": "menow_18t"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Leaked in firmware; not announced",
+   "confidence": "Medium",
+   "expected_launch": "Early 2027 (prefix 2701 points to about Jan 2027; not confirmed)",
+   "regions": [
+    "Global",
+    "India",
+    "China",
+    "Japan",
+    "EEA"
+   ],
+   "specs": "eSIM support flagged. Chip, camera and battery not known yet.",
+   "notes": "A September 2026 report gave 27016PT45G/R as the 18T Pro. The newer December firmware reading puts 27016PT45 on the 18T Pro Max and 27012PT51 on the 18T Pro; this list follows the newer reading.",
+   "sources": [
+    {
+     "id": "menow_18t",
+     "name": "Menow: Xiaomi 18T third model in code (citing XimiTimes MiCode analysis, 21 Dec 2026)",
+     "url": "https://www.menow.fr/xiaomi-18t-pro-max-trois-modeles-code-europe/",
+     "date": "2026-12-24"
+    },
+    {
+     "id": "nokiamob_18t",
+     "name": "Nokiamob: Xiaomi 18T and 18T Pro leaked (citing XiaomiTime database find)",
+     "url": "https://nokiamob.net/2026/09/04/xiaomi-18t-and-xiaomi-18t-pro-leaked-database-reveals-early-2027-release-date/",
+     "date": "2026-09-04"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-18t-pro-max",
+   "upcoming": true,
+   "name": "Xiaomi 18T Pro Max",
+   "brand": "Xiaomi",
+   "series": "Xiaomi T",
+   "china_name": "Xiaomi 18 Max (rumoured)",
+   "global_names": [
+    "Xiaomi 18T Pro Max"
+   ],
+   "codename": "valencia",
+   "project_code": "Q22U",
+   "model_numbers": [
+    {
+     "model": "27016PT45G",
+     "region": "Global",
+     "source": "menow_18t"
+    },
+    {
+     "model": "27016PT45R",
+     "region": "Japan",
+     "source": "menow_18t"
+    },
+    {
+     "model": "M645EA",
+     "region": "China (as Xiaomi 18 Max, rumoured)",
+     "source": "menow_18t"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Leaked in firmware; not announced",
+   "confidence": "Medium",
+   "expected_launch": "Early 2027 (prefix 2701 points to about Jan 2027; not confirmed)",
+   "regions": [
+    "Global",
+    "China",
+    "Japan",
+    "EEA"
+   ],
+   "specs": "Snapdragon 8 Elite Gen 6, eSIM, TCL display panel, three rear cameras and one front camera (all from firmware, unconfirmed). No India model in the firmware.",
+   "notes": "First Pro Max in the T series. Reported to be the same phone China will sell as the Xiaomi 18 Max.",
+   "sources": [
+    {
+     "id": "menow_18t",
+     "name": "Menow: Xiaomi 18T third model in code (citing XimiTimes MiCode analysis, 21 Dec 2026)",
+     "url": "https://www.menow.fr/xiaomi-18t-pro-max-trois-modeles-code-europe/",
+     "date": "2026-12-24"
+    },
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    },
+    {
+     "id": "nokiamob_18t",
+     "name": "Nokiamob: Xiaomi 18T and 18T Pro leaked (citing XiaomiTime database find)",
+     "url": "https://nokiamob.net/2026/09/04/xiaomi-18t-and-xiaomi-18t-pro-leaked-database-reveals-early-2027-release-date/",
+     "date": "2026-09-04"
+    }
+   ]
+  },
+  {
+   "id": "redmi-turbo-6",
+   "upcoming": true,
+   "name": "REDMI Turbo 6 / POCO X9 Pro",
+   "brand": "REDMI / POCO",
+   "series": "REDMI Turbo / POCO X",
+   "china_name": "REDMI Turbo 6",
+   "global_names": [
+    "POCO X9 Pro",
+    "REDMI Turbo 6 (India)"
+   ],
+   "codename": "sofia",
+   "project_code": "Q10",
+   "model_numbers": [
+    {
+     "model": "2703BPC40G",
+     "region": "Global (POCO X9 Pro)",
+     "source": "c114_turbo6"
+    },
+    {
+     "model": "2703BPC40I",
+     "region": "India (POCO)",
+     "source": "c114_turbo6"
+    },
+    {
+     "model": "2703BRT40I",
+     "region": "India (REDMI Turbo)",
+     "source": "c114_turbo6"
+    },
+    {
+     "model": "M407CF",
+     "region": "China (REDMI Turbo 6; China 3C certified with 100W)",
+     "source": "tg_21507"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA. REDMI Turbo 6 and POCO X9 Pro will share one code, as REDMI Turbo 5 and POCO X8 Pro both use PJ.",
+   "status": "Leaked in Mi Code and IMEI database; China model certified (3C); not announced",
+   "confidence": "Medium",
+   "expected_launch": "Q1 2027 at the earliest (leaker reading of model numbers; not confirmed)",
+   "regions": [
+    "China",
+    "Global",
+    "India",
+    "EEA"
+   ],
+   "specs": "100W wired charging (3C for M407CF). Other specs not confirmed.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "c114_turbo6",
+     "name": "C114 / IT Home: REDMI Turbo 6 and Turbo 6 Max codenames sofia / denver (Mi Code, via XimiTime)",
+     "url": "https://www.c114.net.cn/industry/134085.html",
+     "date": "2026-10-16"
+    },
+    {
+     "id": "runet_turbo6",
+     "name": "Runet: Redmi Turbo 6 and Turbo 6 Max in IMEI database",
+     "url": "https://runet.news/news/84184",
+     "date": "2026-10-16"
+    },
+    {
+     "id": "menow_x9",
+     "name": "Menow: POCO X9 Pro links to REDMI Turbo 6",
+     "url": "https://www.menow.fr/poco-x9-pro-max-redmi-turbo-6-code/",
+     "date": "2026-10-16"
+    },
+    {
+     "id": "tg_21507",
+     "name": "XimiTime Telegram channel, posts 21487-21506",
+     "url": "https://t.me/s/xiaomiUi?before=21507",
+     "date": "2026-12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "id": "redmi-turbo-6-max",
+   "upcoming": true,
+   "name": "REDMI Turbo 6 Max / POCO X9 Pro Max",
+   "brand": "REDMI / POCO",
+   "series": "REDMI Turbo / POCO X",
+   "china_name": "REDMI Turbo 6 Max (a December leak calls it Turbo 6 Pro Max)",
+   "global_names": [
+    "POCO X9 Pro Max",
+    "REDMI Turbo 6 Max (India)"
+   ],
+   "codename": "denver",
+   "project_code": "Q10U",
+   "model_numbers": [
+    {
+     "model": "27011PC78G",
+     "region": "Global (POCO X9 Pro Max; IMDA Singapore and EEC certified)",
+     "source": "tto_imda"
+    },
+    {
+     "model": "27011PC78I",
+     "region": "India (POCO)",
+     "source": "c114_turbo6"
+    },
+    {
+     "model": "27011RT78I",
+     "region": "India (REDMI Turbo)",
+     "source": "c114_turbo6"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA. Shared by the REDMI and POCO versions.",
+   "status": "Certified (IMDA, EEC); not announced",
+   "confidence": "High",
+   "expected_launch": "Q1 2027; Notebookcheck says the Pro Max could come around March 2027 (not confirmed)",
+   "regions": [
+    "China",
+    "Global",
+    "India",
+    "Singapore",
+    "EEA"
+   ],
+   "specs": "Rumoured: 7-inch 2K display up to 185Hz, 10,000 to 11,000 mAh battery, 100W charging, MediaTek Dimensity 9-series chip (9500s named in one report), up to 16GB RAM and 512GB.",
+   "notes": "China model number not found yet.",
+   "sources": [
+    {
+     "id": "c114_turbo6",
+     "name": "C114 / IT Home: REDMI Turbo 6 and Turbo 6 Max codenames sofia / denver (Mi Code, via XimiTime)",
+     "url": "https://www.c114.net.cn/industry/134085.html",
+     "date": "2026-10-16"
+    },
+    {
+     "id": "runet_turbo6",
+     "name": "Runet: Redmi Turbo 6 and Turbo 6 Max in IMEI database",
+     "url": "https://runet.news/news/84184",
+     "date": "2026-10-16"
+    },
+    {
+     "id": "menow_x9",
+     "name": "Menow: POCO X9 Pro links to REDMI Turbo 6",
+     "url": "https://www.menow.fr/poco-x9-pro-max-redmi-turbo-6-code/",
+     "date": "2026-10-16"
+    },
+    {
+     "id": "tto_imda",
+     "name": "The Tech Outlook: POCO X9 Pro Max IMDA certification, plus Xiaomi tablet",
+     "url": "https://www.thetechoutlook.com/tech-whispers/alleged-poco-x9-pro-max-receives-imda-certification-following-eec-listing-along-with-a-mysterious-xiaomi-tablet/",
+     "date": "2026-12-16"
+    },
+    {
+     "id": "nbc_poco",
+     "name": "Notebookcheck: new POCO phone global, early 2027 launch mooted",
+     "url": "https://www.notebookcheck.net/Xiaomi-releasing-new-Poco-smartphone-globally-with-early-2027-launch-mooted.1480697.0.html",
+     "date": "2026-12-16"
+    },
+    {
+     "id": "tg_21507",
+     "name": "XimiTime Telegram channel, posts 21487-21506",
+     "url": "https://t.me/s/xiaomiUi?before=21507",
+     "date": "2026-12 (read 2026-12-26)"
+    },
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    }
+   ]
+  },
+  {
+   "id": "poco-x9",
+   "upcoming": true,
+   "name": "POCO X9",
+   "brand": "POCO",
+   "series": "POCO X",
+   "china_name": "Unknown (possibly a REDMI Turbo 7 or Note model)",
+   "global_names": [
+    "POCO X9"
+   ],
+   "codename": null,
+   "project_code": null,
+   "model_numbers": [],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Reported in GSMA listings; no model number found in readable sources",
+   "confidence": "Low",
+   "expected_launch": "Unconfirmed (2027)",
+   "regions": [
+    "Global"
+   ],
+   "specs": "Leaks for POCO X9 and REDMI Turbo 7 together: 10,000mAh+ battery, 200MP camera, 2K display, 100W charging, price near CNY 4,000.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-18-global",
+   "upcoming": true,
+   "name": "Xiaomi 18 (global version)",
+   "brand": "Xiaomi",
+   "series": "Xiaomi number",
+   "china_name": "Xiaomi 18 (launched in China 10 Dec 2026)",
+   "global_names": [
+    "Xiaomi 18"
+   ],
+   "codename": "venice",
+   "project_code": "Q3",
+   "model_numbers": [
+    {
+     "model": "26122PN61G",
+     "region": "Global",
+     "source": "mobilemodels"
+    },
+    {
+     "model": "M261DB",
+     "region": "China (launched; MIIT 23 Sept 2026, 3C 6 Nov 2026)",
+     "source": "digg_x18"
+    }
+   ],
+   "device_code": "EQ",
+   "device_code_status": "Known: EQ, from the China build OS4.0.100.1.XEQCNXM (first seen 17 Dec 2026). Global builds are expected to use the same EQ code with a global region code (for example ...XEQMIXM); Xiaomi keeps one code per phone across regions.",
+   "status": "Launched in China; global version upcoming",
+   "confidence": "High",
+   "expected_launch": "Global by MWC, late Feb 2027 at the latest (Notebookcheck expectation; not confirmed by Xiaomi)",
+   "regions": [
+    "China (out)",
+    "Global"
+   ],
+   "specs": "Global version reportedly gets a 6,120 mAh battery against 7,250 mAh in China, and no 16GB RAM option in Europe (from HyperOS code). Snapdragon 8 Elite Gen 6, Leica cameras.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "nbc_x18g",
+     "name": "Notebookcheck: global Xiaomi 18 on the way with downgrade (citing Kacper Skrzypek, HyperOS code)",
+     "url": "https://www.notebookcheck.net/Xiaomi-18-A-global-version-is-on-the-way-but-with-a-major-downgrade.1473931.0.html",
+     "date": "2026-12-10"
+    },
+    {
+     "id": "gcn_x18",
+     "name": "GCN: Xiaomi 18 launches in China",
+     "url": "https://gcn.com/xiaomi-18-launches-china-flagship/23906/",
+     "date": "2026-12-11"
+    },
+    {
+     "id": "digg_x18",
+     "name": "Digg summary of XimiTime: Xiaomi 18 M261DB passed MIIT on 23 Sept",
+     "url": "https://digg.com/tech/1t5gixng",
+     "date": "2026-09-27"
+    },
+    {
+     "id": "mobilemodels",
+     "name": "MobileModels (KHwang9883) Xiaomi model list",
+     "url": "https://github.com/KHwang9883/MobileModels/blob/master/brands/xiaomi_en.md",
+     "date": "2026-12-26 (read)"
+    },
+    {
+     "id": "tracker",
+     "name": "MIUI Updates Tracker current list (latest.yml)",
+     "url": "https://github.com/XiaomiFirmwareUpdater/miui-updates-tracker",
+     "date": "2026-12-26 (read)"
+    },
+    {
+     "id": "tg_21507",
+     "name": "XimiTime Telegram channel, posts 21487-21506",
+     "url": "https://t.me/s/xiaomiUi?before=21507",
+     "date": "2026-12 (read 2026-12-26)"
+    },
+    {
+     "id": "tg_21527",
+     "name": "XimiTime Telegram channel, posts 21506-21526",
+     "url": "https://t.me/s/xiaomiUi?before=21527",
+     "date": "2026-12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "id": "poco-m9-pro",
+   "upcoming": true,
+   "name": "POCO M9 Pro (global REDMI Note 18)",
+   "brand": "POCO",
+   "series": "POCO M",
+   "china_name": "REDMI Note 18 (launched in China 22 Dec 2026)",
+   "global_names": [
+    "POCO M9 Pro (rumoured)"
+   ],
+   "codename": "mist_r / bath (MobileModels also lists mist)",
+   "project_code": "P19R",
+   "model_numbers": [
+    {
+     "model": "M077CE",
+     "region": "China (REDMI Note 18; 3C and SRRC certified)",
+     "source": "mobilemodels"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA. No REDMI Note 18 build is in the trackers yet. If it reuses the mist software, it could share PU (REDMI Note 17 5G); unconfirmed.",
+   "status": "Launched in China; global rename is a rumour",
+   "confidence": "Low",
+   "expected_launch": "Not stated",
+   "regions": [
+    "China (out)",
+    "Global (rumoured)"
+   ],
+   "specs": "China model: 7-inch 120Hz AMOLED, 8,888 mAh battery, 45W charging.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "nbc_note18",
+     "name": "Notebookcheck: Redmi Note 18 series global release plans (citing PaperKing13)",
+     "url": "https://www.notebookcheck.net/Gloomy-Redmi-Note-18-series-global-release-plans-revealed.1486248.0.html",
+     "date": "2026-12-23"
+    },
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    },
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    },
+    {
+     "id": "mobilemodels",
+     "name": "MobileModels (KHwang9883) Xiaomi model list",
+     "url": "https://github.com/KHwang9883/MobileModels/blob/master/brands/xiaomi_en.md",
+     "date": "2026-12-26 (read)"
+    }
+   ]
+  },
+  {
+   "id": "redmi-note-17s-pro-5g",
+   "upcoming": true,
+   "name": "REDMI Note 17S Pro 5G (global REDMI Note 18 Pro)",
+   "brand": "REDMI",
+   "series": "REDMI Note",
+   "china_name": "REDMI Note 18 Pro (launched in China 22 Dec 2026); a China REDMI Turbo 6X badge is also rumoured",
+   "global_names": [
+    "REDMI Note 17S Pro 5G (rumoured)"
+   ],
+   "codename": "zadar",
+   "project_code": "Q16S",
+   "model_numbers": [
+    {
+     "model": "M540BF",
+     "region": "China (REDMI Note 18 Pro; SRRC listing says it is slated for global release)",
+     "source": "mobilemodels"
+    }
+   ],
+   "device_code": "HU",
+   "device_code_status": "Known for the China phone: HU, from OS4.0.4.0.XHUCNXM (22 Dec 2026). A global version on the same codename would use HU too; unconfirmed until a global build appears.",
+   "status": "Launched in China; global name is a rumour",
+   "confidence": "Medium",
+   "expected_launch": "Not stated",
+   "regions": [
+    "China (out)",
+    "Global (rumoured)"
+   ],
+   "specs": "Global version reportedly gets a 9,140 mAh battery. China model: 6.83-inch 1.5K 120Hz OLED.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "nbc_note18",
+     "name": "Notebookcheck: Redmi Note 18 series global release plans (citing PaperKing13)",
+     "url": "https://www.notebookcheck.net/Gloomy-Redmi-Note-18-series-global-release-plans-revealed.1486248.0.html",
+     "date": "2026-12-23"
+    },
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    },
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    },
+    {
+     "id": "mobilemodels",
+     "name": "MobileModels (KHwang9883) Xiaomi model list",
+     "url": "https://github.com/KHwang9883/MobileModels/blob/master/brands/xiaomi_en.md",
+     "date": "2026-12-26 (read)"
+    },
+    {
+     "id": "tracker",
+     "name": "MIUI Updates Tracker current list (latest.yml)",
+     "url": "https://github.com/XiaomiFirmwareUpdater/miui-updates-tracker",
+     "date": "2026-12-26 (read)"
+    }
+   ]
+  },
+  {
+   "id": "redmi-k100-ultra",
+   "upcoming": true,
+   "name": "REDMI K100 Ultra",
+   "brand": "REDMI",
+   "series": "REDMI K",
+   "china_name": "REDMI K100 Ultra (name not final; \"K100 Max Ultra\" also mentioned)",
+   "global_names": [],
+   "codename": null,
+   "project_code": null,
+   "model_numbers": [],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Rumour (Weibo tipsters); no model number yet",
+   "confidence": "Low",
+   "expected_launch": "Early 2027 / first half of 2027 (leak)",
+   "regions": [
+    "China"
+   ],
+   "specs": "Rumoured: 2nm Snapdragon 8 Elite Gen 6 (Pro), active cooling fan, about 10,000 mAh battery, 100W wired and 50W wireless, periscope camera.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "nbc_k100u",
+     "name": "Notebookcheck: REDMI K100 Ultra leaks (citing Smart Pikachu)",
+     "url": "https://www.notebookcheck.net/More-details-of-Xiaomi-s-next-flagship-killer-revealed-in-leaks.1469890.0.html",
+     "date": "2026-12-07"
+    },
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    },
+    {
+     "id": "tg_21527",
+     "name": "XimiTime Telegram channel, posts 21506-21526",
+     "url": "https://t.me/s/xiaomiUi?before=21527",
+     "date": "2026-12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "id": "redmi-m016eb",
+   "upcoming": true,
+   "name": "Unnamed REDMI 5G phone (M016EB)",
+   "brand": "REDMI",
+   "series": "Unknown",
+   "china_name": "Unknown",
+   "global_names": [],
+   "codename": null,
+   "project_code": null,
+   "model_numbers": [
+    {
+     "model": "M016EB",
+     "region": "China (3C certificate 2026011606912457, 8 Dec 2026; SRRC)",
+     "source": "tto_m016eb"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Certified in China; name unknown",
+   "confidence": "Medium",
+   "expected_launch": "Not stated",
+   "regions": [
+    "China"
+   ],
+   "specs": "100W wired charging (charger MDY-18-EW). Nothing else known.",
+   "notes": "Reports guess REDMI Turbo 6 Max; the Note 18 Pro Max is a different model (M841EE). No source links M016EB to a name.",
+   "sources": [
+    {
+     "id": "tto_m016eb",
+     "name": "The Tech Outlook: REDMI M016EB on China 3C with 100W",
+     "url": "https://www.thetechoutlook.com/tech-whispers/unannounced-redmi-smartphone-m016eb-appears-on-chinas-3c-database-with-100w-wired-fast-charging-support/",
+     "date": "2026-12-09"
+    },
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "id": "redmi-pad-plus",
+   "upcoming": true,
+   "name": "REDMI Pad Plus (tablet)",
+   "brand": "REDMI",
+   "series": "REDMI Pad",
+   "china_name": "Unknown (rebrand of REDMI Pad 2 / Pad 3 Wi-Fi)",
+   "global_names": [
+    "REDMI Pad Plus"
+   ],
+   "codename": "suona",
+   "project_code": null,
+   "model_numbers": [
+    {
+     "model": "2702DRP33G",
+     "region": "Global",
+     "source": "gnd_padplus"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA. Firmware variants suona_cn, suona_gl and suona_in exist.",
+   "status": "Leaked in firmware; not announced",
+   "confidence": "Medium",
+   "expected_launch": "Possibly Feb 2027 (prefix 2702; not confirmed)",
+   "regions": [
+    "China",
+    "Global",
+    "India"
+   ],
+   "specs": "11-inch 2.5K 90Hz LCD, Helio G100 Ultra+, 10,000 mAh, 33W charging (up from 18W).",
+   "notes": "",
+   "sources": [
+    {
+     "id": "gnd_padplus",
+     "name": "GizNewsDaily: REDMI Pad Plus in firmware (citing Kacper Skrzypek)",
+     "url": "https://giznewsdaily.com/entry-level-10-000-mah-tablet-coming-globally-but-there-s-a-catch",
+     "date": "2026-12-22"
+    },
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-tablet-2701brp0dg",
+   "upcoming": true,
+   "name": "Unnamed Xiaomi tablet (2701BRP0DG)",
+   "brand": "Xiaomi / REDMI / POCO (unknown)",
+   "series": "Pad",
+   "china_name": "Unknown",
+   "global_names": [],
+   "codename": null,
+   "project_code": null,
+   "model_numbers": [
+    {
+     "model": "2701BRP0DG",
+     "region": "Global (EEC 30 Nov 2026, IMDA Dec 2026)",
+     "source": "nbc_tablet"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Certified (EEC, IMDA); name unknown",
+   "confidence": "Medium",
+   "expected_launch": "Early 2027 (prefix 2701; indicative only)",
+   "regions": [
+    "Global"
+   ],
+   "specs": "Not known.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "nbc_tablet",
+     "name": "Notebookcheck: new Xiaomi tablet 2701BRP0DG on EEC",
+     "url": "https://www.notebookcheck.net/New-Xiaomi-tablet-confirmed-for-global-release-with-early-2027-launch-possible.1470953.0.html",
+     "date": "2026-12-07"
+    },
+    {
+     "id": "tto_imda",
+     "name": "The Tech Outlook: POCO X9 Pro Max IMDA certification, plus Xiaomi tablet",
+     "url": "https://www.thetechoutlook.com/tech-whispers/alleged-poco-x9-pro-max-receives-imda-certification-following-eec-listing-along-with-a-mysterious-xiaomi-tablet/",
+     "date": "2026-12-16"
+    }
+   ]
+  },
+  {
+   "id": "redmi-pad-3-4g",
+   "upcoming": true,
+   "name": "REDMI Pad 3 4G (and a POCO version)",
+   "brand": "REDMI / POCO",
+   "series": "REDMI Pad",
+   "china_name": "None (global and India)",
+   "global_names": [
+    "REDMI Pad 3 4G",
+    "POCO tablet (India)"
+   ],
+   "codename": null,
+   "project_code": null,
+   "model_numbers": [
+    {
+     "model": "26104RPF2G",
+     "region": "Global",
+     "source": "tg_21507"
+    },
+    {
+     "model": "26104RPF2I",
+     "region": "India",
+     "source": "tg_21507"
+    },
+    {
+     "model": "26104PCF2I",
+     "region": "India (POCO)",
+     "source": "tg_21507"
+    }
+   ],
+   "device_code": null,
+   "device_code_status": "Not public yet. No ROM build for this phone has been published, so its two-letter code is unknown. It will show up in the build name once Xiaomi pushes its first OTA.",
+   "status": "Listed in GSMA database; not announced",
+   "confidence": "Medium",
+   "expected_launch": "Unknown",
+   "regions": [
+    "Global",
+    "India"
+   ],
+   "specs": "Not known.",
+   "notes": "",
+   "sources": [
+    {
+     "id": "tg_21507",
+     "name": "XimiTime Telegram channel, posts 21487-21506",
+     "url": "https://t.me/s/xiaomiUi?before=21507",
+     "date": "2026-12 (read 2026-12-26)"
+    }
+   ]
+  }
+ ],
+ "cancelled_or_paused": [
+  {
+   "id": "xiaomi-18-ultra",
+   "upcoming": false,
+   "name": "Xiaomi 18 Ultra",
+   "status": "Reportedly cancelled (tipsters; Xiaomi has not confirmed or denied)",
+   "notes": "Xiaomi 18 Pro Max is described as taking its place. No codename or model number found.",
+   "sources": [
+    {
+     "id": "gizmo_18u",
+     "name": "Gizmochina: Xiaomi 18 Ultra reportedly cancelled",
+     "url": "https://www.gizmochina.com/2026/10/05/heres-why-xiaomi-18-ultra-got-cancelled-and-what-it-couldve-been/",
+     "date": "2026-10-05 (updated 2026-11-25)"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-mix-flip-3",
+   "upcoming": false,
+   "name": "Xiaomi MIX Flip 3",
+   "status": "Reportedly cancelled or paused one generation (Oct 2025 tipster report)",
+   "notes": "",
+   "sources": [
+    {
+     "id": "gizmo_flip3",
+     "name": "Gizmochina: MIX Flip 3 and Civi 6 reportedly cancelled",
+     "url": "https://www.gizmochina.com/2025/10/12/xiaomi-mix-flip-3-xiaomi-civi-6-reportedly-cancelled/",
+     "date": "2025-10-12"
+    }
+   ]
+  },
+  {
+   "id": "xiaomi-civi-6",
+   "upcoming": false,
+   "name": "Xiaomi Civi 6",
+   "status": "Reportedly cancelled or paused one generation (Oct 2025 tipster report)",
+   "notes": "",
+   "sources": [
+    {
+     "id": "gizmo_flip3",
+     "name": "Gizmochina: MIX Flip 3 and Civi 6 reportedly cancelled",
+     "url": "https://www.gizmochina.com/2025/10/12/xiaomi-mix-flip-3-xiaomi-civi-6-reportedly-cancelled/",
+     "date": "2025-10-12"
+    }
+   ]
+  }
+ ],
+ "rumours_without_identifiers": [
+  {
+   "what": "REDMI wide-screen phone with 2K display, about 10,000 mAh, symmetrical speakers",
+   "when": "2027",
+   "confidence": "Low",
+   "sources": [
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    },
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "what": "Four REDMI phones with 7-inch displays and about 10,000 mAh batteries",
+   "when": "First half of 2027",
+   "confidence": "Low",
+   "sources": [
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "what": "Compact REDMI phone, 6.3-inch 1.5K LTPO display",
+   "when": "Unknown",
+   "confidence": "Low",
+   "sources": [
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "what": "Xiaomi flat wide-screen flagship, 6.3 to 6.4-inch 16:9 display, in-house chip",
+   "when": "2027",
+   "confidence": "Low",
+   "sources": [
+    {
+     "id": "tg_21467",
+     "name": "XimiTime Telegram channel, posts 21447-21464",
+     "url": "https://t.me/s/xiaomiUi?before=21467",
+     "date": "2026-11/12 (read 2026-12-26)"
+    },
+    {
+     "id": "tg_21507",
+     "name": "XimiTime Telegram channel, posts 21487-21506",
+     "url": "https://t.me/s/xiaomiUi?before=21507",
+     "date": "2026-12 (read 2026-12-26)"
+    }
+   ]
+  },
+  {
+   "what": "Xiaomi phone with 3D face recognition (tipster says not a number-series phone)",
+   "when": "2027",
+   "confidence": "Low",
+   "sources": [
+    {
+     "id": "tg_latest",
+     "name": "XimiTime Telegram channel, posts 21547-21567",
+     "url": "https://t.me/s/xiaomiUi",
+     "date": "2026-12-26 (read)"
+    }
+   ]
+  }
+ ],
+ "code_pattern": {
+  "summary": "Estimate from past assignments, not a leaked code. Phones from Xiaomi's Q project generation (late 2026 to 2027) got codes in the leftover free slots of rows A, B, D, E, F, G, H, P. The newest ones (Sep to Dec 2026) landed in rows B, D, E, F, H, P. The Q row and rows I, R, S, T, U, V, W, Y, Z have never been used. So the next new codes (Xiaomi 18T series, REDMI Turbo 6 / POCO X9 Pro pair, tablets) will most likely appear in the free slots of rows B, D, E, F, H, P, then A, G.",
+  "rebrand_rule": "A China phone and its global rebrand share one code (REDMI Turbo 5 and POCO X8 Pro both use PJ; REDMI K100 and REDMI K90 Ultra share HP on the same codename warsaw).",
+  "region_rule": "One code per phone across regions: Xiaomi 18 Pro is XFRCNXM in China and XFREUXM in Europe.",
+  "android_letter_note": "Phones launching in early 2027 will most likely ship HyperOS 4 on Android 17, so their first builds should look like OS4.x.x.x.X??CNXM / X??MIXM (X = Android 17). Likely, not confirmed."
+ }
+}

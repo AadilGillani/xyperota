@@ -1,0 +1,370 @@
+{
+ "source": "https://www.mi.com/global/support/android-enterprise-recommended/",
+ "checked": "2026-12-22",
+ "policy": [
+  "Regular security patches are delivered within 90 days.",
+  "Security updates are available for 3 years from the initial ship date.",
+  "Enrolled devices are guaranteed at least one major Android OS update."
+ ],
+ "devices": [
+  "REDMI 17C 5G",
+  "REDMI 17",
+  "REDMI 17 5G",
+  "REDMI Note 17 Pro Max 5G",
+  "REDMI Note 17 Pro 5G",
+  "REDMI Note 17 5G",
+  "REDMI Note 17",
+  "Xiaomi 17T",
+  "Xiaomi 17T Pro",
+  "REDMI Pad 2 9.7 4G",
+  "REDMI Pad 2 9.7",
+  "REDMI A7 Pro",
+  "Xiaomi Pad 8",
+  "Xiaomi Pad 8 Pro",
+  "Xiaomi 17",
+  "Xiaomi 17 Ultra",
+  "Leica Leitzphone powered by Xiaomi",
+  "REDMI Note 15",
+  "REDMI Note 15 5G",
+  "REDMI Note 15 Pro+ 5G",
+  "REDMI Note 15 Pro",
+  "REDMI Note 15 Pro 5G",
+  "REDMI Pad 2 Pro 5G",
+  "Xiaomi Pad Mini",
+  "REDMI Pad 2 Pro",
+  "REDMI 15",
+  "REDMI 15C",
+  "REDMI 15C 5G",
+  "Xiaomi 15T Pro",
+  "Xiaomi 15T",
+  "REDMI 15 5G",
+  "Redmi Pad 2",
+  "Redmi Pad 2 4G",
+  "Xiaomi Pad 7 Pro",
+  "Xiaomi Pad 7",
+  "Xiaomi 15 Ultra",
+  "Xiaomi 15",
+  "Redmi Note 14 Pro",
+  "Redmi Note 14",
+  "Redmi Note 14 5G",
+  "Redmi Note 14 Pro 5G",
+  "Redmi Note 14 Pro+ 5G",
+  "Xiaomi 14T Pro",
+  "Xiaomi 14T",
+  "Redmi 14C",
+  "Redmi Pad SE 8.7 4G",
+  "Redmi Pad SE 8.7",
+  "Redmi Pad Pro 5G",
+  "Redmi 13",
+  "Redmi 13C 5G",
+  "Redmi Pad Pro",
+  "Xiaomi 14 Ultra",
+  "Xiaomi 14",
+  "Redmi Note 13",
+  "Redmi Note 13 5G",
+  "Redmi Note 13 Pro",
+  "Redmi Note 13 Pro 5G",
+  "Redmi Note 13 Pro+ 5G",
+  "Redmi Note 12 Pro+ 5G",
+  "Xiaomi 12 Lite",
+  "Xiaomi 12T",
+  "Xiaomi 12T Pro",
+  "Redmi 12",
+  "Redmi Note 12",
+  "Redmi Note 12 5G",
+  "Redmi Note 12 Pro 5G",
+  "Xiaomi 13 Lite",
+  "Redmi Pad SE",
+  "Redmi Pad",
+  "Xiaomi Pad 6",
+  "Xiaomi 13T Pro",
+  "Xiaomi 13T",
+  "Redmi 13C",
+  "Redmi Note 11 Pro+ 5G",
+  "Redmi Note 11 Pro 5G",
+  "Redmi 12C",
+  "Redmi Note 11S 5G",
+  "Redmi 10 2022",
+  "Redmi 10C",
+  "Redmi Note 11",
+  "Redmi Note 11S",
+  "Xiaomi 12",
+  "Xiaomi 12 Pro",
+  "Xiaomi 11T Pro",
+  "Xiaomi 11T",
+  "Xiaomi 11 Lite 5G NE",
+  "Redmi 10",
+  "Redmi 9T",
+  "Redmi Note 10S",
+  "Redmi Note 10 5G",
+  "Redmi Note 10 Pro",
+  "Mi 11 Ultra",
+  "Mi 11 Lite 5G",
+  "Redmi 10 5G",
+  "Redmi 12 5G"
+ ],
+ "codenames": {
+  "REDMI 17": [
+   "leedsa"
+  ],
+  "REDMI 17 5G": [
+   "somalia",
+   "steppe"
+  ],
+  "REDMI Note 17 Pro Max 5G": [
+   "brussels"
+  ],
+  "REDMI Note 17 Pro 5G": [
+   "iolite"
+  ],
+  "REDMI Note 17 5G": [
+   "mist"
+  ],
+  "Xiaomi 17T": [
+   "chagall"
+  ],
+  "Xiaomi 17T Pro": [
+   "warhol"
+  ],
+  "REDMI A7 Pro": [
+   "arctic"
+  ],
+  "Xiaomi Pad 8": [
+   "yupei"
+  ],
+  "Xiaomi Pad 8 Pro": [
+   "piano"
+  ],
+  "Xiaomi 17": [
+   "pudding"
+  ],
+  "Xiaomi 17 Ultra": [
+   "nezha"
+  ],
+  "REDMI Note 15": [
+   "kunzite"
+  ],
+  "REDMI Note 15 5G": [
+   "kunzite"
+  ],
+  "REDMI Note 15 Pro+ 5G": [
+   "flourite"
+  ],
+  "REDMI Note 15 Pro": [
+   "lapis"
+  ],
+  "REDMI Note 15 Pro 5G": [
+   "lapis"
+  ],
+  "REDMI Pad 2 Pro 5G": [
+   "organ"
+  ],
+  "Xiaomi Pad Mini": [
+   "turner"
+  ],
+  "REDMI Pad 2 Pro": [
+   "flute"
+  ],
+  "REDMI 15": [
+   "creek"
+  ],
+  "REDMI 15C": [
+   "dew"
+  ],
+  "REDMI 15C 5G": [
+   "tornado"
+  ],
+  "Xiaomi 15T Pro": [
+   "klimt"
+  ],
+  "Xiaomi 15T": [
+   "goya"
+  ],
+  "REDMI 15 5G": [
+   "spring"
+  ],
+  "Redmi Pad 2": [
+   "taiko"
+  ],
+  "Redmi Pad 2 4G": [
+   "koto"
+  ],
+  "Xiaomi Pad 7 Pro": [
+   "muyu"
+  ],
+  "Xiaomi Pad 7": [
+   "uke"
+  ],
+  "Xiaomi 15 Ultra": [
+   "xuanyuan"
+  ],
+  "Xiaomi 15": [
+   "dada"
+  ],
+  "Redmi Note 14 Pro": [
+   "malachite"
+  ],
+  "Redmi Note 14 5G": [
+   "beryl"
+  ],
+  "Redmi Note 14 Pro 5G": [
+   "malachite"
+  ],
+  "Redmi Note 14 Pro+ 5G": [
+   "amethyst"
+  ],
+  "Xiaomi 14T Pro": [
+   "rothko"
+  ],
+  "Xiaomi 14T": [
+   "degas"
+  ],
+  "Redmi 14C": [
+   "lake"
+  ],
+  "Redmi Pad SE 8.7 4G": [
+   "spark"
+  ],
+  "Redmi Pad Pro 5G": [
+   "ruan"
+  ],
+  "Redmi 13": [
+   "moon"
+  ],
+  "Redmi 13C 5G": [
+   "air"
+  ],
+  "Redmi Pad Pro": [
+   "dizi"
+  ],
+  "Xiaomi 14 Ultra": [
+   "aurora"
+  ],
+  "Xiaomi 14": [
+   "houji"
+  ],
+  "Redmi Note 13": [
+   "sapphire"
+  ],
+  "Redmi Note 13 5G": [
+   "gold"
+  ],
+  "Redmi Note 13 Pro": [
+   "garnet"
+  ],
+  "Redmi Note 13 Pro 5G": [
+   "garnet"
+  ],
+  "Redmi Note 13 Pro+ 5G": [
+   "zircon"
+  ],
+  "Xiaomi 12 Lite": [
+   "taoyao"
+  ],
+  "Xiaomi 12T": [
+   "plato"
+  ],
+  "Xiaomi 12T Pro": [
+   "diting"
+  ],
+  "Redmi 12": [
+   "fire"
+  ],
+  "Redmi Note 12": [
+   "sunstone"
+  ],
+  "Redmi Note 12 5G": [
+   "sunstone"
+  ],
+  "Xiaomi 13 Lite": [
+   "ziyi"
+  ],
+  "Redmi Pad SE": [
+   "xun"
+  ],
+  "Redmi Pad": [
+   "yunluo"
+  ],
+  "Xiaomi Pad 6": [
+   "pipa"
+  ],
+  "Xiaomi 13T Pro": [
+   "corot"
+  ],
+  "Xiaomi 13T": [
+   "aristotle"
+  ],
+  "Redmi 13C": [
+   "gale"
+  ],
+  "Redmi Note 11 Pro+ 5G": [
+   "pissarro",
+   "pissarro_in_fk"
+  ],
+  "Redmi Note 11 Pro 5G": [
+   "veux"
+  ],
+  "Redmi 12C": [
+   "earth"
+  ],
+  "Redmi Note 11S 5G": [
+   "opal"
+  ],
+  "Redmi 10 2022": [
+   "selene",
+   "selenes"
+  ],
+  "Redmi 10C": [
+   "fog"
+  ],
+  "Redmi Note 11": [
+   "spes"
+  ],
+  "Xiaomi 12": [
+   "cupid"
+  ],
+  "Xiaomi 12 Pro": [
+   "zeus"
+  ],
+  "Xiaomi 11T Pro": [
+   "vili"
+  ],
+  "Xiaomi 11T": [
+   "agate"
+  ],
+  "Xiaomi 11 Lite 5G NE": [
+   "lisa"
+  ],
+  "Redmi 10": [
+   "selene",
+   "selenes"
+  ],
+  "Redmi 9T": [
+   "lime"
+  ],
+  "Redmi Note 10S": [
+   "rosemary"
+  ],
+  "Redmi Note 10 5G": [
+   "camellia",
+   "camellian"
+  ],
+  "Redmi Note 10 Pro": [
+   "sweet",
+   "sweetin"
+  ],
+  "Mi 11 Ultra": [
+   "star"
+  ],
+  "Mi 11 Lite 5G": [
+   "renoir"
+  ],
+  "Redmi 10 5G": [
+   "light",
+   "lightcm"
+  ],
+  "Redmi 12 5G": [
+   "sky"
+  ]
+ }
+}

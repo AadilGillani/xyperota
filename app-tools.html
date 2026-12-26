@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XyperOTA app tools</title>
+<meta name="claude:search" content="What the XyperOTA Android app does on your phone: device check, update alerts, system app updates, hidden settings, debloater with Shizuku or wireless ADB, phone app switch, recents style, battery history, permission audit and app inspector.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.card{border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,24px);background:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card h3{margin-bottom:6px}
+.tagl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tagl span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--soft)}
+.tagl span.r{background:light-dark(#ffe9e6,#3a1410);color:light-dark(#b3261e,#ff8a80)}
+.tagl span.g{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.danger{border:2px solid light-dark(#b3261e,#ff8a80);border-radius:18px;padding:16px 20px;margin:0 0 18px}
+.danger b{color:light-dark(#b3261e,#ff8a80)}
+ol.steps{padding-left:22px;margin:0 0 12px} ol.steps li{margin:6px 0}
+.btn{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links"><a class="hide" href="phones.html">Phones</a><a class="hide" href="roms.html">Updates</a><a class="hide" href="camera.html">Cameras</a><a class="hide" href="flashing.html">Flashing guides</a><a href="app-tools.html" aria-current="page">App tools</a><a class="hide" href="decode.html">Decoder</a></div>
+</nav>
+</header>
+<main>
+<section class="band top"><div class="wrap"><h1>Tools that run on your phone</h1><p>A guide to the parts of XyperOTA that need your phone itself, what each one does, and what it needs.</p></div></section>
+<section class="band"><div class="wrap">
+<p>These tools need to run on your phone, so they live in the app. Everything else on this site works in both places.</p>
+<div class="cards"><article class="card"><div class="tagl"><span class="g">Read only</span></div><h3>Device check</h3><p>Reads your phone's model, codename, region, build and security patch, and shows how long Xiaomi supports it compared with other phones.</p><p class="how"><b>Needs:</b> Nothing extra.</p></article><article class="card"><div class="tagl"><span class="g">Read only</span></div><h3>System updates for your phone</h3><p>Shows the newest build for your codename and region, builds waiting to reach your region, and alerts when one appears.</p><p class="how"><b>Needs:</b> Internet.</p></article><article class="card"><div class="tagl"><span class="g">Read only</span></div><h3>System app updates</h3><p>Lists your Xiaomi system apps and whether a newer version is published, then opens the download page in your browser.</p><p class="how"><b>Needs:</b> Permission to see installed apps (full edition).</p></article><article class="card"><div class="tagl"><span class="">Opens Xiaomi screens</span></div><h3>Hidden settings</h3><p>Opens settings screens that HyperOS has but doesn't show in its menus, from a checked list. You can save favourites.</p><p class="how"><b>Needs:</b> Nothing extra.</p></article><article class="card"><div class="tagl"><span class="r">Changes your phone</span></div><h3>Debloater</h3><p>Turns off preinstalled apps you don't use. It disables apps instead of removing them, keeps a restore list, and describes each app before you turn it off.</p><p class="how"><b>Needs:</b> Shizuku or wireless ADB, full edition only.</p></article><article class="card"><div class="tagl"><span class="r">Changes your phone</span></div><h3>Wireless ADB mode</h3><p>Lets the app run the same commands a computer would, over your own Wi-Fi, so tools like the Debloater work without a cable.</p><p class="how"><b>Needs:</b> Developer options and wireless debugging turned on.</p></article><article class="card"><div class="tagl"><span class="r">Changes your phone</span></div><h3>Phone app switch</h3><p>Helps you swap the default dialer or contacts app, and switch back.</p><p class="how"><b>Needs:</b> Shizuku, or Android's Default apps screen.</p></article><article class="card"><div class="tagl"><span class="">Opens Xiaomi screens</span></div><h3>Recents style</h3><p>Takes you to the Home screen settings where HyperOS lets you change how recent apps look.</p><p class="how"><b>Needs:</b> Nothing extra.</p></article><article class="card"><div class="tagl"><span class="g">Read only</span></div><h3>Battery history</h3><p>Keeps a record of charge level, temperature and charging over time, so you can see how your battery behaves.</p><p class="how"><b>Needs:</b> Nothing extra.</p></article><article class="card"><div class="tagl"><span class="g">Read only</span></div><h3>Permission audit</h3><p>Lists which apps can use your camera, microphone, location and other sensitive permissions.</p><p class="how"><b>Needs:</b> Permission to see installed apps (full edition).</p></article><article class="card"><div class="tagl"><span class="g">Read only</span></div><h3>App inspector</h3><p>Shows what an app is made with: its libraries, permissions, minimum Android version and signing details.</p><p class="how"><b>Needs:</b> Nothing extra.</p></article></div>
+<p class="note" style="margin-top:20px"><b>Tools marked "Changes your phone"</b> always ask first and can be undone. Shizuku and wireless ADB give the app the same access a computer has over USB, no more. <a href="index.html#download">Download XyperOTA</a></p>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+
+</body>
+</html>

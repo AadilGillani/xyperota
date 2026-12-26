@@ -1,0 +1,793 @@
+{
+"source": "HyperOS & MIUI Updates Tracker (t.me/MIUIUpdatesTracker)",
+"updated": null,
+"seed": true,
+"releases": [
+{
+"post": null,
+"date": null,
+"device": "Redmi Note 15 5G / POCO M8 5G",
+"region": "Russia",
+"codename": "kunzite",
+"type": "Stable",
+"version": "OS3.0.301.0.WPQRUXM",
+"android": 16,
+"size": "8.9 GB",
+"md5": "5b04f88910f52c90ad5694c23f440a6c",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days",
+"Fix: An issue where dates displayed incorrectly in some cases"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi Note 14 5G / POCO M7 Pro 5G",
+"region": "Turkey",
+"codename": "beryl",
+"type": "Stable Beta",
+"version": "OS3.0.301.0.WOQTRXM",
+"android": 16,
+"size": "6.1 GB",
+"md5": null,
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi 15C / POCO C85",
+"region": "Russia",
+"codename": "dew",
+"type": "Stable Fastboot",
+"version": "OS2.0.211.0.VBNRUXM",
+"android": 15,
+"size": "7.7 GB",
+"md5": "bee965f9800846a61f965eddb1bdf411",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi 15C 5G / 15R 5G",
+"region": "EEA",
+"codename": "tornado",
+"type": "Stable Fastboot",
+"version": "OS2.0.209.0.VPOEUXM",
+"android": 15,
+"size": "8.3 GB",
+"md5": "dee88fd20f27bd25838b25ce423688bc",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "POCO X8 Pro Max",
+"region": "Global",
+"codename": "dash",
+"type": "Stable Fastboot",
+"version": "OS3.0.301.0.WPLMIXM",
+"android": 16,
+"size": "11.1 GB",
+"md5": "8194a058258835a178d24d74b232b0a0",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi 15C / POCO C85",
+"region": "Turkey",
+"codename": "dew",
+"type": "Stable Fastboot",
+"version": "OS2.0.207.0.VBNTRXM",
+"android": 15,
+"size": "7.0 GB",
+"md5": "b43328c9b28b5501403ab2deac08f4dd",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 15 Ultra",
+"region": "China",
+"codename": "xuanyuan",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.306.0.WOACNXM",
+"android": 16,
+"size": "10.0 GB",
+"md5": "c0d4770ecf95ccc28540bb88fdfd3016",
+"changelog": [
+"[System]",
+"Updated the security patch to June 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "POCO F6",
+"region": "Global",
+"codename": "peridot",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.301.0.WNPMIXM",
+"android": 16,
+"size": "6.4 GB",
+"md5": "72cdfef36f5583fc12529800471d441b",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "POCO F6",
+"region": "EEA",
+"codename": "peridot",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.302.0.WNPEUXM",
+"android": 16,
+"size": "6.3 GB",
+"md5": "9c872db135debe254d4f74a442ec3f1a",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi Note 12 4G NFC",
+"region": "EEA",
+"codename": "topaz",
+"type": "Stable Beta Recovery",
+"version": "OS2.0.212.0.VMGEUXM",
+"android": 15,
+"size": "4.9 GB",
+"md5": "03bfb68060e2e7496b09b7ed210bd584",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 13T Pro",
+"region": "EEA",
+"codename": "corot",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.7.0.WMLEUXM",
+"android": 16,
+"size": "6.5 GB",
+"md5": "c2f66c6f1a34610b5ac9cbaebb8e7c41",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 13T Pro",
+"region": "Global",
+"codename": "corot",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.3.0.WMLMIXM",
+"android": 16,
+"size": "6.5 GB",
+"md5": "aeb916e9e15df1c82c6b82b60ac04a61",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 13T Pro",
+"region": "Russia",
+"codename": "corot",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.3.0.WMLRUXM",
+"android": 16,
+"size": "6.3 GB",
+"md5": "7cc0486cc9fba1029eec63c3e29d98d5",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 12 Lite",
+"region": "Turkey",
+"codename": "taoyao",
+"type": "Stable Beta Recovery",
+"version": "OS1.0.28.0.ULITRXM",
+"android": 14,
+"size": "5.2 GB",
+"md5": "8bdca99618ae11d25a1e689b320f7533",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 12 Lite",
+"region": "Taiwan",
+"codename": "taoyao",
+"type": "Stable Beta Recovery",
+"version": "OS1.0.28.0.ULITWXM",
+"android": 14,
+"size": "5.0 GB",
+"md5": "4513f4095271e181a1203fc30e46c098",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 12 Lite",
+"region": "Russia",
+"codename": "taoyao",
+"type": "Stable Beta Recovery",
+"version": "OS1.0.28.0.ULIRUXM",
+"android": 14,
+"size": "5.2 GB",
+"md5": "8f76df6e084678b72321fe1cac6c20fa",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 12 Lite",
+"region": "EEA",
+"codename": "taoyao",
+"type": "Stable Beta Recovery",
+"version": "OS1.0.39.0.ULIEUXM",
+"android": 14,
+"size": "5.4 GB",
+"md5": "23371ecf3196cb678d927a12a79df633",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 12 Lite",
+"region": "Indonesia",
+"codename": "taoyao",
+"type": "Stable Beta Recovery",
+"version": "OS1.0.29.0.ULIIDXM",
+"android": 14,
+"size": "5.2 GB",
+"md5": "fd0220001aaead036d47568a2c4911f2",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi Pad Pro / POCO Pad",
+"region": "Turkey",
+"codename": "dizi",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.302.0.WNSTRXM",
+"android": 16,
+"size": "5.0 GB",
+"md5": "cefb50478479f19cf8a746dd5cb10303",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi Pad 2 4G",
+"region": "Global",
+"codename": "koto",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.5.0.WOWMIXM",
+"android": 16,
+"size": "5.5 GB",
+"md5": "7834cebd07786eba52dbc95a46629fe3",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "POCO X7 Pro",
+"region": "Global",
+"codename": "rodin",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.300.0.WOJMIXM",
+"android": 16,
+"size": "6.8 GB",
+"md5": "b23c60922f85c037d0d50a54f7c23dc5",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi Pad 2",
+"region": "Indonesia",
+"codename": "taiko",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.3.0.WOVIDXM",
+"android": 16,
+"size": "5.4 GB",
+"md5": "1e31e24cafb4a209695bc3b6f102112e",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi Pad 2",
+"region": "Russia",
+"codename": "taiko",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.3.0.WOVRUXM",
+"android": 16,
+"size": "5.4 GB",
+"md5": "02f40c1ceb63539bf6e70356d7f125ea",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 12S Ultra",
+"region": "China",
+"codename": "thor",
+"type": "Stable Fastboot",
+"version": "OS3.0.6.0.VLACNXM",
+"android": 15,
+"size": "8.0 GB",
+"md5": "1ca7c6c2d78603ac957e52ef389fbcb7",
+"changelog": [
+"[System]",
+"Fix: Occasional stability issues in some cases",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi 13 / POCO M6",
+"region": "EEA",
+"codename": "moon",
+"type": "Stable Fastboot",
+"version": "OS3.0.301.0.WNTEUXM",
+"android": 16,
+"size": "7.2 GB",
+"md5": "469bc29d830f0a2ed9e700e1872b55f8",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days",
+"Fix: An issue where dates displayed incorrectly in some cases"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi Pad 7 Pro",
+"region": "Indonesia",
+"codename": "muyu",
+"type": "Stable Fastboot",
+"version": "OS3.0.303.0.WOYIDXM",
+"android": 16,
+"size": "7.7 GB",
+"md5": "8738dc4e14094dcade496d50d271149f",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi Pad 7 Pro",
+"region": "Russia",
+"codename": "muyu",
+"type": "Stable Fastboot",
+"version": "OS3.0.303.0.WOYRUXM",
+"android": 16,
+"size": "8.5 GB",
+"md5": "92d779d4aeec7fb66081e0bd8317c752",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi Pad 7 Pro",
+"region": "Turkey",
+"codename": "muyu",
+"type": "Stable Fastboot",
+"version": "OS3.0.303.0.WOYTRXM",
+"android": 16,
+"size": "7.7 GB",
+"md5": "95e10ba6e1d51733ab1a31853f5cf9c2",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi Pad 7 Pro",
+"region": "Taiwan",
+"codename": "muyu",
+"type": "Stable Fastboot",
+"version": "OS3.0.303.0.WOYTWXM",
+"android": 16,
+"size": "7.3 GB",
+"md5": "88ea91efbb2fd89d679b49d39b1470a0",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi Pad 7 / POCO Pad X1",
+"region": "Indonesia",
+"codename": "uke",
+"type": "Stable Fastboot",
+"version": "OS3.0.302.0.WOZIDXM",
+"android": 16,
+"size": "7.7 GB",
+"md5": "2e769fbae4e9018f03abc13a478cbb61",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi Pad 7 / POCO Pad X1",
+"region": "Russia",
+"codename": "uke",
+"type": "Stable Fastboot",
+"version": "OS3.0.302.0.WOZRUXM",
+"android": 16,
+"size": "8.5 GB",
+"md5": "7726f0c83d548f08cd699d852ce4c138",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi Pad 7 / POCO Pad X1",
+"region": "Taiwan",
+"codename": "uke",
+"type": "Stable Fastboot",
+"version": "OS3.0.302.0.WOZTWXM",
+"android": 16,
+"size": "7.3 GB",
+"md5": "e7761fedeeef01d84beb9192eab6f0ad",
+"changelog": [
+"[Xiaomi HyperIsland]",
+"New: View all the important info at a glance with Xiaomi HyperIsland",
+"New: Now you can pull down to expand small windows and handle multiple tasks more efficiently",
+"[Comprehensive system app optimization]",
+"Calendar:",
+"Optimization: Holiday display in Calendar, with more traditional festivals and historical commemorative days"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 15 Ultra",
+"region": "Indonesia",
+"codename": "xuanyuan",
+"type": "Stable Fastboot",
+"version": "OS3.0.301.0.WOAIDXM",
+"android": 16,
+"size": "10.9 GB",
+"md5": "2709984b3379a4b35a8957ad6e279062",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi A7 Pro / POCO C81 / C81 Pro",
+"region": "Indonesia",
+"codename": "arctic",
+"type": "Stable Fastboot",
+"version": "OS3.0.3.0.WBVIDXM",
+"android": 16,
+"size": "8.1 GB",
+"md5": "b2351f6de5cd05b30d9ddf6666abebd3",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi 15C / POCO C85",
+"region": "Indonesia",
+"codename": "dew",
+"type": "Stable Beta Recovery",
+"version": "OS2.0.210.0.VBNIDXM",
+"android": 15,
+"size": "4.7 GB",
+"md5": "7febeb9345133da5a3ce675d122705b0",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi 15C / POCO C85",
+"region": "Russia",
+"codename": "dew",
+"type": "Stable Beta Recovery",
+"version": "OS2.0.211.0.VBNRUXM",
+"android": 15,
+"size": "4.6 GB",
+"md5": "d24aeacad7c7a72d18ad6d1f06285fda",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Redmi 15C / POCO C85",
+"region": "Turkey",
+"codename": "dew",
+"type": "Stable Beta Recovery",
+"version": "OS2.0.207.0.VBNTRXM",
+"android": 15,
+"size": "4.7 GB",
+"md5": "dd5aebbd3a7f50d21092dbd04bc149e0",
+"changelog": [
+"[System]",
+"Updated the security patch to May 2026. Increased system security."
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 17T",
+"region": "Turkey",
+"codename": "chagall",
+"type": "Stable Recovery",
+"version": "OS3.0.302.0.WPTTRXM",
+"android": 16,
+"size": "7.4 GB",
+"md5": "c0d0ffebbb1b1a8ea36421293bb12f05",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 17T",
+"region": "Turkey",
+"codename": "chagall",
+"type": "Stable Fastboot",
+"version": "OS3.0.302.0.WPTTRXM",
+"android": 16,
+"size": "9.0 GB",
+"md5": "c0d071bb0ce4a2d60e167bae556a06e9",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "POCO X8 Pro",
+"region": "Russia",
+"codename": "klee",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.301.0.WPJRUXM",
+"android": 16,
+"size": "7.0 GB",
+"md5": "f3300a57a8253ff442c87b70d7c9a681",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 13",
+"region": "EEA",
+"codename": "fuxi",
+"type": "Stable Fastboot",
+"version": "OS3.0.301.0.WMCEUXM",
+"android": 16,
+"size": "8.0 GB",
+"md5": "618a54591dffbf2c94aa445a548116ab",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 17T Pro",
+"region": "Indonesia",
+"codename": "warhol",
+"type": "Stable Recovery",
+"version": "OS3.0.302.0.WPSIDDM",
+"android": 16,
+"size": "7.7 GB",
+"md5": "ec76305ec13647dfca47d8a3101276c4",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 17T Pro",
+"region": "Indonesia",
+"codename": "warhol",
+"type": "Stable Fastboot",
+"version": "OS3.0.302.0.WPSIDDM",
+"android": 16,
+"size": "10.7 GB",
+"md5": "52618f6c3d2f7929aa00964610f8dcd6",
+"changelog": [
+"[Comprehensive system app optimization]",
+"Camera:",
+"New: A one-tap download for the \"Mi-LOG to Rec.709\" color conversion LUT file from the Pro video intro page in Camera settings",
+"Optimization: Added a preset management page and support for bulk import/export of preset parameters for Pro mode",
+"Recorder:",
+"Fix: An occasional recording error during long recordings"
+]
+},
+{
+"post": null,
+"date": null,
+"device": "Xiaomi 12 Pro",
+"region": "China",
+"codename": "zeus",
+"type": "Stable Beta Recovery",
+"version": "OS3.0.3.0.VLBCNXM",
+"android": 15,
+"size": "6.3 GB",
+"md5": "b4852ba809f80f27d94f3d43a6e4ba44",
+"changelog": [
+"[System]",
+"Fix: Improved system stability and user experience",
+"Updated the security patch to May 2026. Increased system security."
+]
+}
+]
+}

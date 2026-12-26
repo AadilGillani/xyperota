@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xiaomi end-of-support list</title>
+<meta name="claude:search" content="Xiaomi end-of-support (EOL) list on the XyperOTA site: which Xiaomi, Redmi and POCO phones and tablets have stopped getting updates, and when, with sources and a link to Xiaomi's Security Center.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.card{border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,24px);background:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card h3{margin-bottom:6px}
+.tagl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tagl span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--soft)}
+.tagl span.r{background:light-dark(#ffe9e6,#3a1410);color:light-dark(#b3261e,#ff8a80)}
+.tagl span.g{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.danger{border:2px solid light-dark(#b3261e,#ff8a80);border-radius:18px;padding:16px 20px;margin:0 0 18px}
+.danger b{color:light-dark(#b3261e,#ff8a80)}
+ol.steps{padding-left:22px;margin:0 0 12px} ol.steps li{margin:6px 0}
+.btn{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{color:var(--soft);font-weight:600;font-size:14px}
+.ver{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--soft);white-space:nowrap}
+.st.ok{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.st.wait{background:light-dark(#fff0e3,#3a2210);color:var(--hot)}
+.st.no{background:light-dark(#ffe9e6,#3a1410);color:light-dark(#b3261e,#ff8a80)}
+@media(max-width:640px){.tbl thead{display:none}.tbl tr{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}.tbl td{border:0;padding:2px 0}}
+.grp{margin:0 0 28px}.grp h2{font-size:22px;margin-bottom:4px}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links"><a class="hide" href="phones.html">Phones</a><a class="hide" href="roms.html">Updates</a><a class="hide" href="camera.html">Cameras</a><a class="hide" href="flashing.html">Flashing guides</a><a class="hide" href="app-tools.html">App tools</a><a class="hide" href="decode.html">Decoder</a></div>
+</nav>
+</header>
+<main>
+<section class="band top"><div class="wrap"><h1>Phones that no longer get updates</h1><p>Xiaomi, Redmi and POCO devices that have reached the end of their software support, so you know before you buy or keep one.</p></div></section>
+<section class="band"><div class="wrap">
+<div class="tools"><input id="q" type="search" placeholder="Search a phone" aria-label="Search the list"></div>
+<div id="groups"></div>
+<p class="note" style="margin-top:20px" id="note"></p>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const $=id=>document.getElementById(id);
+const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let D=null;
+const draw=()=>{const q=$("q").value.trim().toLowerCase();
+$("groups").innerHTML=D.groups.map(g=>{const rows=g.devices.filter(([n])=>!q||n.toLowerCase().includes(q));if(!rows.length)return"";
+return`<div class="grp"><h2>${esc(g.title)}</h2><p class="how">Source: <a href="${esc(g.source.url)}" rel="noopener">${esc(g.source.name)}</a></p><table class="tbl"><thead><tr><th>Device</th><th>Updates end</th></tr></thead><tbody>${rows.map(([n,m])=>`<tr><td><b>${esc(n)}</b></td><td>${m?esc(M[+m.slice(5)-1]+" "+m.slice(0,4)):'<span class="how">Ended</span>'}</td></tr>`).join("")}</tbody></table></div>`}).join("")||'<p class="how">No phone matches. If yours isn\'t listed, it still gets updates, or check Xiaomi\'s own page below.</p>'};
+fetch("data/eol.json").then(r=>r.json()).then(d=>{D=d;$("note").innerHTML=`${esc(d.note)} <a href="${esc(d.official.url)}" rel="noopener">${esc(d.official.name)}</a>. For phones still supported, each <a href="phones.html">phone page</a> shows the year Xiaomi promised. Checked ${esc(d.checked)}.`;draw()}).catch(()=>{$("groups").innerHTML='<p class="how">The list couldn\'t load. Refresh the page to try again.</p>'});
+$("q").addEventListener("input",()=>D&&draw());
+</script>
+</body>
+</html>

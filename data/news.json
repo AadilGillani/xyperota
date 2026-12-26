@@ -1,0 +1,414 @@
+{
+"updated": "2026-12-26",
+"items": [
+{
+"date": "2026-12-26",
+"tag": "App",
+"title": "XyperOTA 0.7 is on the way",
+"body": "Seven new tools: a notification fixer, a checklist to turn off ads, an update doctor that explains why you don't have an update yet, undo for system app updates, auto-start after restart, debloat lists you can share, and an undo log for every change.",
+"link": "index.html#changelog",
+"devices": [],
+"sources": [],
+"id": "app-0-7"
+},
+{
+"date": "2026-12-26",
+"tag": "App",
+"title": "0.6.2 removes the home screen widget for now",
+"body": "Some HyperOS phones refused to install recent test builds. The widget is the first suspect, so it's out while the cause is found. It comes back once installs work everywhere.",
+"link": "index.html#changelog",
+"devices": [],
+"sources": [],
+"id": "app-0-6-2"
+},
+{
+"date": "2026-12-26",
+"tag": "Website",
+"title": "A spec page for every phone",
+"body": "Each phone now has its own spec page with launch details, display, cameras, battery and how long Xiaomi promises updates.",
+"link": "phones.html",
+"devices": [],
+"sources": [],
+"id": "site-phone-pages"
+},
+{
+"date": "2026-12-26",
+"tag": "Website",
+"title": "Every build has its own page",
+"body": "Build pages show the changelog, size, MD5, every file type (recovery, incremental, fastboot and firmware) and a checklist before you update.",
+"link": "roms.html",
+"devices": [],
+"sources": [],
+"id": "site-build-pages"
+},
+{
+"date": "2026-12-26",
+"tag": "Guides",
+"title": "Flashing guides, checked against Xiaomi's own rules",
+"body": "From installing an update package in Settings to a full Mi Flash install, with Xiaomi's bootloader unlock rules and the warnings that keep your data safe.",
+"link": "flashing.html",
+"devices": [],
+"sources": [],
+"id": "guide-flashing"
+},
+{
+"id": "hyperos4-status-dec24",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 is out for 14 of the phones we list",
+"body": "A month and a half into the global rollout, the stable update has reached the Xiaomi 17, 17 Ultra, 17T Pro, 17T, 15, 15 Ultra, 15T Pro, 15T, 14T Pro and 14T, and the POCO F7, F7 Pro, F7 Ultra and X7 Pro, at least in one region. The POCO F6 is in a first limited batch, and the Redmi Note 14 Pro+ is still waiting.",
+"link": "hyperos4.html",
+"devices": [],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "xiaomi-18t-leak",
+"date": "2026-12-24",
+"tag": "Phones",
+"title": "Three Xiaomi 18T models show up in Xiaomi's code",
+"body": "Model numbers in firmware point to an Xiaomi 18T, 18T Pro and a new 18T Pro Max, with global, India and China versions. The model numbers suggest early 2027, but Xiaomi hasn't announced them and their device codes aren't public yet.",
+"link": "upcoming.html",
+"devices": [],
+"sources": [
+{
+"name": "Menow",
+"url": "https://www.menow.fr/xiaomi-18t-pro-max-trois-modeles-code-europe/"
+},
+{
+"name": "NokiaMob",
+"url": "https://nokiamob.net/2026/09/04/xiaomi-18t-and-xiaomi-18t-pro-leaked-database-reveals-early-2027-release-date/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-17-ultra",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 17 Ultra (Global and EEA)",
+"body": "Stable builds: OS4.0.3.0.XPAMIXM for Global, OS4.0.3.0.XPAEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-17-ultra/index.html",
+"devices": [
+"xiaomi-17-ultra"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-17",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 17 (Global and EEA)",
+"body": "Stable builds: OS4.0.4.0.XPCMIXM for Global, OS4.0.3.0.XPCEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-17/index.html",
+"devices": [
+"xiaomi-17"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-17t-pro",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 17T Pro (Global and EEA)",
+"body": "Stable builds: OS4.0.6.0.XPSMIXM for Global, OS4.0.1.0.XPSEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-17t-pro/index.html",
+"devices": [
+"xiaomi-17t-pro",
+"warhol"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-17t",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 17T (EEA)",
+"body": "Stable builds: OS4.0.8.0.XPTEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-17t/index.html",
+"devices": [
+"xiaomi-17t",
+"chagall"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-15-ultra",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 15 Ultra (EEA and Global)",
+"body": "Stable builds: OS4.0.8.0.XOAEUXM for EEA, OS4.0.1.0.XOAMIXM for Global. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-15-ultra/index.html",
+"devices": [
+"xiaomi-15-ultra",
+"xuanyuan"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-15",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 15 (EEA and Global)",
+"body": "Stable builds: OS4.0.8.0.XOCEUXM for EEA, OS4.0.1.0.XOCMIXM for Global. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-15/index.html",
+"devices": [
+"xiaomi-15",
+"dada"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-15t-pro",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 15T Pro (EEA)",
+"body": "Stable builds: OS4.0.7.0.XOSEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-15t-pro/index.html",
+"devices": [
+"xiaomi-15t-pro"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-15t",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 15T (EEA)",
+"body": "Stable builds: OS4.0.5.0.XOEEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-15t/index.html",
+"devices": [
+"xiaomi-15t",
+"goya"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-14t-pro",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 14T Pro (EEA)",
+"body": "Stable builds: OS4.0.1.0.XNNEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-14t-pro/index.html",
+"devices": [
+"xiaomi-14t-pro",
+"rothko"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-xiaomi-14t",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the Xiaomi 14T (EEA)",
+"body": "Stable builds: OS4.0.2.0.XNEEUXM for EEA. It may take days or weeks to reach every phone in a region.",
+"link": "phones/xiaomi-14t/index.html",
+"devices": [
+"xiaomi-14t",
+"degas"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-poco-f7-ultra",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the POCO F7 Ultra (Global)",
+"body": "Stable builds: OS4.0.3.0.XOMMIXM for Global. It may take days or weeks to reach every phone in a region.",
+"link": "phones/poco-f7-ultra/index.html",
+"devices": [
+"poco-f7-ultra",
+"miro"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-poco-f7-pro",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the POCO F7 Pro (Global)",
+"body": "Stable builds: OS4.0.2.0.XOKMIXM for Global. It may take days or weeks to reach every phone in a region.",
+"link": "phones/poco-f7-pro/index.html",
+"devices": [
+"poco-f7-pro",
+"zorn"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-poco-f7",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the POCO F7 (Global)",
+"body": "Stable builds: OS4.0.2.0.XOLMIXM for Global. It may take days or weeks to reach every phone in a region.",
+"link": "phones/poco-f7/index.html",
+"devices": [
+"poco-f7"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "hyperos4-poco-x7-pro",
+"date": "2026-12-24",
+"tag": "HyperOS",
+"title": "HyperOS 4 has reached the POCO X7 Pro (EEA and Global)",
+"body": "Stable builds: OS4.0.1.0.XOJEUXM for EEA, OS4.0.2.0.XOJMIXM for Global. It may take days or weeks to reach every phone in a region.",
+"link": "phones/poco-x7-pro/index.html",
+"devices": [
+"poco-x7-pro",
+"rodin"
+],
+"sources": [
+{
+"name": "XiaomiFirmware.com rollout status (Dec 24, 2026)",
+"url": "https://xiaomifirmware.com/news/hyperos-4-global-rollout-status/"
+}
+]
+},
+{
+"id": "xiaomi-18-china",
+"date": "2026-12-11",
+"tag": "Phones",
+"title": "Xiaomi 18 announced in China with HyperOS 4",
+"body": "The smaller Xiaomi 18 joins the 18 Pro models with a Snapdragon 8 Elite Gen 6, a 7,250 mAh battery and two 200 MP cameras, running Android 17 with HyperOS 4. A global version is expected, but no date is set, and one report says it may get a smaller battery.",
+"link": "phones/xiaomi-18/index.html",
+"devices": [
+"xiaomi-18"
+],
+"sources": [
+{
+"name": "Android Headlines",
+"url": "https://androidheadlines.com/2026/12/xiaomi-18-is-finally-official-global-variant-is-coming-with-a-notable-downgrade.html"
+}
+]
+},
+{
+"id": "hyperos4-schedule",
+"date": "2026-11-03",
+"tag": "HyperOS",
+"title": "Xiaomi's HyperOS 4 schedule: 82 phones and tablets in three waves",
+"body": "Xiaomi set out when HyperOS 4 starts reaching each phone outside China: a first wave in early November, a second in mid-November and the rest in December. The dates are when the rollout starts, not when every phone gets it.",
+"link": "hyperos4.html",
+"devices": [],
+"sources": [
+{
+"name": "Android Authority",
+"url": "https://www.androidauthority.com/xiaomi-hyperos-4-android-17-global-rollout-schedule-3731257/"
+}
+]
+},
+{
+"id": "eol-aug-2026",
+"date": "2026-08-19",
+"tag": "Support",
+"title": "Xiaomi 12 and 11T series join the end-of-support list",
+"body": "Xiaomi's end-of-support list grew to include the Xiaomi 12 series, the 11T and 11T Pro, the Redmi Note 12 and Note 11 Pro families, the Redmi 10 range and others. None of them will get HyperOS 4.",
+"link": "eol.html",
+"devices": [],
+"sources": [
+{
+"name": "NokiaMob",
+"url": "https://nokiamob.net/2026/08/19/xiaomi-eol-list-updated-no-hyperos-4-for-for-these-smartphone-models/"
+}
+]
+},
+{
+"id": "eol-jul-2026",
+"date": "2026-07-25",
+"tag": "Support",
+"title": "Ten more Xiaomi, Redmi and POCO devices stop getting updates",
+"body": "The Xiaomi 12, 12 Pro and 12S Ultra, POCO X5 and X5 Pro 5G, Redmi K60E, Redmi 10 5G and the Xiaomi Pad 6 family reached the end of their software support.",
+"link": "eol.html",
+"devices": [],
+"sources": [
+{
+"name": "Gizmochina",
+"url": "https://www.gizmochina.com/2026/07/25/xiaomi-ends-software-support-for-10-devices-list/"
+}
+]
+},
+{
+"id": "eol-2026-list",
+"date": "2026-01-05",
+"tag": "Support",
+"title": "19 devices whose updates end during 2026",
+"body": "Xiaomi's support page showed 19 phones and tablets whose updates stop this year, from the POCO X5 Pro 5G in February to the Redmi 13C and POCO C65 in November.",
+"link": "eol.html",
+"devices": [],
+"sources": [
+{
+"name": "Gizmochina",
+"url": "https://www.gizmochina.com/2026/01/05/XIAOMI-TO-STOP-SENDING-SOFTWARE-UPDATES-TO-THESE-19-DEVICES-IN-2026/"
+}
+]
+}
+]
+}

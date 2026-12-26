@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xiaomi camera finder</title>
+<meta name="claude:search" content="XyperOTA camera finder: compare the main, zoom and ultrawide cameras of Xiaomi, Redmi and POCO phones, filter by zoom camera or 1-inch sensor, and read safe tips on Google Camera (GCam) ports.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.card{border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,24px);background:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card h3{margin-bottom:6px}
+.tagl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tagl span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--soft)}
+.tagl span.r{background:light-dark(#ffe9e6,#3a1410);color:light-dark(#b3261e,#ff8a80)}
+.tagl span.g{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.danger{border:2px solid light-dark(#b3261e,#ff8a80);border-radius:18px;padding:16px 20px;margin:0 0 18px}
+.danger b{color:light-dark(#b3261e,#ff8a80)}
+ol.steps{padding-left:22px;margin:0 0 12px} ol.steps li{margin:6px 0}
+.btn{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links"><a class="hide" href="phones.html">Phones</a><a class="hide" href="roms.html">Updates</a><a href="camera.html" aria-current="page">Cameras</a><a class="hide" href="flashing.html">Flashing guides</a><a class="hide" href="app-tools.html">App tools</a><a class="hide" href="decode.html">Decoder</a></div>
+</nav>
+</header>
+<main>
+<section class="band top"><div class="wrap"><h1>Find the phone with the camera you want</h1><p>Filter Xiaomi, Redmi and POCO phones by their cameras: zoom, sensor size and ultrawide. Then read what to know before trying a Google Camera port.</p></div></section>
+<section class="band"><div class="wrap">
+<div class="tools"><input id="q" type="search" placeholder="Search a phone" aria-label="Search phones"></div>
+<div class="chips" id="f" role="group" aria-label="Filter" style="margin-bottom:14px">
+<button type="button" data-v="all" aria-pressed="true">All phones</button>
+<button type="button" data-v="tele" aria-pressed="false">Has a zoom camera</button>
+<button type="button" data-v="inch" aria-pressed="false">1-inch main sensor</button>
+<button type="button" data-v="200" aria-pressed="false">200 MP zoom</button>
+</div>
+<p class="how" id="count"></p>
+<div class="cards" id="list"></div>
+</div></section>
+<section class="band" style="background:var(--panel)"><div class="wrap">
+<h2>Google Camera ports (GCam)</h2>
+<p>Some people install a modified Google Camera app, made by volunteers, for a different photo look. Xiaomi doesn't make or support these apps.</p>
+<ul>
+<li>A port is made for particular phones. One that works on one model can crash or miss lenses on another.</li>
+<li>Get ports only from a well-known collection, such as the <a href="https://www.celsoazevedo.com/files/android/google-camera/">Google Camera port hub</a>, which suggests stable versions for newcomers. Never install one sent in a chat or ad.</li>
+<li>Ports often can't use every lens. Xiaomi's own camera stays on your phone, so you can switch back at any time.</li>
+</ul>
+<p class="how">The XyperOTA app can read which cameras your phone exposes to apps, so you know before you install a port.</p>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+<script>{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);let P=[],f="all";
+const ok=p=>f==="all"||(f==="tele"&&p.tele)||(f==="inch"&&/1-inch/i.test(p.main||""))||(f==="200"&&/200 MP/i.test(p.tele||""));
+const mp=s=>+((/(\d+)\s*MP/.exec(s||"")||[,0])[1]);
+const draw=()=>{const q=$("q").value.trim().toLowerCase();
+const r=P.filter(p=>ok(p)&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>(!!b.tele-!!a.tele)||(/1-inch/.test(b.main)-/1-inch/.test(a.main))||mp(b.tele)-mp(a.tele));
+$("count").textContent=r.length+" phone"+(r.length===1?"":"s");
+$("list").innerHTML=r.map(p=>`<article class="card"><h3><a href="phones.html#${esc(p.id)}">${esc(p.name)}</a></h3><div class="tagl">${p.tele?'<span class="g">Zoom camera</span>':'<span>No zoom camera</span>'}${/1-inch/i.test(p.main||"")?'<span class="g">1-inch sensor</span>':""}</div>
+<dl style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0"><dt class="how">Main</dt><dd style="margin:0">${esc(p.main||"Not listed")}</dd><dt class="how">Zoom</dt><dd style="margin:0">${esc(p.tele||"None")}</dd><dt class="how">Ultrawide</dt><dd style="margin:0">${esc(p.uw||"Not listed")}</dd></dl></article>`).join("")||'<p class="how">No phone matches.</p>'};
+$("f").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;f=b.dataset.v;$("f").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
+$("q").addEventListener("input",draw);
+fetch("data/phones.json").then(r=>r.json()).then(d=>{P=d;draw()}).catch(()=>{$("list").innerHTML='<p class="how">The phone list couldn\'t load. Refresh the page to try again.</p>'});
+}</script>
+</body>
+</html>

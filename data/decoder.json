@@ -1,0 +1,137 @@
+{
+ "android_letters": {
+  "J": "Android 4.1-4.3",
+  "K": "Android 4.4",
+  "L": "Android 5",
+  "M": "Android 6",
+  "N": "Android 7",
+  "O": "Android 8",
+  "P": "Android 9",
+  "Q": "Android 10",
+  "R": "Android 11",
+  "S": "Android 12",
+  "T": "Android 13",
+  "U": "Android 14",
+  "V": "Android 15",
+  "W": "Android 16",
+  "X": "Android 17"
+ },
+ "regions": {
+  "MI": [
+   "Global",
+   ""
+  ],
+  "EU": [
+   "Europe (EEA)",
+   "Built for the European Economic Area."
+  ],
+  "CN": [
+   "China",
+   "No Google apps or Play Store by default."
+  ],
+  "IN": [
+   "India",
+   ""
+  ],
+  "RU": [
+   "Russia",
+   ""
+  ],
+  "TR": [
+   "Turkey",
+   ""
+  ],
+  "ID": [
+   "Indonesia",
+   ""
+  ],
+  "TW": [
+   "Taiwan",
+   ""
+  ],
+  "JP": [
+   "Japan",
+   "Mostly carrier builds."
+  ],
+  "KR": [
+   "South Korea",
+   "Mostly carrier builds."
+  ],
+  "LM": [
+   "Latin America",
+   "Mostly carrier builds. Not confirmed by a second source."
+  ],
+  "CL": [
+   "Chile",
+   "Mostly carrier builds. Not confirmed by a second source."
+  ]
+ },
+ "channels": {
+  "XM": [
+   "Unlocked factory build",
+   "The standard build sold without a carrier."
+  ],
+  "DM": [
+   "Demo or special build (unconfirmed)",
+   "One chart calls DM a demo ROM; the tracker also shows it on regular Indonesian builds."
+  ],
+  "VF": [
+   "Vodafone build (unconfirmed)",
+   "From one chart; not confirmed by a second source."
+  ],
+  "OR": [
+   "Orange build (unconfirmed)",
+   "From one chart; not confirmed by a second source."
+  ]
+ },
+ "model_regions": {
+  "G": "Global",
+  "C": "China",
+  "I": "India",
+  "J": "Japan",
+  "Y": "Global with NFC"
+ },
+ "sota": "Some HyperOS 3.1 and newer builds show an extra ending like C05 or C06. Reports say it marks a Super-OTA (SOTA) update, which updates system apps and core parts in the background without a restart. A new ending means those parts changed.",
+ "cross_flash": "Installing another region's ROM usually needs an unlocked bootloader and erases your data. Flashing an older build on a phone with anti-rollback protection can stop it from starting. Only do it if you know these steps.",
+ "sources": [
+  "https://www.wikiwand.com/en/articles/Xiaomi_HyperOS",
+  "https://smartzone.lk/news/1168/how-to-check-xiaomi-global-vs-chinese-version",
+  "https://www.huaweicentral.com/hyperos-3-1-making-update-installation-easier-than-ever-before/amp/",
+  "xiaomiui chart shared by Aadil",
+  "https://github.com/KHwang9883/MobileModels (series letters)",
+  "https://deviceatlas.com/device-data/devices/softbank/a402xm/83057252",
+  "https://www.au.com/support/service/mobile/manual/smartphone/xiaomi/"
+ ],
+ "series": {
+  "PN": "Xiaomi",
+  "PC": "POCO",
+  "RA": "Redmi Note",
+  "RK": "Redmi K"
+ },
+ "jp_models": {
+  "A402XM": [
+   "Xiaomi 14T Pro",
+   "SoftBank"
+  ],
+  "XIG01": [
+   "Mi 10 Lite 5G",
+   "au"
+  ],
+  "XIG02": [
+   "Redmi Note 10 JE",
+   "au"
+  ],
+  "XIG03": [
+   "Redmi 12 5G",
+   "au"
+  ],
+  "XIG04": [
+   "Xiaomi 13T",
+   "au"
+  ],
+  "XIG05": [
+   "Redmi Note 13 Pro 5G",
+   "au"
+  ]
+ }
+}

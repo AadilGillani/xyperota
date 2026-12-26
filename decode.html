@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xiaomi number decoder</title>
+<meta name="claude:search" content="Decoder on the XyperOTA site that explains Xiaomi model numbers and HyperOS or MIUI build numbers: type a model like M2012K11AG or a build like OS3.0.301.0.WPQRUXM and see each part labelled, such as region, Android version and device code. A firmware and model code explainer with examples.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.top .wrap{max-width:900px}
+.dec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.dec{grid-template-columns:minmax(0,1fr)}}
+.box{border:2px solid var(--blue);border-radius:24px;padding:clamp(16px,3vw,26px)}
+.box input{width:100%;font:600 18px/1.3 ui-monospace,Menlo,Consolas,monospace;min-height:54px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-transform:uppercase}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.ex button{font:500 14px ui-monospace,Menlo,Consolas,monospace;min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.str{display:flex;flex-wrap:wrap;gap:3px;margin:20px 0 14px;font:700 clamp(20px,3.4vw,30px) ui-monospace,Menlo,Consolas,monospace}
+.str span{padding:4px 6px;border-radius:8px;background:var(--panel)}
+.str span[data-c="0"]{background:light-dark(#e1e9ff,#1b2a5c)}
+.str span[data-c="1"]{background:light-dark(#ffe7d6,#3a2210)}
+.str span[data-c="2"]{background:light-dark(#dff6e9,#10301f)}
+.str span[data-c="3"]{background:light-dark(#efe3ff,#2a1a4a)}
+.str span[data-c="4"]{background:light-dark(#fff4c7,#33290a)}
+.parts{display:grid;gap:8px}
+.part{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--panel)}
+.part code{font:700 15px ui-monospace,Menlo,Consolas,monospace;padding:2px 8px;border-radius:6px;justify-self:start}
+.part code[data-c="0"]{background:light-dark(#e1e9ff,#1b2a5c)}
+.part code[data-c="1"]{background:light-dark(#ffe7d6,#3a2210)}
+.part code[data-c="2"]{background:light-dark(#dff6e9,#10301f)}
+.part code[data-c="3"]{background:light-dark(#efe3ff,#2a1a4a)}
+.part code[data-c="4"]{background:light-dark(#fff4c7,#33290a)}
+.part code[data-c="5"],.str span[data-c="5"]{background:light-dark(#ffe0ec,#3a1424)}
+.part b{display:block}
+.part span{color:var(--soft);font-size:15px}
+.err{color:var(--hot);margin-top:14px}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links">
+<a class="hide" href="phones.html">Phones</a>
+<a class="hide" href="roms.html">Updates</a>
+<a href="decode.html" aria-current="page">Decoder</a>
+<a class="hide" href="secret-codes.html">Secret codes</a>
+<a class="hide" href="codes.html">Device codes</a>
+<a class="hide" href="codenames.html">Codenames</a>
+<a class="hide" href="aer.html">Enterprise list</a>
+</div>
+</nav>
+</header>
+
+<main>
+<section class="band top">
+<div class="wrap">
+<h1>What your Xiaomi's model and build numbers mean</h1>
+<p>Type the model number from Settings, About phone, or a HyperOS or MIUI build number, and see what each part stands for.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<div class="dec">
+<div class="box">
+<label for="model"><h2 style="margin-bottom:12px">Model number</h2></label>
+<input id="model" autocomplete="off" spellcheck="false" placeholder="M2012K11AG">
+<div class="ex" id="mex"></div>
+<div id="mout"></div>
+</div>
+<div class="box">
+<label for="build"><h2 style="margin-bottom:12px">Build number</h2></label>
+<input id="build" autocomplete="off" spellcheck="false" placeholder="OS3.0.301.0.WPQRUXM">
+<div class="ex" id="bex"></div>
+<div id="bout"></div>
+</div>
+</div>
+<div class="dec" style="margin-top:24px">
+<div class="note"><h3 style="color:var(--ink)">What a model number tells you</h3>
+<p><b>When:</b> the first four digits are usually the year and month Xiaomi planned to release the phone, so 2312 means December 2023.</p>
+<p><b>Which phone:</b> the middle part is Xiaomi's project code. The China, Global and India versions of one phone share it, so 23127PN0CC and 23127PN0CG are the same Xiaomi 14.</p>
+<p><b>Which line:</b> newer numbers like 23127PN0CG add a digit, two series letters and a two-character code: PN Xiaomi, PC POCO, RA Redmi Note, RK Redmi K.</p>
+<p><b>Japan:</b> carriers use their own numbers. SoftBank's look like A402XM (Xiaomi 14T Pro), and au's like XIG04 (Xiaomi 13T).</p>
+<p style="margin:0"><b>Which market:</b> the last letter: G Global, C China, I India, J Japan, Y Global with NFC. Older numbers start with M for mobile.</p></div>
+<div class="note"><h3 style="color:var(--ink)">How the two numbers link</h3>
+<p>The model number and the build's device code name the same phone in different ways: the POCO F3, M2012K11AG, runs builds with device code KH.</p>
+<p>The project code inside an older model number (K11A in M2012K11AG) shares its first letter with the device code (KH) in 270 of 327 phones. Project letters have moved from J in 2020 to P and Q now. Since 2025 Xiaomi has also handed some older A, B and D device codes to new phones, which breaks the match.</p>
+<p>The second letter doesn't come from the project number. Codes seem to be handed out in order within each letter, so early projects often line up (Mi 10, J2, is JB) but later ones don't: K11 (Redmi K40 Pro) is KK, while K11A (POCO F3) is KH, the eighth K code.</p>
+<p style="margin:0"><a href="codes.html">See every device code from AA to ZZ</a></p></div>
+</div>
+<h2 style="margin-top:34px">Learn more</h2>
+<div class="dec">
+<details class="note"><summary><b>What are the seven letters at the end?</b></summary><p style="margin-top:10px">They work like a tag for your phone's software. The first letter is the Android version, the next two name the phone's hardware, the next two the region the software was built for, and the last two say whether it's the standard unlocked build or a carrier build.</p></details>
+<details class="note"><summary><b>Why do two phone names share one device code?</b></summary><p style="margin-top:10px">Xiaomi often sells the same hardware under different names in different markets. The Redmi K70 Ultra in China and the Xiaomi 14T Pro globally are both rothko, so both use device code NN.</p></details>
+<details class="note"><summary><b>What does an ending like .C07 mean?</b></summary><p style="margin-top:10px" id="sota"></p></details>
+<details class="note"><summary><b>Can I install another region's ROM?</b></summary><p style="margin-top:10px">The phone's model number ends in a region letter, and the ROM's region code says which market the software is for. The device code has to match your hardware, but that alone doesn't make it safe. <span id="xflash"></span></p></details>
+</div>
+<p class="note" style="margin-top:20px"><b>How sure is this?</b> The build number layout (Android letter, device code, region, carrier) comes from Wikipedia's HyperOS article and a xiaomiui chart. The update wave ending comes from Huawei Central's report on HyperOS 3.1. Region letters come from published guides and builds in the update tracker. LM, CL, VF, OR and DM as a demo build come only from one chart, so the decoder marks them as unconfirmed. The series letters in newer model numbers come from the MobileModels list. Notebookcheck reports that the model number's first digits are the planned release month. The device code and project code lookups use the AA to ZZ list built from the Xiaomi Firmware Updater project and the MobileModels list.</p>
+</div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const M=["January","February","March","April","May","June","July","August","September","October","November","December"];
+let AND={},REG={},OPS={},MREG={},D={};
+let codes={},byModel={};
+
+const show=(out,str,parts,err)=>{
+$(out).innerHTML=err?`<p class="err">${esc(err)}</p>`:`<div class="str">${str.map(([t,c])=>`<span data-c="${c}">${esc(t)}</span>`).join("")}</div><div class="parts">${parts.map(([t,c,h,d])=>`<div class="part"><code data-c="${c}">${esc(t)}</code><div><b>${esc(h)}</b><span>${esc(d)}</span></div></div>`).join("")}</div>`};
+
+const model=()=>{
+const v=$("model").value.trim().toUpperCase().replace(/\s+/g,"");
+if(!v){$("mout").innerHTML="";return}
+const jp=v.match(/^(A)(\d)(\d{2})(XM)$/)||v.match(/^(XIG)(\d{2})$/);
+if(jp){const J=(D.jp_models||{})[v],sb=jp[1]==="A";
+const str=sb?[[jp[1],4],[jp[2]+jp[3],0],[jp[4],2]]:[[jp[1],4],[jp[2],0]];
+const parts=[[sb?"A…XM":"XIG",4,"Japanese carrier model number",(sb?"SoftBank":"au")+" gives phones its own model numbers instead of Xiaomi's."+(sb?" XM marks Xiaomi as the maker.":" XIG is au's prefix for Xiaomi phones.")],[J?J[0]:v,0,J?J[0]+" ("+J[1]+", Japan)":"Japan carrier model",J?"This is the Japanese carrier version of the phone. Its builds use Japan's region code JP.":"We don't have this number in our list yet, but it follows the Japanese carrier pattern."]];
+show("mout",str,parts);return}
+let m=v.match(/^(M)?(\d{2})(\d{2})([0-9A-Z]+?)([A-Z])$/);
+if(!m||+m[3]<1||+m[3]>12){show("mout",0,0,"This doesn't look like a Xiaomi model number. It usually starts with four digits, sometimes after an M, like M2012K11AG or 22101320G.");return}
+const [,pre,yy,mm,mid,r]=m,str=[],parts=[];
+if(pre){str.push([pre,4]);parts.push([pre,4,"Mobile","Older models start with M for mobile phone."])}
+str.push([yy+mm,0]);parts.push([yy+mm,0,M[+mm-1]+" 20"+yy,"Usually the month Xiaomi planned to release the phone. Launches often slip a little."]);
+const nm=!pre&&mid.match(/^([0-9A-F])([A-Z]{2})([0-9A-Z]{2})$/),SER=D.series||{};
+if(nm){str.push([nm[1],1],[nm[2],5],[nm[3],1]);parts.push([nm[1],1,"Project number","A digit or a letter from A to F. Xiaomi hasn't said what it stands for."],[nm[2],5,SER[nm[2]]?SER[nm[2]]+" series":"Series letters "+nm[2],SER[nm[2]]?"Newer model numbers carry two letters for the product line.":"Two letters for the product line. This pair isn't in our list yet."],[nm[3],1,"Model code","Xiaomi's own code within the series. Regional versions of the same phone share it."])}
+else{str.push([mid,1]);parts.push([mid,1,"Internal project code","Xiaomi's own code for this phone. Regional versions of the same phone share it."])}
+const hit=byModel[mid];if(hit)parts.push([hit.code,3,"Device code "+hit.code,"Builds for this phone ("+hit.devices.join(", ")+", codename "+hit.codenames.join(", ")+") use device code "+hit.code+"."]);
+str.push([r,2]);parts.push([r,2,MREG[r]?MREG[r]+" version":"Region letter "+r,MREG[r]?"The last letter shows which market the phone was made for.":"Not a region letter in the guides we checked."]);
+show("mout",str,parts);if(hit)$("mout").insertAdjacentHTML("beforeend",`<p style="margin-top:12px"><a href="codes.html#${esc(hit.code)}">See ${esc(hit.code)} on the device code map</a></p>`)};
+
+const build=()=>{
+const v=$("build").value.trim().toUpperCase().replace(/\s+/g,"");
+if(!v){$("bout").innerHTML="";return}
+const m=v.match(/^(OS|V)(\d+(?:\.\d+){1,3})\.([A-Z])([A-Z]{2})([A-Z]{2})([A-Z]{2})(?:\.?([A-Z]\d{2}))?$/);
+if(!m){show("bout",0,0,"This doesn't look like a build number. It looks like OS3.0.301.0.WPQRUXM or V14.0.3.0.TKHMIXM, sometimes with an ending like .C07.");return}
+const [,pre,num,a,dc,rg,op,so]=m,major=num.split(".")[0],str=[[pre+num,0],[a,1],[dc,2],[rg,3],[op,4],...(so?[["."+so,5]]:[])],seen=codes[dc]&&codes[dc].used?codes[dc]:null;
+const parts=[
+[pre+num,0,pre==="OS"?"HyperOS "+major:"MIUI "+major,pre==="OS"?"HyperOS builds start with OS. The rest counts updates within that version.":"MIUI builds start with V and the MIUI version."],
+[a,1,AND[a]||"Android letter "+a,"The first letter after the dot is the Android version the build is based on."+(a==="X"?" X for Android 17 matches the builds seen so far.":"")],
+[dc,2,seen?seen.devices.join(", "):"Device code",seen?"Codename "+seen.codenames.join(", ")+(seen.model_codes?", project code "+seen.model_codes.join(", "):"")+". Phones sold under different names share one code when they are the same hardware.":"Two letters for the phone model. No public build with this code was found yet."],
+[rg,3,REG[rg]?REG[rg][0]:"Region "+rg,(REG[rg]&&REG[rg][1]?REG[rg][1]+" ":"")+"The region the build was made for."],
+[op,4,OPS[op]?OPS[op][0]:"Carrier or special build",OPS[op]?OPS[op][1]:"Builds for a carrier or a special edition use other letters here."],...(so?[["."+so,5,"Background update wave "+so,D.sota]]:[])];
+show("bout",str,parts);$("bout").insertAdjacentHTML("beforeend",`<p style="margin-top:12px"><a href="codes.html#${esc(dc)}">See ${esc(dc)} on the device code map</a></p>`)};
+
+const ex=(id,input,list,fn)=>{$(id).innerHTML=list.map(x=>`<button type="button">${x}</button>`).join("");$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$(input).value=b.textContent;fn()})};
+ex("mex","model",["M2012K11AG","23127PN0CG","2201123G","A402XM","XIG04"],model);
+ex("bex","build",["OS3.0.304.0.WNNMIXM.C07","V13.0.2.0.SKHMIXM","OS2.0.209.0.VPOEUXM"],build);
+$("model").addEventListener("input",model);$("build").addEventListener("input",build);
+fetch("data/decoder.json").then(r=>r.json()).then(d=>{D=d;$("sota").textContent=d.sota;$("xflash").textContent=d.cross_flash;AND=d.android_letters;REG=d.regions;OPS=d.channels;MREG=d.model_regions;model();build()}).catch(()=>{});
+fetch("data/device_codes.json").then(r=>r.json()).then(d=>{d.codes.forEach(c=>{codes[c.code]=c;(c.model_codes||[]).forEach(m=>byModel[m]=c)});model();build()}).catch(()=>{});
+$("model").value="M2012K11AG";$("build").value="OS3.0.304.0.WNNMIXM.C07";
+{const h=decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();if(/^(OS|V)\d/.test(h))$("build").value=h;else if(/^[0-9A-Z]{6,12}$/.test(h))$("model").value=h}
+model();build();
+}
+</script>
+</body>
+</html>

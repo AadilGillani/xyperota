@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperOS 4 rollout tracker</title>
+<meta name="claude:search" content="HyperOS 4 rollout tracker on the XyperOTA site: Xiaomi's global schedule wave and the stable or pilot builds by region for each Xiaomi, Redmi and POCO phone we list, with sources.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.card{border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,24px);background:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card h3{margin-bottom:6px}
+.tagl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tagl span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--soft)}
+.tagl span.r{background:light-dark(#ffe9e6,#3a1410);color:light-dark(#b3261e,#ff8a80)}
+.tagl span.g{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.danger{border:2px solid light-dark(#b3261e,#ff8a80);border-radius:18px;padding:16px 20px;margin:0 0 18px}
+.danger b{color:light-dark(#b3261e,#ff8a80)}
+ol.steps{padding-left:22px;margin:0 0 12px} ol.steps li{margin:6px 0}
+.btn{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{color:var(--soft);font-weight:600;font-size:14px}
+.ver{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--soft);white-space:nowrap}
+.st.ok{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.st.wait{background:light-dark(#fff0e3,#3a2210);color:var(--hot)}
+.st.no{background:light-dark(#ffe9e6,#3a1410);color:light-dark(#b3261e,#ff8a80)}
+@media(max-width:640px){.tbl thead{display:none}.tbl tr{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}.tbl td{border:0;padding:2px 0}}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links"><a class="hide" href="phones.html">Phones</a><a class="hide" href="roms.html">Updates</a><a class="hide" href="camera.html">Cameras</a><a class="hide" href="flashing.html">Flashing guides</a><a class="hide" href="app-tools.html">App tools</a><a class="hide" href="decode.html">Decoder</a></div>
+</nav>
+</header>
+<main>
+<section class="band top"><div class="wrap"><h1>HyperOS 4: has your phone got it?</h1><p>Xiaomi's rollout wave for each phone, and the builds already out by region.</p></div></section>
+<section class="band"><div class="wrap">
+<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Phone</th><th>Status</th><th>Xiaomi's wave</th><th>Builds</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note" style="margin-top:20px" id="note"></p>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const $=id=>document.getElementById(id);
+fetch("data/hyperos4.json").then(r=>r.json()).then(d=>fetch("data/phones.json").then(r=>r.json()).then(ph=>{
+const name=id=>(ph.find(p=>p.id===id)||{}).name||id;
+const st=e=>{if(e.status==="ships")return'<span class="st ok">Comes with it</span>';if(e.status==="no")return'<span class="st no">Not getting it</span>';if(e.status==="china")return'<span class="st">China phone</span>';
+const pub=e.builds.filter(b=>b.stage==="public");if(pub.length)return'<span class="st ok">Out</span>';if(e.builds.length)return'<span class="st wait">Pilot only</span>';return'<span class="st wait">Waiting</span>'};
+$("rows").innerHTML=d.phones.map(e=>`<tr><td><a href="phones/${esc(e.id)}/index.html"><b>${esc(name(e.id))}</b></a></td><td>${st(e)}</td><td>${esc(e.wave||e.note||"")}</td><td>${e.builds.map(b=>`<div><span class="ver"><a href="decode.html#${esc(b.build)}">${esc(b.build)}</a></span> <span class="how">${esc(b.region)}${b.stage==="pilot"?", pilot":""}</span></div>`).join("")||'<span class="how">None yet</span>'}</td></tr>`).join("");
+$("note").innerHTML=`<b>As of ${esc(d.as_of)}.</b> ${esc(d.note)} Sources: ${d.sources.map(s=>`<a href="${esc(s.url)}" rel="noopener">${esc(s.name)}</a>`).join(", ")}.`;
+})).catch(()=>{$("rows").innerHTML='<tr><td>The tracker couldn\'t load. Refresh the page to try again.</td></tr>'});
+</script>
+</body>
+</html>

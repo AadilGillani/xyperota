@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XyperOTA privacy policy</title>
+<meta name="claude:search" content="Privacy policy for the XyperOTA Android app: what the app reads on the phone, which public websites it contacts, and that it has no ads, analytics or account. A plain, readable policy page in the site's blue style.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0f1f);--ink:light-dark(#0d1530,#eef2ff);--soft:light-dark(#4a5578,#a9b4d6);--blue:light-dark(#3f6cff,#2a46c9);--line:light-dark(#e3e8f5,#1f2a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff}
+header nav{max-width:1180px;margin:auto;display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px)}
+header nav a{color:#fff;text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;font-family:Sora,sans-serif;font-weight:700;font-size:18px;margin-right:auto}
+.brand svg{width:34px;height:34px}
+.links{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.links a{padding:10px 12px;border-radius:10px;font-weight:500;font-size:15px}
+@media(max-width:700px){.links a.hide{display:none}}
+main{max-width:720px;margin:auto;padding:40px max(5vw,16px) 64px}
+h1,h2{font-family:Sora,Inter,sans-serif;line-height:1.1}
+h1{font-size:clamp(32px,5vw,44px);margin:0 0 6px}
+h2{font-size:22px;margin:34px 0 8px}
+.when{color:var(--soft);margin:0 0 24px}
+li{margin-bottom:8px}
+a{color:var(--blue)}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px;padding:20px max(5vw,16px);text-align:center}
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header><nav aria-label="Main"><a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a><div class="links"><a href="index.html">Home</a></div></nav></header>
+<main>
+<h1>Privacy policy</h1>
+<p class="when">Last updated 26 December 2026</p>
+<p>XyperOTA is a free Android app with no ads and no analytics. You can use every update and phone tool without an account, and then nothing about you leaves your phone except the lookups listed below. Communities is the one optional part that needs an account. This page says what it keeps.</p>
+
+<h2>What the app reads on your phone</h2>
+<ul>
+<li>Your phone's model, codename, ROM build, region branch, Android version and security patch.</li>
+<li>Your installed apps, their versions and what's inside them, such as permissions and libraries.</li>
+</ul>
+<p>This is used only on your phone, to compare versions and show what an update changes. The app's change history and settings are stored on your phone and are removed when you uninstall it.</p>
+
+<h2>Websites the app contacts</h2>
+<ul>
+<li><b>MobileOS Updates</b> (mobileosupdates.com), to look up the newest versions of system apps and ROM builds.</li>
+<li><b>APKMirror</b> (apkmirror.com), to look up the newest versions of your other apps.</li>
+</ul>
+<p>To do this, the app asks those sites about app names and build numbers, as your browser would when you visit them. Those sites can see your IP address and the pages requested, under their own privacy policies. Downloads come from those sites, not from XyperOTA.</p>
+
+<h2>Communities (optional, needs an account)</h2>
+<p>If you sign in to Communities, these are stored on the Communities server, which runs on Supabase and is managed by XyperOTA's developer:</p>
+<ul>
+<li>Your sign-in details: the email address of the Google account you sign in with, or the email address or phone number you choose. These are used only to sign you in and are never shown to other people.</li>
+<li>Your username, display name, bio and phone model, which other people can see.</li>
+<li>Your posts, comments, pictures and build ratings, which are public in the app and on this website. Pictures are shrunk and re-saved before upload, which removes location and camera details.</li>
+<li>Your votes, saved posts, follows, blocks, notifications and the reports you file.</li>
+</ul>
+<p>Moderators can see reports and remove content or ban accounts under the <a href="community/terms.html">community rules</a>. You can delete your account and everything you posted from inside the app at any time, or <a href="community/delete-account.html">ask for deletion here</a>. Signing out or never signing in keeps the rest of the app account-free.</p>
+
+<h2>Community reports</h2>
+<p>Reports about app versions are off unless you turn them on. If you do, they are sent to a Supabase project that you set up and control yourself.</p>
+
+<h2>Permissions</h2>
+<ul>
+<li><b>Internet</b>, to check the websites above.</li>
+<li><b>Install apps</b> (GitHub edition only), so the app can hand a checked file to Android's installer. You confirm every install.</li>
+<li><b>See installed apps</b>, to compare their versions.</li>
+</ul>
+
+<h2>Children</h2>
+<p>XyperOTA isn't directed at children. Outside Communities it collects no personal information from anyone.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the new version will be posted on this page with a new date. Questions can be raised on the project's <a href="https://github.com/AadilGillani/nova-updater/issues">GitHub issues page</a>.</p>
+</main>
+<footer>XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></footer>
+</body>
+</html>

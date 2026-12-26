@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xiaomi flashing guides</title>
+<meta name="claude:search" content="XyperOTA flashing guides for Xiaomi, Redmi and POCO: install an update package from Settings without unlocking, Xiaomi bootloader unlock rules, Mi Flash fastboot scripts (clean all, save user data, clean all and lock) and how to go back to stock, with data-loss warnings.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.card{border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,24px);background:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card h3{margin-bottom:6px}
+.tagl{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tagl span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--panel);color:var(--soft)}
+.tagl span.r{background:light-dark(#ffe9e6,#3a1410);color:light-dark(#b3261e,#ff8a80)}
+.tagl span.g{background:light-dark(#dff6e9,#10301f);color:var(--ok)}
+.danger{border:2px solid light-dark(#b3261e,#ff8a80);border-radius:18px;padding:16px 20px;margin:0 0 18px}
+.danger b{color:light-dark(#b3261e,#ff8a80)}
+ol.steps{padding-left:22px;margin:0 0 12px} ol.steps li{margin:6px 0}
+.btn{font:inherit;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+
+</style>
+<script src="nav.js" defer></script>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
+<div class="links"><a class="hide" href="phones.html">Phones</a><a class="hide" href="roms.html">Updates</a><a class="hide" href="camera.html">Cameras</a><a href="flashing.html" aria-current="page">Flashing guides</a><a class="hide" href="app-tools.html">App tools</a><a class="hide" href="decode.html">Decoder</a></div>
+</nav>
+</header>
+<main>
+<section class="band top"><div class="wrap"><h1>Flashing guides that keep you out of trouble</h1><p>Four guides, from the safe way to install an update package to a full fastboot flash, with the warnings Xiaomi gives.</p></div></section>
+<section class="band"><div class="wrap">
+<div class="danger"><b>Read this first.</b> Flashing the wrong file can wipe your phone or stop it starting. Back up your photos, chats and files before any of these guides, keep the battery above 50%, and only use a package made for your exact phone and region.</div>
+<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
+
+<article class="card" id="ota"><div class="tagl"><span class="g">No unlock needed</span><span>Keeps your data</span></div>
+<h3>1. Install an update package from Settings</h3>
+<p>For a recovery (OTA) package of a newer build for your phone and region.</p>
+<ol class="steps">
+<li>Check the package's codename and region letters match your phone. Our <a href="decode.html">Decoder</a> reads both from the build number.</li>
+<li>Copy the package to your phone's storage.</li>
+<li>Open Settings, then About phone, and tap the HyperOS (or MIUI) logo several times until it says additional features are on.</li>
+<li>Tap the three dots at the top right and choose the option to pick an update package.</li>
+<li>Pick the file and tap Update. The phone restarts to install it.</li>
+</ol>
+<p class="how">Xiaomi documents the three-dot menu for update settings. The logo taps and the package option come from tech sites, and the wording varies between versions.</p>
+</article>
+
+<article class="card" id="unlock"><div class="tagl"><span class="r">Wipes your phone</span><span class="r">Ends warranty</span></div>
+<h3>2. Unlock the bootloader</h3>
+<p>Needed before any fastboot flash. Xiaomi strongly recommends that most people keep it locked.</p>
+<ul>
+<li>Xiaomi says unlocking ends the official warranty, can expose your data to unverified software, and wipes your data on most phones.</li>
+<li>Only accounts outside mainland China can apply, through Xiaomi Community, which Xiaomi calls the only official way. Xiaomi warns against other unlock tools or paid services.</li>
+<li>You need a SIM in the phone and "Bind account and device" turned on in Developer options. The wait is usually 15 days of the phone being online, sometimes 60.</li>
+<li>Each account can unlock up to 3 phones, one per month.</li>
+</ul>
+<p class="how">Source: Xiaomi's Boot Loader Lock FAQ (mi.com, page KA-07238).</p>
+</article>
+
+<article class="card" id="fastboot"><div class="tagl"><span>Unlocked bootloader</span><span>Needs a computer</span></div>
+<h3>3. Flash a fastboot package with Mi Flash</h3>
+<ol class="steps">
+<li>Download the fastboot package for your exact phone and region and unpack it on the computer.</li>
+<li>Turn the phone off, then hold Power and Volume down until Fastboot shows, and connect the cable.</li>
+<li>In Mi Flash, pick the unpacked folder and choose a script at the bottom:
+<ul><li><b>Clean all:</b> installs and wipes the phone.</li><li><b>Save user data:</b> installs and keeps data. Only for the same or a newer build of the same region.</li><li><b>Clean all and lock:</b> installs, wipes and locks the bootloader again. This is Mi Flash's default.</li></ul></li>
+<li>Press Flash and don't unplug until it says success.</li>
+</ol>
+<div class="danger" style="margin:0"><b>Careful with "Clean all and lock".</b> Only lock again with Xiaomi's official package for your phone and region. Locking with anything else can leave the phone unable to start. Some phones also refuse older builds (anti-rollback), so check before going back to an older version.</div>
+</article>
+
+<article class="card" id="relock"><div class="tagl"><span class="r">Wipes your phone</span></div>
+<h3>4. Go back to stock and lock again</h3>
+<p>Xiaomi's own way to relock is to reinstall the official package with the flash_all_lock script, which is what "Clean all and lock" runs. Follow guide 3 with that option and the official package.</p>
+</article>
+</div>
+<p class="note" style="margin-top:20px"><b>Where to get packages:</b> each <a href="roms.html">build page</a> shows the size and MD5, and links to Xiaomi's own servers when the update tracker lists them. Check the MD5 after downloading.</p>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">XyperOTA is an independent project, not affiliated with, endorsed or sponsored by Xiaomi, and is not part of HyperOS. Xiaomi, MIUI, HyperOS, Redmi and POCO are trademarks of Xiaomi Inc., used here only to describe compatible devices. <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="legal.html">Legal and takedowns</a></div></footer>
+
+</body>
+</html>

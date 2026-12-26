@@ -1,0 +1,228 @@
+{
+ "checked": "2026-12-26",
+ "official": {
+  "name": "Xiaomi Security Center: security updates for phones and tablets",
+  "url": "https://trust.mi.com/misrc/updates/phone?tab=policy"
+ },
+ "note": "Xiaomi keeps the official list on its Security Center page. The lists below are as reported by tech sites that read it, with their dates.",
+ "groups": [
+  {
+   "title": "Support ending during 2026",
+   "source": {
+    "name": "Gizmochina (Jan 5, 2026), from Xiaomi's support page",
+    "url": "https://www.gizmochina.com/2026/01/05/XIAOMI-TO-STOP-SENDING-SOFTWARE-UPDATES-TO-THESE-19-DEVICES-IN-2026/"
+   },
+   "devices": [
+    [
+     "Xiaomi 12",
+     "2026-03"
+    ],
+    [
+     "Xiaomi 12 Pro",
+     "2026-03"
+    ],
+    [
+     "Xiaomi 12 Lite",
+     "2026-07"
+    ],
+    [
+     "Xiaomi 12T",
+     "2026-10"
+    ],
+    [
+     "Xiaomi 12T Pro",
+     "2026-10"
+    ],
+    [
+     "Xiaomi Pad 6",
+     "2026-07"
+    ],
+    [
+     "Redmi Note 12 5G",
+     "2026-03"
+    ],
+    [
+     "Redmi Note 12 Pro",
+     "2026-04"
+    ],
+    [
+     "Redmi 12C",
+     "2026-03"
+    ],
+    [
+     "Redmi 13C",
+     "2026-11"
+    ],
+    [
+     "Redmi A2",
+     "2026-03"
+    ],
+    [
+     "Redmi A2+",
+     "2026-03"
+    ],
+    [
+     "Redmi Pad SE",
+     "2026-08"
+    ],
+    [
+     "Redmi Pad SE 8.7",
+     "2026-08"
+    ],
+    [
+     "Redmi Pad SE 8.7 4G",
+     "2026-08"
+    ],
+    [
+     "POCO C65",
+     "2026-11"
+    ],
+    [
+     "POCO F5",
+     "2026-05"
+    ],
+    [
+     "POCO F5 Pro",
+     "2026-05"
+    ],
+    [
+     "POCO X5 Pro 5G",
+     "2026-02"
+    ]
+   ]
+  },
+  {
+   "title": "Added to Xiaomi's end-of-support list in August 2026",
+   "source": {
+    "name": "NokiaMob (Aug 19, 2026)",
+    "url": "https://nokiamob.net/2026/08/19/xiaomi-eol-list-updated-no-hyperos-4-for-for-these-smartphone-models/"
+   },
+   "devices": [
+    [
+     "Xiaomi 12",
+     null
+    ],
+    [
+     "Xiaomi 12 Pro",
+     null
+    ],
+    [
+     "Xiaomi 12 Lite",
+     null
+    ],
+    [
+     "Xiaomi 12S Pro",
+     null
+    ],
+    [
+     "Xiaomi 12S Ultra",
+     null
+    ],
+    [
+     "Xiaomi 11T Pro",
+     null
+    ],
+    [
+     "Xiaomi 11T",
+     null
+    ],
+    [
+     "Xiaomi 11 Lite 5G NE",
+     null
+    ],
+    [
+     "Xiaomi 11i / 11i HyperCharge",
+     null
+    ],
+    [
+     "Mi 11 LE",
+     null
+    ],
+    [
+     "Mi 11 Pro",
+     null
+    ],
+    [
+     "Mi 11 Ultra",
+     null
+    ],
+    [
+     "Xiaomi Pad 6",
+     null
+    ],
+    [
+     "Xiaomi Pad 6 Pro",
+     null
+    ],
+    [
+     "Redmi Note 12 5G / 12R Pro",
+     null
+    ],
+    [
+     "Redmi Note 12 Pro Speed",
+     null
+    ],
+    [
+     "Redmi Note 12 Turbo",
+     null
+    ],
+    [
+     "Redmi Note 12T Pro",
+     null
+    ],
+    [
+     "Redmi Note 12R",
+     null
+    ],
+    [
+     "Redmi 12 5G",
+     null
+    ],
+    [
+     "Redmi 12R",
+     null
+    ],
+    [
+     "Redmi K60",
+     null
+    ],
+    [
+     "Redmi K60E",
+     null
+    ],
+    [
+     "Redmi Note 11 Pro 5G",
+     null
+    ],
+    [
+     "Redmi Note 11 Pro+ 5G",
+     null
+    ],
+    [
+     "Redmi Note 11E Pro",
+     null
+    ],
+    [
+     "Redmi 10",
+     null
+    ],
+    [
+     "Redmi 10 5G",
+     null
+    ],
+    [
+     "Redmi 10 Power",
+     null
+    ],
+    [
+     "Redmi 10C",
+     null
+    ],
+    [
+     "Redmi Pad SE",
+     null
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2411 @@
+{
+"source": "Compiled public codename list (macmyths.com, 2025), update tracker releases and one app's internal list; meanings are our reading",
+"codenames": [
+{
+"code": "beryllium",
+"devices": [
+"POCO F1",
+"Pocophone F1"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "shiva",
+"devices": [
+"POCO M2"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Hindu god"
+},
+{
+"code": "gram",
+"devices": [
+"POCO M2 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "phoenix",
+"devices": [
+"POCO X2",
+"Redmi K30"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "lmi",
+"devices": [
+"POCO F2 Pro",
+"Redmi K30 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "citrus",
+"devices": [
+"POCO M3"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "surya",
+"devices": [
+"POCO X3 NFC"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "vayu",
+"devices": [
+"POCO X3 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "camellian",
+"devices": [
+"POCO M3 Pro 5G",
+"Redmi Note 10 5G"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "alioth",
+"devices": [
+"POCO F3",
+"Redmi K40",
+"Mi 11X"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "ares",
+"devices": [
+"POCO F3 GT",
+"Redmi K40 Gaming Edition"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Greek god of war"
+},
+{
+"code": "chopin",
+"devices": [
+"POCO X3 GT"
+],
+"theme": "Composers and instruments",
+"meaning": "Frédéric Chopin, Polish composer"
+},
+{
+"code": "evergreen",
+"devices": [
+"POCO M4 Pro 5G"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "fleur",
+"devices": [
+"POCO M4 Pro 4G",
+"Redmi Note 11S 4G"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "light",
+"devices": [
+"POCO M4 5G",
+"Redmi 10 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "munch",
+"devices": [
+"POCO F4"
+],
+"theme": "Painters and sculptors",
+"meaning": "Edvard Munch, Norwegian painter of The Scream"
+},
+{
+"code": "ingres",
+"devices": [
+"POCO F4 GT",
+"Redmi K50 Gaming"
+],
+"theme": "Painters and sculptors",
+"meaning": "Jean-Auguste-Dominique Ingres, French painter"
+},
+{
+"code": "matisse",
+"devices": [
+"POCO F4 Pro",
+"Redmi K50 Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Henri Matisse, French painter"
+},
+{
+"code": "frost",
+"devices": [
+"POCO C40"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "ice",
+"devices": [
+"POCO C50",
+"Redmi A1"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "water",
+"devices": [
+"POCO C51",
+"Redmi A2"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "earth",
+"devices": [
+"POCO C55",
+"Redmi 12C"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "gale",
+"devices": [
+"POCO C65",
+"Redmi 13C"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "rock",
+"devices": [
+"POCO M5"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "veux",
+"devices": [
+"POCO X4 Pro 5G",
+"Redmi Note 11 Pro 5G"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "xaga",
+"devices": [
+"POCO X4 GT",
+"Redmi K50i"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "marble",
+"devices": [
+"POCO F5",
+"Redmi Note 12 Turbo"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "mondrian",
+"devices": [
+"POCO F5 Pro",
+"Redmi K60"
+],
+"theme": "Painters and sculptors",
+"meaning": "Piet Mondrian, Dutch abstract painter",
+"check": "One app's internal list names mondrian as the Redmi K60 Pro; the public list says Redmi K60."
+},
+{
+"code": "moonstone",
+"devices": [
+"POCO X5 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "redwood",
+"devices": [
+"POCO X5 Pro 5G"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "moon",
+"devices": [
+"POCO M6 4G",
+"Redmi 13 4G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "air",
+"devices": [
+"POCO M6 5G",
+"Redmi 13C 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "emerald",
+"devices": [
+"POCO M6 Pro 4G",
+"Redmi Note 13 Pro 4G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "sky",
+"devices": [
+"POCO M6 Pro 5G",
+"Redmi 12 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "breeze",
+"devices": [
+"POCO M6 Plus 5G",
+"Redmi 13 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "garnet",
+"devices": [
+"POCO X6",
+"Redmi Note 13 Pro 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "duchamp",
+"devices": [
+"POCO X6 Pro",
+"Redmi K70E"
+],
+"theme": "Painters and sculptors",
+"meaning": "Marcel Duchamp, French artist"
+},
+{
+"code": "gold",
+"devices": [
+"POCO X6 Neo 5G",
+"Redmi Note 13 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "peridot",
+"devices": [
+"POCO F6",
+"Redmi Turbo 3"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "lake",
+"devices": [
+"POCO C75 4G",
+"Redmi 14C 4G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "warm",
+"devices": [
+"POCO C75 5G",
+"Redmi A4 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "flame",
+"devices": [
+"POCO M7 5G",
+"Redmi 14C 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "beryl",
+"devices": [
+"POCO M7 Pro 5G",
+"Redmi Note 14 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "malachite",
+"devices": [
+"POCO X7",
+"Redmi Note 14 Pro 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "rodin",
+"devices": [
+"POCO X7 Pro",
+"Redmi Turbo 4"
+],
+"theme": "Painters and sculptors",
+"meaning": "Auguste Rodin, French sculptor"
+},
+{
+"code": "serenity",
+"devices": [
+"POCO C71",
+"Redmi A5"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "onyx",
+"devices": [
+"POCO F7",
+"Redmi Turbo 4 Pro"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "zorn",
+"devices": [
+"POCO F7 Pro",
+"Redmi K80"
+],
+"theme": "Painters and sculptors",
+"meaning": "Anders Zorn, Swedish painter"
+},
+{
+"code": "miro",
+"devices": [
+"POCO F7 Ultra",
+"Redmi K80 Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Joan Miró, Spanish painter"
+},
+{
+"code": "armani",
+"devices": [
+"Redmi 1S"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "ido",
+"devices": [
+"Redmi 3"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "land",
+"devices": [
+"Redmi 3S"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "omega",
+"devices": [
+"Redmi Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "gucci",
+"devices": [
+"Redmi Note 1S"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "dior",
+"devices": [
+"Redmi Note 4G"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "hermes",
+"devices": [
+"Redmi Note 2"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "hennessy",
+"devices": [
+"Redmi Note 3 MTK"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "kenzo",
+"devices": [
+"Redmi Note 3"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "kate",
+"devices": [
+"Redmi Note 3 Special Edition"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "nikel",
+"devices": [
+"Redmi Note 4"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "mido",
+"devices": [
+"Redmi Note 4X"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "rolex",
+"devices": [
+"Redmi 4A"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "prada",
+"devices": [
+"Redmi 4"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "markw",
+"devices": [
+"Redmi 4 Prime"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "santoni",
+"devices": [
+"Redmi 4X"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "rosy",
+"devices": [
+"Redmi 5"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "riva",
+"devices": [
+"Redmi 5A"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "ugglite",
+"devices": [
+"Redmi Note 5A"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "ugg",
+"devices": [
+"Redmi Note 5A Prime"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "vince",
+"devices": [
+"Redmi Note 5",
+"5 Plus"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "whyred",
+"devices": [
+"Redmi Note 5 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "cereus",
+"devices": [
+"Redmi 6"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "cactus",
+"devices": [
+"Redmi 6A"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "sakura",
+"devices": [
+"Redmi 6 Pro"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "onclite",
+"devices": [
+"Redmi 7"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "pine",
+"devices": [
+"Redmi 7A"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "ysl",
+"devices": [
+"Redmi S2"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "tiare",
+"devices": [
+"Redmi Go"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "tulip",
+"devices": [
+"Redmi Note 6 Pro"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "lavender",
+"devices": [
+"Redmi Note 7"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "violet",
+"devices": [
+"Redmi Note 7 Pro"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "davinci",
+"devices": [
+"Redmi K20",
+"Mi 9T"
+],
+"theme": "Painters and sculptors",
+"meaning": "Leonardo da Vinci"
+},
+{
+"code": "raphael",
+"devices": [
+"Redmi K20 Pro",
+"Mi 9T Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Raphael, Italian Renaissance painter"
+},
+{
+"code": "olive",
+"devices": [
+"Redmi 8"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "olivewood",
+"devices": [
+"Redmi 8A Dual"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "olivelite",
+"devices": [
+"Redmi 8A"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "lancelot",
+"devices": [
+"Redmi 9"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Knight of King Arthur"
+},
+{
+"code": "cattail",
+"devices": [
+"Redmi 9 India"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "dandelion",
+"devices": [
+"Redmi 9A"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "angelica",
+"devices": [
+"Redmi 9C"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "angelican",
+"devices": [
+"Redmi 9C NFC"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "lime",
+"devices": [
+"Redmi 9T",
+"Redmi 9 Power"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "selene",
+"devices": [
+"Redmi 10"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Greek goddess of the Moon"
+},
+{
+"code": "atom",
+"devices": [
+"Redmi 10X"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "bomb",
+"devices": [
+"Redmi 10X Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "merlin",
+"devices": [
+"Redmi 10X 4G",
+"Redmi Note 9"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Arthurian wizard"
+},
+{
+"code": "klein",
+"devices": [
+"Redmi A3x"
+],
+"theme": "Painters and sculptors",
+"meaning": "Yves Klein, French artist"
+},
+{
+"code": "ginkgo",
+"devices": [
+"Redmi Note 8"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "biloba",
+"devices": [
+"Redmi Note 8 2021"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "willow",
+"devices": [
+"Redmi Note 8T"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "begonia",
+"devices": [
+"Redmi Note 8 Pro"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "joyeuse",
+"devices": [
+"Redmi Note 9 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "excalibur",
+"devices": [
+"Redmi Note 9 Pro Max"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "King Arthur's sword"
+},
+{
+"code": "curtana",
+"devices": [
+"Redmi Note 9S"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "cannong",
+"devices": [
+"Redmi Note 9T 5G"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "cannon",
+"devices": [
+"Redmi Note 9 5G China"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "gauguin",
+"devices": [
+"Redmi Note 9 Pro 5G",
+"Mi 10T Lite"
+],
+"theme": "Painters and sculptors",
+"meaning": "Paul Gauguin, French painter"
+},
+{
+"code": "mojito",
+"devices": [
+"Redmi Note 10"
+],
+"theme": "Coffee and food",
+"meaning": null
+},
+{
+"code": "rosemary",
+"devices": [
+"Redmi Note 10S"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "sweet",
+"devices": [
+"Redmi Note 10 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "camellia",
+"devices": [
+"Redmi Note 10T 5G"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "lilac",
+"devices": [
+"Redmi Note 10T Japan"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "iris",
+"devices": [
+"Redmi Note 10 JE"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "spes",
+"devices": [
+"Redmi Note 11"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "spesn",
+"devices": [
+"Redmi Note 11 NFC"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "selenes",
+"devices": [
+"Redmi Note 11 4G"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Selene, Greek goddess of the Moon"
+},
+{
+"code": "evergo",
+"devices": [
+"Redmi Note 11 5G"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "pissarro",
+"devices": [
+"Redmi Note 11 Pro+",
+"Xiaomi 11i HyperCharge"
+],
+"theme": "Painters and sculptors",
+"meaning": "Camille Pissarro, Impressionist painter"
+},
+{
+"code": "vida",
+"devices": [
+"Redmi Note 11 Pro 4G India"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "opal",
+"devices": [
+"Redmi Note 11S 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "picasso",
+"devices": [
+"Redmi K30 5G"
+],
+"theme": "Painters and sculptors",
+"meaning": "Pablo Picasso, Spanish painter"
+},
+{
+"code": "cezanne",
+"devices": [
+"Redmi K30 Ultra"
+],
+"theme": "Painters and sculptors",
+"meaning": "Paul Cézanne, French painter"
+},
+{
+"code": "apollo",
+"devices": [
+"Redmi K30S",
+"Mi 10T Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Greek god of light and music"
+},
+{
+"code": "haydn",
+"devices": [
+"Redmi K40 Pro",
+"Mi 11i"
+],
+"theme": "Composers and instruments",
+"meaning": "Joseph Haydn, Austrian composer"
+},
+{
+"code": "rubens",
+"devices": [
+"Redmi K50"
+],
+"theme": "Painters and sculptors",
+"meaning": "Peter Paul Rubens, Flemish painter"
+},
+{
+"code": "diting",
+"devices": [
+"Redmi K50 Ultra",
+"Xiaomi 12T Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Diting, a mythical Chinese beast"
+},
+{
+"code": "rembrandt",
+"devices": [
+"Redmi K60E"
+],
+"theme": "Painters and sculptors",
+"meaning": "Rembrandt, Dutch Golden Age painter"
+},
+{
+"code": "socrates",
+"devices": [
+"Redmi K60 Pro"
+],
+"theme": "Philosophers",
+"meaning": "Greek philosopher",
+"check": "One app's internal list names socrates as the Redmi K60 and mondrian as the K60 Pro; the public list says the opposite."
+},
+{
+"code": "corot",
+"devices": [
+"Redmi K60 Ultra",
+"Xiaomi 13T Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Camille Corot, French landscape painter"
+},
+{
+"code": "sunstone",
+"devices": [
+"Redmi Note 12 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "tapas",
+"devices": [
+"Redmi Note 12 4G"
+],
+"theme": "Coffee and food",
+"meaning": null
+},
+{
+"code": "topaz",
+"devices": [
+"Redmi Note 12 4G NFC"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "ruby",
+"devices": [
+"Redmi Note 12 Pro"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "rubypro",
+"devices": [
+"Redmi Note 12 Pro+"
+],
+"theme": "Gems, stones and metals",
+"meaning": "Ruby, a red gemstone",
+"check": "Matches one app's internal list (M16U, Note 12 Pro+)."
+},
+{
+"code": "rubyplus",
+"devices": [
+"Redmi Note 12 Discovery Edition"
+],
+"theme": "Gems, stones and metals",
+"meaning": "Ruby, a red gemstone",
+"check": "Matches one app's internal list (Discovery Edition)."
+},
+{
+"code": "sea",
+"devices": [
+"Redmi Note 12S"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "pearl",
+"devices": [
+"Redmi Note 12T Pro"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "fire",
+"devices": [
+"Redmi 12"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "sapphire",
+"devices": [
+"Redmi Note 13 4G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "sapphiren",
+"devices": [
+"Redmi Note 13 4G NFC"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "zircon",
+"devices": [
+"Redmi Note 13 Pro+"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "vermeer",
+"devices": [
+"Redmi K70"
+],
+"theme": "Painters and sculptors",
+"meaning": "Johannes Vermeer, Dutch painter"
+},
+{
+"code": "manet",
+"devices": [
+"Redmi K70 Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Édouard Manet, French painter"
+},
+{
+"code": "rothko",
+"devices": [
+"Redmi K70 Ultra",
+"Xiaomi 14T Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Mark Rothko, American abstract painter"
+},
+{
+"code": "dali",
+"devices": [
+"Redmi K80 Ultra"
+],
+"theme": "Painters and sculptors",
+"meaning": "Salvador Dalí, Spanish Surrealist"
+},
+{
+"code": "obsidian",
+"devices": [
+"Redmi Note 14 Pro 4G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "amethyst",
+"devices": [
+"Redmi Note 14 Pro+ 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "tanzanite",
+"devices": [
+"Redmi Note 14 4G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "aries",
+"devices": [
+"Mi 2"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "pisces",
+"devices": [
+"Mi 3"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "cancro",
+"devices": [
+"Mi 3",
+"Mi 4"
+],
+"theme": "Stars and constellations",
+"meaning": "Cancer, zodiac sign"
+},
+{
+"code": "ferrari",
+"devices": [
+"Mi 4i"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "libra",
+"devices": [
+"Mi 4c"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "aqua",
+"devices": [
+"Mi 4s"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "gemini",
+"devices": [
+"Mi 5"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "tiffany",
+"devices": [
+"Mi 5X"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "meri",
+"devices": [
+"Mi 5c"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "capricorn",
+"devices": [
+"Mi 5s"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "natrium",
+"devices": [
+"Mi 5s Plus"
+],
+"theme": "Chemical elements",
+"meaning": "Sodium, element 11"
+},
+{
+"code": "sagit",
+"devices": [
+"Mi 6"
+],
+"theme": "Stars and constellations",
+"meaning": "Sagittarius, zodiac sign"
+},
+{
+"code": "wayne",
+"devices": [
+"Mi 6X"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "virgo",
+"devices": [
+"Mi Note"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "leo",
+"devices": [
+"Mi Note Pro"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "scorpio",
+"devices": [
+"Mi Note 2"
+],
+"theme": "Stars and constellations",
+"meaning": "Zodiac sign"
+},
+{
+"code": "jason",
+"devices": [
+"Mi Note 3"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Greek hero of the Argonauts"
+},
+{
+"code": "hydrogen",
+"devices": [
+"Mi Max"
+],
+"theme": "Chemical elements",
+"meaning": "Element 1"
+},
+{
+"code": "helium",
+"devices": [
+"Mi Max Prime"
+],
+"theme": "Chemical elements",
+"meaning": "Element 2"
+},
+{
+"code": "oxygen",
+"devices": [
+"Mi Max 2"
+],
+"theme": "Chemical elements",
+"meaning": "Element 8"
+},
+{
+"code": "nitrogen",
+"devices": [
+"Mi Max 3"
+],
+"theme": "Chemical elements",
+"meaning": "Element 7"
+},
+{
+"code": "lithium",
+"devices": [
+"Mi Mix"
+],
+"theme": "Chemical elements",
+"meaning": "Element 3"
+},
+{
+"code": "chiron",
+"devices": [
+"Mi Mix 2"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Wise centaur in Greek myth"
+},
+{
+"code": "polaris",
+"devices": [
+"Mi Mix 2S"
+],
+"theme": "Stars and constellations",
+"meaning": "The North Star"
+},
+{
+"code": "perseus",
+"devices": [
+"Mi Mix 3"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Greek hero, also a constellation"
+},
+{
+"code": "andromeda",
+"devices": [
+"Mi Mix 3 5G"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Greek princess, also a galaxy"
+},
+{
+"code": "odin",
+"devices": [
+"Mi Mix 4"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Chief Norse god"
+},
+{
+"code": "cetus",
+"devices": [
+"Mi Mix Fold"
+],
+"theme": "Stars and constellations",
+"meaning": "The Whale constellation"
+},
+{
+"code": "tissot",
+"devices": [
+"Mi A1"
+],
+"theme": "Luxury brands",
+"meaning": null
+},
+{
+"code": "jasmine",
+"devices": [
+"Mi A2"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "daisy",
+"devices": [
+"Mi A2 Lite"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "laurel",
+"devices": [
+"Mi A3"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "lotus",
+"devices": [
+"Mi Play"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "dipper",
+"devices": [
+"Mi 8"
+],
+"theme": "Stars and constellations",
+"meaning": "The Big Dipper"
+},
+{
+"code": "sirius",
+"devices": [
+"Mi 8 SE"
+],
+"theme": "Stars and constellations",
+"meaning": "Brightest star in the night sky"
+},
+{
+"code": "ursa",
+"devices": [
+"Mi 8 Explorer Edition"
+],
+"theme": "Stars and constellations",
+"meaning": "The Great Bear constellation"
+},
+{
+"code": "equuleus",
+"devices": [
+"Mi 8 Pro"
+],
+"theme": "Stars and constellations",
+"meaning": "The Little Horse constellation"
+},
+{
+"code": "platina",
+"devices": [
+"Mi 8 Lite"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "cepheus",
+"devices": [
+"Mi 9"
+],
+"theme": "Stars and constellations",
+"meaning": "Constellation"
+},
+{
+"code": "grus",
+"devices": [
+"Mi 9 SE"
+],
+"theme": "Stars and constellations",
+"meaning": "The Crane constellation"
+},
+{
+"code": "crux",
+"devices": [
+"Mi 9 Pro 5G"
+],
+"theme": "Stars and constellations",
+"meaning": "The Southern Cross"
+},
+{
+"code": "pyxis",
+"devices": [
+"Mi 9 Lite",
+"Mi CC9"
+],
+"theme": "Stars and constellations",
+"meaning": "The Compass constellation"
+},
+{
+"code": "laurus",
+"devices": [
+"Mi CC9e"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "vela",
+"devices": [
+"Mi CC9 Meitu Edition"
+],
+"theme": "Stars and constellations",
+"meaning": "The Sails constellation"
+},
+{
+"code": "umi",
+"devices": [
+"Mi 10"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "cmi",
+"devices": [
+"Mi 10 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "cas",
+"devices": [
+"Mi 10 Ultra"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "monet",
+"devices": [
+"Mi 10 Lite"
+],
+"theme": "Painters and sculptors",
+"meaning": "Claude Monet, French Impressionist"
+},
+{
+"code": "vangogh",
+"devices": [
+"Mi 10 Lite Zoom"
+],
+"theme": "Painters and sculptors",
+"meaning": "Vincent van Gogh, Dutch painter"
+},
+{
+"code": "thyme",
+"devices": [
+"Mi 10S"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "tucana",
+"devices": [
+"Mi Note 10"
+],
+"theme": "Stars and constellations",
+"meaning": "The Toucan constellation"
+},
+{
+"code": "toco",
+"devices": [
+"Mi Note 10 Lite"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "venus",
+"devices": [
+"Mi 11"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Roman goddess of love, also a planet"
+},
+{
+"code": "star",
+"devices": [
+"Mi 11 Ultra"
+],
+"theme": "Stars and constellations",
+"meaning": null
+},
+{
+"code": "mars",
+"devices": [
+"Mi 11 Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Roman god of war, also a planet"
+},
+{
+"code": "courbet",
+"devices": [
+"Mi 11 Lite 4G"
+],
+"theme": "Painters and sculptors",
+"meaning": "Gustave Courbet, French Realist painter"
+},
+{
+"code": "renoir",
+"devices": [
+"Mi 11 Lite 5G"
+],
+"theme": "Painters and sculptors",
+"meaning": "Pierre-Auguste Renoir, French Impressionist"
+},
+{
+"code": "lisa",
+"devices": [
+"Mi 11 Lite 5G NE"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "agate",
+"devices": [
+"Xiaomi 11T"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "vili",
+"devices": [
+"Xiaomi 11T Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "cupid",
+"devices": [
+"Xiaomi 12"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Roman god of love"
+},
+{
+"code": "psyche",
+"devices": [
+"Xiaomi 12X"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Greek goddess of the soul"
+},
+{
+"code": "taoyao",
+"devices": [
+"Xiaomi 12 Lite 5G"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "zeus",
+"devices": [
+"Xiaomi 12 Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "King of the Greek gods"
+},
+{
+"code": "daumier",
+"devices": [
+"Xiaomi 12 Pro Dimensity"
+],
+"theme": "Painters and sculptors",
+"meaning": "Honoré Daumier, French artist"
+},
+{
+"code": "mayfly",
+"devices": [
+"Xiaomi 12S"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "unicorn",
+"devices": [
+"Xiaomi 12S Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "thor",
+"devices": [
+"Xiaomi 12S Ultra"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Norse god of thunder"
+},
+{
+"code": "plato",
+"devices": [
+"Xiaomi 12T"
+],
+"theme": "Philosophers",
+"meaning": "Greek philosopher, student of Socrates"
+},
+{
+"code": "fuxi",
+"devices": [
+"Xiaomi 13"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Fu Xi, legendary Chinese ruler"
+},
+{
+"code": "nuwa",
+"devices": [
+"Xiaomi 13 Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Nüwa, Chinese creator goddess"
+},
+{
+"code": "ziyi",
+"devices": [
+"Xiaomi 13 Lite",
+"Xiaomi Civi 2"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "ishtar",
+"devices": [
+"Xiaomi 13 Ultra"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Mesopotamian goddess"
+},
+{
+"code": "aristotle",
+"devices": [
+"Xiaomi 13T"
+],
+"theme": "Philosophers",
+"meaning": "Greek philosopher, student of Plato"
+},
+{
+"code": "houji",
+"devices": [
+"Xiaomi 14"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Hou Ji, Chinese god of farming"
+},
+{
+"code": "shennong",
+"devices": [
+"Xiaomi 14 Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Shennong, Chinese god of medicine and farming"
+},
+{
+"code": "aurora",
+"devices": [
+"Xiaomi 14 Ultra"
+],
+"theme": "Stars and constellations",
+"meaning": "The northern lights"
+},
+{
+"code": "degas",
+"devices": [
+"Xiaomi 14T"
+],
+"theme": "Painters and sculptors",
+"meaning": "Edgar Degas, French painter of dancers"
+},
+{
+"code": "dada",
+"devices": [
+"Xiaomi 15"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "haotian",
+"devices": [
+"Xiaomi 15 Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Haotian, the Chinese heavenly emperor"
+},
+{
+"code": "xuanyuan",
+"devices": [
+"Xiaomi 15 Ultra"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Xuanyuan, the Yellow Emperor"
+},
+{
+"code": "dijun",
+"devices": [
+"Xiaomi 15S Pro"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Di Jun, Chinese sky god"
+},
+{
+"code": "goya",
+"devices": [
+"Xiaomi 15T"
+],
+"theme": "Painters and sculptors",
+"meaning": "Francisco Goya, Spanish painter"
+},
+{
+"code": "chagall",
+"devices": [
+"Xiaomi 17T"
+],
+"theme": "Painters and sculptors",
+"meaning": "Marc Chagall, Russian-French painter"
+},
+{
+"code": "warhol",
+"devices": [
+"Xiaomi 17T Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Andy Warhol, American pop artist"
+},
+{
+"code": "kunzite",
+"devices": [
+"Redmi Note 15 5G",
+"POCO M8 5G"
+],
+"theme": "Gems, stones and metals",
+"meaning": null
+},
+{
+"code": "dash",
+"devices": [
+"POCO X8 Pro Max"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "klee",
+"devices": [
+"POCO X8 Pro"
+],
+"theme": "Painters and sculptors",
+"meaning": "Paul Klee, Swiss-German painter"
+},
+{
+"code": "tornado",
+"devices": [
+"Redmi 15C 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "dew",
+"devices": [
+"Redmi 15C",
+"POCO C85"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "arctic",
+"devices": [
+"Redmi A7 Pro",
+"POCO C81"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "mocha",
+"devices": [
+"Mi Pad"
+],
+"theme": "Coffee and food",
+"meaning": null
+},
+{
+"code": "latte",
+"devices": [
+"Mi Pad 2"
+],
+"theme": "Coffee and food",
+"meaning": null
+},
+{
+"code": "cappu",
+"devices": [
+"Mi Pad 3"
+],
+"theme": "Coffee and food",
+"meaning": null
+},
+{
+"code": "clover",
+"devices": [
+"Mi Pad 4"
+],
+"theme": "Plants and flowers",
+"meaning": null
+},
+{
+"code": "nabu",
+"devices": [
+"Xiaomi Pad 5"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "elish",
+"devices": [
+"Xiaomi Pad 5 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "enuma",
+"devices": [
+"Xiaomi Pad 5 Pro 5G"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "dagu",
+"devices": [
+"Xiaomi Pad 5 Pro 12.4"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "pipa",
+"devices": [
+"Xiaomi Pad 6"
+],
+"theme": "Composers and instruments",
+"meaning": "Chinese lute"
+},
+{
+"code": "liuqin",
+"devices": [
+"Xiaomi Pad 6 Pro"
+],
+"theme": "Composers and instruments",
+"meaning": "Small Chinese lute"
+},
+{
+"code": "yudi",
+"devices": [
+"Xiaomi Pad 6 Max 14"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "sheng",
+"devices": [
+"Xiaomi Pad 6S Pro 12.4"
+],
+"theme": "Composers and instruments",
+"meaning": "Chinese mouth organ"
+},
+{
+"code": "uke",
+"devices": [
+"Xiaomi Pad 7"
+],
+"theme": "Composers and instruments",
+"meaning": "Ukulele"
+},
+{
+"code": "muyu",
+"devices": [
+"Xiaomi Pad 7 Pro"
+],
+"theme": "Composers and instruments",
+"meaning": "Chinese wooden fish drum"
+},
+{
+"code": "jinghu",
+"devices": [
+"Xiaomi Pad 7 Ultra"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "violin",
+"devices": [
+"Xiaomi Pad 7S Pro 12.5"
+],
+"theme": "Composers and instruments",
+"meaning": "The violin"
+},
+{
+"code": "yunluo",
+"devices": [
+"Redmi Pad"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "xun",
+"devices": [
+"Redmi Pad SE"
+],
+"theme": "Composers and instruments",
+"meaning": "Ancient Chinese clay flute"
+},
+{
+"code": "spark",
+"devices": [
+"Redmi Pad SE 8.7 4G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "flare",
+"devices": [
+"Redmi Pad SE 8.7 5G"
+],
+"theme": "Nature and weather",
+"meaning": null
+},
+{
+"code": "dizi",
+"devices": [
+"Redmi Pad Pro"
+],
+"theme": "Composers and instruments",
+"meaning": "Chinese bamboo flute"
+},
+{
+"code": "ruan",
+"devices": [
+"Redmi Pad Pro 5G",
+"POCO Pad 5G"
+],
+"theme": "Composers and instruments",
+"meaning": "Chinese moon-shaped lute"
+},
+{
+"code": "turner",
+"devices": [
+"Redmi K Pad"
+],
+"theme": "Painters and sculptors",
+"meaning": "J. M. W. Turner, English painter"
+},
+{
+"code": "koto",
+"devices": [
+"Redmi Pad 2 4G"
+],
+"theme": "Composers and instruments",
+"meaning": "Japanese zither"
+},
+{
+"code": "taiko",
+"devices": [
+"Redmi Pad 2"
+],
+"theme": "Composers and instruments",
+"meaning": "Japanese drum"
+},
+{
+"code": "zizhan",
+"devices": [
+"Xiaomi Mix Fold 2"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "babylon",
+"devices": [
+"Xiaomi Mix Fold 3"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "goku",
+"devices": [
+"Xiaomi Mix Fold 4"
+],
+"theme": "Gods, heroes and legends",
+"meaning": "Sun Wukong, the Monkey King"
+},
+{
+"code": "ruyi",
+"devices": [
+"Xiaomi Mix Flip"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "bixi",
+"devices": [
+"Xiaomi Mix Flip 2"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "mona",
+"devices": [
+"Xiaomi Civi"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "zijin",
+"devices": [
+"Xiaomi Civi 1S"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "yuechu",
+"devices": [
+"Xiaomi Civi 3"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "chenfeng",
+"devices": [
+"Xiaomi Civi 4 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+},
+{
+"code": "luming",
+"devices": [
+"Xiaomi Civi 5 Pro"
+],
+"theme": "Other and unclear",
+"meaning": null
+}
+],
+"sets": [
+{
+"name": "Zodiac signs",
+"members": [
+"aries",
+"taurus",
+"gemini",
+"cancro",
+"leo",
+"virgo",
+"libra",
+"scorpio",
+"sagit",
+"capricorn",
+"aquarius",
+"pisces"
+],
+"labels": {
+"cancro": "cancer",
+"sagit": "sagittarius"
+},
+"used": [
+"aries",
+"gemini",
+"cancro",
+"leo",
+"virgo",
+"libra",
+"scorpio",
+"sagit",
+"capricorn",
+"pisces"
+]
+},
+{
+"name": "Planets",
+"members": [
+"mercury",
+"venus",
+"earth",
+"mars",
+"jupiter",
+"saturn",
+"uranus",
+"neptune"
+],
+"used": [
+"venus",
+"earth",
+"mars"
+]
+},
+{
+"name": "Birthstones",
+"members": [
+"garnet",
+"amethyst",
+"aquamarine",
+"diamond",
+"emerald",
+"pearl",
+"ruby",
+"peridot",
+"sapphire",
+"opal",
+"topaz",
+"turquoise"
+],
+"used": [
+"garnet",
+"amethyst",
+"emerald",
+"pearl",
+"ruby",
+"peridot",
+"sapphire",
+"opal",
+"topaz"
+]
+},
+{
+"name": "Greek philosophers",
+"members": [
+"socrates",
+"plato",
+"aristotle",
+"pythagoras",
+"heraclitus",
+"epicurus",
+"diogenes",
+"zeno"
+],
+"used": [
+"socrates",
+"plato",
+"aristotle"
+]
+},
+{
+"name": "Olympian gods",
+"members": [
+"zeus",
+"hera",
+"poseidon",
+"demeter",
+"athena",
+"apollo",
+"artemis",
+"ares",
+"aphrodite",
+"hephaestus",
+"hermes",
+"dionysus"
+],
+"labels": {
+"hermes": "hermes (used, but as the luxury brand)"
+},
+"used": [
+"zeus",
+"apollo",
+"ares",
+"hermes"
+]
+},
+{
+"name": "First elements",
+"members": [
+"hydrogen",
+"helium",
+"lithium",
+"beryllium",
+"boron",
+"carbon",
+"nitrogen",
+"oxygen",
+"fluorine",
+"neon",
+"natrium"
+],
+"labels": {
+"natrium": "sodium (natrium)"
+},
+"used": [
+"hydrogen",
+"helium",
+"lithium",
+"beryllium",
+"nitrogen",
+"oxygen",
+"natrium"
+]
+}
+]
+}
