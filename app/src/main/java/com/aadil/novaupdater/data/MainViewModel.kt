@@ -574,6 +574,122 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ---------- Tools ----------
+
+    private val _checks = MutableStateFlow<List<com.aadil.novaupdater.tools.CheckItem>>(emptyList())
+    val checks: StateFlow<List<com.aadil.novaupdater.tools.CheckItem>> = _checks.asStateFlow()
+
+    fun runDeviceCheck() {
+        viewModelScope.launch {
+            _checks.value = withContext(Dispatchers.IO) { com.aadil.novaupdater.tools.DeviceCheck.run(getApplication()) }
+        }
+    }
+
+    fun shortcuts() = com.aadil.novaupdater.tools.HiddenSettings.available(getApplication())
+
+    private val _eligibility = MutableStateFlow<List<Pair<String, Boolean?>>>(emptyList())
+    val eligibility: StateFlow<List<Pair<String, Boolean?>>> = _eligibility.asStateFlow()
+
+    fun loadEligibility() {
+        viewModelScope.launch {
+            _eligibility.value = withContext(Dispatchers.IO) { repo.eligibility(device.codename) }
+        }
+    }
+
+    private val toolPrefs = application.getSharedPreferences("tools", android.content.Context.MODE_PRIVATE)
+    private val _alerts = MutableStateFlow(toolPrefs.getBoolean("tracker_alerts", false))
+    val alerts: StateFlow<Boolean> = _alerts.asStateFlow()
+
+    fun setTrackerAlerts(on: Boolean) {
+        toolPrefs.edit().putBoolean("tracker_alerts", on).apply()
+        _alerts.value = on
+        val app = getApplication<Application>()
+        if (on) com.aadil.novaupdater.tools.BuildWatchWorker.enable(app) else com.aadil.novaupdater.tools.BuildWatchWorker.disable(app)
+        _message.value = if (on) "Tracker alerts on. You'll get a notification when a new build is listed." else "Tracker alerts off."
+    }
+
+    data class DebloatRow(val entry: com.aadil.novaupdater.tools.DebloatEntry, val enabled: Boolean, val disabledByUs: Boolean)
+
+    private val _debloat = MutableStateFlow<List<DebloatRow>>(emptyList())
+    val debloat: StateFlow<List<DebloatRow>> = _debloat.asStateFlow()
+
+    private val _shizuku = MutableStateFlow(0) // 0 not running, 1 running no permission, 2 ready
+    val shizuku: StateFlow<Int> = _shizuku.asStateFlow()
+
+    fun refreshShizuku() {
+        val sb = com.aadil.novaupdater.tools.ShellBridge
+        _shizuku.value = when { sb.hasPermission() -> 2; sb.isRunning() -> 1; else -> 0 }
+    }
+
+    fun requestShizuku() {
+        com.aadil.novaupdater.tools.ShellBridge.requestPermission { refreshShizuku() }
+    }
+
+    fun refreshDebloat() {
+        refreshShizuku()
+        viewModelScope.launch {
+            val pm = getApplication<Application>().packageManager
+            val ours = toolPrefs.getStringSet("disabled_by_us", emptySet()) ?: emptySet()
+            _debloat.value = withContext(Dispatchers.IO) {
+                com.aadil.novaupdater.tools.DebloatList.entries.mapNotNull { e ->
+                    val ai = runCatching {
+                        if (android.os.Build.VERSION.SDK_INT >= 33) {
+                            pm.getApplicationInfo(e.pkg, android.content.pm.PackageManager.ApplicationInfoFlags.of(
+                                android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS.toLong()))
+                        } else {
+                            @Suppress("DEPRECATION")
+                            pm.getApplicationInfo(e.pkg, android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)
+                        }
+                    }.getOrNull() ?: return@mapNotNull null
+                    DebloatRow(e, ai.enabled, e.pkg in ours)
+                }
+            }
+        }
+    }
+
+    /** Turns an app off (disable, never uninstall) or back on, through Shizuku. Protected apps are refused. */
+    fun setAppEnabled(row: DebloatRow, enable: Boolean) {
+        val pkg = row.entry.pkg
+        if (!enable && pkg in com.aadil.novaupdater.tools.DebloatList.protected) {
+            _message.value = "${row.entry.name} is protected and can't be turned off."
+            return
+        }
+        viewModelScope.launch {
+            val cmd = if (enable) "pm enable --user 0 $pkg" else "pm disable-user --user 0 $pkg"
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), cmd)
+            r.onSuccess {
+                val set = (toolPrefs.getStringSet("disabled_by_us", emptySet()) ?: emptySet()).toMutableSet()
+                if (enable) set.remove(pkg) else set.add(pkg)
+                toolPrefs.edit().putStringSet("disabled_by_us", set).apply()
+                _message.value = if (enable) "${row.entry.name} is back on." else "${row.entry.name} is turned off. You can turn it back on here anytime."
+            }.onFailure { _message.value = "Couldn't change ${row.entry.name}: ${it.message}" }
+            refreshDebloat()
+        }
+    }
+
+    /** Turns back on every app the debloater turned off. */
+    fun restoreAllDebloated() {
+        viewModelScope.launch {
+            val set = toolPrefs.getStringSet("disabled_by_us", emptySet()) ?: emptySet()
+            set.forEach { com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "pm enable --user 0 $it") }
+            toolPrefs.edit().putStringSet("disabled_by_us", emptySet()).apply()
+            _message.value = "Turned ${set.size} apps back on."
+            refreshDebloat()
+        }
+    }
+
+    fun currentDialer(): String? = runCatching {
+        getApplication<Application>().getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage
+    }.getOrNull()
+
+    /** Makes the given phone app the default dialer through Shizuku (undo by picking the other one). */
+    fun setDialer(pkg: String) {
+        viewModelScope.launch {
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "cmd role add-role-holder --user 0 android.app.role.DIALER $pkg")
+            _message.value = r.fold({ "Default phone app changed." }, { "Couldn't change it: ${it.message}" })
+        }
+    }
+
     // ---------- Reports ----------
 
     val reportsEnabled: Boolean get() = ReportsConfig.enabled

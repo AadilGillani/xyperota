@@ -33,9 +33,13 @@ object DeviceInfoReader {
         val incremental = sysProp("ro.mi.os.version.incremental").ifEmpty {
             sysProp("ro.build.version.incremental").ifEmpty { Build.VERSION.INCREMENTAL ?: "" }
         }
-        val market = sysProp("ro.product.marketname").ifEmpty {
-            sysProp("ro.product.vendor.marketname")
-        }.ifEmpty { "${Build.MANUFACTURER} ${Build.MODEL}" }
+        val code = cleanCodename(Build.DEVICE ?: "")
+        // Xiaomi keeps the marketing name in different properties per ROM; skip any that just repeat the codename.
+        val market = listOf(
+            "ro.product.marketname", "ro.product.vendor.marketname", "ro.product.odm.marketname",
+            "ro.product.system.marketname", "ro.product.product.marketname", "ro.vendor.product.marketname",
+        ).map { sysProp(it) }.firstOrNull { it.isNotBlank() && !it.equals(code, true) && !it.equals(Build.DEVICE, true) }
+            ?: listOf(Build.MANUFACTURER, Build.MODEL).filter { !it.isNullOrBlank() }.joinToString(" ")
 
         return DeviceInfo(
             marketName = market,

@@ -182,7 +182,7 @@ fun StatusChip(text: String, color: Color, icon: ImageVector? = null) {
             Icon(icon, null, tint = color, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 

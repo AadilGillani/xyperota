@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.core.RomBuild
@@ -92,8 +93,10 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
                     Column(Modifier.weight(1f)) {
                         Text("THIS PHONE", color = Nova.TextDim, fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text(d.marketName, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        Text(d.codename, color = Nova.TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                        val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() }
+                            ?: system.firmware?.deviceName ?: d.model
+                        Text(name, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Text("${d.codename}  ·  ${d.model}", color = Nova.TextDim, fontSize = 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             StatusChip("Android ${d.androidRelease}", Nova.Green)
@@ -170,16 +173,16 @@ fun HomeScreen(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: () -> Un
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile(
                     Modifier.weight(1f), Icons.Filled.Widgets, "System apps",
-                    if (apps.loading) "…" else "${apps.updates.size}", "updates", Nova.Accent,
+                    "${apps.updates.size}", "updates", Nova.Accent,
                 ) { onOpenTab(Tab.SYSTEM) }
                 StatTile(
                     Modifier.weight(1f), Icons.Filled.Apps, "All apps",
-                    if (all.results.isEmpty()) "–" else "${all.updates.size}", "updates", Nova.Accent2,
+                    "${all.updates.size}", "updates", Nova.Accent2,
                 ) { onOpenTab(Tab.ALL) }
                 StatTile(
-                    Modifier.weight(1f), Icons.Filled.History, "Changes",
-                    "${changes.records.size}", "tracked", Nova.Green,
-                ) { onOpenTab(Tab.CHANGES) }
+                    Modifier.weight(1f), Icons.Filled.History, "App changes",
+                    "${changes.records.size}", "recorded", Nova.Green,
+                ) { onOpenTab(Tab.TOOLS) }
             }
         }
 
@@ -327,20 +330,22 @@ private fun Timeline(points: List<Triple<String, String, String>>, color: Color)
     }
 }
 
+/** Icon on top, label underneath (up to two lines), so long labels and large font sizes still fit. */
 @Composable
 private fun QuickAction(modifier: Modifier, icon: ImageVector, label: String, onClick: () -> Unit) {
-    GlassCard(modifier = modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp), onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(Nova.Accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, tint = Nova.Accent, modifier = Modifier.size(18.dp)) }
-            Spacer(Modifier.width(10.dp))
-            Text(label, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
-        }
+    GlassCard(modifier = modifier, padding = PaddingValues(14.dp), onClick = onClick) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Nova.Accent.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = Nova.Accent, modifier = Modifier.size(20.dp)) }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            label, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+            maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp,
+        )
     }
 }
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
@@ -108,6 +109,7 @@ fun ChangesScreen(vm: MainViewModel) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ChangeCard(r: ChangeRecord) {
     var open by remember { mutableStateOf(false) }
@@ -132,9 +134,12 @@ private fun ChangeCard(r: ChangeRecord) {
             Text("No component, permission or tracker changes.", color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         } else {
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                r.diff.sections.take(3).forEach { s ->
-                    StatusChip("${s.title} +${s.added.size}/−${s.removed.size}", if (s.title == "Trackers" && s.added.isNotEmpty()) Nova.Amber else Nova.Accent)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                r.diff.sections.forEach { s ->
+                    StatusChip(
+                        "${s.title} +${s.added.size} −${s.removed.size}",
+                        if (s.title == "Trackers" && s.added.isNotEmpty()) Nova.Amber else Nova.Accent,
+                    )
                 }
             }
             if (open) {

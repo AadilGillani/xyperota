@@ -62,6 +62,6 @@ class Http(private val cacheDir: File) {
 
     companion object {
         const val DEFAULT_MAX_AGE = 3 * 60 * 60 * 1000L // 3 hours
-        const val USER_AGENT = "TurboEnhancer/0.2 (Android; personal update checker)"
+        const val USER_AGENT = "TurboEnhancer/0.3 (Android; personal update checker)"
     }
 }

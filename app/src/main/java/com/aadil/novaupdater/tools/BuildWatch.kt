@@ -1,0 +1,85 @@
+package com.aadil.novaupdater.tools
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.aadil.novaupdater.MainActivity
+import com.aadil.novaupdater.core.DeviceInfoReader
+import com.aadil.novaupdater.data.Repository
+import java.util.concurrent.TimeUnit
+
+/**
+ * Tracker alerts: every 30 minutes, reads the public build tracker (MobileOS Updates) for this phone for this phone and tells you
+ * when a newer build appears for your branch. It never contacts Xiaomi's servers or guesses links.
+ */
+class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val d = DeviceInfoReader.read()
+        val st = runCatching { Repository(applicationContext).checkFirmware(d.codename, d.romBuild, force = true) }
+            .getOrElse { return Result.retry() }
+        val prefs = applicationContext.getSharedPreferences("build_watch", Context.MODE_PRIVATE)
+        val newest = st.builds.filter { it.isStable }.map { it.raw }.toSet()
+        val seen = prefs.getStringSet("seen", null)
+        prefs.edit().putStringSet("seen", newest).apply()
+        if (seen == null) return Result.success() // first run only records what exists
+        val fresh = newest - seen
+        val mine = st.latestForMyBranch?.raw
+        if (fresh.isNotEmpty()) {
+            val build = if (mine != null && mine in fresh) mine else fresh.first()
+            val text = if (build == mine && st.updateAvailable) "New build for your phone: $build"
+            else "New build listed for ${d.codename}: $build"
+            notify(applicationContext, text, "https://mobileosupdates.com/hyperos/${d.codename}/version/$build")
+        }
+        return Result.success()
+    }
+
+    companion object {
+        private const val NAME = "build_watch"
+        private const val CHANNEL = "builds"
+
+        fun enable(context: Context) {
+            val req = PeriodicWorkRequestBuilder<BuildWatchWorker>(30, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, req)
+        }
+
+        fun disable(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(NAME)
+        }
+
+        fun notify(context: Context, text: String, url: String? = null) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Tracker alerts", NotificationManager.IMPORTANCE_DEFAULT))
+            val target = if (url != null) Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            else Intent(context, MainActivity::class.java)
+            val open = PendingIntent.getActivity(context, 0, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("Turbo Enhancer")
+                .setContentText(text)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            runCatching { NotificationManagerCompat.from(context).notify(1001, n) }
+        }
+    }
+}

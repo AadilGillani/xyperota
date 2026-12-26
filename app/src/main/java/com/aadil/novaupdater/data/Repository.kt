@@ -56,6 +56,7 @@ data class FirmwareStatus(
     val newestAnywhere: RomBuild?,
     val builds: List<RomBuild>,
     val pageUrl: String,
+    val deviceName: String? = null,
 ) {
     val updateAvailable: Boolean
         get() = latestForMyBranch != null && current.isValid && latestForMyBranch.isNewerThan(current)
@@ -159,7 +160,20 @@ class Repository(context: Context) {
         }
         val latestMine = mine.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
         val newestAny = stable.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
-        return FirmwareStatus(current, latestMine, newestAny, builds, page)
+        return FirmwareStatus(current, latestMine, newestAny, builds, page, Parsers.parseDeviceName(html))
+    }
+
+    /** Which upcoming releases list this phone, from MobileOS Updates' published eligibility pages. */
+    fun eligibility(codename: String): List<Pair<String, Boolean?>> {
+        val pages = listOf(
+            "HyperOS 4.0" to "${Parsers.MOBILEOS_BASE}/hyperos-4-devices",
+            "HyperOS 4.1" to "${Parsers.MOBILEOS_BASE}/hyperos-4-1-devices",
+            "Android 17" to "${Parsers.MOBILEOS_BASE}/android17-devices",
+        )
+        val word = Regex("(?i)(?<![a-z0-9_])" + Regex.escape(codename) + "(?![a-z0-9_])")
+        return pages.map { (label, url) ->
+            label to runCatching { word.containsMatchIn(http.get(url, maxAgeMs = 12 * 60 * 60 * 1000L)) }.getOrNull()
+        }
     }
 
     /**

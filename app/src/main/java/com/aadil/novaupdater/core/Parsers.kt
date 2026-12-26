@@ -145,6 +145,16 @@ object Parsers {
         return byCode.values.toList()
     }
 
+    /** The phone's marketing name from a MobileOS Updates device page title, e.g. "Xiaomi 14T Pro". */
+    fun parseDeviceName(html: String): String? {
+        val title = Regex("(?is)<h1[^>]*>(.*?)</h1>").find(html)?.groupValues?.get(1)?.let { stripTags(it) }
+            ?: Regex("(?is)<title>(.*?)</title>").find(html)?.groupValues?.get(1)?.let { decodeEntities(it) }
+            ?: return null
+        val cut = title.split(" - ", " | ", " – ", " HyperOS", " MIUI", " Firmware", " Update", " ROM", " (", " /")
+            .first().trim()
+        return cut.takeIf { it.length in 3..40 && it.any { ch -> ch.isLetter() } }
+    }
+
     /** Every ROM build string on a MobileOS Updates device page, newest first per branch. */
     fun parseFirmware(html: String): List<RomBuild> =
         RomBuild.ROM_REGEX.findAll(html).map { RomBuild(it.value) }
