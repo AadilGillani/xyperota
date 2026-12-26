@@ -31,7 +31,7 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           for f in old new; do
             echo "=== $f"; ls -l t/$f.apk
-            $BT/apksigner verify -v --print-certs t/$f.apk 2>&1 | head -20 | tee -a t/report.txt
+            $BT/apksigner verify -v --print-certs t/$f.apk 2>&1 | grep -E "Verifies|DOES NOT|ERROR|WARNING|Verified using v[123] scheme|SHA-256 digest" | tee -a t/report.txt
             $BT/zipalign -c -P 16 -v 4 t/$f.apk 2>&1 | tail -3 | tee -a t/report.txt
             $BT/aapt2 dump badging t/$f.apk 2>&1 | grep -E "^package|sdkVersion|targetSdk|testOnly|native-code|application-debuggable" | tee -a t/report.txt
           done
@@ -39,19 +39,22 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Install on emulator (Android 15)
+      - name: Install on emulator (Android 14)
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           arch: x86_64
-          target: google_apis
+          target: default
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: |
             adb install t/old.apk 2>&1 | tee -a t/report.txt ; adb shell dumpsys package com.aadil.turboenhancer.full | grep -E "versionName|signatures" | head -5 | tee -a t/report.txt ; adb install -r t/new.apk 2>&1 | tee -a t/report.txt ; adb shell dumpsys package com.aadil.turboenhancer.full | grep versionName | tee -a t/report.txt ; adb logcat -d | grep -iE "PackageManager|PackageInstaller|INSTALL_" | tail -30 | tee -a t/report.txt
       - name: Report
         if: always()
         run: |
-          while IFS= read -r line; do echo "::notice title=Install::$line"; done < t/report.txt || true
+          split -l 12 t/report.txt t/part_ || true
+          for f in t/part_*; do echo "::notice title=Install report::$(tr '\n' '|' < $f)"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
