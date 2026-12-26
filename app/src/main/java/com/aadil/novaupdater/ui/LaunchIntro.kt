@@ -64,11 +64,10 @@ fun LaunchIntro(onDone: () -> Unit) {
                 val blue = i >= 5
                 Text(
                     "$c",
-                    style = TextStyle(
+                    style = if (blue) TextStyle(
+                        brush = Brush.linearGradient(listOf(accent, Color(0xFF7FB2FF))),
                         fontSize = 46.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp,
-                        color = if (blue) Color.Unspecified else Nova.Text,
-                        brush = if (blue) Brush.linearGradient(listOf(accent, Color(0xFF7FB2FF))) else null,
-                    ),
+                    ) else TextStyle(color = Nova.Text, fontSize = 46.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
                     modifier = Modifier.offset(y = (28 * (1 - t)).dp).alpha(t),
                 )
             }

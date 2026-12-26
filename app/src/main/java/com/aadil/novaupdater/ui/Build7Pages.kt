@@ -394,8 +394,8 @@ fun AutoStartPage(vm: MainViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("3. Turn on after restart", color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 NovaSwitch(on, { v ->
-                    if (v && !granted) { vm.toast("Do step 1 first."); return@Switch }
-                    if (v && trusted.isEmpty()) { vm.toast("Trust at least one Wi-Fi network first."); return@Switch }
+                    if (v && !granted) { vm.toast("Do step 1 first."); return@NovaSwitch }
+                    if (v && trusted.isEmpty()) { vm.toast("Trust at least one Wi-Fi network first."); return@NovaSwitch }
                     on = v; AutoStart.setEnabled(context, v)
                 })
             }
