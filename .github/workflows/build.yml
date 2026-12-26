@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,10 +25,23 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/NovaUpdater-0.1-test-${GITHUB_RUN_NUMBER}.apk"
+          sha256sum out/*.apk | tee out/SHA256.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NovaUpdater-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: out/*
           if-no-files-found: error
+
+      - name: Publish test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test-build --yes --cleanup-tag || true
+          gh release create test-build out/* \
+            --title "Test build #${GITHUB_RUN_NUMBER}" \
+            --notes "Debug test build from commit ${GITHUB_SHA::7}. Install over the previous test build. SHA-256 in SHA256.txt." \
+            --prerelease --target "${GITHUB_SHA}"

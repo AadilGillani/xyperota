@@ -16,7 +16,21 @@ android {
         versionName = "0.1"
     }
 
+    signingConfigs {
+        // Fixed test key so each GitHub test build can update the previous one.
+        // Public test key only: never use it for a real release.
+        getByName("debug") {
+            storeFile = file("debug-test.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }
