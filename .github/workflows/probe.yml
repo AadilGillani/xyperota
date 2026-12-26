@@ -27,6 +27,16 @@ jobs:
             u="$s"; case "$u" in http*) ;; /*) u="https://mobileosupdates.com$u";; *) u="https://mobileosupdates.com/$u";; esac
             curl -sL -A "$UA" "$u" | grep -o -i '.\{0,250\}changelog.\{0,250\}' | head -12 >> js_changelog.txt
           done
+      - name: More
+        run: |
+          cd out
+          UA="TurboEnhancer/0.8 (Android; personal update checker)"
+          grep -n -o '.\{0,200\}js-generator-content.\{0,600\}' page.html | head -20 > generator.txt
+          awk '/function loadGeneratorContent/{f=1} f{print; n++} n>80{exit}' page.html > loadfn.txt
+          grep -o -i '.\{0,300\}\.tgz.\{0,300\}' page.html | head -10 > tgz.txt
+          for u in https://xiaomitime.com/feed/ https://www.gizmochina.com/tag/xiaomi/feed/ https://xiaomiui.net/feed/ https://www.xda-developers.com/feed/tag/xiaomi/ https://www.notebookcheck.net/RSS-Feed-Notebook-Reviews-and-News.8156.0.html https://www.gsmarena.com/rss-news-reviews.php3 https://blog.mi.com/en/feed/ https://www.androidauthority.com/feed/; do
+            code=$(curl -s -o f.xml -w '%{http_code}' -A "$UA" -L "$u"); echo "$code $u $(grep -o '<item>' f.xml | wc -l) items, first: $(grep -o '<title>[^<]*' f.xml | sed -n 2p)" >> feeds.txt
+          done
       - name: Save to branch
         run: |
           cd out
