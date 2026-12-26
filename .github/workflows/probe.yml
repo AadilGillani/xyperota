@@ -44,9 +44,9 @@ jobs:
         run: |
           cd out
           UA="TurboEnhancer/0.8 (Android; personal update checker)"
-          curl -sL -A "$UA" "https://mobileosupdates.com/eol" -o eol.html
+          curl -sL -A "$UA" "https://mobileosupdates.com/xiaomi-update-life" -o eol.html
           wc -c eol.html >> summary.txt
-          sed 's/></>\n</g' eol.html | grep -n -i -E 'eol|<tr|<td|<h[1-4]|class="[^"]*(device|card|item)' | sed -n '1,400p' | cut -c1-300 > eol_ctx.txt
+          sed 's/></>\n</g' eol.html | grep -n -i -E '<tr|<td|<th|eol|end of|security|20[23][0-9]-' | grep -v -i 'meta\|script\|dropdown' | sed -n '1,300p' | cut -c1-300 > eol_ctx.txt
       - name: Save to branch
         run: |
           cd out
