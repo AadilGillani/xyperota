@@ -56,6 +56,17 @@ class LiveSourcesTest {
             }
         }.onFailure { log("screens failed: $it") }
         runCatching {
+            val html = get("https://mobileosupdates.com/hyperos/rothko/version/OS4.0.1.0.XNNEUXM")
+            val files = com.aadil.novaupdater.core.BuildPage.files(html)
+            log("buildpage files: " + files.joinToString(" | ") { "${it.type}=${it.url != null} ${it.size}" })
+            val cl = com.aadil.novaupdater.core.BuildPage.changelogUrl(html)
+            log("buildpage changelog url: $cl")
+            if (cl != null) {
+                val (lines, pending) = com.aadil.novaupdater.core.BuildPage.fetchChangelog(cl, "TurboEnhancer/0.8 (CI parser check)")
+                log("buildpage changelog: ${lines.size} lines, pending=$pending; " + lines.take(4).joinToString(" / "))
+            }
+        }.onFailure { log("buildpage failed: $it") }
+        runCatching {
             val page = get("https://mobileosupdates.com/hyperos/rothko")
             val rows = Parsers.parseRomRows(page, "rothko")
             log("romrows: ${rows.size}; " + rows.take(6).joinToString(" | ") { "${it.build} ${it.region} ${it.date} beta=${it.beta}" })
