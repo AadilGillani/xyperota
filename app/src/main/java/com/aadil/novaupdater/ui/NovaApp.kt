@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.SpaceDashboard
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HomeRepairService
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material.icons.outlined.Settings
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.outlined.SystemSecurityUpdate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.SpaceDashboard
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.HomeRepairService
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Settings
@@ -74,10 +76,14 @@ import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.data.INSTALL_ENABLED
 import com.aadil.novaupdater.data.MainViewModel
 
+/** Tabs shown: Community stays hidden until its server is set up. */
+fun visibleTabs(): List<Tab> = Tab.entries.filter { it != Tab.COMMUNITY || com.aadil.novaupdater.community.Supa.configured }
+
 enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     HOME("Overview", Icons.Outlined.SpaceDashboard, Icons.Rounded.SpaceDashboard),
     SYSTEM("Updates", Icons.Outlined.SystemUpdateAlt, Icons.Rounded.SystemUpdateAlt),
     ALL("Apps", Icons.Outlined.Widgets, Icons.Rounded.Widgets),
+    COMMUNITY("Community", Icons.Outlined.Groups, Icons.Rounded.Groups),
     TOOLS("Tools", Icons.Outlined.Construction, Icons.Rounded.Construction),
     SETTINGS("Settings", Icons.Outlined.Tune, Icons.Rounded.Tune),
 }
@@ -135,6 +141,7 @@ fun NovaApp(vm: MainViewModel) {
                     }, onOpenTool = { toolPage = it })
                     Tab.SYSTEM -> SystemAppsScreen(vm)
                     Tab.ALL -> AllAppsScreen(vm)
+                    Tab.COMMUNITY -> CommunityScreen()
                     Tab.TOOLS -> ToolsScreen(vm) { toolPage = it }
                     Tab.SETTINGS -> SettingsScreen(vm) {
                         expectedPackage = null
@@ -249,7 +256,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
             .navigationBarsPadding()
             .padding(horizontal = 6.dp, vertical = 8.dp),
     ) {
-        Tab.entries.forEach { t ->
+        visibleTabs().forEach { t ->
             val on = t == selected
             Column(
                 Modifier
@@ -325,7 +332,7 @@ private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
     ) {
-        Tab.entries.forEach { t ->
+        visibleTabs().forEach { t ->
             val on = t == selected
             Column(
                 Modifier.clip(RoundedCornerShape(16.dp)).clickable { onSelect(t) }.padding(vertical = 6.dp, horizontal = 4.dp),
