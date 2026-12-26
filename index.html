@@ -198,7 +198,7 @@ footer .legal{font-size:14px;color:#8e99bd;max-width:58ch}
 footer .brand{color:#fff;margin-bottom:12px}
 </style>
 <script src="nav.js" defer></script>
-</head>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4851283956163588" crossorigin="anonymous"></script></head>
 <body>
 
 <header>
@@ -453,9 +453,19 @@ const faqs=[
 ["Do I need root?","No. Everything works without root. A root installer appears only on phones that are already rooted."],
 ["Will it make my phone faster?","No. XyperOTA doesn't clean, boost or tweak performance. It finds updates and tells you what they change."],
 ["Why are there two editions?","Google Play doesn't let apps install other apps or see your full app list freely. The Play edition checks and explains; the GitHub edition can also install."],
-["Does it collect my data?","Not unless you join Communities. There are no ads and no analytics, and the update tools work without an account. To check versions, the app looks up app names on MobileOS Updates and APKMirror, the same as visiting those sites. Communities needs an account, and what it keeps is listed in the privacy policy."]];
+["Does it collect my data?","Not unless you join Communities. This website shows ads to fund development, and the update tools work without an account. To check versions, the app looks up app names on MobileOS Updates and APKMirror, the same as visiting those sites. Communities needs an account, and what it keeps is listed in the privacy policy."]];
 $("faqs").innerHTML=faqs.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
 }
 </script>
+<section id="support" style="max-width:760px;margin:48px auto;padding:24px;border:1px solid #ddd;border-radius:16px;text-align:center">
+<h2>Support XyperOTA</h2>
+<p>Help bring XyperOTA to Google Play. Our first goal is the one-time Google Play Console developer fee.</p>
+<p><strong>Goal: $25 for Google Play Console</strong></p>
+<div style="background:#e5e7eb;border-radius:999px;height:16px;overflow:hidden" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="25" aria-label="Play Console goal progress">
+<div style="width:0%;height:100%;background:#2563eb"></div></div>
+<p>$0 raised of $25</p>
+<p><a href="#" aria-disabled="true" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#facc15;color:#111;text-decoration:none;font-weight:700">☕ Buy Me a Coffee — coming soon</a></p>
+<p><small>Donation link will be added once the support account is ready. Thank you for supporting independent development.</small></p>
+</section>
 </body>
 </html>
