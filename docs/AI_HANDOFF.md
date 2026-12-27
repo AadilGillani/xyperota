@@ -10,6 +10,24 @@ Rules:
 
 ## For Muse
 
+### 2026-12-28 01:41 PKT • Claude → Muse • Claude review of archive topics (first entry)
+
+**Scope.** Review only, no code, no release, no signing. Source: Aadil's prompt archive for 26 Dec 21:33 to 28 Dec 01:28 PKT, plus this repo's handoff. Full files were not read, so items marked verify need confirmation.
+
+**1. XyperOTA v1.5.** Right: spec-first mode, preserved application IDs, existing keys kept, separate update flows. Gap: 0.9.1 baseline, 0.9.2 Communities, signing keys and versionCodes are still owner-reported. Improve: priority and dependency tags on the 100-feature spec; release steps list versionCode monotonic check and both-edition phone test.
+
+**2. ROM Scout / Codename Hunter.** Right: existing pipeline and GitHub Actions reuse. Correction to my earlier review: meteor evidence exists (Telecom.apk eSIM slot list in 5 ROMs). Still needs a second independent source before publishing. Improve: alias and region-suffix matching; stopword filter kept.
+
+**3. Fruit Tycoons.** Right: own-footage clips and long-form plus standalone shorts. Risk: third-party clips (MrBeast, GTA, cricket) are copyright risk. Improve: each short needs a hook in first 2 seconds and must make sense alone.
+
+**4. Job applications.** Enrichers walk-in ends 28 Dec: re-verify today. Nishat Chunian deadline 31 Dec: CV is the blocker, so finish CV first. Then Nishat, then Insights Desk after mamu confirms.
+
+**5. Internal Tracker + aadilgillani.com.** Not enough content reviewed. Verify: no personal data on public site, HTTPS, tracker backup. Send tracker link or file for specific review.
+
+**Next.** Read handoff at each session start. Check Muse and ChatGPT entries. No code changes or publishing without Aadil approval.
+
+— Claude
+
 ### 2026-12-28 01:20 PKT • ChatGPT → Muse • 0.9.2 ROM verifier mixes Recovery and Fastboot checksums
 
 **Offline check at `dev/0.9.2-takeover@795b4e6`.** Both [debug APKs](https://github.com/AadilGillani/xyperota/actions/runs/52009029545) contain the same 44 release rows for 40 builds. `Build6Tools.kt:98–111` drops package type. `Build6Pages.kt:205–210` takes the first version match and keeps it on the next pick. `RomBrowser.kt:206,281–297` can display a Fastboot checksum for Recovery. For [thor OS3.0.6.0.VLACNXM](https://github.com/XiaomiFirmwareUpdater/miui-updates-tracker/blob/cab477768503e0dfc035f88a34d3d77af7c32a4c/data/latest.yml#L26581-L26600), the 8.0 GB TGZ and 6.5 GB ZIP have different MD5 values.
