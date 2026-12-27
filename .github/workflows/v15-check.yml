@@ -2,7 +2,7 @@ name: XyperOTA v1.5 check
 
 on:
   push:
-    branches: [v1.5-revamp, claude/v1.5-batch2a]
+    branches: [v1.5-revamp, claude-batch2a]
 
 permissions:
   contents: read
