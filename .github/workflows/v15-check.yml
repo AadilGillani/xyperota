@@ -1,0 +1,26 @@
+name: XyperOTA v1.5 check
+
+on:
+  push:
+    branches: [v1.5-revamp]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and unit test Full and Play
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:testFullDebugUnitTest :app:testPlayDebugUnitTest --no-daemon
