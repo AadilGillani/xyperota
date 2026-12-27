@@ -24,6 +24,41 @@ object PermissionAudit {
         Triple("Photos and videos", "Can read your media", listOf("android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", Manifest.permission.READ_EXTERNAL_STORAGE)),
     )
 
+    /**
+     * Plain-words explanation for one sensitive permission, or null when it is not
+     * sensitive. Reuses the audit categories above so wording stays consistent.
+     * Used by the APK inspector's Permission Risk Report.
+     */
+    fun explain(permission: String): Pair<String, String>? {
+        for ((title, desc, perms) in groups) {
+            if (permission in perms) return title to desc
+        }
+        return EXTRA_EXPLANATIONS[permission]
+    }
+
+    private val EXTRA_EXPLANATIONS = mapOf(
+        "android.permission.SYSTEM_ALERT_WINDOW" to
+            ("Draw over other apps" to "Can show windows on top of other apps"),
+        "android.permission.BIND_ACCESSIBILITY_SERVICE" to
+            ("Accessibility service" to "Can read the screen and act for you"),
+        "android.permission.REQUEST_INSTALL_PACKAGES" to
+            ("Install other apps" to "Can ask Android to install APK files"),
+        "android.permission.QUERY_ALL_PACKAGES" to
+            ("See all installed apps" to "Can list every app on the phone"),
+        "android.permission.PACKAGE_USAGE_STATS" to
+            ("App usage access" to "Can see which apps you use and when"),
+        "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" to
+            ("Read notifications" to "Can read notifications from other apps"),
+        "android.permission.SEND_SMS" to
+            ("Send SMS" to "Can send text messages, possibly at your cost"),
+        "android.permission.CALL_PHONE" to
+            ("Make calls" to "Can start phone calls"),
+        "android.permission.WRITE_SETTINGS" to
+            ("Change system settings" to "Can modify some system settings"),
+        "android.permission.MANAGE_EXTERNAL_STORAGE" to
+            ("All files access" to "Can read and write files across storage"),
+    )
+
     fun run(context: Context, includeSystem: Boolean): List<PermissionGroup> {
         val pm = context.packageManager
         val pkgs: List<PackageInfo> = if (Build.VERSION.SDK_INT >= 33) {
