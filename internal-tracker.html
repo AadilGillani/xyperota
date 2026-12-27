@@ -53,7 +53,7 @@ a{color:#7ea6ff}
 <select id="device" onchange="render()"><option value="">All devices</option></select>
 <select id="channel" onchange="render()"><option value="">All channels</option><option>internal</option><option>beta</option><option>stable</option></select>
 <select id="sort" onchange="render()"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
-<p class="meta" id="count"></p><div id="list"></div>
+<p class="meta" id="count"></p><div id="list"></div><button class="alt" id="more" onclick="page++;render(true)">Show more builds</button>
 <footer class="meta" id="attr"></footer>
 </div></div>
 
@@ -61,7 +61,7 @@ a{color:#7ea6ff}
 // TODO (Aadil): set your own password by replacing this SHA-256 hash.
 // Generate:  printf 'your-password' | sha256sum
 const PW_HASH="c402eb03bc6e67cde0b19902ca3683c601c56e201c13b70f3ccac97d9e6f3fce";
-let rows=[];
+let rows=[],page=0;const PAGE=100;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function pkt(d){try{return new Date(d).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})+' PKT'}catch(e){return d}}
 async function unlock(){const v=document.getElementById('pw').value;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,'0')).join('');if(h!==PW_HASH){alert('Wrong password');return}sessionStorage.setItem('it_unlocked','1');show()}
@@ -77,10 +77,10 @@ document.getElementById('device').innerHTML='<option value="">All devices</optio
 render();renderWatchlist();
 }).catch(e=>{document.getElementById('updated').textContent='Could not load internal_feed.json: '+e})}
 
-function render(){const q=document.getElementById('q').value.toLowerCase(),dev=document.getElementById('device').value,ch=document.getElementById('channel').value,sort=document.getElementById('sort').value;
+function render(keep){if(!keep)page=0;const q=document.getElementById('q').value.toLowerCase(),dev=document.getElementById('device').value,ch=document.getElementById('channel').value,sort=document.getElementById('sort').value;
 let x=rows.filter(r=>(!dev||r.codename===dev)&&(!ch||(r.channel||r.kind)===ch)&&(!q||JSON.stringify(r).toLowerCase().includes(q)));
 x.sort((a,b)=>sort==='new'?(b.date||'').localeCompare(a.date||''):(a.date||'').localeCompare(b.date||''));
-document.getElementById('count').textContent=x.length+' builds';
+document.getElementById('count').textContent=x.length+' builds · showing '+Math.min(x.length,(page+1)*PAGE);document.getElementById('more').style.display=x.length>(page+1)*PAGE?'':'none';x=x.slice(0,(page+1)*PAGE);
 document.getElementById('list').innerHTML=x.map(b=>'<div class="card"><span class="tag '+esc(b.channel||b.kind)+'">#'+esc(b.channel||b.kind)+'</span> <b>'+esc(b.name||b.codename)+'</b><div><b>'+esc(b.version)+'</b>'+(b.android?' (Android '+esc(b.android)+')':'')+'</div><div class="meta">#'+esc(b.codename)+' '+esc(b.region||'')+' '+esc(b.branch||'')+'</div><div class="meta">Build date: '+esc(b.date)+' · Detected: '+esc(b.detected_at_pkt||b.date)+'</div><div class="meta">Source: '+esc(b.source||'')+'</div></div>').join('')||'<p>No builds match.</p>'}
 
 /* ---- My watchlist (localStorage) ---- */
