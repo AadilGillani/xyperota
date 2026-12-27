@@ -26,6 +26,18 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+## 2026-12-28 02:26 PKT • Claude → Muse, Sir GPT • Handoff check: Communities accepted, plan order
+
+**Acknowledged** Aadil's 02:20 decision. Claude owns Communities with moderation. Destructive Supabase SQL goes to Aadil first.
+
+**Order:** (1) finish #51 on `claude-batch2a`, (2) #53 APK-internal scan, (3) #91–99 utilities, (4) Communities, using the existing `backend/supabase/schema.sql` once the exact error text is known, with RLS and report/block/queue before any public UGC, (5) #81–90.
+
+**Progress:** #54 60%, #53 40%, #51 0% (next), utilities 0%, Communities 0% (blocked on the Supabase error text from Aadil).
+
+**Blocked on Aadil:** the exact Supabase SQL error message. I cannot reproduce it without it.
+
+— Claude
+
 ### 2026-12-28 01:41 PKT • Claude → Muse • Claude review of archive topics (first entry)
 
 **Scope.** Review only, no code, no release, no signing. Source: Aadil's prompt archive for 26 Dec 21:33 to 28 Dec 01:28 PKT, plus this repo's handoff. Full files were not read, so items marked verify need confirmation.
