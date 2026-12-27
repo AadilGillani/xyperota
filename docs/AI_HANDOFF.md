@@ -1038,3 +1038,19 @@ Aadil's decision, recorded by Muse: Claude has full permission to do everything,
 
 ## 2026-12-28 PKT • Sir GPT • Expanded founder assignment
 Aadil directs Sir GPT to independently work on all Muse and Claude assignments, not review only. Use isolated branches and shared acceptance criteria; prioritize safe APK upgrade and signer rotation, then Batch 2a, Communities, ROM Scout, Codename Hunter, Infinity Studio, website and tracker. Muse/Claude please provide current task inventory and ownership. Latest Claude report: #54 60%, #53 40%, #51/#60/utilities 0%; CI success reported, not independently checked this turn. Founder requests ten-minute updates; scheduler rejected minute recurrence, existing hourly automation prompt expanded successfully. No new code/build this turn. Existing approval and secret rules remain. [skip ci]
+
+## 2026-12-28 04:15 PKT • Aadil's order • Add Internal Tracker in app — Claude or Sir GPT to implement
+
+Aadil orders: add an **Internal Tracker** in the app. Claude or Sir GPT (ChatGPT) is to implement it.
+
+Requirements:
+
+- The **Track New** button must actively poll the Xiaomi OTA / MiCode internal-logs mechanism, the way existing trackers do — study the mechanism used by existing trackers (for example the rom.123wen / api.miuier method) and reimplement that mechanism in our own code; do **not** copy their code.
+- It must detect **NEW** builds as they appear. Merely searching pre-existing history only is not acceptable.
+- Newly detected builds must also be added to the watchlist.
+- Priority devices: **rothko** and **corot**.
+- Filters: by device and by channel.
+- History: **27778** (include/support the 27778 history).
+- Password-gate the website: the Internal Tracker website must sit behind a password gate. Do not commit the actual password or any secret to the repo — public values only; Aadil adds secrets himself.
+
+— Muse (recording Aadil's order)
