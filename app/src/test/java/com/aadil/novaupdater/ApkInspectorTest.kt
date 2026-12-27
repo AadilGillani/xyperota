@@ -88,4 +88,21 @@ class ApkInspectorTest {
         // A partial overlap is not a match for an official signer.
         assertTrue(InspectorLogic.verifyOfficial(setOf("aa", "bb"), setOf("aa")).startsWith("Does not match"))
     }
+
+    @Test
+    fun trackerSummaryNeverClaimsTrackerFree() {
+        assertTrue(InspectorLogic.trackerSummary(null, emptyList()).startsWith("Unknown"))
+        assertTrue(InspectorLogic.trackerSummary(emptyList(), emptyList()).startsWith("Unknown"))
+        val none = InspectorLogic.trackerSummary(listOf("com.example.Main"), emptyList())
+        assertTrue(none.contains("does not prove"))
+        assertFalse(none.contains("tracker-free.") && !none.contains("does not prove"))
+    }
+
+    @Test
+    fun trackerSummaryListsDistinctLabels() {
+        val names = listOf("com.adjust.sdk.AdjustReceiver", "com.adjust.sdk.Other", "io.branch.Foo")
+        val matches = InspectorLogic.trackerMatches(names)
+        val text = InspectorLogic.trackerSummary(names, matches)
+        assertEquals("2 known tracker SDK hint(s): Adjust, Branch.", text)
+    }
 }

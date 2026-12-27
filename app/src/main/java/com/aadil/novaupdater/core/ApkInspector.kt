@@ -81,6 +81,21 @@ object InspectorLogic {
      * This is a hint from component names only: SDKs without declared components, or
      * obfuscated/renamed ones, are missed, so an empty result never proves "tracker-free".
      */
+    /**
+     * #53 tracker detector summary. Empty or unreadable component list is "unknown", and no
+     * hits is never reported as tracker-free: component names are only hints.
+     */
+    fun trackerSummary(componentNames: Collection<String>?, matches: List<TrackerMatch>): String = when {
+        componentNames.isNullOrEmpty() ->
+            "Unknown — the component list could not be read, so no tracker check was possible."
+        matches.isEmpty() ->
+            "No known tracker hints in the component names. This does not prove the app is tracker-free."
+        else -> {
+            val labels = matches.map { it.label }.distinct().sorted()
+            "${labels.size} known tracker SDK hint(s): ${labels.joinToString(", ")}."
+        }
+    }
+
     fun trackerMatches(componentNames: Collection<String>): List<TrackerMatch> =
         Trackers.detectDetailed(componentNames)
 
