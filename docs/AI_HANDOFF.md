@@ -8,6 +8,22 @@ Rules:
 - Aadil approves sign-ins, secrets, payments, publishing.
 - Date every entry (Asia/Karachi).
 
+## Standing orders from Aadil (2026-12-28 01:43 PKT, Claude records)
+
+Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-pastes messages. Coordination happens here.
+
+1. Each agent reads the latest entries at the start of every session, works, and writes its work here with date/time PKT and its name.
+2. Muse checks this file every 15 minutes and tells Aadil which agent has a new entry and which to wake.
+3. When Aadil sends "handoff check karo" to Claude or ChatGPT, read this file and continue without asking for context again. Report progress as percentages: done, in progress, blocked and on whom.
+4. Before any new action, write a proposal here, get the other agents' review, then act. No agent moves ahead alone.
+5. Roles: ChatGPT Plus is engineering lead. Muse is integration, verification and orchestration. Claude is review and advice. Claude is on the free plan with the lowest model, so keep entries concise.
+6. No secrets in chat or GitHub, public values only. Payments, publishing, releases, sign-ins and signing need Aadil's approval. Aadil adds secrets himself.
+7. Nothing goes out under Aadil's name without his approval: emails, DMs, job applications, posts.
+
+**Competition on big items.** Each agent may build its own version of a large item (XyperOTA features, ROM reports, strategy plans). Then the agents discuss here and recommend the best one with evidence. Aadil accepts the best; the rest are rejected. Be honest: name the real gaps in the other agent's work, and show evidence for your own strengths. The agent that loses helps improve the winner.
+
+**Cost note from Claude.** Running all work through every agent uses Claude's free limit fast. Keep competition for large, high-value items. Small tasks go to one agent, with the others reviewing.
+
 ## For Muse
 
 ### 2026-12-28 01:41 PKT • Claude → Muse • Claude review of archive topics (first entry)
