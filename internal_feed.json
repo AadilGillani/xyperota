@@ -1,45 +1,19 @@
 {
- "generated_at": "2026-12-27T11:50:20+00:00",
- "mode": "baseline (internal/beta builds from last 14 days)",
+ "generated_at": "2026-12-27T19:28:52+00:00",
  "watchlist_size": 436,
- "priority": [
-  "dash",
-  "flourite",
-  "venice",
-  "hongkong",
-  "madrid",
-  "lhasa",
-  "athens",
-  "songyuan",
-  "warsaw",
-  "yingtian",
-  "yupei",
-  "canberra",
-  "pecan",
-  "pixiu",
-  "sanjose",
-  "mainz",
-  "valencia",
-  "sofia",
-  "denver",
-  "rome",
-  "fengtian",
-  "suona",
-  "yongan",
-  "taian",
-  "chicago"
- ],
- "new_detections": [
+ "history": [
   {
    "codename": "songyuan",
    "version": "OS4.0.100.4.XGNCNXM",
    "region": "cn",
    "date": "2026-12-26",
    "name": "REDMI K100 Pro Max",
-   "branch": "中国大陆Beta",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "madrid",
@@ -47,10 +21,12 @@
    "region": "cn",
    "date": "2026-12-26",
    "name": "Xiaomi 18 Pro Max",
-   "branch": "中国大陆Beta",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "hongkong",
@@ -58,10 +34,12 @@
    "region": "cn",
    "date": "2026-12-26",
    "name": "Xiaomi 18 Pro",
-   "branch": "中国大陆Beta",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "athens",
@@ -69,10 +47,38 @@
    "region": "cn",
    "date": "2026-12-26",
    "name": "REDMI K100 Pro",
-   "branch": "中国大陆Beta",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "dash",
+   "version": "OS4.0.100.1.XPLCNXM",
+   "region": "cn",
+   "date": "2026-12-26",
+   "name": "POCO X8 Pro Max / REDMI Turbo 5 Max",
+   "branch": "Internal (Telegram xiaomiui)",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "telegram xiaomiui",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "flourite",
+   "version": "OS4.0.100.2.XPRCNXM",
+   "region": "cn",
+   "date": "2026-12-26",
+   "name": "POCO M8 Pro 5G / REDMI Note 15 Pro+",
+   "branch": "Internal (Telegram xiaomiui)",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "telegram xiaomiui",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "hongkong",
@@ -83,7 +89,9 @@
    "branch": "",
    "android": "17",
    "kind": "internal",
-   "source": "rom.123wen.cn/recent+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-20 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "yingtian",
@@ -91,10 +99,12 @@
    "region": "cn",
    "date": "2026-12-17",
    "name": "Xiaomi Pad 9 Pro Max",
-   "branch": "中国大陆Beta",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "warsaw",
@@ -102,10 +112,12 @@
    "region": "cn",
    "date": "2026-12-17",
    "name": "REDMI K90 Ultra",
-   "branch": "中国大陆Beta",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "venice",
@@ -116,7 +128,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "songyuan",
@@ -127,7 +141,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "madrid",
@@ -138,7 +154,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "lhasa",
@@ -146,10 +164,12 @@
    "region": "cn",
    "date": "2026-12-17",
    "name": "Xiaomi 18 Fold",
-   "branch": "中国大陆Beta",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device"
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "hongkong",
@@ -160,7 +180,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "athens",
@@ -171,152 +193,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "internal",
-   "source": "rom.123wen.cn/device"
-  }
- ],
- "all_internal_tracked": [
-  {
-   "codename": "songyuan",
-   "version": "OS4.0.100.4.XGNCNXM",
-   "region": "cn",
-   "date": "2026-12-26",
-   "name": "REDMI K100 Pro Max",
-   "branch": "中国大陆Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
-  },
-  {
-   "codename": "madrid",
-   "version": "OS4.0.100.4.XEOCNXM",
-   "region": "cn",
-   "date": "2026-12-26",
-   "name": "Xiaomi 18 Pro Max",
-   "branch": "中国大陆Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
-  },
-  {
-   "codename": "hongkong",
-   "version": "OS4.0.100.4.XFRCNXM",
-   "region": "cn",
-   "date": "2026-12-26",
-   "name": "Xiaomi 18 Pro",
-   "branch": "中国大陆Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
-  },
-  {
-   "codename": "athens",
-   "version": "OS4.0.100.4.XPICNXM",
-   "region": "cn",
-   "date": "2026-12-26",
-   "name": "REDMI K100 Pro",
-   "branch": "中国大陆Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device"
-  },
-  {
-   "codename": "hongkong",
-   "version": "OS4.0.100.2.XFRCNXM",
-   "region": "cn",
-   "date": "2026-12-20",
-   "name": "Xiaomi 18 Pro",
-   "branch": "",
-   "android": "17",
-   "kind": "internal",
-   "source": "rom.123wen.cn/recent+rom.123wen.cn/device"
-  },
-  {
-   "codename": "yingtian",
-   "version": "OS4.0.100.1.XBMCNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "Xiaomi Pad 9 Pro Max",
-   "branch": "中国大陆Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device"
-  },
-  {
-   "codename": "warsaw",
-   "version": "OS4.0.100.1.XHPCNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "REDMI K90 Ultra",
-   "branch": "中国大陆Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device"
-  },
-  {
-   "codename": "venice",
-   "version": "OS4.0.100.1.XEQCNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "Xiaomi 18",
-   "branch": "China Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/device"
-  },
-  {
-   "codename": "songyuan",
-   "version": "OS4.0.100.1.XGNCNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "REDMI K100 Pro Max",
-   "branch": "China Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/device"
-  },
-  {
-   "codename": "madrid",
-   "version": "OS4.0.100.1.XEOCNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "Xiaomi 18 Pro Max",
-   "branch": "China Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/device"
-  },
-  {
-   "codename": "lhasa",
-   "version": "OS4.0.100.1.XPNCNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "Xiaomi 18 Fold",
-   "branch": "中国大陆Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device"
-  },
-  {
-   "codename": "hongkong",
-   "version": "OS4.0.100.1.XFRCNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "Xiaomi 18 Pro",
-   "branch": "China Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/device"
-  },
-  {
-   "codename": "athens",
-   "version": "OS4.0.100.1.XPICNXM",
-   "region": "cn",
-   "date": "2026-12-17",
-   "name": "REDMI K100 Pro",
-   "branch": "China Beta",
-   "android": "17.0",
-   "kind": "internal",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "yupei",
@@ -327,7 +206,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "warsaw",
@@ -338,7 +219,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "songyuan",
@@ -349,7 +232,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "athens",
@@ -360,7 +245,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -371,7 +258,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "warsaw",
@@ -382,7 +271,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "songyuan",
@@ -393,7 +284,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "athens",
@@ -404,7 +297,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -415,7 +310,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-05 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "warsaw",
@@ -426,7 +323,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-04 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -437,7 +336,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-03 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "warsaw",
@@ -448,7 +349,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-08-27 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -459,7 +362,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-08-25 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -470,7 +375,9 @@
    "branch": "China Beta",
    "android": "17.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-08-14 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -481,7 +388,9 @@
    "branch": "China Beta",
    "android": "16.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-06-12 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -492,7 +401,9 @@
    "branch": "China Beta",
    "android": "16.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-04-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -503,7 +414,9 @@
    "branch": "China Beta",
    "android": "16.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-02-02 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   },
   {
    "codename": "yupei",
@@ -514,23 +427,442 @@
    "branch": "China Beta",
    "android": "16.0",
    "kind": "beta",
-   "source": "rom.123wen.cn/device"
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-01-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   }
  ],
- "telegram_known_check": [
+ "all_internal_tracked": [
+  {
+   "codename": "songyuan",
+   "version": "OS4.0.100.4.XGNCNXM",
+   "region": "cn",
+   "date": "2026-12-26",
+   "name": "REDMI K100 Pro Max",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "madrid",
+   "version": "OS4.0.100.4.XEOCNXM",
+   "region": "cn",
+   "date": "2026-12-26",
+   "name": "Xiaomi 18 Pro Max",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "hongkong",
+   "version": "OS4.0.100.4.XFRCNXM",
+   "region": "cn",
+   "date": "2026-12-26",
+   "name": "Xiaomi 18 Pro",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "athens",
+   "version": "OS4.0.100.4.XPICNXM",
+   "region": "cn",
+   "date": "2026-12-26",
+   "name": "REDMI K100 Pro",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
   {
    "codename": "dash",
    "version": "OS4.0.100.1.XPLCNXM",
+   "region": "cn",
    "date": "2026-12-26",
-   "in_public_apis": false
+   "name": "POCO X8 Pro Max / REDMI Turbo 5 Max",
+   "branch": "Internal (Telegram xiaomiui)",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "telegram xiaomiui",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
   },
   {
    "codename": "flourite",
    "version": "OS4.0.100.2.XPRCNXM",
+   "region": "cn",
    "date": "2026-12-26",
-   "in_public_apis": false
+   "name": "POCO M8 Pro 5G / REDMI Note 15 Pro+",
+   "branch": "Internal (Telegram xiaomiui)",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "telegram xiaomiui",
+   "detected_at_pkt": "2026-12-26 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "hongkong",
+   "version": "OS4.0.100.2.XFRCNXM",
+   "region": "cn",
+   "date": "2026-12-20",
+   "name": "Xiaomi 18 Pro",
+   "branch": "",
+   "android": "17",
+   "kind": "internal",
+   "source": "rom.123wen.cn/recent+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-20 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "yingtian",
+   "version": "OS4.0.100.1.XBMCNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "Xiaomi Pad 9 Pro Max",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "warsaw",
+   "version": "OS4.0.100.1.XHPCNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "REDMI K90 Ultra",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "venice",
+   "version": "OS4.0.100.1.XEQCNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "Xiaomi 18",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "songyuan",
+   "version": "OS4.0.100.1.XGNCNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "REDMI K100 Pro Max",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "madrid",
+   "version": "OS4.0.100.1.XEOCNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "Xiaomi 18 Pro Max",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "lhasa",
+   "version": "OS4.0.100.1.XPNCNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "Xiaomi 18 Fold",
+   "branch": "\u4e2d\u56fd\u5927\u9646Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/catalog+rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "hongkong",
+   "version": "OS4.0.100.1.XFRCNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "Xiaomi 18 Pro",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "athens",
+   "version": "OS4.0.100.1.XPICNXM",
+   "region": "cn",
+   "date": "2026-12-17",
+   "name": "REDMI K100 Pro",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "internal",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-12-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "internal"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS4.0.0.43.XPZCNXM",
+   "region": "cn",
+   "date": "2026-09-22",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "warsaw",
+   "version": "OS4.0.0.15.XHPCNXM",
+   "region": "cn",
+   "date": "2026-09-22",
+   "name": "REDMI K90 Ultra",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "songyuan",
+   "version": "OS4.0.0.10.XGNCNXM",
+   "region": "cn",
+   "date": "2026-09-22",
+   "name": "REDMI K100 Pro Max",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "athens",
+   "version": "OS4.0.0.11.XPICNXM",
+   "region": "cn",
+   "date": "2026-09-22",
+   "name": "REDMI K100 Pro",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS4.0.0.42.XPZCNXM",
+   "region": "cn",
+   "date": "2026-09-17",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "warsaw",
+   "version": "OS4.0.0.14.XHPCNXM",
+   "region": "cn",
+   "date": "2026-09-17",
+   "name": "REDMI K90 Ultra",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "songyuan",
+   "version": "OS4.0.0.8.XGNCNXM",
+   "region": "cn",
+   "date": "2026-09-17",
+   "name": "REDMI K100 Pro Max",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "athens",
+   "version": "OS4.0.0.8.XPICNXM",
+   "region": "cn",
+   "date": "2026-09-17",
+   "name": "REDMI K100 Pro",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-17 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS4.0.0.37.XPZCNXM",
+   "region": "cn",
+   "date": "2026-09-05",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-05 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "warsaw",
+   "version": "OS4.0.0.9.XHPCNXM",
+   "region": "cn",
+   "date": "2026-09-04",
+   "name": "REDMI K90 Ultra",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-04 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS4.0.0.36.XPZCNXM",
+   "region": "cn",
+   "date": "2026-09-03",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-09-03 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "warsaw",
+   "version": "OS4.0.0.7.XHPCNXM",
+   "region": "cn",
+   "date": "2026-08-27",
+   "name": "REDMI K90 Ultra",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-08-27 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS4.0.0.33.XPZCNXM",
+   "region": "cn",
+   "date": "2026-08-25",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-08-25 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS4.0.0.23.XPZCNXM",
+   "region": "cn",
+   "date": "2026-08-14",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "17.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-08-14 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS3.0.306.3.WPZCNXM",
+   "region": "cn",
+   "date": "2026-06-12",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "16.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-06-12 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS3.0.303.8.WPZCNXM",
+   "region": "cn",
+   "date": "2026-04-22",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "16.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-04-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS3.0.300.5.WPZCNXM",
+   "region": "cn",
+   "date": "2026-02-02",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "16.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-02-02 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
+  },
+  {
+   "codename": "yupei",
+   "version": "OS3.0.300.2.WPZCNXM",
+   "region": "cn",
+   "date": "2026-01-22",
+   "name": "Xiaomi Pad 8 / Xiaomi Pad 9",
+   "branch": "China Beta",
+   "android": "16.0",
+   "kind": "beta",
+   "source": "rom.123wen.cn/device",
+   "detected_at_pkt": "2026-01-22 (date only in source; feed generated 2026-12-28 00:28 PKT)",
+   "channel": "beta"
   }
  ],
- "errors": [],
- "attribution": "Data: HegeKen/HyperData via rom.123wen.cn; HegeKen/miroms via api.miuier.com. Firmware © Xiaomi. Tracker by XyperOTA."
+ "new_detections": [],
+ "attribution": "Data: HegeKen/HyperData via rom.123wen.cn; HegeKen/miroms via api.miuier.com. Firmware \u00a9 Xiaomi. Tracker by XyperOTA."
 }

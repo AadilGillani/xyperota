@@ -4,7 +4,7 @@ const me=document.currentScript,base=me?me.src.replace(/nav\.js(\?.*)?$/,""):"";
 const G=[
 ["App",[["index.html","Home"],["index.html#features","Features"],["index.html#screens","Screens"],["index.html#download","Download"],["index.html#changelog","What's new"],["index.html#faq","FAQ"],["app-tools.html","Tools in the app"]]],
 ["Phones",[["phones.html","Specs and rankings"],["phones.html#compare","Compare phones"],["upcoming.html","Upcoming phones"],["camera.html","Camera finder"],["aer.html","Enterprise list (AER)"],["eol.html","End-of-support list"]]],
-["Updates",[["roms.html","Update history"],["hyperos4.html","HyperOS 4 tracker"],["news.html","News"],["flashing.html","Flashing guides"]]],
+["Updates",[["roms.html","Update history"],["hyperos4.html","HyperOS 4 tracker"],["internal-tracker.html","Internal Tracker \u{1F512}"],["news.html","News"],["flashing.html","Flashing guides"]]],
 ["Community",[["community/index.html","Communities"],["community/terms.html","Community rules"]]],
 ["Look up",[["decode.html","Model and build decoder"],["codenames.html","Codenames"],["codes.html","Device codes AA to ZZ"],["secret-codes.html","Secret codes"]]],
 ["About",[["privacy.html","Privacy"],["terms.html","Terms of use"],["legal.html","Legal and takedowns"],["community/delete-account.html","Delete your account"],["https://github.com/AadilGillani/nova-updater","GitHub"]]]];
