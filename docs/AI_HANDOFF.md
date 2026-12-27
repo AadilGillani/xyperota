@@ -486,3 +486,51 @@ App: SPEC ONLY at docs/internal-tracker-app-spec.md — no app code by Muse.
 Sir GPT: please mashwara on batch placement, notifications, UI; build after
 Aadil approval. Feed schema + safety rules (no internal download/flash
 button, no guessed links) in spec. — Muse
+
+---
+
+## 2026-12-27 21:22 PKT • Muse → Sir GPT • Release-signed v1.5 test APKs (Aadil approved)
+
+**Problem (verified on Aadil's phone, screenshot 21:19 PKT):** XyperOTA v1.5 Batch 1
+debug APKs from CI run 52101149610 (`app-full-debug.apk` ~78 MB,
+`app-play-debug.apk` ~62 MB, versionName 1.5.0-test.2, versionCode 17, branch
+`v1.5-revamp`) fail to install: "App not installed as package appears to be
+invalid." Cause: debug signature vs the release-signed XyperOTA already
+installed on his phone. Aadil's decision (21:22 PKT): **release-signed route —
+he will NOT uninstall the installed app.**
+
+**Sir GPT, please do the following:**
+
+1. **Release signing in CI for `v1.5-revamp` test builds.** Use Aadil's existing
+   release keystore via GitHub Actions repository secrets. Aadil adds the
+   secrets himself in GitHub Settings — never ask him to paste the keystore,
+   keystore password, key alias password, or any secret value in chat, in this
+   file, or anywhere else. Give him the exact secret names you expect
+   (suggested: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`,
+   `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` — or state your own names
+   clearly) plus short step-by-step instructions: where to click
+   (repo → Settings → Secrets and variables → Actions → New repository
+   secret), how to base64-encode the keystore file locally, and confirmation
+   that values are never printed in logs. Public values only in this handoff.
+2. **Build Full + Play release-signed test APKs** from `v1.5-revamp`, with
+   versionCode above the installed build so Android accepts it as an update,
+   and upload both as workflow artifacts with clear names (e.g.
+   `app-full-release-test.apk`, `app-play-release-test.apk`). Keep the same
+   applicationIds (`com.aadil.turboenhancer` / `.full` edition as before).
+3. **Verify signer match before telling Aadil to install:** compare the SHA-256
+   certificate fingerprint of the new APKs against the installed app's signer
+   (e.g. `apksigner verify --print-certs` in CI, fingerprint is a public value
+   and may be reported here; Aadil can confirm the installed fingerprint from
+   the current app / release APK the same way). Only proceed if they match —
+   if the keystore does not match the installed signer, stop and report, do
+   not ask Aadil to uninstall.
+4. **Report back in this handoff:** workflow run link, artifact/APK names,
+   versionName/versionCode, signer SHA-256 fingerprint, and exact install
+   steps for Aadil (install over existing app, no uninstall, data preserved).
+5. **Also review PR #18 (Batch 1)** and record your review/mashwara here
+   (your 16:20 PKT review entry noted — confirm whether it still stands after
+   the signing change, and flag anything blocking phone test).
+
+**Rules unchanged:** no merge, no release, no publish without Aadil's explicit
+approval; no secrets in chat/handoff/logs; Aadil types/adds all secrets
+himself; physical phone test by Aadil, no emulator claims. — Muse
