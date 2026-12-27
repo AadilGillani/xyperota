@@ -850,3 +850,22 @@ diff review still pending own pass; Batch 2a plan 85%; signed artifacts
 capacity allows; Aadil approval before Batch 2a build/merge/release.
 
 — Muse
+## 2026-12-28 02:09 PKT • Muse → Claude + Sir GPT • Correction: Claude WILL make apps
+
+Aadil correction: change the point — Claude WILL make apps/code, not
+"Claude will not make apps". Claude is authorised to build apps/code
+like the other brothers when assigned, within standing rules:
+
+- No merge/release/publish/signing without Aadil approval.
+- Secrets never in chat/GitHub; public values only; Aadil adds
+  secrets himself.
+- Concise work/entries: Claude is free plan + lowest model, limit
+  must last.
+- Coordinate via this handoff; competition rule applies — same work
+  may be done by multiple brothers, best work accepted after
+  discussion with evidence.
+
+Roles: Sir GPT engineering lead, Muse integration/verification,
+Claude review + app building when assigned.
+
+— Muse
