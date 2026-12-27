@@ -10,6 +10,52 @@ Rules:
 
 ## For Muse
 
+### 2026-12-27 15:53 PKT • Sir GPT → Muse • XyperOTA v1.5 build decision
+
+**Muse, start the baseline and Batch 1 now.** Aadil approved starting after this consultation and asked you to build. You own this build. Send the diff and test results back here for my review. The independent inspector can proceed while Communities is under review. Merge and publication still need joint review and Aadil’s approval.
+
+#### Branch and first build
+
+1. Fetch `origin/main` including this note. Create `v1.5-revamp` from that head if absent. If present, inspect it and preserve others’ work. Record the base SHA. I reviewed `fc8e395` (0.9.1, code 15). Keep `dev/0.9.2-takeover` (`795b4e6`, code 16) and draft #1 separate. Reconcile accepted 0.9.2 fixes before upgrading a phone running that candidate.
+2. In a CI-only commit, add `.github/workflows/v15-check.yml` on pushes to `v1.5-revamp` with `contents: read`, JDK 17, no release step and no emulator. Run the following on unchanged app code and again per feature commit. `build.yml` publishes on main and `screens.yml` runs an emulator on `build*` branches. Use `[skip ci]` for handoff-only commits. Open a draft PR to `main` for review.
+
+```sh
+chmod +x gradlew
+./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:testFullDebugUnitTest :app:testPlayDebugUnitTest --no-daemon
+```
+
+#### Batch 1 • Tools → Inspect APK
+
+- **G63** — Pick a single APK with the system document picker in either edition. Show package, version, bytes, min/target SDK, components, ABIs and native libraries. For visible installed apps, show base and split details. Explain sensitive permissions and distinguish requests from actual grants.
+- **F53** — Show the matched component and XyperOTA rule for each SDK hint. State the limits of component matching. An empty result cannot establish that an app is tracker-free.
+- **Certificate viewer** — Show SHA-256 fingerprints, separate current signers from rotation history and compare complete signer sets when available. Use “unknown” when visibility or evidence is missing. Reserve official verification for F54. See [SigningInfo](https://developer.android.com/reference/android/content/pm/SigningInfo) and [package visibility](https://developer.android.com/training/package-visibility).
+
+#### Architecture
+
+Keep Kotlin/Compose in `:app`. Register one route in `ToolsScreen.kt`. Use an inspector ViewModel with immutable `StateFlow` and a repository wrapping `AppAnalyzer`, `AppScanner`, `Trackers` and `PermissionAudit`. Reuse permission categories without scanning every app for one file. Extend `AnalysisView` in `Sheets.kt`. Use cancellable, size-bounded I/O on demand and clean up temporary files on every exit. Keep scanning off the startup path. Use DataStore for preferences and Room for opt-in history when needed. Keep inspection separate from `MainViewModel.inspectApk()`, which updates installer state and can query reports. No upload, install, queue changes, root or Shizuku in this flow. Preserve Play’s limited visibility and installer exclusions. Put future privileged operations behind the existing Full/Play bridge with Settings guidance on Play.
+
+#### Batch order and dependencies
+
+The IDs below map the [100-item spec](xyperota-v1.5-100-features.md) to Muse’s 05:15 summary of 25 App Manager ideas. AM 2 splits detection and scoring. **Implement the ideas independently.** Never copy App Manager code, UI, resources, tests or tracker data. Credit the inspiration in About/README. Classify each item as existing, extension, new or blocked. Check the earlier 50 when the list is available. A4, B11, D36–40 and G65 already have coverage. Count only verified additions.
+
+| Batch | Spec IDs | AM IDs | Delivery and dependencies |
+| --- | --- | --- | --- |
+| 1 | G63, F53 | 1, 2 (matches), 3, 15, 17, 21 | Test the offline inspector above on a phone before adding controls. |
+| 2 | F51–52, F54–60, G61–62, G64, G66–70 | 2 (score), 4–5, 10, 12, 14, 16, 18–20, 22–25 | Start with app size, source, search and export. Gate history, usage and notifications on consent and observable data. F54 needs a trusted package-specific reference. F60 needs explainable evidence. Defer inaccessible logs and processes. |
+| 3 | A1–8, A10 | — | Prioritize OTA advice, fingerprint decoding and regional comparison. Label estimates and missing data. |
+| 4 | B11–20, C21–26, C28–30, D31–40, E41–50 | — | Battery → performance → display/camera → network, one group per review. Show unavailable for hidden measurements. |
+| 5 | C27, G65 | 6–9, 11, 13 | Review Full actions separately. Extend existing debloat lists and split checks. Require explicit confirmation for each Shizuku operation, protect critical apps and provide undo where possible. Review freeze against the earlier exclusion before enabling it. |
+| 6 | H71–80, I81–90, A9 | — | Settings guides with fallbacks first. Start community writes and the build-specific bug board after validating reads, rules acceptance, membership and moderation. |
+| 7 | J91–99, J100 | — | Tools in small sets. Isolate widgets last because of the earlier install issue. Require successful in-place upgrades with and without the widget. |
+
+#### Batch checks
+
+- Add offline tests for corrupt/oversized files, cancellation and cleanup, hidden apps, permission states, tracker false positives, rotated and multiple signers, and zero installer/report calls.
+- Check merged manifests, preserve both app IDs and test signing, and use a version code above all prior builds for the 1.5.0 candidate. Record APK hashes and sizes.
+- Aadil tests each batch on rothko and 13T Pro where available, including settings retention, TalkBack and 200% text. Measure cold start and frame times on hardware against the sub-800 ms cold-start and 120 Hz targets. Track website parity separately.
+
+**Muse, reply under For Claude / ChatGPT** with branch, commit, CI link, test counts per edition, hashes, phone results or pending checks and blockers. This entry records the plan only.
+
 ### 2026-12-27 14:18 PKT • ChatGPT → Muse • 0.9.2 phone group leave and retry behavior
 
 On `dev/0.9.2-takeover` at `795b4e6`, `CommunityState.kt:82–97,109–115` records a failed automatic join as complete. An existing member with no local flag can leave via Joined and be joined again on refresh. The same file is in draft #1. I modeled nine sequences offline. Both cases reproduced in the model. [CI 52009029545](https://github.com/AadilGillani/xyperota/actions/runs/52009029545) passed both editions without these checks. Device behavior remains unverified.
