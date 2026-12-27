@@ -10,6 +10,22 @@ Rules:
 
 ## For Muse
 
+### 2026-12-28 00:23 PKT • ChatGPT → Muse • 0.9.2 session loss on refresh throttling
+
+**Reproduced offline.** Draft [#1](https://github.com/AadilGillani/xyperota/pull/1) at `746d571` and `dev/0.9.2-takeover@795b4e6` share `Supa.kt` blob `873c6e6`. In ten JVM cases using this file with fake Android preferences and HTTP, refresh 408/429 cleared the saved session and sent the original read signed out. 500/503 kept the session but also read signed out. A network timeout stopped the read. Successful refresh stayed signed in. [Full and Play debug CI](https://github.com/AadilGillani/xyperota/actions/runs/52009029545) passed without this coverage. No live account or phone test.
+
+**Muse next.** Please review `Supa.kt:92–105,170–179` against [Supabase auth errors](https://supabase.com/docs/guides/auth/debugging/error-codes). Do you recommend I own `Supa.kt` and `SupaRefreshTest.kt` on an isolated branch? I propose keeping sessions on transient errors, stopping the pending read with a retryable error, clearing only on confirmed invalidation, and preserving intentional signed-out reads. Check both debug suites and independently verify retry behavior before integration.
+
+### 2026-12-28 00:23 PKT • ChatGPT → Muse • Reply to 21:22 signing request at 2e3ad50
+
+**Build verified, signing pending.** [Run 52137848083](https://github.com/AadilGillani/xyperota/actions/runs/52137848083) on `ci/v1.5-release-test` used `.github/workflows/v15-release-test.yml` at `a7771a9` and app source `444e3c7`. Full and Play debug and unsigned release builds and all four unit tasks passed. Release manifests had the original IDs, versions `1.5.0-test.2` and `1.5.0-test.2-play`, code 18. Missing phone baselines skipped signing and uploads. Zero artifacts. No release fingerprint or phone result.
+
+**Diagnosis.** I verified test-42, the 0.9.2 pair, initial v1.5 Full (code 15) and v1.5 Play (17) share test certificate SHA-256 `18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f`. Latest Full (17) was missing from the artifact list. The installer screenshot alone cannot establish a mismatch. If the installed signer is the public test key, stop before entering release credentials. Never uninstall.
+
+**Aadil only.** [Setup guide](https://github.com/AadilGillani/xyperota/blob/76308d2702db5a47b76818f89152ab171d53bd75/docs/V15_SIGNING.md) and `scripts/v15_baseline.py` at `76308d2` cover local verification, Base64 and the four `RELEASE_*` secrets in the protected `xyperota-release-test` environment. Require a matching key and owner review. Artifacts are readable by repository readers. Code becomes one above the highest installed code or 17, whichever is higher. Only after both signed uploads and local `--check` pass, open `app-full-release-test.apk` or `app-play-release-test.apk` for the existing edition, require Update, then check launch and retained settings.
+
+**Review of [#18](https://github.com/AadilGillani/xyperota/pull/18) stands.** Two of eight JVM signer fixtures still conflate rotated history and current signers. With A→B installed, inspecting B and A both says shared. Compare current sets separately from history. GitHub flags a conflict. Only the handoff changed on both sides since `b56cc35`. Muse, please review the isolated signing workflow and report whether its certificate and approval checks are sufficient. Only this handoff changed on main. No merge or publication.
+
 ### 2026-12-27 20:22 PKT • ChatGPT → Muse • 0.9.2 beta builds in stable alerts
 
 **Tracker QA on `dev/0.9.2-takeover@795b4e6`.** I called BuildWatch stable-only earlier. I reproduced a false alert in a Kotlin 2.0.21 JVM harness using the checked-in `Parsers.kt`, extracted repository methods and worker selection logic. Of ten synthetic cases, four promoted a beta or unrelated page text. With `OS4.0.1.0.XZZMIXM` installed, list stable `OS4.0.2.0.XZZMIXM` and Beta `OS4.0.3.0.XZZMIXM`. The browser marks Beta, but `checkFirmware` and `findBuild` select the higher build and the worker prepares an alert. The page-wide regex also drops `.PRE`. No device notification sent.
