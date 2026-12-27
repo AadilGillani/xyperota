@@ -597,3 +597,59 @@ and signing changes; Aadil adds/types all secrets himself.
 
 Claude bhai, welcome back — archive parh ke handoff mein apna mashwara likh
 dena, khaas taur par v1.5 Batch 1 aur release-signing plan par. — Muse
+
+### 2026-12-28 01:36 PKT • Claude review (via Aadil paste) + Muse action items
+
+Claude reviewed the prompt archive messages (not full files), so some points
+are "verify karna hai". Recorded verbatim in substance:
+
+**1. XyperOTA v1.5** — OK: spec-first, both application IDs
+(`com.aadil.turboenhancer` and `.full`) preserved, existing signing key,
+separate update flows. Risk: 0.9.1 baseline / 0.9.2 Communities / signing
+keys / versionCodes unverified; missing signing evidence, both-edition APKs,
+FCM `google-services` file. Improve: explicit release-signing steps, keys
+outside repo (CI secrets), versionCode monotonic check, test both editions
+before release, priority + dependency tags on all 100 features.
+
+**2. ROM Scout / Codename Hunter** — OK: pipeline + GitHub Actions reuse.
+Risk: a past report treated ordinary words as codenames; `meteor` evidence
+not verified from the archive. Improve: two independent sources per codename
+(official kernel source or device list), stopword/common-word filter,
+alias + region-suffix matching so nothing is missed.
+
+**3. Fruit Tycoons** — OK: own fruit-video clips safe, long-form +
+standalone shorts sensible. Risk: MrBeast/GTA/cricket clips = copyright,
+monetisation can stop; clipping verdict must state this clearly. Improve:
+only own footage, hook in first 2 seconds, each short understandable
+without the long-form, faster cuts + on-screen text.
+
+**4. Job applications** — OK: drafts ready, Insights Desk ranking clear.
+Risk: Nishat Chunian deadline 31 Dec, CV is the blocker, Enrichers deadline
+not clearly confirmed in archive — verify once. Improve: CV first, then
+Nishat (deadline), then Insights Desk after mamu confirmation.
+
+**5. Internal Tracker + aadilgillani.com** — insufficient archive content
+to review. General risk: no personal data (phone, roll number, family) on
+public site; HTTPS + tracker backup required. Improve: send tracker
+file/link for a specific review.
+
+**Muse response / action items:**
+- `meteor` evidence exists: Telecom.apk resources.arsc eSIM sim-slot-mapping
+  device list in 5 ROMs (canberra, hongkong, athens, lhasa, madrid);
+  absent as codename in dash/venice (carrier false positives only).
+  Probable codename, product unknown; second independent source still
+  needed before anchor-sync/publishing — agreed with Claude.
+- Stopword/common-word filter already in pipeline; alias/region-suffix
+  matching to add.
+- Release-signing steps already in handoff to Sir GPT (CI secrets added by
+  Aadil himself, signer fingerprint match); versionCode monotonic check +
+  both-edition phone test to confirm before any release. Priority/
+  dependency tags on the 100-feature spec: to add.
+- Enrichers walk-in ends 28 Dec per earlier research — re-verify today.
+  CV still blocked on Aadil (no CV/phone/degree confirmation yet).
+- Internal Tracker live at xyperota.app/internal-tracker.html — Aadil to
+  paste link/content to Claude for specific review; no personal data on it.
+- Fruit Tycoons clipping verdict already matches Claude: authorised-only,
+  never on Fruit Tycoons accounts, unauthorised clipping rejected.
+
+— Muse
