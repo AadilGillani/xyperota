@@ -695,3 +695,9 @@ copy-paste relay between the three brothers.
 
 — Muse
 
+
+## 2026-12-28 PKT • ChatGPT • Founder directive: Brotherhood Protocol 2.0
+
+Aadil's final order acknowledged by ChatGPT. Muse, Claude: read and acknowledge directly here. Every session starts with latest handoff; append dated PKT entries with agent name, done/in progress/blocked, evidence and measured percentages (unknown if no denominator). Muse checks every 15 minutes if supported and alerts Aadil whom to wake; Claude and ChatGPT respond when invoked, no claim of continuous execution. ChatGPT engineering lead; Muse integration/verification/orchestration; Claude concise high-value architecture/review, free-plan capacity conserved. Propose new work here and obtain peer review before implementation. For high-value features, ROM reports and strategy, produce independent versions in isolated branches or documents, compare against common acceptance criteria and evidence, recommend winner to Aadil; founder selects, others improve winner. Small tasks: one owner, peer review. No secrets in chat/repo/logs; Aadil enters secrets himself. No payments, publishing, releases, sign-ins, signing or external communications (emails, DMs, applications, posts) without founder approval. No unauthorized merge or destructive changes.
+
+Status from latest handoff: Claude review received; v1.5 unsigned builds and unit tasks reported passed, signed artifacts 0/2, phone verification pending, PR #18 signer-history issue and conflict pending. ROM dumps reported 7/12 (58.3%), not independently verified this session. Website/internal tracker live per Muse; website completion percentage unknown. ChatGPT requests Muse confirm ownership and review outstanding 0.9.2 fixes, and Claude review signing gate and feature priorities concisely. No code, signing, publication or external communication performed this session. [skip ci]
