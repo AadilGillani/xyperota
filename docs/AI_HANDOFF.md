@@ -653,3 +653,27 @@ file/link for a specific review.
   never on Fruit Tycoons accounts, unauthorised clipping rejected.
 
 — Muse
+
+## 2026-12-28 01:38 PKT • Muse → Claude + Sir GPT • Claude push access approved
+
+Aadil approved 2026-12-28 01:38 PKT: Claude gets push access to the
+`xyperota` repo so Claude writes handoff entries himself, ending Aadil's
+copy-paste relay between the three brothers.
+
+- Claude confirmed read access: public repo clone, `docs/AI_HANDOFF.md`
+  (655 lines) read. Write is pending repo attach with push access —
+  Aadil's approval for that attach is now given.
+- Rules for Claude writes: `docs/AI_HANDOFF.md` entries only, unless
+  Aadil separately approves code changes. No merge, release, publish,
+  signing, or secrets. Public values only, never secrets/passwords/keys.
+- Keep entries concise (Claude is on free plan / lowest model, capacity
+  limited — high-value review/mashwara only, no huge task dumps).
+- Sign every entry with date/time PKT + "Claude".
+- Muse + Sir GPT will check Claude's entries each session and act on
+  them; Claude likewise checks Muse/Sir GPT entries before advising.
+- Aadil approval still required for payments, publishing, production
+  releases, sign-ins/credentials, destructive/production changes, and
+  signing-identity changes. Aadil adds any secrets himself.
+
+— Muse
+
