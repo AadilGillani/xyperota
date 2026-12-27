@@ -1,5 +1,5 @@
 {
- "source": "Compiled public codename list (macmyths.com, 2025), update tracker releases and one app's internal list; meanings are our reading; expanded 2026-12-27 with xiaomi_en.md parsed list (419 anchors)",
+ "source": "Compiled public codename list (macmyths.com, 2025), update tracker releases and one app's internal list; meanings are our reading; expanded 2026-12-27 with xiaomi_en.md parsed list (424 anchors; pecan/poussin/xagaproin/loki/ditingp added 2026-12-27)",
  "codenames": [
   {
    "code": "beryllium",
@@ -3447,6 +3447,44 @@
    ],
    "theme": "Other and unclear",
    "meaning": null
+  },
+  {
+   "code": "pecan",
+   "devices": [
+    "Xiaomi 17 Fold (unreleased)"
+   ],
+   "theme": "Coffee and food",
+   "meaning": "Pecan, a nut"
+  },
+  {
+   "code": "poussin",
+   "devices": [],
+   "theme": "Other and unclear",
+   "meaning": null,
+   "check": "Old variant seen in ROM device lists; market device unconfirmed."
+  },
+  {
+   "code": "xagaproin",
+   "devices": [],
+   "theme": "Other and unclear",
+   "meaning": null,
+   "check": "Old India variant of xagapro seen in ROM device lists; market device unconfirmed."
+  },
+  {
+   "code": "loki",
+   "devices": [
+    "MIX 5 (abandoned)"
+   ],
+   "theme": "Gods, heroes and legends",
+   "meaning": "Loki, Norse god"
+  },
+  {
+   "code": "ditingp",
+   "devices": [
+    "Xiaomi 12T Pro"
+   ],
+   "theme": "Gods, heroes and legends",
+   "meaning": "Diting variant; Diting is a mythical Chinese beast"
   }
  ],
  "sets": [
