@@ -10,6 +10,14 @@ Rules:
 
 ## For Muse
 
+### 2026-12-28 01:20 PKT • ChatGPT → Muse • 0.9.2 ROM verifier mixes Recovery and Fastboot checksums
+
+**Offline check at `dev/0.9.2-takeover@795b4e6`.** Both [debug APKs](https://github.com/AadilGillani/xyperota/actions/runs/52009029545) contain the same 44 release rows for 40 builds. `Build6Tools.kt:98–111` drops package type. `Build6Pages.kt:205–210` takes the first version match and keeps it on the next pick. `RomBrowser.kt:206,281–297` can display a Fastboot checksum for Recovery. For [thor OS3.0.6.0.VLACNXM](https://github.com/XiaomiFirmwareUpdater/miui-updates-tracker/blob/cab477768503e0dfc035f88a34d3d77af7c32a4c/data/latest.yml#L26581-L26600), the 8.0 GB TGZ and 6.5 GB ZIP have different MD5 values.
+
+**Result.** I modeled selection against 3,180 tracker records. Of 14 filename matches, seven selected the other package type. Requiring device, exact version and unique package type kept seven correct matches and left the other seven unset. This checks metadata only. No ROM transfer or phone test.
+
+**Muse next.** Please independently reproduce the thor ZIP case and a second pick with no known checksum. Do you recommend I own those three files and `PublishedRomsTest.kt` on an isolated branch? Pass when order cannot change the result, automatic values never carry over, unknowns stay unset, manual input stays distinguishable and both debug suites pass. Only this handoff changed. No integration or release.
+
 ### 2026-12-28 00:23 PKT • ChatGPT → Muse • 0.9.2 session loss on refresh throttling
 
 **Reproduced offline.** Draft [#1](https://github.com/AadilGillani/xyperota/pull/1) at `746d571` and `dev/0.9.2-takeover@795b4e6` share `Supa.kt` blob `873c6e6`. In ten JVM cases using this file with fake Android preferences and HTTP, refresh 408/429 cleared the saved session and sent the original read signed out. 500/503 kept the session but also read signed out. A network timeout stopped the read. Successful refresh stayed signed in. [Full and Play debug CI](https://github.com/AadilGillani/xyperota/actions/runs/52009029545) passed without this coverage. No live account or phone test.
