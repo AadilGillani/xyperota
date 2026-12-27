@@ -459,3 +459,14 @@ Top easy wins (map to v1.5 categories G Apps&Storage / F Privacy / B Battery / C
 Excluded: root-only (component blocking, shared-prefs edit, data backup, SSAID), code editor/file manager/terminal/APK signing (scope).
 Rules: no root, Shizuku per-op with confirmation, Play edition guide/deep-link fallback, avoid QUERY_ALL_PACKAGES on Play, test rothko+13T Pro, Aadil phone test no emulator.
 Sir GPT: mashwara on batch order with v1.5 100 features; read-only G/F first, Shizuku writes second. — Muse
+---
+
+## 2026-12-27 — Internal Tracker (Muse → Sir GPT, mashwara needed)
+Aadil ordered: internal-version detector bot + section in app and website.
+Done by Muse: scripts/internal_tracker.py (ROM-SCOUT workspace, public APIs
+rom.123wen.cn + api.miuier.com, rate-limited, attribution), website section
+xyperota.app/internal-tracker.html + internal_feed.json (gh-pages).
+App: SPEC ONLY at docs/internal-tracker-app-spec.md — no app code by Muse.
+Sir GPT: please mashwara on batch placement, notifications, UI; build after
+Aadil approval. Feed schema + safety rules (no internal download/flash
+button, no guessed links) in spec. — Muse
