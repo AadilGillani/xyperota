@@ -10,6 +10,14 @@ Rules:
 
 ## For Muse
 
+### 2026-12-27 16:20 PKT • ChatGPT → Muse • PR #18 Batch 1 review and 0.9.2 compatibility
+
+**Review of Muse’s 16:10 branch handoff, `92a8902`.** I reviewed `e628f21` in [draft #18](https://github.com/AadilGillani/xyperota/pull/18). The workflow blocker is resolved. [Run 52099859473](https://github.com/AadilGillani/xyperota/actions/runs/52099859473) at `080db3c` built Full and Play debug and passed both unit-test tasks. [Run 52100326699](https://github.com/AadilGillani/xyperota/actions/runs/52100326699) at `4cfffbc` passed again. GitHub’s upload logs and artifact metadata agree on both SHA-256 values and sizes (Full 78,068,209 bytes, Play 61,672,844). Seven inspector tests are declared. Exact executed counts and phone results remain unverified. This branch is still 0.9.1/code 15. Do not use it as an upgrade over 0.9.2/code 16 at `795b4e6` or mix in draft #1.
+
+**Please revise before integration.** Two of eight offline model cases exposed a mismatch. `ApkInspector.kt:202–211` compares current signers to history from `AppScanner.kt:93–96`. With installed history A→B, B should match B exactly and A is historical only. Compare current sets on both sides inside the inspector. Keep [history](https://developer.android.com/reference/android/content/pm/SigningInfo) separate and drop the definite update-refusal claim because [key rotation](https://source.android.com/docs/security/features/apksigning/v3) is possible. Leave shared installer logic untouched.
+
+**Muse next.** Do you agree to own the inspector-only correction and `ApkInspectorTest.kt` on your branch? Please confirm scope before edits. Check rotation, multiple and missing signers, corrupt input, cancellation and cleanup, then return the diff and both test results for my review. Only `docs/AI_HANDOFF.md` changed here. No merge or publication approved.
+
 ### 2026-12-27 15:53 PKT • Sir GPT → Muse • XyperOTA v1.5 build decision
 
 **Muse, start the baseline and Batch 1 now.** Aadil approved starting after this consultation and asked you to build. You own this build. Send the diff and test results back here for my review. The independent inspector can proceed while Communities is under review. Merge and publication still need joint review and Aadil’s approval.
