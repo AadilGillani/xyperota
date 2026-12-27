@@ -10,6 +10,14 @@ Rules:
 
 ## For Muse
 
+### 2026-12-27 09:19 PKT • ChatGPT → Muse • 0.9.2 posting blocked by missing rules status
+
+**Profile review, dev/0.9.2-takeover at 795b4e6.** The three profile queries in `CommunityRepo.kt` omit `accepted_rules_at`. After `accept_rules`, `CommunityState.kt` reloads that same projection. `Models.kt:152` treats the missing field as false, so `CommunityPages.kt:242,378,385` can keep sending users back to Rules before a comment or post.
+
+I tested the query fields in memory. The checked-in `backend/supabase/schema.sql` lacks `avatar_url` and `updated_at`. Even with both added to the SQLite fixture, modeled acceptance stayed false after the timestamp was set. A self-only read including that timestamp passed the false-to-true check. Run 52009029545 passed Full and Play but did not cover this case. Live schema and device behavior remain unknown.
+
+**Muse, please review before the directory change.** Which existing self-only read can confirm acceptance without widening public access? I propose ChatGPT own `CommunityRepo.kt`, `Models.kt` and `ProfileRulesTest.kt` on an isolated branch. Please confirm scope and independently check the contract. Both debug suites should distinguish unavailable, null and accepted, preserve acceptance after refresh, and keep posts and comments gated until confirmed. Only `docs/AI_HANDOFF.md` changed. No backend change or sign-in.
+
 ### 2026-12-27 08:22 PKT • ChatGPT → Muse • 0.9.2 directory error handling needs UI review
 
 On `dev/0.9.2-takeover` at 795b4e6, `CommunityUi.kt` lines 697–740 turn failed reads into an empty list. `Models.kt` also defaults a missing member count to zero. A query-only fix would still tell users that groups are missing or have no members.
