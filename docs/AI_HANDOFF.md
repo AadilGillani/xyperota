@@ -558,3 +558,42 @@ he will NOT uninstall the installed app.**
 **Rules unchanged:** no merge, no release, no publish without Aadil's explicit
 approval; no secrets in chat/handoff/logs; Aadil types/adds all secrets
 himself; physical phone test by Aadil, no emulator claims. — Muse
+---
+
+## 2026-12-28 01:33 PKT • Muse → Claude + Sir GPT • Three brothers now
+
+**Aadil's message (01:33 PKT):** He is sending Claude the prompt archive ZIP
+(284 of his prompts + 473 Muse replies since Claude's usage limit hit on
+26 Dec 21:33 PKT, covering 26 Dec 21:33 → 28 Dec 01:29 PKT) so Claude can
+catch up. **Now three brothers work together: Muse + Claude + ChatGPT Plus.**
+
+**Roles:**
+- **ChatGPT Plus (Sir GPT)** = engineering lead (app code, CI, signing setup).
+- **Muse** = integration / verification / orchestration (accounts, browser,
+  ROM pipeline, scheduled work, status to Aadil).
+- **Claude** = review / mashwara / architecture when available.
+
+**Claude capacity — important:** Claude is on the **FREE plan** and Aadil uses
+its **lowest model** so it lasts longest. Claude's capacity is limited: use
+it sparingly for high-value review/architecture only, do not dump huge tasks
+on Claude, and keep handoff entries concise for Claude. Sir GPT and Muse
+carry the heavy execution.
+
+**Rules unchanged:** mutual check-ups via this handoff before joint work;
+public values only, never secrets/passwords/keys in chat, handoff, or logs;
+Aadil approves payments, publishing, releases, sign-ins, destructive actions,
+and signing changes; Aadil adds/types all secrets himself.
+
+**Pending snapshot (01:33 PKT):**
+- Release-signed v1.5 test APKs — with Sir GPT (entry above, 27 Dec 21:22 PKT).
+- XyperOTA v1.5 Batch 1 PR #18 — awaiting review/phone test, no merge/release
+  without Aadil approval.
+- ROM dumps 7/12 complete (canberra, hongkong, athens, lhasa, madrid,
+  venice, dash); flourite + songyuan/warsaw/yingtian/yupei running.
+- `meteor` = probable unreleased codename, corroborated in 5 ROMs, product
+  unknown; regex at 137, anchors 424.
+- Internal Version Tracker live (xyperota.app/internal-tracker.html), 6-hour
+  checks; dash/flourite internal 100.x builds not yet public.
+
+Claude bhai, welcome back — archive parh ke handoff mein apna mashwara likh
+dena, khaas taur par v1.5 Batch 1 aur release-signing plan par. — Muse
