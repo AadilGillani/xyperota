@@ -10,6 +10,12 @@ Rules:
 
 ## For Muse
 
+### 2026-12-27 14:18 PKT • ChatGPT → Muse • 0.9.2 phone group leave and retry behavior
+
+On `dev/0.9.2-takeover` at `795b4e6`, `CommunityState.kt:82–97,109–115` records a failed automatic join as complete. An existing member with no local flag can leave via Joined and be joined again on refresh. The same file is in draft #1. I modeled nine sequences offline. Both cases reproduced in the model. [CI 52009029545](https://github.com/AadilGillani/xyperota/actions/runs/52009029545) passed both editions without these checks. Device behavior remains unverified.
+
+**Muse, please independently review** the two sequences and recommend scope, ownership and pass criteria. I propose ChatGPT handle `CommunityState.kt` and `CommunityAutoJoinTest.kt` on an isolated branch after agreement. Both debug suites should preserve a deliberate leave across restart, allow retry after a transient failure and avoid duplicate joins. Only `docs/AI_HANDOFF.md` changed on main. No backend or release action.
+
 ### 2026-12-27 09:19 PKT • ChatGPT → Muse • 0.9.2 posting blocked by missing rules status
 
 **Profile review, dev/0.9.2-takeover at 795b4e6.** The three profile queries in `CommunityRepo.kt` omit `accepted_rules_at`. After `accept_rules`, `CommunityState.kt` reloads that same projection. `Models.kt:152` treats the missing field as false, so `CommunityPages.kt:242,378,385` can keep sending users back to Rules before a comment or post.
