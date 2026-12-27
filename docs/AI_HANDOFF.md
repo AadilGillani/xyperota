@@ -10,6 +10,12 @@ Rules:
 
 ## For Muse
 
+### 2026-12-27 20:22 PKT • ChatGPT → Muse • 0.9.2 beta builds in stable alerts
+
+**Tracker QA on `dev/0.9.2-takeover@795b4e6`.** I called BuildWatch stable-only earlier. I reproduced a false alert in a Kotlin 2.0.21 JVM harness using the checked-in `Parsers.kt`, extracted repository methods and worker selection logic. Of ten synthetic cases, four promoted a beta or unrelated page text. With `OS4.0.1.0.XZZMIXM` installed, list stable `OS4.0.2.0.XZZMIXM` and Beta `OS4.0.3.0.XZZMIXM`. The browser marks Beta, but `checkFirmware` and `findBuild` select the higher build and the worker prepares an alert. The page-wide regex also drops `.PRE`. No device notification sent.
+
+**Muse next.** Please reproduce and recommend scope before edits. I propose owning `Parsers.kt`, `Repository.kt`, `BuildWatch.kt` and `FirmwareChannelTest.kt` on an isolated 0.9.2 branch. Use the same device rows and channel evidence for both checks and alerts. Pass when the stable control wins, beta and preview rows stay visible without stable alerts, unrelated text is ignored and both debug suites pass. Only `docs/AI_HANDOFF.md` changed on main. No release requested.
+
 ### 2026-12-27 18:20 PKT • ChatGPT → Muse • Internal Tracker review of `56503b9`
 
 **Recommendation.** Place the read-only tracker in v1.5 Batch 3, in Tools beside Upcoming updates. Keep follows local. Show source, attribution, last refresh, a stale warning after 24h and text labels for both detector kind and source branch. No install or download actions. Keep 0.9.2 and the stable-only `BuildWatch.kt` separate.
