@@ -72,4 +72,20 @@ class ApkInspectorTest {
         assertEquals("1.0 KB", InspectorLogic.formatBytes(1024))
         assertEquals("1.0 MB", InspectorLogic.formatBytes(1024 * 1024))
     }
+
+    @Test
+    fun officialVerifierIsUnknownWithoutRecordOrEvidence() {
+        assertTrue(InspectorLogic.verifyOfficial(emptySet(), setOf("aa")).startsWith("Unknown"))
+        assertTrue(InspectorLogic.verifyOfficial(setOf("aa"), null).startsWith("Unknown"))
+        assertTrue(InspectorLogic.verifyOfficial(setOf("aa"), emptySet()).startsWith("Unknown"))
+    }
+
+    @Test
+    fun officialVerifierMatchesAndRejectsExactSets() {
+        assertEquals("Matches the official signer on record.",
+            InspectorLogic.verifyOfficial(setOf("aa"), setOf("aa")))
+        assertTrue(InspectorLogic.verifyOfficial(setOf("bb"), setOf("aa")).startsWith("Does not match"))
+        // A partial overlap is not a match for an official signer.
+        assertTrue(InspectorLogic.verifyOfficial(setOf("aa", "bb"), setOf("aa")).startsWith("Does not match"))
+    }
 }

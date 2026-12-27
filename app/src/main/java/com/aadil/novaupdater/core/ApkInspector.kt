@@ -102,6 +102,30 @@ object InspectorLogic {
         else ->
             "Different signer from the installed app. Android would refuse this as an update."
     }
+
+    /**
+     * #54 signature verifier: compare an inspected APK's signer set against the official
+     * signer digests on record for its package. Unknown whenever the record or the evidence
+     * is missing, so a copy is never called official without proof.
+     */
+    fun verifyOfficial(inspected: Set<String>, officialForPackage: Set<String>?): String = when {
+        inspected.isEmpty() ->
+            "Unknown — this APK has no readable signing evidence."
+        officialForPackage.isNullOrEmpty() ->
+            "Unknown — no official signer is on record for this package."
+        inspected == officialForPackage ->
+            "Matches the official signer on record."
+        else ->
+            "Does not match the official signer on record. Treat this copy as unverified."
+    }
+}
+
+/**
+ * Official signer SHA-256 digests per package. Public values only. Empty until the owner
+ * adds verified digests from a trusted APK; an empty record always reads as "unknown".
+ */
+object KnownSigners {
+    val official: Map<String, Set<String>> = emptyMap()
 }
 
 /**
