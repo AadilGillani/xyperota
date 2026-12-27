@@ -1,0 +1,40 @@
+name: XyperOTA v1.5 check
+
+on:
+  push:
+    branches: [v1.5-revamp]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and unit test Full and Play
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleFullDebug :app:assemblePlayDebug :app:testFullDebugUnitTest :app:testPlayDebugUnitTest --no-daemon
+      - name: Upload Full debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/full/debug/app-full-debug.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Play debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/play/debug/app-play-debug.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

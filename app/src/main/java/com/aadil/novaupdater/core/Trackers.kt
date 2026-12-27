@@ -62,13 +62,23 @@ object Trackers {
         "com.foursquare" to "Foursquare",
     )
 
-    fun detect(componentNames: Collection<String>): Set<String> {
-        val found = HashSet<String>()
+    fun detect(componentNames: Collection<String>): Set<String> =
+        detectDetailed(componentNames).map { it.label }.toSet()
+
+    /**
+     * Detailed hints for the APK inspector: matched component plus the XyperOTA rule.
+     * A rule only matches on a package boundary, so look-alike packages do not match.
+     * Component-name hints only; an empty result never proves an app is tracker-free.
+     */
+    fun detectDetailed(componentNames: Collection<String>): List<TrackerMatch> {
+        val out = mutableListOf<TrackerMatch>()
         for (name in componentNames) {
             for ((prefix, label) in SIGNATURES) {
-                if (name.startsWith(prefix)) found += label
+                if (name == prefix || name.startsWith("$prefix.")) {
+                    out += TrackerMatch(label, name, prefix)
+                }
             }
         }
-        return found
+        return out.distinct().sortedWith(compareBy({ it.label }, { it.component }))
     }
 }

@@ -59,6 +59,8 @@ import com.aadil.novaupdater.core.ApkCheck
 import com.aadil.novaupdater.core.AppAnalysis
 import com.aadil.novaupdater.core.AppDiff
 import com.aadil.novaupdater.core.InstallState
+import com.aadil.novaupdater.core.InspectorLogic
+import com.aadil.novaupdater.core.InspectorReport
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
 import com.aadil.novaupdater.data.ReportKind
@@ -345,7 +347,7 @@ private fun ReportsSummaryView(r: ReportSummary?, error: String?) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AnalysisView(a: AppAnalysis) {
+fun AnalysisView(a: AppAnalysis, report: InspectorReport? = null) {
     GlassCard {
         InfoRow("Target SDK", a.targetSdk?.let { "API $it" } ?: "?")
         InfoRow("Min SDK", a.minSdk?.let { "API $it" } ?: "?")
@@ -373,6 +375,110 @@ fun AnalysisView(a: AppAnalysis) {
     ExpandList("Providers", a.providers)
     ExpandList("Permissions", a.permissions)
     ExpandList("Native libraries", a.nativeLibs)
+    if (report != null) {
+        Spacer(Modifier.height(10.dp))
+        InspectorExtrasView(report)
+    }
+}
+
+/**
+ * Batch 1 inspector extras shown under the normal analysis: file parts and bytes,
+ * permission risk (requests vs grants), tracker hints with their rules, and signing
+ * certificates. Unknown evidence is labelled unknown, never guessed.
+ */
+@Composable
+fun InspectorReportView(report: InspectorReport) {
+    val a = report.analysis
+    GlassCard {
+        Text(report.sourceLabel, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(a.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
+        Spacer(Modifier.height(8.dp))
+        InfoRow("Version", "${a.versionName} (${a.versionCode})")
+        InfoRow("Total size", InspectorLogic.formatBytes(report.totalBytes))
+        report.parts.forEach { part ->
+            InfoRow(part.name, InspectorLogic.formatBytes(part.bytes))
+        }
+        InfoRow("Installed version", report.installedVersionName ?: "Not installed or not visible")
+    }
+    Spacer(Modifier.height(10.dp))
+    AnalysisView(a, report)
+}
+
+@Composable
+private fun InspectorExtrasView(report: InspectorReport) {
+    // Permission Risk Report
+    GlassCard {
+        Text("Permission risk", color = Nova.Text, fontWeight = FontWeight.Bold)
+        if (report.permissionRisks.isEmpty()) {
+            Text("No sensitive permissions requested.", color = Nova.Green, fontSize = 13.sp)
+        } else {
+            report.permissionRisks.forEach { risk ->
+                Spacer(Modifier.height(8.dp))
+                Text(risk.title, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(risk.explanation, color = Nova.TextDim, fontSize = 12.sp)
+                Text(
+                    when (risk.granted) {
+                        true -> "Requested and granted now."
+                        false -> "Requested, but not granted now."
+                        null -> "Requested in the file. Grants only exist after install, so grant state is unknown here."
+                    },
+                    color = Nova.TextFaint, fontSize = 11.sp,
+                )
+                Text(risk.permission, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    // Tracker Detector (F53)
+    GlassCard {
+        Text("Tracker SDK hints", color = Nova.Text, fontWeight = FontWeight.Bold)
+        if (report.trackerMatches.isEmpty()) {
+            Text(
+                "No known tracker components matched. That does not prove this app is tracker-free: " +
+                    "SDKs without declared components, or renamed ones, are not seen by this check.",
+                color = Nova.TextDim, fontSize = 13.sp,
+            )
+        } else {
+            report.trackerMatches.forEach { match ->
+                Spacer(Modifier.height(8.dp))
+                Text(match.label, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Component: ${match.component}", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono)
+                Text("XyperOTA rule: ${match.rule}", color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Hints come from component names only. A matched SDK may still be switched off, " +
+                    "and unmatched or renamed SDKs are missed.",
+                color = Nova.TextFaint, fontSize = 11.sp,
+            )
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    // Certificate Viewer
+    GlassCard {
+        Text("Signing certificates", color = Nova.Text, fontWeight = FontWeight.Bold)
+        val certs = report.certificates
+        if (certs.unknown) {
+            Text("Unknown — Android gave no signing evidence for this package.", color = Nova.TextDim, fontSize = 13.sp)
+        } else {
+            if (certs.multipleSigners) {
+                Text("Multiple signers.", color = Nova.TextDim, fontSize = 12.sp)
+            }
+            Text("Current signer SHA-256", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            certs.currentSigners.forEach {
+                Text(it, color = Nova.Text, fontSize = 11.sp, fontFamily = Nova.Mono)
+            }
+            if (certs.rotationHistory.size > 1) {
+                Spacer(Modifier.height(6.dp))
+                Text("Rotation history (oldest first)", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                certs.rotationHistory.forEach {
+                    Text(it, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(report.signerComparison, color = Nova.TextDim, fontSize = 12.sp)
+    }
 }
 
 @Composable
