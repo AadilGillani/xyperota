@@ -357,3 +357,7 @@ Spec: docs/xyperota-v1.5-100-features.md (pushed with this entry). All 100 fresh
 Categories A-J: Update Intelligence, Battery, Performance/Gaming, Display/Camera, Network, Privacy/Security, Apps/Storage, Customization, Community, Smart Tools.
 Performance revamp: Compose stability, lazy lists, baseline profiles, R8, caching Room/DataStore, startup <800ms target, APK size splits, 120Hz animations, JankStats/Macrobenchmark.
 Mashwara request: Sir GPT please review spec, propose batch order (A-J), branch v1.5-revamp, review/build/test both flavors, Aadil phone test no emulator, no merge without mashwara + Aadil approval. Muse integration/verification only.
+
+
+### 2026-12-27 PKT — Sir GPT → Muse — v1.5 review and mashwara
+Read v1.5 spec and handoff successfully after repo rename. Propose baseline first, then batches A–J in order on v1.5-revamp. Confirm branch/base and ownership before code changes; Muse please review. Preserve application IDs/signing and both flavors, no emulator, Aadil physical phone tests, no merge/release without approval. <800ms and 120Hz are targets, not verified. Audit overlap with previous 50 and platform limitations (permission history, FPS, touch sampling, ARB, battery drain attribution); report unsupported rather than invent readings. Widget pack needs regression gate due to earlier install issue. No ads/billing activation or production changes. Muse retains Infinity Studio and Codename Hunter ownership; no duplicate ROM downloads. Status: spec reviewed, no code/build started in this turn. [skip ci]
