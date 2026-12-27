@@ -1,0 +1,64 @@
+# XyperOTA v1.5 in-place test update
+
+Keep the installed app and its data. A generic Android installation error does not identify the cause. This check compares the installed app's **current signing certificate** with the selected key and both new APKs. A file checksum or Play upload certificate cannot establish that match.
+
+[Workflow run](https://github.com/AadilGillani/xyperota/actions/runs/52137848083) · [Signing workflow](../.github/workflows/v15-release-test.yml) · [Read-only phone check](../scripts/v15_baseline.py)
+
+## 1. Read the phone first
+
+Use a trusted computer with Python 3, JDK 17, Android SDK Platform Tools and Build Tools 35.0.0. Connect one authorized Android phone by USB with the relevant user profile active. Review and save the linked Python file locally. In a terminal in that folder, run the following command. On Windows you can replace `python` with `py`.
+
+```sh
+python v15_baseline.py
+```
+
+The helper reads the two package paths and copies only the installed base APKs to a temporary local directory. It verifies their signatures, reports the two public baselines and removes the temporary copies. It does not upload anything or touch your app data. Disconnect USB debugging when finished.
+
+* If it prints **STOP**, do not enter credentials or uninstall anything. The public test certificate is `18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f`. A different release key cannot directly update a copy signed with it. Keep the existing install and obtain a same-signer diagnosis.
+* If the two installed editions use different certificates, separate signing arrangements need review. If Google Play manages signing, compare against the **app signing** certificate, not an upload key.
+* Verify the selected key locally before storing it in GitHub. Run `keytool -list -v -keystore "path-to-existing-keystore"` on your own computer. Enter the password only at its local prompt. Find the private-key entry and compare the leaf certificate SHA-256 with the installed value, ignoring case and colons. Stop on any mismatch. Never commit, send or paste the key, alias, passwords or Base64 into chat.
+
+## 2. Set two public GitHub Actions variables
+
+In [Settings → Secrets and variables → Actions → Variables](https://github.com/AadilGillani/xyperota/settings/variables/actions), choose **New repository variable** twice. Put only the text after the equals sign in each value.
+
+| Variable | Value |
+| --- | --- |
+| `XY_FULL_BASELINE` | Full version code, a colon and its 64-digit certificate hash, or `absent` if verified absent |
+| `XY_PLAY_BASELINE` | Play version code, a colon and its 64-digit certificate hash, or `absent` if verified absent |
+
+At least one edition must be installed. Never mark an unknown or inaccessible edition absent. Use the phone's current values. The runner picks one above the highest of 17 and the two installed codes. With both variables empty it builds and tests unsigned packages only.
+
+## 3. Protect the release key
+
+This repository is public. Signed artifacts here can be downloaded by signed-in users with repository read access during their one-day retention. There is no release, store upload or deployment step. If the APKs must stay private, stop before signing.
+
+Open [Settings → Environments](https://github.com/AadilGillani/xyperota/settings/environments). Create or select `xyperota-release-test`. Under **Deployment branches and tags**, choose **Selected branches and tags** and allow only the branch `ci/v1.5-release-test`. Configure yourself as **Required reviewer** and save. Review the exact workflow commit before approving any run. Do not approve an unrelated change.
+
+Under **Environment secrets** select **Add environment secret** once per row. Keep these values scoped to this protected environment. Do not put them in repository variables or any file.
+
+| Secret | Value to enter yourself |
+| --- | --- |
+| `RELEASE_KEYSTORE_BASE64` | Single-line Base64 of the existing matching keystore |
+| `RELEASE_KEYSTORE_PASSWORD` | Existing store password |
+| `RELEASE_KEY_ALIAS` | Exact matching private-key alias |
+| `RELEASE_KEY_PASSWORD` | Password for the selected key, even if the same as the store password |
+
+On a trusted Windows PC with clipboard history and sync disabled, replace the sample path and use PowerShell. This copies the encoded value without writing it to the console. Paste directly into the first secret, save, then clear the clipboard with the second command.
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\keys\existing.jks')) | Set-Clipboard
+# After saving the secret
+Set-Clipboard -Value ''
+```
+
+On macOS use `base64 < existing.jks | tr -d '\n' | pbcopy`, then clear with `printf '' | pbcopy`. On Linux with Wayland use `base64 -w0 existing.jks | wl-copy`, then `wl-copy --clear`. Base64 is sensitive. Never use an online encoder or a shared clipboard.
+
+## 4. Build, verify and test
+
+1. Open the linked run and choose **Re-run jobs → Re-run all jobs** so the baselines are read again. Keep debug logging off. Confirm the reviewed CI commit and the pinned app source `v1.5-revamp@444e3c7` before approving the signing job.
+2. Check that **plan**, **build** and **sign** all succeed. A skipped signing job means no signed APKs. The signing runner matches the configured key before signing and verifies both APKs with Android Build Tools before uploading either. It does not run Gradle or check out project code. The summary records package IDs, versions, certificate and file SHA-256 values.
+3. Download only `app-full-release-test.apk` and `app-play-release-test.apk` from that run into one folder. Ignore any unsigned staging files. Verify the file hashes against the summary. With the phone connected, run `python v15_baseline.py --check "path-to-folder"` before opening either APK.
+4. Only after both checks pass, open the APK for the **already installed** edition on the phone. Full is `com.aadil.turboenhancer.full`. Play is `com.aadil.turboenhancer`. Proceed only if Android offers **Update**. Stop on any conflict, security warning or request to remove data. Verify launch, existing settings and saved data, then try Tools → Inspect APK. Record any exact installer error without personal information. Physical testing remains pending until confirmed.
+
+[GitHub environment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Artifact access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) · [Android signing](https://developer.android.com/studio/publish/app-signing) · [apksigner](https://developer.android.com/tools/apksigner)
