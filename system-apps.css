@@ -1,0 +1,25 @@
+.hero,.info,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hero{gap:40px}.hero h1{margin:.17em 0 .3em}.hero p,.tip p{margin:0}
+.eyebrow,.info,small{font-size:14px;font-weight:600}.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:#dfe7ff}
+.hero aside{max-width:360px;background:#ffffff14;border:1px solid #ffffff50;border-radius:18px;padding:20px}
+.hero aside p{font-size:15px;margin-top:5px}
+.directory{padding-block:32px}.tools button,.compare input,.compare button,.get{font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 15px;min-height:46px}
+button,summary{cursor:pointer}.tools button:hover,summary:hover{background:var(--panel)}
+.info{color:var(--soft);margin:22px 0 12px;flex-wrap:wrap;gap:4px 16px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(329px,100%),1fr));align-items:start;gap:16px}
+.record{border:1px solid var(--line);padding:20px;border-radius:20px;max-width:780px;overflow-wrap:anywhere}
+.record h2{font-size:21px;margin:0}.row{gap:10px}.row small{font-size:12px;color:var(--soft);background:var(--panel);padding:5px 9px;border-radius:16px}
+code,.record time,.record p,.compare label{color:var(--soft);font-size:14px}
+code{display:block;margin-top:5px;line-height:1.45}
+.version{font-size:17px;line-height:1.4;display:block;margin:1.1em 0 .3em;font-variant-numeric:tabular-nums}
+.record time{display:block;margin-bottom:14px}.record details{border-top:1px solid var(--line)}
+.record summary{font-weight:600;padding:14px 0 6px;min-height:44px}
+.compare {display:flex;gap:8px;flex-wrap:wrap}.compare label{flex-basis:100%}
+.compare input{width:130px;flex-grow:1}.compare button,.get{background:var(--blue2);color:white}
+.compare output{font-weight:600;flex-basis:100%;font-size:15px}
+.record ul{padding-left:17px;font-size:14px}.record li{margin:.7em 0}
+.record p{margin:.8em 0}.get{display:inline-block}.note{margin-top:20px}.reading{background:var(--panel)}
+.reading article{max-width:740px}.reading h2:not(:first-child){margin-top:1.5em}.reading p{max-width:68ch}
+#guide-ad{margin:44px 0;padding:18px 0;text-align:center;min-height:280px;color:var(--soft);border-block:1px solid var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:750px){.hero{display:block}.hero aside{margin-top:22px;max-width:none}.tools input{flex-basis:100%}.record{padding:16px}.directory{padding-top:22px}.top{padding-block:28px}.row small{flex-shrink:0}.tools button{flex:1}}

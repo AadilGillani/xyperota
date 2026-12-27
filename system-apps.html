@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check HyperOS system app versions · XyperOTA</title>
+<meta name="description" content="Look up a Xiaomi system app by name or Android package, compare version codes on your device and explore related firmware notes.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="system-apps.css">
+<script defer src="nav.js"></script>
+<script defer src="system-apps.js"></script>
+</head>
+<body>
+<header><nav aria-label="Main"><a class="brand" href="index.html"><img width="34" height="34" alt="" src="icon.svg">XyperOTA</a><div class="links"><a href="index.html">Home</a></div></nav></header>
+<main>
+<section class="band top"><div class="wrap hero">
+<div><div class="eyebrow">HyperOS &nbsp; / &nbsp; MIUI</div><h1>System apps</h1><p>Look up a package, compare the version on your phone and read what changed in related builds.</p></div>
+<aside><strong>Check on your phone</strong><p>In Settings, look for <b>System apps updater</b>. For a single app, open <b>Apps → Manage apps</b> and select it. Menu names vary by device.</p></aside>
+</div></section>
+<section class="band directory" aria-label="App directory"><div class="wrap">
+<div class="tools"><label class="sr" for="query">Find an app, package or version</label><input id="query" type="search" placeholder="Search by app, package or version" autocomplete="off" spellcheck="false"><button id="reset" type="button">Clear filters</button></div>
+<div class="chips" id="categories" role="group" aria-label="Categories"></div>
+<div class="info"><span role="status" id="summary">Loading directory…</span><span id="date"></span></div>
+<noscript>Turn on JavaScript to search this directory. You can still use your phone’s built-in updater.</noscript>
+<div id="cards"></div>
+<p id="source" class="note"></p>
+</div></section>
+<section class="band reading"><article class="wrap">
+<h2>Which number should I compare?</h2>
+<p>Android keeps a version name for people and a numeric version code for updates. Two launchers can both begin with 8.01 and still be separate apps. Match the package name and region first. Enter a numeric code only if your phone shows it. The comparison runs here on your device.</p>
+<p>A newer listing can belong to a different rollout, Android version or model. An entry in a firmware changelog says the app was mentioned in that build. It does not identify the APK version inside it.</p>
+<aside id="guide-ad" hidden aria-label="Advertisements"><small>Advertisements</small></aside>
+<h2>When should I wait?</h2>
+<p>If your phone offers no update, keep your current version. A camera may rely on a driver supplied only with a specific firmware build. A launcher may depend on a matching version of the system interface. Never remove a system component or turn off protection to force an update.</p>
+<p>For system apps, use the update channel shown in Settings. For apps installed through Google Play, check <b>Manage apps &amp; device</b> in Play. Back up important data before changing firmware.</p>
+</article></section>
+</main>
+<footer class="band"><div class="wrap">XyperOTA is independent of Xiaomi. &nbsp; <a href="privacy.html">Privacy</a> · <a href="legal.html">Contact and takedowns</a> · <a href="roms.html">Firmware history</a></div></footer>
+<script src="guide-ad.js" defer></script>
+</body></html>
