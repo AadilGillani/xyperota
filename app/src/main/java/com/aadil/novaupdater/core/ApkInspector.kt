@@ -8,6 +8,7 @@ import android.os.Build
 import com.aadil.novaupdater.tools.PermissionAudit
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -48,6 +49,22 @@ data class CertificateReport(
 /** One APK file that makes up the inspected app (base or a split). */
 data class ApkFilePart(val name: String, val bytes: Long)
 
+/** Only a picked APK has a single file digest. The installed app may consist of several splits. */
+data class PickedApkEvidence(val fileSha256: String, val installed: InstalledApkBaseline?)
+
+data class InstalledApkBaseline(
+    val versionName: String?,
+    val versionCode: Long,
+    val certificates: CertificateReport,
+)
+
+enum class VersionComparison(val message: String) {
+    UNKNOWN("No installed version is visible for this package."),
+    OLDER("Lower version code. This file would be a downgrade."),
+    SAME("Same version code as the installed app."),
+    NEWER("Higher version code. Android still checks whether the update is allowed."),
+}
+
 data class InspectorReport(
     val analysis: AppAnalysis,
     val sourceLabel: String,
@@ -56,11 +73,14 @@ data class InspectorReport(
     val permissionRisks: List<PermissionRisk>,
     val trackerMatches: List<TrackerMatch>,
     val certificates: CertificateReport,
-    /** Plain-words signer comparison against the installed copy, or "unknown" wording. */
-    val signerComparison: String,
-    val installedVersionName: String?,
+    val picked: PickedApkEvidence?,
     val trackerSummary: String,
-)
+) {
+    // An installed-only inspection must never present a self-comparison as evidence.
+    val signerComparison: String? get() = picked?.let {
+        InspectorLogic.compareSigners(certificates, it.installed?.certificates)
+    }
+}
 
 /** Pure, unit-testable inspector logic. No Android calls in here. */
 object InspectorLogic {
@@ -69,6 +89,13 @@ object InspectorLogic {
     const val MAX_APK_BYTES: Long = 600L * 1024 * 1024
 
     fun isOversized(bytes: Long, limit: Long = MAX_APK_BYTES): Boolean = bytes > limit
+
+    fun compareVersions(fileCode: Long, installedCode: Long?): VersionComparison = when {
+        installedCode == null -> VersionComparison.UNKNOWN
+        fileCode < installedCode -> VersionComparison.OLDER
+        fileCode == installedCode -> VersionComparison.SAME
+        else -> VersionComparison.NEWER
+    }
 
     fun formatBytes(bytes: Long): String = when {
         bytes < 1024 -> "$bytes B"
@@ -108,7 +135,7 @@ object InspectorLogic {
     fun signingEvidence(multiple: Boolean, digests: List<String>?): CertificateReport {
         val evidence = digests.orEmpty()
         val invalid = evidence.isEmpty() || evidence.any { it.isBlank() } ||
-            (multiple && (evidence.size < 2 || evidence.distinct().size != evidence.size))
+            evidence.distinct().size != evidence.size || (multiple && evidence.size < 2)
         if (invalid) return CertificateReport(emptyList(), emptyList(), multiple, unknown = true)
         return if (multiple) {
             CertificateReport(evidence, emptyList(), multipleSigners = true, unknown = false)
@@ -128,6 +155,12 @@ object InspectorLogic {
                 "Same signer set as the installed app."
             current.any { it in existing } ->
                 "Shares a signer with the installed app, but the signer sets are not identical."
+            !inspected.multipleSigners && !installed.multipleSigners &&
+                current.singleOrNull() in installed.rotationHistory.dropLast(1) ->
+                "Different signer. This APK uses a former signer of the installed app."
+            !inspected.multipleSigners && !installed.multipleSigners &&
+                existing.singleOrNull() in inspected.rotationHistory.dropLast(1) ->
+                "Different signer. The installed signer appears in this APK’s rotation history."
             else ->
                 "Different signer from the installed app. Android checks update eligibility separately."
         }
@@ -145,18 +178,24 @@ class ApkInspectorRepository(private val context: Context) {
 
     /** Inspect a single APK the user picked with the system document picker. */
     suspend fun inspectPicked(uri: Uri, displayName: String): InspectorReport = withContext(Dispatchers.IO) {
-        withInspectionCopy(context.cacheDir, { context.contentResolver.openInputStream(uri) }) { temp ->
+        withInspectionCopy(context.cacheDir, { context.contentResolver.openInputStream(uri) }) { temp, sha256 ->
             val analysis = AppAnalyzer.analyzeArchive(pm, listOf(temp), temp)
                 ?: throw IllegalArgumentException("That file is not a readable APK.")
             val archiveInfo = packageArchiveInfo(temp)
-            val installed = AppScanner.installed(pm, analysis.packageName, withSignatures = true)
+            val installed = try {
+                AppScanner.installed(pm, analysis.packageName, withSignatures = true)
+            } catch (_: SecurityException) {
+                null
+            }
             buildReport(
                 analysis = analysis,
                 sourceLabel = displayName,
                 parts = listOf(ApkFilePart(displayName, temp.length())),
                 packageInfo = archiveInfo,
                 grantedFlags = null, // A picked file has no grants; requests only.
-                installed = installed,
+                picked = PickedApkEvidence(sha256, installed?.let {
+                    InstalledApkBaseline(it.versionName, AppScanner.longVersionCode(it), certificateReport(it))
+                }),
             )
         }
     }
@@ -177,7 +216,7 @@ class ApkInspectorRepository(private val context: Context) {
             parts = parts,
             packageInfo = pi,
             grantedFlags = grantedMap(pi),
-            installed = pi,
+            picked = null,
         )
     }
 
@@ -192,7 +231,7 @@ class ApkInspectorRepository(private val context: Context) {
         parts: List<ApkFilePart>,
         packageInfo: PackageInfo?,
         grantedFlags: Map<String, Boolean>?,
-        installed: PackageInfo?,
+        picked: PickedApkEvidence?,
     ): InspectorReport {
         val components = analysis.activities + analysis.services + analysis.receivers + analysis.providers
         val risks = analysis.permissions.mapNotNull { perm ->
@@ -201,7 +240,6 @@ class ApkInspectorRepository(private val context: Context) {
         }.sortedBy { it.title }
         val matches = InspectorLogic.trackerMatches(components)
         val certificates = certificateReport(packageInfo)
-        val installedCertificates = if (installed === packageInfo) certificates else certificateReport(installed)
         return InspectorReport(
             analysis = analysis,
             sourceLabel = sourceLabel,
@@ -210,8 +248,7 @@ class ApkInspectorRepository(private val context: Context) {
             permissionRisks = risks,
             trackerMatches = matches,
             certificates = certificates,
-            signerComparison = InspectorLogic.compareSigners(certificates, installedCertificates),
-            installedVersionName = installed?.versionName,
+            picked = picked,
             trackerSummary = InspectorLogic.trackerSummary(components.isNotEmpty(), matches),
         )
     }
@@ -265,12 +302,14 @@ internal suspend fun <T> withInspectionCopy(
     cacheDir: File,
     openStream: () -> InputStream?,
     limit: Long = InspectorLogic.MAX_APK_BYTES,
-    inspect: (File) -> T,
+    inspect: (File, String) -> T,
 ): T {
     val jobContext = currentCoroutineContext()
     jobContext.ensureActive()
     val temp = File.createTempFile("inspect-", ".apk", cacheDir)
     try {
+        // Hash the same bytes we parse, in one bounded pass over the provider stream.
+        val digest = MessageDigest.getInstance("SHA-256")
         val input = openStream() ?: throw IllegalArgumentException("Could not open that file.")
         input.use { stream ->
             temp.outputStream().use { out ->
@@ -288,13 +327,15 @@ internal suspend fun <T> withInspectionCopy(
                             "so XyperOTA will not copy it for inspection."
                     }
                     out.write(buffer, 0, read)
+                    digest.update(buffer, 0, read)
                 }
                 require(total > 0L) { "That file is empty." }
             }
         }
         // Closing a provider can also block. Do not start package parsing for a stale pick.
+        val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
         jobContext.ensureActive()
-        return inspect(temp).also { jobContext.ensureActive() }
+        return inspect(temp, sha256).also { jobContext.ensureActive() }
     } catch (failure: Exception) {
         // A cancelled provider may throw IOException instead of CancellationException.
         jobContext.ensureActive()

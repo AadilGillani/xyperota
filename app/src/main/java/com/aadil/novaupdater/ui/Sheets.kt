@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
@@ -62,6 +63,7 @@ import com.aadil.novaupdater.core.InstallState
 import com.aadil.novaupdater.core.InspectorLogic
 import com.aadil.novaupdater.core.InspectorReport
 import com.aadil.novaupdater.core.SignerReference
+import com.aadil.novaupdater.core.VersionComparison
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
 import com.aadil.novaupdater.data.ReportKind
@@ -397,15 +399,41 @@ fun InspectorReportView(report: InspectorReport) {
         Text(report.sourceLabel, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(a.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
         Spacer(Modifier.height(8.dp))
-        InfoRow("Version", "${a.versionName} (${a.versionCode})")
+        InfoRow("Version", a.versionName.ifBlank { "Unknown" })
+        InfoRow("Version code", a.versionCode.toString())
         InfoRow("Total size", InspectorLogic.formatBytes(report.totalBytes))
-        report.parts.forEach { part ->
-            InfoRow(part.name, InspectorLogic.formatBytes(part.bytes))
+        val picked = report.picked
+        if (picked == null) {
+            report.parts.forEach { part ->
+                InfoRow(part.name, InspectorLogic.formatBytes(part.bytes))
+            }
+        } else {
+            InfoRow("Exact bytes", report.totalBytes.toString())
+            Text("APK file SHA-256", color = Nova.TextDim, fontSize = 12.sp)
+            Fingerprint(picked.fileSha256)
+            Spacer(Modifier.height(10.dp))
+            Text("Installed copy", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+            picked.installed?.let { installed ->
+                InfoRow("Version", installed.versionName?.takeIf { it.isNotBlank() } ?: "Unknown")
+                InfoRow("Version code", installed.versionCode.toString())
+            }
+            val comparison = InspectorLogic.compareVersions(a.versionCode, picked.installed?.versionCode)
+            Text(
+                comparison.message,
+                color = if (comparison == VersionComparison.OLDER) Nova.Amber else Nova.TextDim,
+                fontSize = 13.sp,
+            )
         }
-        InfoRow("Installed version", report.installedVersionName ?: "Not installed or not visible")
     }
     Spacer(Modifier.height(10.dp))
     AnalysisView(a, report)
+}
+
+@Composable
+private fun Fingerprint(value: String) {
+    SelectionContainer {
+        Text(value, color = Nova.Text, fontSize = 12.sp, fontFamily = Nova.Mono)
+    }
 }
 
 @Composable
@@ -463,10 +491,9 @@ private fun InspectorExtrasView(report: InspectorReport) {
             if (certs.multipleSigners) {
                 Text("Multiple signers.", color = Nova.TextDim, fontSize = 12.sp)
             }
-            Text("Current signer SHA-256", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            certs.currentSigners.forEach {
-                Text(it, color = Nova.Text, fontSize = 11.sp, fontFamily = Nova.Mono)
-            }
+            val label = if (report.picked == null) "Installed signer SHA-256" else "APK signer SHA-256"
+            Text(label, color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            certs.currentSigners.forEach { Fingerprint(it) }
             if (certs.rotationHistory.size > 1) {
                 Spacer(Modifier.height(6.dp))
                 Text("Rotation history (oldest first)", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -475,8 +502,15 @@ private fun InspectorExtrasView(report: InspectorReport) {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(report.signerComparison, color = Nova.TextDim, fontSize = 12.sp)
+        report.signerComparison?.let { comparison ->
+            Spacer(Modifier.height(8.dp))
+            val installed = report.picked?.installed?.certificates
+            if (installed != null && !installed.unknown) {
+                Text("Installed signer SHA-256", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                installed.currentSigners.forEach { Fingerprint(it) }
+            }
+            Text(comparison, color = Nova.TextDim, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(8.dp))
         Text("Certificate reference", color = Nova.Text, fontWeight = FontWeight.SemiBold)
         val reference = SignerReference.compare(report.analysis.packageName, certs)
