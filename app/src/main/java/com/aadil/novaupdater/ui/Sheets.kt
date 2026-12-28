@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Language
@@ -52,10 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aadil.novaupdater.R
 import com.aadil.novaupdater.core.ApkCheck
 import com.aadil.novaupdater.core.AppAnalysis
 import com.aadil.novaupdater.core.AppDiff
@@ -593,12 +594,14 @@ fun ApkCheckDialog(
         containerColor = Nova.BgBottom,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    if (check.canInstall) Icons.Filled.CheckCircle else Icons.Filled.Error, null,
-                    tint = if (check.canInstall) Nova.Green else Nova.Red,
-                )
+                val (icon, tint, title) = when (check.prompt) {
+                    ApkCheck.Prompt.BLOCKED -> Triple(Icons.Filled.Error, Nova.Red, R.string.apk_blocked)
+                    ApkCheck.Prompt.CHECK_SIGNERS -> Triple(Icons.Filled.Warning, Nova.Amber, R.string.apk_check_signers)
+                    ApkCheck.Prompt.REVIEW -> Triple(Icons.Rounded.Info, Nova.Accent, R.string.apk_review)
+                }
+                Icon(icon, contentDescription = null, tint = tint)
                 Spacer(Modifier.width(10.dp))
-                Text(if (check.canInstall) "Ready to install" else "Can't install this file", color = Nova.Text)
+                Text(stringResource(title), color = Nova.Text)
             }
         },
         text = {
@@ -612,9 +615,17 @@ fun ApkCheckDialog(
                 Spacer(Modifier.height(10.dp))
                 InfoRow("Installed", check.installedVersionName?.let { "$it (${check.installedVersionCode})" } ?: "Not installed")
                 InfoRow("This file", "${check.newVersionName} (${check.newVersionCode})", Nova.Accent)
-                Text(check.signerComparison, color = Nova.TextDim, fontSize = 13.sp)
+                Text(
+                    check.signerRelation.message,
+                    color = if (check.prompt == ApkCheck.Prompt.CHECK_SIGNERS) Nova.Amber else Nova.TextDim,
+                    fontSize = 13.sp,
+                )
+                if (check.publicTestSigner) {
+                    Spacer(Modifier.height(6.dp))
+                    WarningBox(stringResource(R.string.apk_public_test), Nova.Amber)
+                }
                 InfoRow("Installs with", if (viaFileManager) "File Manager (HyperOS system app)" else "Android package installer")
-                if (viaFileManager && check.canInstall) {
+                if (viaFileManager && check.prompt == ApkCheck.Prompt.REVIEW) {
                     Spacer(Modifier.height(6.dp))
                     NoteBox(
                         "On HyperOS, system apps update through File Manager. Tap Open in File Manager, then Install.",
@@ -634,8 +645,7 @@ fun ApkCheckDialog(
                 DiffView(check.diff)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "A matching signing key means the same developer made it. It doesn't prove an update is bug-free, " +
-                        "so read what changes above. You confirm the install in the next step.",
+                    stringResource(R.string.apk_review_note),
                     color = Nova.TextFaint, fontSize = 11.sp,
                 )
                 if (check.canInstall && needsExtraConfirm) {

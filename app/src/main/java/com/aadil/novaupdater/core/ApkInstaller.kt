@@ -23,7 +23,8 @@ data class ApkCheck(
     val newVersionCode: Long,
     val installedVersionName: String?,
     val installedVersionCode: Long?,
-    val signerComparison: String,
+    val signerRelation: SignerRelation,
+    val publicTestSigner: Boolean,
     val minSdk: Int?,
     val problems: List<String>,
     val warnings: List<String>,
@@ -32,6 +33,15 @@ data class ApkCheck(
     val newAnalysis: AppAnalysis? = null,
 ) {
     val canInstall: Boolean get() = problems.isEmpty()
+
+    // Presentation only. A shared ancestor can satisfy the preliminary installer check.
+    enum class Prompt { BLOCKED, CHECK_SIGNERS, REVIEW }
+
+    val prompt: Prompt get() = when {
+        !canInstall -> Prompt.BLOCKED
+        publicTestSigner || signerRelation != SignerRelation.SAME -> Prompt.CHECK_SIGNERS
+        else -> Prompt.REVIEW
+    }
 }
 
 sealed interface InstallState {
@@ -137,6 +147,7 @@ object ApkInstaller {
             warnings += "This update adds tracker SDKs: ${it.joinToString()}."
         }
 
+        val candidate = certificateReport(info)
         return ApkCheck(
             diff = diff,
             newAnalysis = newAnalysis,
@@ -148,7 +159,8 @@ object ApkInstaller {
             installedVersionName = installed?.versionName,
             installedVersionCode = oldCode,
             // The installer eligibility check also considers history. Only compare current sets in the UI.
-            signerComparison = InspectorLogic.compareSigners(certificateReport(info), installed?.let(::certificateReport)),
+            signerRelation = InspectorLogic.signerRelation(candidate, installed?.let(::certificateReport)),
+            publicTestSigner = SignerReference.compare(pkg, candidate) == SignerReference.Result.TEST,
             minSdk = minSdk,
             problems = problems,
             warnings = warnings,

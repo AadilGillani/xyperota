@@ -121,4 +121,9 @@
     <string name="cancel">إلغاء</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="another">فحص تطبيق آخر</string>
+    <string name="apk_blocked">تعذّر تثبيت هذا الملف</string>
+    <string name="apk_check_signers">تحقّق من شهادات التوقيع</string>
+    <string name="apk_review">مراجعة ملف APK</string>
+    <string name="apk_public_test">يستخدم ملف APK هذا شهادة اختبار عامة لا تؤكد هوية ناشر الملف.</string>
+    <string name="apk_review_note">تحقّق من مصدر الملف قبل المتابعة. إذا فشل التحديث، احتفظ بالتطبيق المثبّت وبياناته.</string>
 </resources>

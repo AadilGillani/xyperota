@@ -121,4 +121,9 @@
     <string name="cancel">रद्द करें</string>
     <string name="retry">फिर कोशिश करें</string>
     <string name="another">दूसरा ऐप जाँचें</string>
+    <string name="apk_blocked">यह फ़ाइल इंस्टॉल नहीं हो सकती</string>
+    <string name="apk_check_signers">हस्ताक्षर के प्रमाणपत्र जाँचें</string>
+    <string name="apk_review">APK की समीक्षा करें</string>
+    <string name="apk_public_test">इस APK में सार्वजनिक टेस्ट प्रमाणपत्र का इस्तेमाल हुआ है। इससे प्रकाशक की पहचान की पुष्टि नहीं होती।</string>
+    <string name="apk_review_note">आगे बढ़ने से पहले फ़ाइल का स्रोत जाँचें। अपडेट विफल होने पर इंस्टॉल किया हुआ ऐप और उसका डेटा न हटाएँ।</string>
 </resources>

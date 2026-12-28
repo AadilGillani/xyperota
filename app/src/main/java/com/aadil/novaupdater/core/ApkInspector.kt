@@ -46,6 +46,16 @@ data class CertificateReport(
     val unknown: Boolean,
 )
 
+/** Compare only current signer sets. A relationship does not grant permission to install. */
+enum class SignerRelation(val message: String) {
+    UNKNOWN("Unknown — not enough signing evidence to compare."),
+    SAME("Same signer set as the installed app."),
+    PARTIAL("Shares a signer with the installed app, but the signer sets are not identical."),
+    FORMER("Different signer. This APK uses a former signer of the installed app."),
+    ROTATED("Different signer. The installed signer appears in this APK’s rotation history."),
+    DIFFERENT("Different signer from the installed app. Android checks update eligibility separately."),
+}
+
 /** One APK file that makes up the inspected app (base or a split). */
 data class ApkFilePart(val name: String, val bytes: Long)
 
@@ -149,24 +159,27 @@ object InspectorLogic {
     }
 
     /** Certificate metadata is informational. Android decides whether an update is allowed. */
-    fun compareSigners(inspected: CertificateReport, installed: CertificateReport?): String {
+    fun compareSigners(inspected: CertificateReport, installed: CertificateReport?): String =
+        signerRelation(inspected, installed).message
+
+    fun signerRelation(inspected: CertificateReport, installed: CertificateReport?): SignerRelation {
         val current = inspected.currentSigners.toSet()
         val existing = installed?.currentSigners.orEmpty().toSet()
         return when {
             inspected.unknown || installed?.unknown != false || current.isEmpty() || existing.isEmpty() ->
-                "Unknown — not enough signing evidence to compare."
+                SignerRelation.UNKNOWN
             current == existing ->
-                "Same signer set as the installed app."
+                SignerRelation.SAME
             current.any { it in existing } ->
-                "Shares a signer with the installed app, but the signer sets are not identical."
+                SignerRelation.PARTIAL
             !inspected.multipleSigners && !installed.multipleSigners &&
                 current.singleOrNull() in installed.rotationHistory.dropLast(1) ->
-                "Different signer. This APK uses a former signer of the installed app."
+                SignerRelation.FORMER
             !inspected.multipleSigners && !installed.multipleSigners &&
                 existing.singleOrNull() in inspected.rotationHistory.dropLast(1) ->
-                "Different signer. The installed signer appears in this APK’s rotation history."
+                SignerRelation.ROTATED
             else ->
-                "Different signer from the installed app. Android checks update eligibility separately."
+                SignerRelation.DIFFERENT
         }
     }
 }

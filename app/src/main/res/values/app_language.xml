@@ -121,4 +121,9 @@
     <string name="cancel">Cancel</string>
     <string name="retry">Try again</string>
     <string name="another">Inspect another</string>
+    <string name="apk_blocked">Cannot install this file</string>
+    <string name="apk_check_signers">Check signing certificates</string>
+    <string name="apk_review">Review APK</string>
+    <string name="apk_public_test">This APK uses a public test certificate. It cannot confirm who published the file.</string>
+    <string name="apk_review_note">Check the source before continuing. If the update fails, keep the installed app and its data.</string>
 </resources>
