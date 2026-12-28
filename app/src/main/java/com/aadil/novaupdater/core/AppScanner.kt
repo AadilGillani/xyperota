@@ -89,7 +89,7 @@ object AppScanner {
     fun longVersionCode(pi: PackageInfo): Long =
         if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
 
-    /** SHA-256 fingerprints of the certificates an installed or archived package is signed with now. */
+    /** All available certificates, including rotation history. Never use for exact current-signer labels. */
     fun signerDigests(pi: PackageInfo): Set<String> {
         val si = pi.signingInfo ?: return emptySet()
         val sigs = if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory

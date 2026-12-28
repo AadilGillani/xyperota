@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
@@ -61,6 +62,8 @@ import com.aadil.novaupdater.core.AppDiff
 import com.aadil.novaupdater.core.InstallState
 import com.aadil.novaupdater.core.InspectorLogic
 import com.aadil.novaupdater.core.InspectorReport
+import com.aadil.novaupdater.core.SignerReference
+import com.aadil.novaupdater.core.VersionComparison
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
 import com.aadil.novaupdater.data.ReportKind
@@ -359,14 +362,17 @@ fun AnalysisView(a: AppAnalysis, report: InspectorReport? = null) {
             }
         }
     }
-    Spacer(Modifier.height(10.dp))
-    GlassCard {
-        Text(
-            if (a.trackers.isEmpty()) "No known trackers found" else "${a.trackers.size} known trackers",
-            color = if (a.trackers.isEmpty()) Nova.Green else Nova.Amber,
-            fontWeight = FontWeight.Bold,
-        )
-        a.trackers.sorted().forEach { Text("• $it", color = Nova.Text, fontSize = 13.sp) }
+    // The offline inspector has its own evidence-aware tracker section below.
+    if (report == null) {
+        Spacer(Modifier.height(10.dp))
+        GlassCard {
+            Text(
+                if (a.trackers.isEmpty()) "No component matches. Other SDKs may be present." else "${a.trackers.size} SDK hints",
+                color = if (a.trackers.isEmpty()) Nova.Green else Nova.Amber,
+                fontWeight = FontWeight.Bold,
+            )
+            a.trackers.sorted().forEach { Text("• $it", color = Nova.Text, fontSize = 13.sp) }
+        }
     }
     Spacer(Modifier.height(10.dp))
     ExpandList("Activities", a.activities)
@@ -393,15 +399,41 @@ fun InspectorReportView(report: InspectorReport) {
         Text(report.sourceLabel, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(a.packageName, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
         Spacer(Modifier.height(8.dp))
-        InfoRow("Version", "${a.versionName} (${a.versionCode})")
+        InfoRow("Version", a.versionName.ifBlank { "Unknown" })
+        InfoRow("Version code", a.versionCode.toString())
         InfoRow("Total size", InspectorLogic.formatBytes(report.totalBytes))
-        report.parts.forEach { part ->
-            InfoRow(part.name, InspectorLogic.formatBytes(part.bytes))
+        val picked = report.picked
+        if (picked == null) {
+            report.parts.forEach { part ->
+                InfoRow(part.name, InspectorLogic.formatBytes(part.bytes))
+            }
+        } else {
+            InfoRow("Exact bytes", report.totalBytes.toString())
+            Text("APK file SHA-256", color = Nova.TextDim, fontSize = 12.sp)
+            Fingerprint(picked.fileSha256)
+            Spacer(Modifier.height(10.dp))
+            Text("Installed copy", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+            picked.installed?.let { installed ->
+                InfoRow("Version", installed.versionName?.takeIf { it.isNotBlank() } ?: "Unknown")
+                InfoRow("Version code", installed.versionCode.toString())
+            }
+            val comparison = InspectorLogic.compareVersions(a.versionCode, picked.installed?.versionCode)
+            Text(
+                comparison.message,
+                color = if (comparison == VersionComparison.OLDER) Nova.Amber else Nova.TextDim,
+                fontSize = 13.sp,
+            )
         }
-        InfoRow("Installed version", report.installedVersionName ?: "Not installed or not visible")
     }
     Spacer(Modifier.height(10.dp))
     AnalysisView(a, report)
+}
+
+@Composable
+private fun Fingerprint(value: String) {
+    SelectionContainer {
+        Text(value, color = Nova.Text, fontSize = 12.sp, fontFamily = Nova.Mono)
+    }
 }
 
 @Composable
@@ -432,26 +464,40 @@ private fun InspectorExtrasView(report: InspectorReport) {
     // Tracker Detector (F53)
     GlassCard {
         Text("Tracker SDK hints", color = Nova.Text, fontWeight = FontWeight.Bold)
-        if (report.trackerMatches.isEmpty()) {
-            Text(
-                "No known tracker components matched. That does not prove this app is tracker-free: " +
-                    "SDKs without declared components, or renamed ones, are not seen by this check.",
-                color = Nova.TextDim, fontSize = 13.sp,
-            )
-        } else {
+        Text("Declared components", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(report.trackerSummary, color = Nova.TextDim, fontSize = 13.sp)
+        if (report.trackerMatches.isNotEmpty()) {
             report.trackerMatches.forEach { match ->
                 Spacer(Modifier.height(8.dp))
                 Text(match.label, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text("Component: ${match.component}", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono)
                 Text("XyperOTA rule: ${match.rule}", color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Hints come from component names only. A matched SDK may still be switched off, " +
-                    "and unmatched or renamed SDKs are missed.",
-                color = Nova.TextFaint, fontSize = 11.sp,
-            )
         }
+        report.picked?.dexScan?.let { scan ->
+            Spacer(Modifier.height(12.dp))
+            Text("Classes in this APK", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(scan.summary, color = if (scan.scanned < scan.found) Nova.Amber else Nova.TextDim, fontSize = 13.sp)
+            var expanded by remember(scan) { mutableStateOf(false) }
+            val preview = 3
+            val visible = if (expanded) scan.matches else scan.matches.take(preview)
+            visible.forEach { match ->
+                Spacer(Modifier.height(8.dp))
+                Text(match.label, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("${match.dexName} · ${match.className}", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono)
+                Text("XyperOTA rule: ${match.rule}", color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
+            }
+            if (scan.matches.size > preview) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Show fewer" else "Show all ${scan.matches.size} rules")
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Name matches do not show whether an SDK is active. Renamed or dynamically loaded code can be missed.",
+            color = Nova.TextFaint, fontSize = 11.sp,
+        )
     }
     Spacer(Modifier.height(10.dp))
     // Certificate Viewer
@@ -464,10 +510,9 @@ private fun InspectorExtrasView(report: InspectorReport) {
             if (certs.multipleSigners) {
                 Text("Multiple signers.", color = Nova.TextDim, fontSize = 12.sp)
             }
-            Text("Current signer SHA-256", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            certs.currentSigners.forEach {
-                Text(it, color = Nova.Text, fontSize = 11.sp, fontFamily = Nova.Mono)
-            }
+            val label = if (report.picked == null) "Installed signer SHA-256" else "APK signer SHA-256"
+            Text(label, color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            certs.currentSigners.forEach { Fingerprint(it) }
             if (certs.rotationHistory.size > 1) {
                 Spacer(Modifier.height(6.dp))
                 Text("Rotation history (oldest first)", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -476,8 +521,21 @@ private fun InspectorExtrasView(report: InspectorReport) {
                 }
             }
         }
+        report.signerComparison?.let { comparison ->
+            Spacer(Modifier.height(8.dp))
+            val installed = report.picked?.installed?.certificates
+            if (installed != null && !installed.unknown) {
+                Text("Installed signer SHA-256", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                installed.currentSigners.forEach { Fingerprint(it) }
+            }
+            Text(comparison, color = Nova.TextDim, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(8.dp))
-        Text(report.signerComparison, color = Nova.TextDim, fontSize = 12.sp)
+        Text("Certificate reference", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+        val reference = SignerReference.compare(report.analysis.packageName, certs)
+        val warning = reference == SignerReference.Result.TEST || reference == SignerReference.Result.DIFFERENT
+        Text(reference.message, color = if (warning) Nova.Amber else Nova.TextDim, fontSize = 13.sp)
+        Text("This compares certificate details only. It cannot verify the APK contents.", color = Nova.TextFaint, fontSize = 11.sp)
     }
 }
 
@@ -554,11 +612,7 @@ fun ApkCheckDialog(
                 Spacer(Modifier.height(10.dp))
                 InfoRow("Installed", check.installedVersionName?.let { "$it (${check.installedVersionCode})" } ?: "Not installed")
                 InfoRow("This file", "${check.newVersionName} (${check.newVersionCode})", Nova.Accent)
-                InfoRow(
-                    "Signing key",
-                    if (check.signatureMatches) "Matches installed app" else "Doesn't match",
-                    if (check.signatureMatches) Nova.Green else Nova.Red,
-                )
+                Text(check.signerComparison, color = Nova.TextDim, fontSize = 13.sp)
                 InfoRow("Installs with", if (viaFileManager) "File Manager (HyperOS system app)" else "Android package installer")
                 if (viaFileManager && check.canInstall) {
                     Spacer(Modifier.height(6.dp))

@@ -23,9 +23,7 @@ data class ApkCheck(
     val newVersionCode: Long,
     val installedVersionName: String?,
     val installedVersionCode: Long?,
-    val signatureMatches: Boolean,
-    val newSigner: String?,
-    val installedSigner: String?,
+    val signerComparison: String,
     val minSdk: Int?,
     val problems: List<String>,
     val warnings: List<String>,
@@ -109,8 +107,7 @@ object ApkInstaller {
             warnings += "This app isn't installed. XyperOTA is meant for updating apps you already have."
         } else {
             if (!certMatch) {
-                problems += "The signing key doesn't match the installed app. Android would refuse it, " +
-                    "and a re-signed or modified APK can be unsafe."
+                problems += "Could not confirm a compatible signing key for this update."
             }
             if (oldCode != null && newCode < oldCode) {
                 problems += "This is an older version than the one installed. Android doesn't allow downgrading system apps without root."
@@ -150,9 +147,8 @@ object ApkInstaller {
             newVersionCode = newCode,
             installedVersionName = installed?.versionName,
             installedVersionCode = oldCode,
-            signatureMatches = certMatch,
-            newSigner = newDigests.firstOrNull(),
-            installedSigner = oldDigests.firstOrNull(),
+            // The installer eligibility check also considers history. Only compare current sets in the UI.
+            signerComparison = InspectorLogic.compareSigners(certificateReport(info), installed?.let(::certificateReport)),
             minSdk = minSdk,
             problems = problems,
             warnings = warnings,
