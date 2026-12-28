@@ -1,0 +1,284 @@
+name: XyperOTA v1.5 release signing test
+
+# Re-run all jobs on this reviewed commit after setting the two public baselines.
+# No PR trigger, deployment, release or repository write access.
+on:
+  push:
+    branches: ['feat/v15-release-candidate']
+    paths:
+      - '.github/workflows/v15-release-test.yml'
+      - 'app/**'
+      - 'gradle*'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v15-release-test
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    if: github.repository == 'AadilGillani/xyperota' && github.ref == 'refs/heads/feat/v15-release-candidate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      code: ${{ steps.plan.outputs.code }}
+      signer: ${{ steps.plan.outputs.signer }}
+    steps:
+      - name: Check the installed editions or run unsigned checks only
+        id: plan
+        env:
+          FULL: ${{ vars.XY_FULL_BASELINE }}
+          PLAY: ${{ vars.XY_PLAY_BASELINE }}
+        run: |
+          python3 -I - <<'PY'
+          import os, re
+          codes = [17]
+          signers = set()
+          entries = [os.environ[k].strip().lower() for k in ('FULL', 'PLAY')]
+          if not any(entries):
+              print("::notice::No phone baseline yet. Unsigned validation only. No signing or APK upload.")
+          else:
+              for entry in entries:
+                  if entry == 'absent':
+                      continue
+                  match = re.fullmatch(r'([1-9][0-9]{0,9}):([0-9a-f]{64})', entry)
+                  if not match or int(match[1]) >= 2100000000:
+                      raise SystemExit("Expected both baselines as versionCode:certificateSHA256 or absent.")
+                  codes.append(int(match[1]))
+                  signers.add(match[2])
+              if len(signers) != 1:
+                  raise SystemExit("Need one shared current signer across the installed editions. No signing.")
+              if '18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f' in signers:
+                  raise SystemExit("Installed public test certificate. A private release key cannot replace it in place.")
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('code=' + str(max(codes) + 1), file=out)
+              print('signer=' + next(iter(signers), ''), file=out)
+          PY
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CODE: ${{ needs.plan.outputs.code }}
+      LIVE: '0'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Verify the source revision and exercise offline upgrade checks
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
+      - name: Assemble and unit test both debug and unsigned release editions
+        run: |
+          bash gradlew --no-daemon -PxyVersionCode="$CODE" :app:assembleFullDebug :app:assemblePlayDebug \
+            :app:assembleFullRelease :app:assemblePlayRelease \
+            :app:testFullDebugUnitTest :app:testPlayDebugUnitTest \
+            :app:testFullReleaseUnitTest :app:testPlayReleaseUnitTest
+      - name: Report test counts and check edition boundaries
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for flavor in ("Full", "Play"):
+              for mode in ("Debug", "Release"):
+                  path = Path(f"app/build/test-results/test{flavor}{mode}UnitTest")
+                  suites = [ET.parse(f).getroot() for f in path.glob("TEST-*.xml")]
+                  total = sum(int(s.get("tests")) for s in suites)
+                  skipped = sum(int(s.get("skipped", 0)) for s in suites)
+                  if total <= skipped:
+                      raise SystemExit(f"No tests executed for {flavor}{mode}")
+                  message = f"{flavor}{mode} {total - skipped} passed, {skipped} skipped"
+                  print(message)
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                      print(message, file=out)
+          PY
+          for mode in debug release; do
+            for flavor in full play; do
+              apk="app/build/outputs/apk/$flavor/$mode/app-$flavor-$mode"
+              if [[ $mode == release ]]; then apk+=-unsigned; fi
+              "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk.apk" > "$RUNNER_TEMP/$flavor.xml"
+            done
+            python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+          done
+      - name: Inspect the unsigned release packages
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p unsigned
+          for flavor in full play; do
+            apk="unsigned/$flavor.apk"
+            cp "app/build/outputs/apk/$flavor/release/app-$flavor-release-unsigned.apk" "$apk"
+            pkg=com.aadil.turboenhancer
+            ver=1.5.0-test.3
+            if [[ $flavor == full ]]; then pkg+=.full; else ver+=-play; fi
+            "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+            grep -F "package: name='$pkg' versionCode='$CODE' versionName='$ver'" "$RUNNER_TEMP/badging"
+            "$bt/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest"
+            if grep -Eq 'android:(debuggable|testOnly|isSplitRequired).*0xffffffff' "$RUNNER_TEMP/manifest"; then
+              echo 'Unexpected debug, test-only or split package.' >&2
+              exit 1
+            fi
+            "$bt/zipalign" -c -P 16 4 "$apk"
+            unzip -tq "$apk"
+            if "$bt/apksigner" verify "$apk" >/dev/null 2>&1; then
+              echo 'Release input was already signed.' >&2
+              exit 1
+            fi
+          done
+          echo "Full and Play 1.5.0-test.3, code $CODE. Unsigned checks passed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Exercise Gradle signing with a disposable fixture and verify both editions
+        run: |
+          set -euo pipefail
+          umask 077
+          export XY_KEYSTORE_PATH="$RUNNER_TEMP/fixture.p12"
+          trap 'rm -f "$XY_KEYSTORE_PATH"' EXIT
+          export RELEASE_KEYSTORE_PASSWORD="$(openssl rand -hex 18)"
+          export RELEASE_KEY_PASSWORD="$RELEASE_KEYSTORE_PASSWORD"
+          export RELEASE_KEY_ALIAS=fixture
+          keytool -genkeypair -alias fixture -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI fixture" \
+            -keystore "$XY_KEYSTORE_PATH" -storepass:env RELEASE_KEYSTORE_PASSWORD -storetype PKCS12
+          cert=$(keytool -exportcert -keystore "$XY_KEYSTORE_PATH" -storepass:env RELEASE_KEYSTORE_PASSWORD \
+            -alias fixture | sha256sum | cut -d' ' -f1)
+          export XY_FULL_BASELINE="17:$cert" XY_PLAY_BASELINE=absent
+          bash gradlew --no-daemon --no-configuration-cache -PxyVersionCode="$CODE" -PxyReleaseSigning=true \
+            :app:assembleFullRelease :app:assemblePlayRelease
+          for flavor in full play; do
+            apk="app/build/outputs/apk/$flavor/release/app-$flavor-release.apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/fixture-cert"
+            grep -Fxq "Signer #1 certificate SHA-256 digest: $cert" "$RUNNER_TEMP/fixture-cert"
+            echo "$flavor disposable signing test passed. Fixture APK discarded."
+            rm -f "$apk"
+          done
+      - name: Transfer unsigned inputs only when a phone baseline exists
+        if: needs.plan.outputs.signer != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: unsigned/*.apk
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+
+  sign:
+    if: needs.plan.outputs.signer != ''
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    environment:
+      name: xyperota-release-test
+      deployment: false
+    env:
+      EXPECTED: ${{ needs.plan.outputs.signer }}
+      CODE: ${{ needs.plan.outputs.code }}
+    steps:
+      # Separate, clean runner. No checkout, project scripts, Gradle or build cache.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: unsigned
+      - name: Validate both inputs again before exposing the key
+        run: |
+          set -euo pipefail
+          [[ $EXPECTED =~ ^[0-9a-f]{64}$ && $CODE =~ ^[1-9][0-9]{0,9}$ ]]
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          for flavor in full play; do
+            apk="unsigned/$flavor.apk"
+            [[ -f $apk && ! -L $apk ]]
+            pkg=com.aadil.turboenhancer
+            ver=1.5.0-test.3
+            if [[ $flavor == full ]]; then pkg+=.full; else ver+=-play; fi
+            "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+            grep -F "package: name='$pkg' versionCode='$CODE' versionName='$ver'" "$RUNNER_TEMP/badging"
+            "$bt/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/manifest"
+            if grep -Eq 'android:(debuggable|testOnly|isSplitRequired).*0xffffffff' "$RUNNER_TEMP/manifest"; then exit 1; fi
+            "$bt/zipalign" -c -P 16 4 "$apk"
+          done
+      - name: Check the selected certificate and sign only a matching pair
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          if [[ -z $RELEASE_KEYSTORE_BASE64 || -z $RELEASE_KEYSTORE_PASSWORD || -z $RELEASE_KEY_ALIAS || -z $RELEASE_KEY_PASSWORD ]]; then
+            echo 'Missing release signing environment secrets.' >&2
+            exit 1
+          fi
+          ks=$(mktemp "$RUNNER_TEMP/xy-key.XXXXXXXX")
+          trap 'rm -f -- "$ks"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$ks"
+          unset RELEASE_KEYSTORE_BASE64
+          cert=$(keytool -exportcert -keystore "$ks" -storepass:env RELEASE_KEYSTORE_PASSWORD \
+            -alias "$RELEASE_KEY_ALIAS" 2>/dev/null | sha256sum | cut -d' ' -f1) || {
+            echo 'Unable to read the configured signing certificate.' >&2
+            exit 1
+          }
+          if [[ $cert != "$EXPECTED" ]]; then
+            echo 'Key certificate differs from the installed certificate. Stopped before signing.' >&2
+            exit 1
+          fi
+          mkdir signed
+          for flavor in full play; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$ks" --ks-key-alias "$RELEASE_KEY_ALIAS" \
+              --ks-pass env:RELEASE_KEYSTORE_PASSWORD --key-pass env:RELEASE_KEY_PASSWORD \
+              --v4-signing-enabled false --out "signed/app-$flavor-release-test.apk" "unsigned/$flavor.apk" \
+              >/dev/null 2>&1 || { echo "Signing failed for $flavor." >&2; exit 1; }
+          done
+      - name: Verify both APKs and public certificate before either upload
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          for flavor in full play; do
+            apk="signed/app-$flavor-release-test.apk"
+            "$bt/zipalign" -c -P 16 4 "$apk"
+            "$bt/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/signature"
+            actual=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' "$RUNNER_TEMP/signature")
+            [[ $actual == "$EXPECTED" ]] || { echo "Signer mismatch for $flavor." >&2; exit 1; }
+            pkg=com.aadil.turboenhancer
+            ver=1.5.0-test.3
+            if [[ $flavor == full ]]; then pkg+=.full; else ver+=-play; fi
+            "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+            grep -F "package: name='$pkg' versionCode='$CODE' versionName='$ver'" "$RUNNER_TEMP/badging"
+            echo "$pkg — $ver ($CODE) — certificate SHA-256 $actual" >> "$GITHUB_STEP_SUMMARY"
+            sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Upload Full test APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: signed/app-full-release-test.apk
+          archive: false
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload Play test APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: signed/app-play-release-test.apk
+          archive: false
+          retention-days: 1
+          if-no-files-found: error

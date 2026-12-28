@@ -1,3 +1,6 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 // Communities backend settings. They are public values (the Supabase project address, its publishable
 // "anon" key and the Google sign-in Web client ID); access is controlled by the database's own rules.
 // Fill them in gradle.properties (see docs/COMMUNITIES_SETUP.md). Never put a secret or service_role key here.
@@ -12,6 +15,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Both editions use the same monotonic update code. CI passes the result of its phone check.
+val updateCode = providers.gradleProperty("xyVersionCode").orElse("18").get().toInt()
+require(updateCode in 18..2_100_000_000) { "Invalid XyperOTA update code" }
+
+// Opt in locally only. CI builds unsigned and signs on a different, protected runner.
+val localSigning = providers.gradleProperty("xyReleaseSigning").orElse("false").get().toBooleanStrict()
+fun signingInput(name: String) = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+    ?: throw GradleException("Missing signing input: $name")
+
 android {
     namespace = "com.aadil.novaupdater"
     compileSdk = 35
@@ -20,8 +32,8 @@ android {
         applicationId = "com.aadil.turboenhancer"
         minSdk = 28
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.5.0-test.2"
+        versionCode = updateCode
+        versionName = "1.5.0-test.3"
 
         buildConfigField("String", "COMMUNITY_URL", "\"${communityProp("url")}\"")
         buildConfigField("String", "COMMUNITY_KEY", "\"${communityProp("key")}\"")
@@ -33,6 +45,38 @@ android {
     }
 
     signingConfigs {
+        if (localSigning) {
+            // The local keystore file must remain outside the repository.
+            val path = file(signingInput("XY_KEYSTORE_PATH")).canonicalFile
+            require(path.isFile && !path.toPath().startsWith(rootDir.canonicalFile.toPath())) {
+                "Use a keystore outside this checkout"
+            }
+            val storePass = signingInput("RELEASE_KEYSTORE_PASSWORD")
+            val aliasName = signingInput("RELEASE_KEY_ALIAS")
+            val entryPass = signingInput("RELEASE_KEY_PASSWORD")
+            val baselines = listOf("XY_FULL_BASELINE", "XY_PLAY_BASELINE")
+                .map { signingInput(it).trim().lowercase() }.filter { it != "absent" }
+            require(baselines.isNotEmpty() && baselines.all { it.matches(Regex("[1-9][0-9]{0,9}:[0-9a-f]{64}")) }) {
+                "Check both installed baselines before signing"
+            }
+            val keyStore = KeyStore.getInstance(path, storePass.toCharArray())
+            require(keyStore.isKeyEntry(aliasName)) { "Expected a signing key entry" }
+            val digest = MessageDigest.getInstance("SHA-256").digest(keyStore.getCertificate(aliasName).encoded)
+                .joinToString("") { "%02x".format(it) }
+            require(digest != "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f" &&
+                baselines.all { it.substringAfter(':') == digest && it.substringBefore(':').toLong() < updateCode }) {
+                "The release signer or update code does not match the phone"
+            }
+            create("release") {
+                storeFile = path
+                storePassword = storePass
+                keyAlias = aliasName
+                keyPassword = entryPass
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+
         // Fixed test key so each GitHub test build can update the previous one.
         // Public test key only: never use it for a real release.
         getByName("debug") {
@@ -67,6 +111,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            if (localSigning) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
         }
     }

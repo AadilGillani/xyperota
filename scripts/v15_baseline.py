@@ -1,0 +1,349 @@
+"""Compare XyperOTA APKs locally or read one authorized phone. No installs or uploads."""
+import argparse
+from contextlib import contextmanager
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+from typing import NamedTuple, Optional
+
+PACKAGES = {"FULL": "com.aadil.turboenhancer.full", "PLAY": "com.aadil.turboenhancer"}
+# Keep the local artifact check aligned with the pinned v15-release-test workflow.
+RELEASE_VERSIONS = {PACKAGES["FULL"]: "1.5.0-test.3", PACKAGES["PLAY"]: "1.5.0-test.3-play"}
+PUBLIC_TEST = "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f"
+
+
+class Sdk(NamedTuple):
+    adb: Path
+    aapt: Path
+    java: str
+    signer: Path
+    phone_api: Optional[int] = None
+
+
+def run(*args):
+    result = subprocess.run([str(a) for a in args], capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise SystemExit(f"{Path(args[0]).name} failed. Check the SDK, Java and USB authorization. No installation attempted.")
+    return result.stdout.strip()
+
+
+def phone_api(adb):
+    if run(adb, "get-state") != "device":
+        raise SystemExit("Connect just one authorized device.")
+    level = run(adb, "shell", "getprop", "ro.build.version.sdk")
+    if not re.fullmatch(r"[1-9][0-9]{1,2}", level) or int(level) < 28:
+        raise SystemExit("STOP. Cannot confirm a supported Android API level (28 or newer).")
+    return int(level)
+
+
+def tools(require_adb=True):
+    exe = ".exe" if os.name == "nt" else ""
+    home = Path.home()
+    roots = [os.getenv("ANDROID_HOME"), os.getenv("ANDROID_SDK_ROOT"),
+             home / "AppData/Local/Android/Sdk", home / "Library/Android/sdk", home / "Android/Sdk"]
+    java = shutil.which("java")
+    if not java and os.getenv("JAVA_HOME"):
+        java = Path(os.environ["JAVA_HOME"]) / "bin" / ("java" + exe)
+    if not java or not Path(java).is_file():
+        raise SystemExit("Java 17 is required. Set JAVA_HOME or add Java to PATH.")
+    for root in filter(None, roots):
+        sdk = Path(root)
+        adb = sdk / "platform-tools" / ("adb" + exe)
+        versions = (p for p in (sdk / "build-tools").glob("*") if re.fullmatch(r'\d+\.\d+\.\d+', p.name))
+        for bt in sorted(versions, key=lambda p: tuple(map(int, p.name.split("."))), reverse=True):
+            aapt = bt / ("aapt" + exe)
+            signer = bt / "lib/apksigner.jar"
+            if (not require_adb or adb.is_file()) and aapt.is_file() and signer.is_file():
+                return Sdk(adb, aapt, java, signer, phone_api(adb) if require_adb else None)
+    if not require_adb:
+        raise SystemExit("Set ANDROID_HOME to the SDK with Build Tools 35.0.0.")
+    raise SystemExit("Set ANDROID_HOME to the SDK with Platform Tools and Build Tools 35.0.0.")
+
+
+def certificate(apk, sdk, api=None):
+    options = [] if api is None else ["--min-sdk-version", api, "--max-sdk-version", api]
+    report = run(sdk.java, "-jar", sdk.signer, "verify", "--print-certs", *options, apk)
+    digests = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})$", report, re.M)
+    if len(digests) != 1:
+        raise SystemExit("Expected one signer. Stop for a manual review.")
+    return digests[0].lower()
+
+
+def manifest_number(tree, field, types, default=None):
+    """Read a literal Android integer or boolean from Build Tools' aapt dump xmltree."""
+    rows = re.findall(rf"^[ \t]*A: android:{field}\b(.*)$", tree, re.M)
+    if not rows and default is not None:
+        return default
+    if len(rows) == 1:
+        match = re.fullmatch(
+            r"(?:\(0x[\da-fA-F]+\))?=\(type (0x[\da-fA-F]+)\)(0x[\da-fA-F]{1,8})", rows[0].strip())
+        if match and int(match[1], 16) in types:
+            return int(match[2], 16)
+    raise SystemExit(f"STOP. Cannot verify manifest attribute {field}.")
+
+
+def manifest_version(tree, header, package, code, release):
+    if not all(re.search(rf"^[ \t]*E: {element}\b", tree, re.M) for element in ("manifest", "application")):
+        raise SystemExit("STOP. Incomplete APK manifest.")
+    # aapt badging can omit versionCodeMajor. Android places it in the upper 32 bits.
+    low = manifest_number(tree, "versionCode", (0x10, 0x11))
+    high = manifest_number(tree, "versionCodeMajor", (0x10, 0x11), default=0)
+    if low != code or high > 0x7fffffff:
+        raise SystemExit("STOP. Inconsistent or unsupported APK version code.")
+    if release:
+        expected = RELEASE_VERSIONS[package]
+        if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
+            raise SystemExit(f"STOP. Expected release test version {expected}.")
+        for field in ("debuggable", "testOnly", "isSplitRequired"):
+            if manifest_number(tree, field, (0x12,), default=0):
+                raise SystemExit(f"STOP. Release test APK has {field} enabled.")
+    return (high << 32) | low
+
+
+def identity(apk, sdk, *, release=False):
+    """Read the actual application ID and version code, regardless of file name."""
+    if not apk.is_file():
+        raise SystemExit("STOP. Expected a local APK file.")
+    try:
+        apk = apk.resolve()
+        row = run(sdk.aapt, "dump", "badging", apk)
+        default = certificate(apk, sdk)
+        # An APK with key rotation can use different keys on different Android releases.
+        device = certificate(apk, sdk, sdk.phone_api) if sdk.phone_api is not None else default
+    except (OSError, SystemExit):
+        raise SystemExit("STOP. Could not read and verify the APK with one signer. Check the file and Build Tools.") from None
+    if default != device:
+        raise SystemExit("STOP. Signing evidence varies by Android API level. Review key rotation before proceeding.")
+    info = re.match(r"package: name='([^']+)' versionCode='([0-9]+)'", row)
+    if not info or info[1] not in PACKAGES.values():
+        raise SystemExit("STOP. Expected a Full or Play XyperOTA APK.")
+    if " split='" in row.splitlines()[0]:
+        raise SystemExit("STOP. A split APK cannot be checked on its own.")
+    try:
+        manifest = run(sdk.aapt, "dump", "xmltree", apk, "AndroidManifest.xml")
+    except (OSError, SystemExit):
+        raise SystemExit("STOP. Cannot read the APK manifest with Android Build Tools.") from None
+    code = manifest_version(manifest, row.splitlines()[0], info[1], int(info[2]), release)
+    return info[1], code, default
+
+
+def inspect(apk, package, sdk, *, release=False):
+    actual, code, signer = identity(apk, sdk, release=release)
+    if actual != package:
+        raise SystemExit(f"Could not verify the expected package {package}.")
+    return code, signer
+
+
+def active_user(adb):
+    user = run(adb, "shell", "am", "get-current-user")
+    if not re.fullmatch(r"[0-9]+", user):
+        raise SystemExit("STOP. Cannot determine the active Android profile.")
+    return user
+
+
+def base_paths(adb, user):
+    """Read only the exact Full and Play package paths for this profile."""
+    packages = run(adb, "shell", "pm", "list", "packages", "--user", user, "com.aadil.turboenhancer").splitlines()
+    if any(not re.fullmatch(r"package:[A-Za-z0-9_.]+", line) for line in packages):
+        raise SystemExit("STOP. Cannot check installed applications in this profile.")
+    bases = {}
+    for edition, package in PACKAGES.items():
+        count = packages.count("package:" + package)
+        if not count:
+            continue
+        if count != 1:
+            raise SystemExit("STOP. Duplicate package in phone inventory.")
+        paths = run(adb, "shell", "pm", "path", "--user", user, package).splitlines()
+        if any(not re.fullmatch(r"package:/\S+\.apk", line) for line in paths):
+            raise SystemExit("STOP. Cannot read installed APK paths.")
+        base = [line[8:] for line in paths if line.endswith("/base.apk")]
+        if len(base) != 1:
+            raise SystemExit("STOP. Cannot identify one installed base APK.")
+        bases[edition] = base[0]
+    return bases
+
+
+class PhoneInventory(NamedTuple):
+    user: str
+    bases: dict
+
+    def require_same_profile(self, adb):
+        if active_user(adb) != self.user:
+            raise SystemExit("STOP. Active Android profile changed. Repeat the check.")
+
+    def require_unchanged(self, adb):
+        self.require_same_profile(adb)
+        if base_paths(adb, self.user) != self.bases:
+            raise SystemExit("STOP. Installed editions or APK paths changed. Repeat the check.")
+        self.require_same_profile(adb)
+
+
+def phone_inventory(sdk):
+    if sdk.phone_api is None:
+        raise SystemExit("STOP. A phone baseline requires an authorized device.")
+    user = active_user(sdk.adb)
+    bases = base_paths(sdk.adb, user)
+    if not bases:
+        raise SystemExit("Neither edition found. Check the active phone profile.")
+    return PhoneInventory(user, bases)
+
+
+def baseline(sdk, *, inventory=None):
+    if inventory is None:
+        inventory = phone_inventory(sdk)
+    result = {}
+    with tempfile.TemporaryDirectory() as temp:
+        for edition, path in inventory.bases.items():
+            inventory.require_same_profile(sdk.adb)
+            apk = Path(temp) / (edition + ".apk")
+            run(sdk.adb, "pull", path, apk)
+            result[edition] = inspect(apk, PACKAGES[edition], sdk)
+    inventory.require_unchanged(sdk.adb)
+    return result
+
+
+def file_digest(apk, output=None):
+    """Hash the bytes being inspected, optionally writing them to a private copy."""
+    if not apk.is_file():
+        raise OSError("Expected a local APK file.")
+    digest = hashlib.sha256()
+    with apk.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+            if output is not None:
+                output.write(chunk)
+    return digest.hexdigest()
+
+
+@contextmanager
+def download_snapshot(apk):
+    """All SDK reads of one download must refer to the same bytes."""
+    if not apk.is_file():
+        raise SystemExit("STOP. Expected a local APK file.")
+    try:
+        with tempfile.TemporaryDirectory() as temp:
+            copy = Path(temp) / apk.name
+            with copy.open("xb") as output:
+                digest = file_digest(apk, output)
+            yield copy, digest
+    except OSError:
+        raise SystemExit("STOP. Cannot check the local APK. Check access and temporary space.") from None
+
+
+def file_stamp(apk):
+    info = apk.stat()
+    if not stat.S_ISREG(info.st_mode):
+        raise OSError("Expected a regular file.")
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def recheck_downloads(files):
+    try:
+        # A file already hashed may disappear or be replaced while we hash its peer.
+        before = [file_stamp(apk) for apk, _ in files]
+        if (all(file_digest(apk) == expected for apk, expected in files)
+                and before == [file_stamp(apk) for apk, _ in files]):
+            return
+    except OSError:
+        pass
+    raise SystemExit("STOP. Local APK changed or became unavailable. Repeat the check.")
+
+
+def diagnose(candidate, reference, sdk):
+    """Explain a single download without authorizing an install or entering the signing flow."""
+    with download_snapshot(candidate) as (copy, digest):
+        package, code, signer = identity(copy, sdk)
+    edition = next(key for key, name in PACKAGES.items() if package == name)
+    print(f"Candidate snapshot {edition} ({package}) versionCode={code}")
+    print(f"APK SHA-256={digest}")
+    print(f"Certificate SHA-256={signer}")
+    files = [(candidate, digest)]
+    if reference is not None:
+        print("Comparing local files only. Phone state unknown.")
+        with download_snapshot(reference) as (copy, old_digest):
+            old_package, old_code, old_signer = identity(copy, sdk)
+        files.append((reference, old_digest))
+        if package != old_package:
+            raise SystemExit("STOP. Different editions. One cannot update the other.")
+    else:
+        installed = baseline(sdk)
+        if edition not in installed:
+            raise SystemExit(f"STOP. {edition} is absent from the active profile. No in-place comparison.")
+        old_code, old_signer = installed[edition]
+    recheck_downloads(files)
+    print(f"Reference versionCode={old_code}")
+    reasons = []
+    if code < old_code:
+        reasons.append("Lower version code (downgrade).")
+    elif code == old_code:
+        reasons.append("Same version code. This is not a newer build.")
+    else:
+        print("Candidate has a higher version code.")
+    if signer != old_signer:
+        reasons.append("Certificate fingerprints differ. Any key rotation needs separate review.")
+    else:
+        print("Reported certificate fingerprints match.")
+    if PUBLIC_TEST in (old_signer, signer):
+        reasons.append("Public test certificate detected. Do not enter release credentials.")
+    if reasons:
+        raise SystemExit("STOP. " + " ".join(reasons) + " Keep the installed copy.")
+    print("Metadata comparison only. Origin, device compatibility and installation remain unverified.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", type=Path, help="Folder containing both signed test APKs")
+    mode.add_argument("--diagnose", type=Path, metavar="APK", help="Compare one download with the installed edition")
+    parser.add_argument("--against", type=Path, metavar="REFERENCE_APK", help="Use a local reference instead of a phone with --diagnose")
+    args = parser.parse_args()
+    if args.against is not None and args.diagnose is None:
+        parser.error("--against requires --diagnose")
+    if args.diagnose is not None:
+        return diagnose(args.diagnose, args.against, tools(require_adb=args.against is None))
+    sdk = tools()
+    inventory = phone_inventory(sdk) if args.check is not None else None
+    installed = baseline(sdk, inventory=inventory)
+    if any(not 1 <= code < 2_100_000_000 for code, _ in installed.values()):
+        raise SystemExit("STOP. Installed version code is outside the test workflow's range. Keep the installed copy.")
+    signers = {cert for _, cert in installed.values()}
+    if PUBLIC_TEST in signers or len(signers) != 1:
+        # Keep the local diagnosis available without emitting workflow assignments.
+        for edition, (code, cert) in installed.items():
+            print(f"Installed {edition} versionCode={code}, certificate SHA-256={cert}")
+        if PUBLIC_TEST in signers:
+            raise SystemExit("STOP. Installed public test key. Do not enter a different release key or uninstall.")
+        raise SystemExit("STOP. Installed editions use different signers. No shared-key build.")
+    if args.check is not None:
+        expected = max([17] + [code for code, _ in installed.values()]) + 1
+        files = []
+        for edition, package in PACKAGES.items():
+            apk = args.check / f"app-{edition.lower()}-release-test.apk"
+            if not apk.is_file():
+                raise SystemExit(f"STOP. {edition} missing.")
+            with download_snapshot(apk) as (copy, digest):
+                if inspect(copy, package, sdk, release=True) != (expected, next(iter(signers))):
+                    raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
+            files.append((apk, digest))
+        # Checking two local APKs takes time. Recheck the original paths without pulling APKs again.
+        inventory.require_unchanged(sdk.adb)
+        recheck_downloads(files)
+        for apk, digest in files:
+            print(f"{apk.name} SHA-256={digest}")
+        print("Both files verified against the baseline. Compare both hashes with the approved build.")
+        print("Update only an installed edition. No install performed.")
+        return
+
+    # Only a successful, standalone phone check should supply CI settings.
+    for edition in PACKAGES:
+        val = "{}:{}".format(*installed[edition]) if edition in installed else "absent"
+        print(f"XY_{edition}_BASELINE={val}")
+
+
+if __name__ == "__main__":
+    main()
