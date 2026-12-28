@@ -1,9 +1,14 @@
 package com.aadil.novaupdater
 
+import com.aadil.novaupdater.core.AppAnalysis
 import com.aadil.novaupdater.core.InspectorLogic
+import com.aadil.novaupdater.core.InspectorReport
+import com.aadil.novaupdater.core.InstalledApkBaseline
+import com.aadil.novaupdater.core.PickedApkEvidence
 import com.aadil.novaupdater.core.SignerReference
 import com.aadil.novaupdater.core.SignerReference.Record
 import com.aadil.novaupdater.core.SignerReference.Result
+import com.aadil.novaupdater.core.VersionComparison
 import com.aadil.novaupdater.core.withInspectionCopy
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -76,6 +81,7 @@ class ApkInspectorTest {
     fun formerSignerAloneIsNotACurrentMatch() {
         val result = InspectorLogic.compareSigners(lineage("A"), lineage("A", "B"))
         assertTrue(result.startsWith("Different signer"))
+        assertTrue(result.contains("former signer"))
         assertFalse(result.contains("would refuse"))
     }
 
@@ -83,6 +89,7 @@ class ApkInspectorTest {
     fun rotatedArchiveDoesNotPredictInstallOutcome() {
         val result = InspectorLogic.compareSigners(lineage("A", "B"), lineage("A"))
         assertTrue(result.startsWith("Different signer"))
+        assertTrue(result.contains("rotation history"))
         assertFalse(result.contains("would refuse"))
     }
 
@@ -90,6 +97,63 @@ class ApkInspectorTest {
     fun independentLineagesCanHaveTheSameCurrentKey() {
         val result = InspectorLogic.compareSigners(lineage("A", "B", "C"), lineage("C"))
         assertTrue(result.startsWith("Same signer"))
+    }
+
+    @Test
+    fun sharedAncestorDoesNotImplyThatOneSignerReplacedTheOther() {
+        val result = InspectorLogic.compareSigners(lineage("A", "B"), lineage("A", "C"))
+        assertTrue(result.startsWith("Different signer"))
+        assertFalse(result.contains("former signer"))
+        assertFalse(result.contains("rotation history"))
+    }
+
+    @Test
+    fun repeatedCertificateInLineageCannotEstablishACurrentMatch() {
+        val broken = lineage("A", "B", "A")
+        assertTrue(broken.unknown)
+        assertTrue(InspectorLogic.compareSigners(broken, lineage("A")).startsWith("Unknown"))
+    }
+
+    @Test
+    fun oneMemberOfASimultaneousSetDoesNotImplyRotation() {
+        val result = InspectorLogic.compareSigners(concurrent("A", "B"), lineage("A", "C"))
+        assertTrue(result.startsWith("Different signer"))
+        assertFalse(result.contains("former signer"))
+    }
+
+    @Test
+    fun differentBuildsAtTheSameRoundedSizeCanFallOnEitherSideOfCode16() {
+        assertEquals(VersionComparison.OLDER, InspectorLogic.compareVersions(15, 16))
+        assertEquals(VersionComparison.SAME, InspectorLogic.compareVersions(16, 16))
+        assertEquals(VersionComparison.NEWER, InspectorLogic.compareVersions(17, 16))
+    }
+
+    @Test
+    fun versionComparisonKeepsHighBitsAndHiddenAppsUnknown() {
+        assertEquals(VersionComparison.UNKNOWN, InspectorLogic.compareVersions(17, null))
+        assertEquals(VersionComparison.OLDER, InspectorLogic.compareVersions(17, (1L shl 32) + 15))
+        assertEquals(VersionComparison.NEWER, InspectorLogic.compareVersions((1L shl 32) + 15, 17))
+    }
+
+    @Test
+    fun onlyPickedFilesCompareToAnInstalledCopy() {
+        val report = InspectorReport(
+            analysis = requireNotNull(AppAnalysis.fromLines(listOf("pkg=sample", "vc=17"))),
+            sourceLabel = "sample",
+            parts = emptyList(),
+            totalBytes = 0,
+            permissionRisks = emptyList(),
+            trackerMatches = emptyList(),
+            certificates = lineage("B"),
+            picked = null,
+            trackerSummary = "",
+        )
+        assertNull(report.signerComparison)
+        val file = PickedApkEvidence("ab".repeat(32), null)
+        assertTrue(report.copy(picked = file).signerComparison.orEmpty().startsWith("Unknown"))
+        val baseline = InstalledApkBaseline(null, 16, lineage("A", "B"))
+        val visible = report.copy(picked = file.copy(installed = baseline))
+        assertTrue(visible.signerComparison.orEmpty().startsWith("Same signer"))
     }
 
     @Test
@@ -231,18 +295,30 @@ class ApkInspectorTest {
         val input = object : ByteArrayInputStream(data) {
             override fun close() { closed = true; super.close() }
         }
-        val count = withInspectionCopy(dir, { input }, limit = data.size.toLong()) { file ->
+        val count = withInspectionCopy(dir, { input }, limit = data.size.toLong()) { file, sha256 ->
             assertTrue(closed)
             assertTrue(data.contentEquals(file.readBytes()))
+            assertEquals("2deb0bd2129a9d3aed91e3cff58b3993752be549642890a3e853ec1065f9b617", sha256)
             file.length()
         }
         assertEquals(data.size.toLong(), count)
     }
 
     @Test
+    fun digestCoversOnlyReturnedBytesAndUsesOneProviderOpen() = withCache { dir ->
+        var opens = 0
+        val input = object : ByteArrayInputStream("abc".toByteArray()) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, 1)
+        }
+        val hash = withInspectionCopy(dir, { opens++; input }) { _, sha256 -> sha256 }
+        assertEquals(1, opens)
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", hash)
+    }
+
+    @Test
     fun overLimitOnSecondChunkStopsBeforeParsing() = withCache { dir ->
         val error = runCatching {
-            withInspectionCopy(dir, { ByteArray(65537).inputStream() }, limit = 65536L) {
+            withInspectionCopy(dir, { ByteArray(65537).inputStream() }, limit = 65536L) { _, _ ->
                 error("Oversized input reached parser")
             }
         }.exceptionOrNull()
@@ -253,7 +329,7 @@ class ApkInspectorTest {
     fun emptyAndMissingStreamsNeverReachParser() = withCache { dir ->
         for (input in listOf(null, byteArrayOf().inputStream())) {
             val error = runCatching {
-                withInspectionCopy(dir, { input }) { error("Missing input reached parser") }
+                withInspectionCopy(dir, { input }) { _, _ -> error("Missing input reached parser") }
             }.exceptionOrNull()
             assertTrue(error is IllegalArgumentException)
         }
@@ -271,7 +347,7 @@ class ApkInspectorTest {
             override fun close() { closed = true; super.close() }
         }
         val error = runCatching {
-            withInspectionCopy(dir, { input }) { error("Partial input reached parser") }
+            withInspectionCopy(dir, { input }) { _, _ -> error("Partial input reached parser") }
         }.exceptionOrNull()
         assertTrue(error === failure)
         assertTrue(closed)
@@ -280,7 +356,7 @@ class ApkInspectorTest {
     @Test
     fun corruptArchiveDoesNotLeaveACopy() = withCache { dir ->
         val error = runCatching {
-            withInspectionCopy(dir, { "broken".byteInputStream() }) { ZipFile(it).use { zip -> zip.size() } }
+            withInspectionCopy(dir, { "broken".byteInputStream() }) { file, _ -> ZipFile(file).use { it.size() } }
         }.exceptionOrNull()
         assertTrue(error is ZipException)
     }
@@ -313,7 +389,7 @@ class ApkInspectorTest {
                 }
             }
             caught = runCatching {
-                withInspectionCopy(dir, { input }) { parsed = true }
+                withInspectionCopy(dir, { input }) { _, _ -> parsed = true }
             }.exceptionOrNull()
         }
         task.join()
