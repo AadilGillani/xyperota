@@ -61,7 +61,7 @@ jobs:
               total = sum(int(s.get("tests")) for s in suites)
               skipped = sum(int(s.get("skipped", 0)) for s in suites)
               checked = [s for s in suites if s.get("name") == "com.aadil.novaupdater.ApkInspectorTest"]
-              if len(checked) != 1 or int(checked[0].get("tests")) < 14 or int(checked[0].get("skipped", 0)):
+              if len(checked) != 1 or int(checked[0].get("tests")) < 21 or int(checked[0].get("skipped", 0)):
                   raise SystemExit(f"Missing inspector coverage in {edition}")
               print(f"{edition} unsigned debug {apk.stat().st_size} bytes, {total-skipped}/{total} executed, "
                     f"{skipped} skipped, {checked[0].get('tests')} inspector cases passed")

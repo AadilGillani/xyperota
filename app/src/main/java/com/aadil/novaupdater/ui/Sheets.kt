@@ -61,6 +61,7 @@ import com.aadil.novaupdater.core.AppDiff
 import com.aadil.novaupdater.core.InstallState
 import com.aadil.novaupdater.core.InspectorLogic
 import com.aadil.novaupdater.core.InspectorReport
+import com.aadil.novaupdater.core.SignerReference
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
 import com.aadil.novaupdater.data.ReportKind
@@ -359,14 +360,17 @@ fun AnalysisView(a: AppAnalysis, report: InspectorReport? = null) {
             }
         }
     }
-    Spacer(Modifier.height(10.dp))
-    GlassCard {
-        Text(
-            if (a.trackers.isEmpty()) "No known trackers found" else "${a.trackers.size} known trackers",
-            color = if (a.trackers.isEmpty()) Nova.Green else Nova.Amber,
-            fontWeight = FontWeight.Bold,
-        )
-        a.trackers.sorted().forEach { Text("• $it", color = Nova.Text, fontSize = 13.sp) }
+    // The offline inspector has its own evidence-aware tracker section below.
+    if (report == null) {
+        Spacer(Modifier.height(10.dp))
+        GlassCard {
+            Text(
+                if (a.trackers.isEmpty()) "No known trackers found" else "${a.trackers.size} known trackers",
+                color = if (a.trackers.isEmpty()) Nova.Green else Nova.Amber,
+                fontWeight = FontWeight.Bold,
+            )
+            a.trackers.sorted().forEach { Text("• $it", color = Nova.Text, fontSize = 13.sp) }
+        }
     }
     Spacer(Modifier.height(10.dp))
     ExpandList("Activities", a.activities)
@@ -432,13 +436,8 @@ private fun InspectorExtrasView(report: InspectorReport) {
     // Tracker Detector (F53)
     GlassCard {
         Text("Tracker SDK hints", color = Nova.Text, fontWeight = FontWeight.Bold)
-        if (report.trackerMatches.isEmpty()) {
-            Text(
-                "No known tracker components matched. That does not prove this app is tracker-free: " +
-                    "SDKs without declared components, or renamed ones, are not seen by this check.",
-                color = Nova.TextDim, fontSize = 13.sp,
-            )
-        } else {
+        Text(report.trackerSummary, color = Nova.TextDim, fontSize = 13.sp)
+        if (report.trackerMatches.isNotEmpty()) {
             report.trackerMatches.forEach { match ->
                 Spacer(Modifier.height(8.dp))
                 Text(match.label, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -478,6 +477,12 @@ private fun InspectorExtrasView(report: InspectorReport) {
         }
         Spacer(Modifier.height(8.dp))
         Text(report.signerComparison, color = Nova.TextDim, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("Certificate reference", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+        val reference = SignerReference.compare(report.analysis.packageName, certs)
+        val warning = reference == SignerReference.Result.TEST || reference == SignerReference.Result.DIFFERENT
+        Text(reference.message, color = if (warning) Nova.Amber else Nova.TextDim, fontSize = 13.sp)
+        Text("This compares certificate details only. It cannot verify the APK contents.", color = Nova.TextFaint, fontSize = 11.sp)
     }
 }
 
