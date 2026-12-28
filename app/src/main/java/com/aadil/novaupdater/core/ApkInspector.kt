@@ -89,18 +89,35 @@ object InspectorLogic {
         PermissionAudit.explain(permission)
 
     /**
-     * Compare two complete signer sets. Returns plain wording; "unknown" whenever either
-     * side has no evidence, so we never claim a match or mismatch we cannot prove.
+     * Android returns one ordered lineage (oldest to current) or simultaneous signers.
+     * Never treat an old certificate as a second current signer.
      */
-    fun compareSigners(inspected: Set<String>, installed: Set<String>?): String = when {
-        inspected.isEmpty() || installed.isNullOrEmpty() ->
-            "Unknown — not enough signing evidence to compare."
-        inspected == installed ->
-            "Same signer set as the installed app."
-        inspected.intersect(installed).isNotEmpty() ->
-            "Shares a signer with the installed app, but the signer sets are not identical."
-        else ->
-            "Different signer from the installed app. Android would refuse this as an update."
+    fun signingEvidence(multiple: Boolean, digests: List<String>?): CertificateReport {
+        val evidence = digests.orEmpty()
+        val invalid = evidence.isEmpty() || evidence.any { it.isBlank() } ||
+            (multiple && (evidence.size < 2 || evidence.distinct().size != evidence.size))
+        if (invalid) return CertificateReport(emptyList(), emptyList(), multiple, unknown = true)
+        return if (multiple) {
+            CertificateReport(evidence, emptyList(), multipleSigners = true, unknown = false)
+        } else {
+            CertificateReport(listOf(evidence.last()), evidence, multipleSigners = false, unknown = false)
+        }
+    }
+
+    /** Certificate metadata is informational. Android decides whether an update is allowed. */
+    fun compareSigners(inspected: CertificateReport, installed: CertificateReport?): String {
+        val current = inspected.currentSigners.toSet()
+        val existing = installed?.currentSigners.orEmpty().toSet()
+        return when {
+            inspected.unknown || installed?.unknown != false || current.isEmpty() || existing.isEmpty() ->
+                "Unknown — not enough signing evidence to compare."
+            current == existing ->
+                "Same signer set as the installed app."
+            current.any { it in existing } ->
+                "Shares a signer with the installed app, but the signer sets are not identical."
+            else ->
+                "Different signer from the installed app. Android checks update eligibility separately."
+        }
     }
 }
 
@@ -199,7 +216,7 @@ class ApkInspectorRepository(private val context: Context) {
             PermissionRisk(perm, title, explanation, grantedFlags?.get(perm))
         }.sortedBy { it.title }
         val certificates = certificateReport(packageInfo)
-        val installedSigners = installed?.let { AppScanner.signerDigests(it) }
+        val installedCertificates = if (installed === packageInfo) certificates else certificateReport(installed)
         return InspectorReport(
             analysis = analysis,
             sourceLabel = sourceLabel,
@@ -208,27 +225,16 @@ class ApkInspectorRepository(private val context: Context) {
             permissionRisks = risks,
             trackerMatches = InspectorLogic.trackerMatches(components),
             certificates = certificates,
-            signerComparison = InspectorLogic.compareSigners(certificates.currentSigners.toSet(), installedSigners),
+            signerComparison = InspectorLogic.compareSigners(certificates, installedCertificates),
             installedVersionName = installed?.versionName,
         )
     }
 
     private fun certificateReport(pi: PackageInfo?): CertificateReport {
-        val info = pi?.signingInfo
-            ?: return CertificateReport(emptyList(), emptyList(), multipleSigners = false, unknown = true)
-        val current = info.apkContentsSigners?.map { AppScanner.sha256(it.toByteArray()) } ?: emptyList()
-        val history = if (info.hasMultipleSigners()) {
-            emptyList()
-        } else {
-            // Single signer: history is the rotation chain, oldest first, current last.
-            info.signingCertificateHistory?.map { AppScanner.sha256(it.toByteArray()) } ?: emptyList()
-        }
-        return CertificateReport(
-            currentSigners = current,
-            rotationHistory = history,
-            multipleSigners = info.hasMultipleSigners(),
-            unknown = current.isEmpty() && history.isEmpty(),
-        )
+        val info = pi?.signingInfo ?: return InspectorLogic.signingEvidence(false, null)
+        val multiple = info.hasMultipleSigners()
+        val signatures = if (multiple) info.apkContentsSigners else info.signingCertificateHistory
+        return InspectorLogic.signingEvidence(multiple, signatures?.map { AppScanner.sha256(it.toByteArray()) })
     }
 
     private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {

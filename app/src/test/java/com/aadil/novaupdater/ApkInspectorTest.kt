@@ -46,17 +46,68 @@ class ApkInspectorTest {
         assertNull(InspectorLogic.explainPermission("android.permission.VIBRATE"))
     }
 
+    private fun lineage(vararg digests: String) = InspectorLogic.signingEvidence(false, digests.toList())
+    private fun concurrent(vararg digests: String) = InspectorLogic.signingEvidence(true, digests.toList())
+
     @Test
-    fun signerComparisonNeverGuesses() {
-        val a = setOf("AA:BB")
-        val b = setOf("CC:DD")
-        assertTrue(InspectorLogic.compareSigners(a, a).startsWith("Same signer"))
-        assertTrue(InspectorLogic.compareSigners(a, b).startsWith("Different signer"))
-        assertTrue(InspectorLogic.compareSigners(a, null).startsWith("Unknown"))
-        assertTrue(InspectorLogic.compareSigners(emptySet(), a).startsWith("Unknown"))
-        assertTrue(
-            InspectorLogic.compareSigners(setOf("AA:BB", "CC:DD"), a).startsWith("Shares a signer")
+    fun currentSignerMatchesAfterRotation() {
+        val installed = lineage("A", "B")
+        assertEquals(listOf("B"), installed.currentSigners)
+        assertEquals(listOf("A", "B"), installed.rotationHistory)
+        assertTrue(InspectorLogic.compareSigners(lineage("B"), installed).startsWith("Same signer"))
+    }
+
+    @Test
+    fun formerSignerAloneIsNotACurrentMatch() {
+        val result = InspectorLogic.compareSigners(lineage("A"), lineage("A", "B"))
+        assertTrue(result.startsWith("Different signer"))
+        assertFalse(result.contains("would refuse"))
+    }
+
+    @Test
+    fun rotatedArchiveDoesNotPredictInstallOutcome() {
+        val result = InspectorLogic.compareSigners(lineage("A", "B"), lineage("A"))
+        assertTrue(result.startsWith("Different signer"))
+        assertFalse(result.contains("would refuse"))
+    }
+
+    @Test
+    fun independentLineagesCanHaveTheSameCurrentKey() {
+        val result = InspectorLogic.compareSigners(lineage("A", "B", "C"), lineage("C"))
+        assertTrue(result.startsWith("Same signer"))
+    }
+
+    @Test
+    fun multipleSignersAreComparedAsASet() {
+        val installed = concurrent("A", "B")
+        assertTrue(installed.rotationHistory.isEmpty())
+        assertTrue(InspectorLogic.compareSigners(concurrent("B", "A"), installed).startsWith("Same signer"))
+    }
+
+    @Test
+    fun partialOverlapIsNotAnExactMatch() {
+        val result = InspectorLogic.compareSigners(concurrent("A", "B"), concurrent("A", "C"))
+        assertTrue(result.startsWith("Shares a signer"))
+    }
+
+    @Test
+    fun unrelatedSignersDiffer() {
+        assertTrue(InspectorLogic.compareSigners(lineage("A"), lineage("B")).startsWith("Different signer"))
+    }
+
+    @Test
+    fun missingOrIncompleteEvidenceCannotEstablishAMatch() {
+        val known = lineage("A")
+        assertTrue(InspectorLogic.compareSigners(known, null).startsWith("Unknown"))
+        val incomplete = listOf(
+            InspectorLogic.signingEvidence(false, null), lineage(), lineage("A", ""),
+            concurrent(), concurrent("A"), concurrent("A", "A"), concurrent("A", " "),
         )
+        for (report in incomplete) {
+            assertTrue(report.unknown)
+            assertTrue(InspectorLogic.compareSigners(report, known).startsWith("Unknown"))
+            assertTrue(InspectorLogic.compareSigners(known, report).startsWith("Unknown"))
+        }
     }
 
     @Test
