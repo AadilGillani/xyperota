@@ -1,10 +1,10 @@
 # Contributing to XyperOTA 🤝
 
-Welcome! XyperOTA is a free, open-source HyperOS companion for Xiaomi, Redmi & POCO phones, maintained by Aadil Gillani. Contributors are required and warmly welcome — small PRs count.
+Welcome! XyperOTA is a free, open-source HyperOS companion for Xiaomi, Redmi & POCO phones, maintained by Aadil Gillani. We warmly welcome contributors — small pull requests make a big difference
 
 ## Good first contributions
 - 🌍 Translate strings (Urdu, Hindi, your language)
-- 🏷️ Add/verify codenames in the device database
+- 🏷️ Add/verify codenames in the device database 
 - 📱 Test on your device and file a report
 - 📝 Fix docs/FAQ/typos, add screenshots
 - 🐛 Report bugs with device + HyperOS version

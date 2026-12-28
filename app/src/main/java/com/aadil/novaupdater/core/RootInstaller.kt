@@ -14,7 +14,7 @@ object RootInstaller {
         "/debug_ramdisk/su", "/data/adb/ksu/bin/su", "/data/adb/ap/bin/su",
     )
 
-    /** Quick check that doesn't prompt: is there an su binary at all? */
+    /** Quick check that doesn't prompt: is there a su binary at all? */
     fun suPresent(): Boolean = SU_PATHS.any { File(it).exists() }
 
     /** Asks for root (the root manager may show a prompt) and returns true if granted. */

@@ -67,7 +67,7 @@ A matching signature means the same developer, not that an update is safe. The a
 ## Build 5 decoder design (Aadil, Dec 26)
 - Colour-coded pills with "?" tooltips: OS and version, Android letter, device code (codename plus every retail name), region (and what differs), channel (unlocked XM vs carrier), and the suffix after the build such as .C07 / .D02 (meaning to be verified before it ships).
 - One shared data file with the website: android_letters, codename_map (codename, device code, marketing names, model numbers), region_codes.
-- Tooltips must warn that flashing another region's ROM can need an unlocked bootloader, wipe data or hit anti-rollback. Never call it safe.
+- Tooltips must warn that flashing another region's ROM may require an unlocked bootloader, wipe data or hit anti-rollback. Never call it safe.
 - Secret codes: only codes verified on Xiaomi/HyperOS; red warning on anything that resets, wipes or changes settings; show and copy only, never dial.
 
 ## Build 6 (Aadil picked all six, Dec 26)
