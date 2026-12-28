@@ -218,3 +218,76 @@ class UpgradeCheckTest(unittest.TestCase):
                 patch.object(check, "inspect", return_value=(18, SIGNER)), self.assertRaisesRegex(SystemExit, "PLAY missing"):
             self.cli("--check", self.folder)
         self.assertNotIn("XY_", self.output.getvalue())
+
+
+class PhoneInventoryTest(unittest.TestCase):
+    def setUp(self):
+        self.sdk = check.Sdk(Path("adb"), Path("aapt"), "java", Path("apksigner.jar"), 35)
+        self.user = "10"
+        self.paths = {FULL: "/data/app/a/base.apk", PLAY: "/data/app/b/base.apk"}
+        self.pulls = []
+
+    def adb(self, executable, *args):
+        self.assertEqual(executable, self.sdk.adb)
+        if args == ("shell", "am", "get-current-user"):
+            return self.user
+        if args == ("shell", "pm", "list", "packages", "--user", "10", PLAY):
+            return "\n".join("package:" + name for name in [*self.paths, PLAY + ".other"])
+        if args[:-1] == ("shell", "pm", "path", "--user", "10"):
+            return "package:" + self.paths[args[-1]] + "\npackage:/data/app/split_config.apk"
+        if args[0] == "pull":
+            self.assertIn(args[1], self.paths.values())
+            self.pulls.append(args[2])
+            args[2].write_bytes(b"fixture")
+            return ""
+        self.fail("Unexpected ADB operation")
+
+    def read(self, on_copy=None):
+        def inspect(apk, package, sdk):
+            self.assertEqual(apk.read_bytes(), b"fixture")
+            if on_copy:
+                on_copy(package)
+            return 16, SIGNER
+
+        with patch.object(check, "run", side_effect=self.adb), patch.object(check, "inspect", side_effect=inspect):
+            return check.baseline(self.sdk)
+
+    def tearDown(self):
+        self.assertFalse(any(p.exists() for p in self.pulls))
+
+    def test_stable_inventory_ignores_splits_and_similar_package_names(self):
+        self.assertEqual(self.read(), {"FULL": (16, SIGNER), "PLAY": (16, SIGNER)})
+        self.assertEqual(len(self.pulls), 2)
+        del self.paths[FULL]
+        self.assertEqual(self.read(), {"PLAY": (16, SIGNER)})
+        self.assertEqual(len(self.pulls), 3)
+
+    def test_profile_switch_stops_before_copying_second_edition(self):
+        def switch(package):
+            self.user = "11"
+
+        with self.assertRaisesRegex(SystemExit, "profile changed"):
+            self.read(switch)
+        self.assertEqual(len(self.pulls), 1)
+
+    def test_replaced_apk_is_rejected(self):
+        def update(package):
+            self.paths[package] = "/data/app/new/base.apk"
+
+        with self.assertRaisesRegex(SystemExit, "paths changed"):
+            self.read(update)
+
+    def test_new_or_removed_edition_invalidates_baseline(self):
+        play_path = self.paths.pop(PLAY)
+        with self.assertRaisesRegex(SystemExit, "editions"):
+            self.read(lambda package: self.paths.update({PLAY: play_path}))
+        with self.assertRaisesRegex(SystemExit, "editions"):
+            self.read(lambda package: self.paths.pop(package))
+
+    def test_ambiguous_or_partial_phone_output_stops(self):
+        full = "package:" + FULL
+        base = "package:/data/app/a/base.apk"
+        for rows in [[full + "\n" + full], [full + "\npackage:" + PLAY + " pending"],
+                     [full, base + "\nerror"], [full, base + "\n" + base], [full, ""]]:
+            with self.subTest(rows=rows), patch.object(check, "run", side_effect=rows), self.assertRaises(SystemExit):
+                check.base_paths(self.sdk.adb, self.user)

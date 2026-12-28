@@ -137,30 +137,60 @@ def inspect(apk, package, sdk, *, release=False):
     return code, signer
 
 
+def active_user(adb):
+    user = run(adb, "shell", "am", "get-current-user")
+    if not re.fullmatch(r"[0-9]+", user):
+        raise SystemExit("STOP. Cannot determine the active Android profile.")
+    return user
+
+
+def base_paths(adb, user):
+    """Read only the exact Full and Play package paths for this profile."""
+    packages = run(adb, "shell", "pm", "list", "packages", "--user", user, "com.aadil.turboenhancer").splitlines()
+    if any(not re.fullmatch(r"package:[A-Za-z0-9_.]+", line) for line in packages):
+        raise SystemExit("STOP. Cannot check installed applications in this profile.")
+    bases = {}
+    for edition, package in PACKAGES.items():
+        count = packages.count("package:" + package)
+        if not count:
+            continue
+        if count != 1:
+            raise SystemExit("STOP. Duplicate package in phone inventory.")
+        paths = run(adb, "shell", "pm", "path", "--user", user, package).splitlines()
+        if any(not re.fullmatch(r"package:/\S+\.apk", line) for line in paths):
+            raise SystemExit("STOP. Cannot read installed APK paths.")
+        base = [line[8:] for line in paths if line.endswith("/base.apk")]
+        if len(base) != 1:
+            raise SystemExit("STOP. Cannot identify one installed base APK.")
+        bases[edition] = base[0]
+    return bases
+
+
 def baseline(sdk):
     if sdk.phone_api is None:
         raise SystemExit("STOP. A phone baseline requires an authorized device.")
     adb = sdk.adb
-    user = run(adb, "shell", "am", "get-current-user")
-    if not user.isdecimal():
-        raise SystemExit("Cannot determine the active Android profile.")
-    packages = run(adb, "shell", "pm", "list", "packages", "--user", user, "com.aadil.turboenhancer").splitlines()
-    if any(not line.startswith("package:") for line in packages):
-        raise SystemExit("Cannot check installed applications in this profile.")
+    user = active_user(adb)
+
+    def require_same_profile():
+        if active_user(adb) != user:
+            raise SystemExit("STOP. Active Android profile changed. Repeat the check.")
+
+    bases = base_paths(adb, user)
+    if not bases:
+        raise SystemExit("Neither edition found. Check the active phone profile.")
     result = {}
     with tempfile.TemporaryDirectory() as temp:
-        for edition, package in PACKAGES.items():
-            if "package:" + package not in packages:
-                continue
-            paths = run(adb, "shell", "pm", "path", "--user", user, package).splitlines()
-            base = [s[8:] for s in paths if s.startswith("package:/") and s.endswith("/base.apk")]
-            if len(base) != 1:
-                raise SystemExit("Cannot identify one installed base APK. Stop here.")
+        for edition, path in bases.items():
+            require_same_profile()
             apk = Path(temp) / (edition + ".apk")
-            run(adb, "pull", base[0], apk)
-            result[edition] = inspect(apk, package, sdk)
-    if not result:
-        raise SystemExit("Neither edition found. Check the active phone profile.")
+            run(adb, "pull", path, apk)
+            result[edition] = inspect(apk, PACKAGES[edition], sdk)
+    # APK verification can take long enough for a profile switch or app update.
+    require_same_profile()
+    if base_paths(adb, user) != bases:
+        raise SystemExit("STOP. Installed editions or APK paths changed. Repeat the check.")
+    require_same_profile()
     return result
 
 

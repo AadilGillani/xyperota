@@ -59,6 +59,8 @@ python v15_baseline.py
 
 The helper reads the two package paths and copies only the installed base APKs to a temporary local directory. It verifies their signatures and removes the temporary copies. It does not upload anything or touch your app data. Disconnect USB debugging when finished.
 
+Keep the same phone and profile active throughout the check. The helper rechecks the active profile, installed editions and base APK paths after reading the copies. If they change or the inventory is ambiguous, it stops. Wait for app updates to finish and repeat the check. These snapshots cannot detect every intervening change. Repeat the check if the phone or installed apps change later.
+
 Only a successful phone check without arguments prints the two `XY_…_BASELINE` settings. If signing certificates differ or the public test key is present, the helper displays the installed version codes and public certificate fingerprints for diagnosis and stops. Never turn those diagnostic lines into settings. Neither `--diagnose` nor `--check` produces CI settings.
 
 * If it prints **STOP**, do not enter credentials or uninstall anything. The public test certificate is `18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f`. A different release key cannot directly update a copy signed with it. Keep the existing install and obtain a same-signer diagnosis.
