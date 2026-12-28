@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aadil.novaupdater.community.Community
+import com.aadil.novaupdater.community.Directory
+import kotlinx.coroutines.CancellationException
 import com.aadil.novaupdater.community.CommunityRepo
 import com.aadil.novaupdater.community.CommunityViewModel
 import com.aadil.novaupdater.community.Feed
@@ -140,7 +142,12 @@ fun CommunityScreen(cvm: CommunityViewModel = viewModel()) {
     val message by cvm.message.collectAsState()
 
     Box(Modifier.fillMaxSize()) {
-        if (!Supa.configured) NotSetUp() else CommunityHome(cvm, nav)
+        val directory by cvm.directory.collectAsState()
+        if (!Supa.configured) NotSetUp() else when (val data = directory) {
+            Directory.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Accent)
+            Directory.Standard -> CommunityHome(cvm, nav)
+            is Directory.Browse -> BrowseGroups(data, cvm, nav)
+        }
 
         // Every open page, newest on top.
         nav.stack.forEach { page -> CommunityPageHost(page, cvm, nav) }
@@ -307,7 +314,8 @@ private fun PhoneCard(c: Community, joined: Boolean, onOpen: () -> Unit, onJoin:
             Column(Modifier.weight(1f)) {
                 Text("Your phone", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
                 Text(c.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${c.members} members · ${c.posts} posts", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                val counts = listOfNotNull(c.members?.let { "$it members" }, c.posts?.let { "$it posts" })
+                if (counts.isNotEmpty()) Text(counts.joinToString(" · "), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
             if (!joined) PillButton("Join", onJoin)
         }
@@ -333,16 +341,19 @@ fun PostList(
     val scope = rememberCoroutineScope()
 
     suspend fun load(reset: Boolean) {
-        if (feed == null) { posts.clear(); done = true; return }
-        loading = true
         error = null
+        if (reset) posts.clear()
+        if (feed == null) { loading = false; done = true; return }
+        loading = true
         try {
             val page = CommunityRepo.posts(feed, sort, if (reset) 0 else posts.size, members.keys)
             if (reset) posts.clear()
             posts.addAll(page.filter { p -> posts.none { it.id == p.id } })
             done = page.size < CommunityRepo.PAGE
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            error = e.message
+            error = "Posts are currently unavailable. Tap to retry."
         } finally {
             loading = false
         }
@@ -587,8 +598,14 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
     var sort by remember { mutableStateOf(Sort.HOT) }
     var ratings by remember { mutableStateOf<List<com.aadil.novaupdater.community.BuildRating>>(emptyList()) }
     var editing by remember { mutableStateOf(false) }
-    LaunchedEffect(id) {
-        c = runCatching { CommunityRepo.community(id) }.getOrNull()
+    var retry by remember(id) { mutableStateOf(0) }
+    var failed by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id, retry) {
+        failed = false
+        c = try { CommunityRepo.community(id) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+        if (c == null) { failed = true; return@LaunchedEffect }
         mods = runCatching { CommunityRepo.moderators(id) }.getOrDefault(emptyList())
         c?.codename?.let { code -> ratings = runCatching { CommunityRepo.buildRatings(code) }.getOrDefault(emptyList()) }
     }
@@ -606,7 +623,10 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
     }) {
         val cc = c
         if (cc == null) {
-            Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Nova.Accent) }
+            Box(Modifier.fillMaxWidth().padding(30.dp), contentAlignment = Alignment.Center) {
+                if (failed) TextButton(onClick = { retry++ }) { Text("Group unavailable. Retry") }
+                else CircularProgressIndicator(color = Nova.Accent)
+            }
             return@FullPage
         }
         Box(Modifier.weight(1f)) {
@@ -616,7 +636,7 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
                         Column(Modifier.weight(1f)) {
                             Text(cc.name, color = Nova.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                listOfNotNull(cc.codename, "${cc.members} members", "${cc.posts} posts").joinToString(" · "),
+                                listOfNotNull(cc.codename, cc.members?.let { "$it members" }, cc.posts?.let { "$it posts" }).joinToString(" · "),
                                 color = Nova.TextDim, fontSize = 13.sp,
                             )
                         }
@@ -699,9 +719,22 @@ fun DirectoryPage(cvm: CommunityViewModel, nav: CNav) {
     var query by remember { mutableStateOf("") }
     var list by remember { mutableStateOf<List<Community>>(emptyList()) }
     var tab by remember { mutableStateOf("Phones") }
-    LaunchedEffect(query) {
+    var retry by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(query, retry) {
+        loading = true
+        error = null
+        list = emptyList()
         kotlinx.coroutines.delay(250)
-        list = runCatching { CommunityRepo.communities(query) }.getOrDefault(emptyList())
+        try {
+            list = CommunityRepo.communities(query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = if (e is Supa.ApiError && e.status in listOf(401, 403)) "Directory access is restricted."
+                else "Could not load the directory."
+        } finally { loading = false }
     }
     FullPage("All communities", { nav.back() }) {
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -723,14 +756,17 @@ fun DirectoryPage(cvm: CommunityViewModel, nav: CNav) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(c.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                            Text(listOfNotNull(c.codename, "${c.members} members").joinToString(" · "), color = Nova.TextDim, fontSize = 12.sp)
+                            Text(c.codename ?: c.slug, color = Nova.TextDim, fontSize = 12.sp)
                         }
                         if (c.id in members) Text("Joined", color = Nova.Green, fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            if (shown.isEmpty()) item {
+            if (loading) item { CircularProgressIndicator(color = Nova.Accent) }
+            else if (error != null) item {
+                TextButton(onClick = { retry++ }) { Text("$error Retry") }
+            } else if (shown.isEmpty()) item {
                 Text(
                     if (tab == "Phones") "No community for that phone yet. It starts when an owner of the phone signs in."
                     else "Nothing here yet.",

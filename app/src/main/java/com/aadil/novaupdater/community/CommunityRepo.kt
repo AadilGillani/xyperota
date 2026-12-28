@@ -103,12 +103,12 @@ object CommunityRepo {
 
     suspend fun myProfile(): Profile? {
         val s = Supa.session ?: return null
-        val a = Supa.select("profiles", "id=eq.${s.userId}&select=*")
+        val a = Supa.select("profiles", "id=eq.${s.userId}&select=$MY_PROFILE_FIELDS")
         return if (a.length() == 0) null else parseProfile(a.getJSONObject(0))
     }
 
     suspend fun profileByName(username: String): Profile? {
-        val a = Supa.select("profiles", "username=eq.${Supa.enc(username)}&select=*")
+        val a = Supa.select("profiles", "username=eq.${Supa.enc(username)}&select=$PUBLIC_PROFILE_FIELDS")
         return if (a.length() == 0) null else parseProfile(a.getJSONObject(0))
     }
 
@@ -133,7 +133,7 @@ object CommunityRepo {
     // ----- Communities -----
 
     suspend fun communities(search: String? = null): List<Community> {
-        val q = StringBuilder("select=*&order=member_count.desc,name.asc&limit=200")
+        val q = StringBuilder("select=id,slug,kind,name,codename,description&order=name.asc,id.asc&limit=200")
         if (!search.isNullOrBlank()) {
             val t = Supa.enc("*${search.trim().replace(",", " ")}*")
             q.append("&or=(name.ilike.$t,codename.ilike.$t,slug.ilike.$t)")
@@ -370,7 +370,7 @@ object CommunityRepo {
     }
 
     suspend fun profileById(id: String): Profile? {
-        val a = Supa.select("profiles", "id=eq.$id&select=*")
+        val a = Supa.select("profiles", "id=eq.$id&select=$PUBLIC_PROFILE_FIELDS")
         return if (a.length() == 0) null else parseProfile(a.getJSONObject(0))
     }
 

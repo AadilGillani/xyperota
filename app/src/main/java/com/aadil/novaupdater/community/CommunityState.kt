@@ -8,6 +8,8 @@ import com.aadil.novaupdater.core.DeviceInfoReader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 
 /** Who you are in Communities and what you've joined, shared by every Communities screen. */
 class CommunityViewModel(app: Application) : AndroidViewModel(app) {
@@ -43,6 +45,10 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading
 
+    private val _directory = MutableStateFlow<Directory>(Directory.Loading)
+    internal val directory: StateFlow<Directory> = _directory
+    private var refreshJob: Job? = null
+
     init {
         Supa.init(app)
         refresh()
@@ -65,10 +71,21 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() {
         if (!Supa.configured) return
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _loading.value = true
             try {
                 _signedIn.value = Supa.session != null
+                if (_directory.value != Directory.Standard) {
+                    val result = loadDirectory()
+                    _directory.value = result
+                    if (result != Directory.Standard) {
+                        _profile.value = null
+                        _members.value = emptyMap()
+                        _needsUsername.value = false
+                        return@launch
+                    }
+                }
                 val p = if (Supa.session != null) CommunityRepo.myProfile() else null
                 _profile.value = p
                 _needsUsername.value = Supa.session != null && p == null
@@ -79,11 +96,14 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
                 _unread.value = if (p != null) runCatching { CommunityRepo.unreadCount() }.getOrDefault(0) else 0
                 // Your phone's community is joined for you the first time you sign in.
                 val phone = _myPhone.value
-                if (p != null && phone != null && phone.id !in _members.value && !autoJoinDone()) {
-                    runCatching { CommunityRepo.join(phone.id) }
-                    markAutoJoined()
-                    _members.value = CommunityRepo.memberships()
+                if (p != null && phone != null) {
+                    rememberPhoneMembership(autoJoinDone(p.id), phone.id in _members.value, join = {
+                        CommunityRepo.join(phone.id)
+                        _members.value = CommunityRepo.memberships()
+                    }, remember = { markAutoJoined(p.id) })
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 say(e.message)
             } finally {
@@ -93,12 +113,12 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun prefs() = getApplication<Application>().getSharedPreferences("community_prefs", 0)
-    private fun autoJoinDone() = prefs().getBoolean("auto_joined_${Supa.session?.userId}", false)
-    private fun markAutoJoined() = prefs().edit().putBoolean("auto_joined_${Supa.session?.userId}", true).apply()
+    private fun autoJoinDone(user: String) = prefs().getBoolean("auto_joined_$user", false)
+    private fun markAutoJoined(user: String) = prefs().edit().putBoolean("auto_joined_$user", true).apply()
 
     fun afterSignIn() {
         refresh()
-        CommunityInboxWorker.schedule(getApplication())
+        if (_directory.value == Directory.Standard) CommunityInboxWorker.schedule(getApplication())
     }
 
     fun createProfile(username: String, onDone: () -> Unit) = act(then = { refresh(); onDone() }) {
@@ -107,10 +127,11 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleJoin(c: Community) {
-        if (Supa.session == null) { say("Sign in to join communities"); return }
+        val user = Supa.session?.userId ?: run { say("Sign in to join communities"); return }
         val joined = c.id in _members.value
         act(then = { _members.value = CommunityRepo.memberships() }) {
             if (joined) CommunityRepo.leave(c.id) else CommunityRepo.join(c.id)
+            if (c.id == _myPhone.value?.id) markAutoJoined(user)
         }
     }
 

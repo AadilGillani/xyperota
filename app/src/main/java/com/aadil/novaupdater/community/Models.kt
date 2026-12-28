@@ -13,10 +13,10 @@ data class Community(
     val codename: String?,
     val description: String?,
     val rules: String?,
-    val members: Int,
-    val posts: Int,
+    val members: Int?,
+    val posts: Int?,
 ) {
-    val isDevice get() = kind == "device"
+    val isDevice get() = kind == "device" || kind == "phone"
 }
 
 data class Membership(val communityId: Long, val role: String, val notify: Boolean) {
@@ -143,13 +143,13 @@ private fun <T> JSONArray.mapObj(f: (JSONObject) -> T): List<T> = (0 until lengt
 fun parseCommunities(a: JSONArray) = a.mapObj {
     Community(
         it.getLong("id"), it.getString("slug"), it.optString("kind", "device"), it.getString("name"),
-        it.str("codename"), it.str("description"), it.str("rules"), it.optInt("member_count"), it.optInt("post_count"),
+        it.str("codename"), it.str("description"), it.str("rules"), it.str("member_count")?.toIntOrNull(), it.str("post_count")?.toIntOrNull(),
     )
 }
 
 fun parseProfile(o: JSONObject) = Profile(
     o.getString("id"), o.getString("username"), o.str("display_name"), o.str("bio"), o.str("device_codename"),
-    o.str("device_name"), o.optString("role", "user"), o.optInt("karma"), !o.isNull("accepted_rules_at"),
+    o.str("device_name"), o.optString("role", "user"), o.optInt("karma"), o.str("accepted_rules_at") != null,
     o.str("banned_until"), o.optString("created_at"),
 )
 

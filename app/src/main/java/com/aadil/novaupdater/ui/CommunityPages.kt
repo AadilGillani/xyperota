@@ -516,7 +516,7 @@ fun SignInPage(cvm: CommunityViewModel, nav: CNav) {
         Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(20.dp)) {
             Text("Join the community for your phone", color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text("Reading is open to everyone. Sign in to post, comment, vote and join communities. Your email or phone number is never shown to others.",
+            Text("You can browse the directory without an account. Available posting and membership features depend on the server.",
                 color = Nova.TextDim, fontSize = 14.sp)
             Spacer(Modifier.height(20.dp))
             when (mode) {
@@ -647,7 +647,12 @@ fun RulesPage(cvm: CommunityViewModel, nav: CNav) {
                     Text("I've read the rules and will follow them", color = Nova.Text, fontSize = 14.sp)
                 }
                 GradientButton("Agree and continue", Modifier.fillMaxWidth(), enabled = agree) {
-                    cvm.act(success = "Thanks. You can post now.", then = { cvm.refresh(); nav.back() }) { CommunityRepo.acceptRules() }
+                    cvm.act(then = { cvm.refresh(); nav.back() }) {
+                        CommunityRepo.acceptRules()
+                        if (CommunityRepo.myProfile()?.acceptedRules != true) {
+                            throw Supa.ApiError(0, "Could not confirm rules acceptance. Please retry.")
+                        }
+                    }
                 }
             }
         }
