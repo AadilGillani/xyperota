@@ -219,13 +219,13 @@ def main():
     installed = baseline(sdk)
     if any(not 1 <= code < 2_100_000_000 for code, _ in installed.values()):
         raise SystemExit("STOP. Installed version code is outside the test workflow's range. Keep the installed copy.")
-    for edition in PACKAGES:
-        val = "{}:{}".format(*installed[edition]) if edition in installed else "absent"
-        print(f"XY_{edition}_BASELINE={val}")
     signers = {cert for _, cert in installed.values()}
-    if PUBLIC_TEST in signers:
-        raise SystemExit("STOP. Installed public test key. Do not enter a different release key or uninstall.")
-    if len(signers) != 1:
+    if PUBLIC_TEST in signers or len(signers) != 1:
+        # Keep the local diagnosis available without emitting workflow assignments.
+        for edition, (code, cert) in installed.items():
+            print(f"Installed {edition} versionCode={code}, certificate SHA-256={cert}")
+        if PUBLIC_TEST in signers:
+            raise SystemExit("STOP. Installed public test key. Do not enter a different release key or uninstall.")
         raise SystemExit("STOP. Installed editions use different signers. No shared-key build.")
     if args.check is not None:
         expected = max([17] + [code for code, _ in installed.values()]) + 1
@@ -234,6 +234,12 @@ def main():
             if not apk.is_file() or inspect(apk, package, sdk, release=True) != (expected, next(iter(signers))):
                 raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
         print("Both files verified against the baseline. Update only an installed edition. No install performed.")
+        return
+
+    # Only a successful, standalone phone check should supply CI settings.
+    for edition in PACKAGES:
+        val = "{}:{}".format(*installed[edition]) if edition in installed else "absent"
+        print(f"XY_{edition}_BASELINE={val}")
 
 
 if __name__ == "__main__":

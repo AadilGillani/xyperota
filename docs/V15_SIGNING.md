@@ -57,7 +57,9 @@ Use a trusted computer with Python 3, JDK 17, Android SDK Platform Tools and Bui
 python v15_baseline.py
 ```
 
-The helper reads the two package paths and copies only the installed base APKs to a temporary local directory. It verifies their signatures, reports the two public baselines and removes the temporary copies. It does not upload anything or touch your app data. Disconnect USB debugging when finished.
+The helper reads the two package paths and copies only the installed base APKs to a temporary local directory. It verifies their signatures and removes the temporary copies. It does not upload anything or touch your app data. Disconnect USB debugging when finished.
+
+Only a successful phone check without arguments prints the two `XY_…_BASELINE` settings. If signing certificates differ or the public test key is present, the helper displays the installed version codes and public certificate fingerprints for diagnosis and stops. Never turn those diagnostic lines into settings. Neither `--diagnose` nor `--check` produces CI settings.
 
 * If it prints **STOP**, do not enter credentials or uninstall anything. The public test certificate is `18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f`. A different release key cannot directly update a copy signed with it. Keep the existing install and obtain a same-signer diagnosis.
 * If the two installed editions use different certificates, separate signing arrangements need review. If Google Play manages signing, compare against the **app signing** certificate, not an upload key.

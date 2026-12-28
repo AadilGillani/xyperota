@@ -125,6 +125,47 @@ class UpgradeCheckTest(unittest.TestCase):
                 self.cli()
         self.assertNotIn("XY_", self.output.getvalue())
 
+    def test_setup_emits_a_pair_only_for_an_eligible_baseline(self):
+        for installed, full, play in [
+            ({"FULL": (16, SIGNER)}, f"16:{SIGNER}", "absent"),
+            ({"PLAY": (17, SIGNER)}, "absent", f"17:{SIGNER}"),
+            ({"FULL": (18, SIGNER), "PLAY": (17, SIGNER)}, f"18:{SIGNER}", f"17:{SIGNER}"),
+        ]:
+            self.output = StringIO()
+            with self.subTest(editions=list(installed)), patch.object(check, "tools", return_value=self.sdk), \
+                    patch.object(check, "baseline", return_value=installed):
+                self.cli()
+                self.assertEqual(self.output.getvalue().splitlines(), [
+                    f"XY_FULL_BASELINE={full}", f"XY_PLAY_BASELINE={play}",
+                ])
+
+    def test_ineligible_signers_produce_no_copyable_ci_settings(self):
+        for installed, reason in [
+            ({"FULL": (16, check.PUBLIC_TEST)}, "public test key"),
+            ({"PLAY": (17, check.PUBLIC_TEST)}, "public test key"),
+            ({"FULL": (16, SIGNER), "PLAY": (17, "cd" * 32)}, "different signers"),
+        ]:
+            self.output = StringIO()
+            with self.subTest(editions=list(installed)), patch.object(check, "tools", return_value=self.sdk), \
+                    patch.object(check, "baseline", return_value=installed):
+                with self.assertRaisesRegex(SystemExit, reason):
+                    self.cli()
+                self.assertNotIn("XY_", self.output.getvalue())
+                for edition, (code, digest) in installed.items():
+                    self.assertIn(f"Installed {edition} versionCode={code}", self.output.getvalue())
+                    self.assertIn(digest, self.output.getvalue())
+
+    def test_mismatched_second_file_emits_no_settings_or_success(self):
+        for edition in ("full", "play"):
+            (self.folder / f"app-{edition}-release-test.apk").touch()
+        with patch.object(check, "tools", return_value=self.sdk), \
+                patch.object(check, "baseline", return_value={"FULL": (16, SIGNER)}), \
+                patch.object(check, "inspect", side_effect=[(18, SIGNER), (18, "cd" * 32)]), \
+                self.assertRaisesRegex(SystemExit, "PLAY missing or wrong"):
+            self.cli("--check", self.folder)
+        self.assertNotIn("XY_", self.output.getvalue())
+        self.assertNotIn("Both files verified", self.output.getvalue())
+
     def test_check_applies_release_policy_to_both_files(self):
         for ed in ("full", "play"):
             (self.folder / f"app-{ed}-release-test.apk").touch()
@@ -133,6 +174,8 @@ class UpgradeCheckTest(unittest.TestCase):
                 patch.object(check, "identity", side_effect=[(FULL, 18, SIGNER), (PLAY, 18, SIGNER)]) as read:
             self.cli("--check", self.folder)
         self.assertEqual([c.kwargs for c in read.call_args_list], [{"release": True}, {"release": True}])
+        self.assertIn("Both files verified", self.output.getvalue())
+        self.assertNotIn("XY_", self.output.getvalue())
 
     def test_incomplete_and_ambiguous_inputs_stop(self):
         row = f"package: name='{FULL}' versionCode='16'"
@@ -166,6 +209,7 @@ class UpgradeCheckTest(unittest.TestCase):
                 patch.object(check, "inspect") as inspect, self.assertRaisesRegex(SystemExit, "public test key"):
             self.cli("--check", self.folder)
         inspect.assert_not_called()
+        self.assertNotIn("XY_", self.output.getvalue())
 
     def test_release_mode_still_requires_both_editions(self):
         (self.folder / "app-full-release-test.apk").touch()
@@ -173,3 +217,4 @@ class UpgradeCheckTest(unittest.TestCase):
                 patch.object(check, "baseline", return_value={"FULL": (16, SIGNER)}), \
                 patch.object(check, "inspect", return_value=(18, SIGNER)), self.assertRaisesRegex(SystemExit, "PLAY missing"):
             self.cli("--check", self.folder)
+        self.assertNotIn("XY_", self.output.getvalue())
