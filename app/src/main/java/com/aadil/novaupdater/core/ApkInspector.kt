@@ -50,7 +50,11 @@ data class CertificateReport(
 data class ApkFilePart(val name: String, val bytes: Long)
 
 /** Only a picked APK has a single file digest. The installed app may consist of several splits. */
-data class PickedApkEvidence(val fileSha256: String, val installed: InstalledApkBaseline?)
+data class PickedApkEvidence(
+    val fileSha256: String,
+    val installed: InstalledApkBaseline?,
+    val dexScan: DexScan? = null,
+)
 
 data class InstalledApkBaseline(
     val versionName: String?,
@@ -118,7 +122,7 @@ object InspectorLogic {
         if (!componentsAvailable) return "Unknown — no component names were available to check."
         val count = matches.map { it.label }.distinct().size
         return when (count) {
-            0 -> "No known SDK names matched. Hidden or renamed trackers can still be present."
+            0 -> "No component names matched. Hidden or renamed trackers can still be present."
             1 -> "Component names suggest one possible tracker SDK."
             else -> "Component names suggest $count possible tracker SDKs."
         }
@@ -193,9 +197,13 @@ class ApkInspectorRepository(private val context: Context) {
                 parts = listOf(ApkFilePart(displayName, temp.length())),
                 packageInfo = archiveInfo,
                 grantedFlags = null, // A picked file has no grants; requests only.
-                picked = PickedApkEvidence(sha256, installed?.let {
-                    InstalledApkBaseline(it.versionName, AppScanner.longVersionCode(it), certificateReport(it))
-                }),
+                picked = PickedApkEvidence(
+                    fileSha256 = sha256,
+                    installed = installed?.let {
+                        InstalledApkBaseline(it.versionName, AppScanner.longVersionCode(it), certificateReport(it))
+                    },
+                    dexScan = DexSdkHints.scan(temp),
+                ),
             )
         }
     }
@@ -302,7 +310,7 @@ internal suspend fun <T> withInspectionCopy(
     cacheDir: File,
     openStream: () -> InputStream?,
     limit: Long = InspectorLogic.MAX_APK_BYTES,
-    inspect: (File, String) -> T,
+    inspect: suspend (File, String) -> T,
 ): T {
     val jobContext = currentCoroutineContext()
     jobContext.ensureActive()
