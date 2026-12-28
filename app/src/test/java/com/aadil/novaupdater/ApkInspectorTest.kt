@@ -1,6 +1,9 @@
 package com.aadil.novaupdater
 
 import com.aadil.novaupdater.core.InspectorLogic
+import com.aadil.novaupdater.core.SignerReference
+import com.aadil.novaupdater.core.SignerReference.Record
+import com.aadil.novaupdater.core.SignerReference.Result
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -108,6 +111,79 @@ class ApkInspectorTest {
             assertTrue(InspectorLogic.compareSigners(report, known).startsWith("Unknown"))
             assertTrue(InspectorLogic.compareSigners(known, report).startsWith("Unknown"))
         }
+    }
+
+    private val first = "a1".repeat(32)
+    private val second = "b2".repeat(32)
+    private val separated = first.uppercase().chunked(2).joinToString(":")
+    private val records = mapOf(
+        "example.one" to Record(setOf(first), "test fixture"),
+        "example.both" to Record(setOf(first, second), "test fixture"),
+    )
+
+    @Test
+    fun referenceIsScopedToPackageAndRequiresEvidence() {
+        assertEquals(Result.UNLISTED, SignerReference.compare("example.other", lineage(first), records))
+        assertEquals(Result.UNLISTED, SignerReference.compare("example.one", lineage(first)))
+        assertEquals(Result.MISSING, SignerReference.compare("example.one", lineage(), records))
+    }
+
+    @Test
+    fun referenceUsesOnlyCurrentSignerAcrossRotation() {
+        assertEquals(Result.MATCH, SignerReference.compare("example.one", lineage(second, separated), records))
+        assertEquals(Result.DIFFERENT, SignerReference.compare("example.one", lineage(first, second), records))
+    }
+
+    @Test
+    fun referenceRequiresAnExactSetOfSimultaneousSigners() {
+        val both = concurrent(second, separated)
+        assertEquals(Result.MATCH, SignerReference.compare("example.both", both, records))
+        assertEquals(Result.DIFFERENT, SignerReference.compare("example.one", both, records))
+        assertEquals(Result.DIFFERENT, SignerReference.compare("example.both", lineage(first), records))
+        assertEquals(Result.MISSING, SignerReference.compare("example.one", concurrent(first, separated), records))
+    }
+
+    @Test
+    fun invalidOrUnsourcedRecordsCannotProduceAMatch() {
+        val broken = listOf(
+            Record(emptySet(), "test fixture"), Record(setOf(first), ""),
+            Record(setOf(first, separated), "test fixture"), Record(setOf("ab"), "test fixture"),
+        )
+        for (record in broken) {
+            val db = mapOf("example.one" to record)
+            assertEquals(Result.UNLISTED, SignerReference.compare("example.one", lineage(first), db))
+        }
+        for (bad in listOf("ab", "z".repeat(64), "$first:", ":$first", first + "\n")) {
+            assertEquals(Result.MISSING, SignerReference.compare("example.one", lineage(bad), records))
+        }
+    }
+
+    @Test
+    fun publicTestSignerCannotBecomeAProductionReference() {
+        val test = SignerReference.TEST_CERT
+        val printed = test.uppercase().chunked(2).joinToString(":")
+        for (pkg in listOf("com.aadil.turboenhancer", "com.aadil.turboenhancer.full")) {
+            val db = mapOf(pkg to Record(setOf(test), "incorrectly trusted"))
+            assertEquals(Result.TEST, SignerReference.compare(pkg, lineage(printed), db))
+            assertEquals(Result.TEST, SignerReference.compare(pkg, concurrent(first, printed)))
+            assertEquals(Result.UNLISTED, SignerReference.compare(pkg, lineage(first), db))
+        }
+    }
+
+    @Test
+    fun trackerSummaryDistinguishesMissingComponentsFromNoMatches() {
+        assertTrue(InspectorLogic.trackerSummary(false, emptyList()).startsWith("Unknown"))
+        val noHits = InspectorLogic.trackerSummary(true, emptyList())
+        assertTrue(noHits.contains("can still be present"))
+    }
+
+    @Test
+    fun trackerSummaryCountsDistinctSdkHints() {
+        val names = listOf("com.adjust.sdk.One", "com.adjust.sdk.Two")
+        val one = InspectorLogic.trackerMatches(names)
+        val two = InspectorLogic.trackerMatches(names + "io.branch.Example")
+        assertTrue(InspectorLogic.trackerSummary(true, one).contains("one possible"))
+        assertTrue(InspectorLogic.trackerSummary(true, two).contains("2 possible"))
     }
 
     @Test

@@ -58,6 +58,7 @@ data class InspectorReport(
     /** Plain-words signer comparison against the installed copy, or "unknown" wording. */
     val signerComparison: String,
     val installedVersionName: String?,
+    val trackerSummary: String,
 )
 
 /** Pure, unit-testable inspector logic. No Android calls in here. */
@@ -83,6 +84,17 @@ object InspectorLogic {
      */
     fun trackerMatches(componentNames: Collection<String>): List<TrackerMatch> =
         Trackers.detectDetailed(componentNames)
+
+    /** Empty component lists and readable lists with no rule hits carry different evidence. */
+    fun trackerSummary(componentsAvailable: Boolean, matches: List<TrackerMatch>): String {
+        if (!componentsAvailable) return "Unknown — no component names were available to check."
+        val count = matches.map { it.label }.distinct().size
+        return when (count) {
+            0 -> "No known SDK names matched. Hidden or renamed trackers can still be present."
+            1 -> "Component names suggest one possible tracker SDK."
+            else -> "Component names suggest $count possible tracker SDKs."
+        }
+    }
 
     /** Sensitive-permission explanation, or null when the permission is not sensitive. */
     fun explainPermission(permission: String): Pair<String, String>? =
@@ -215,6 +227,7 @@ class ApkInspectorRepository(private val context: Context) {
             val (title, explanation) = InspectorLogic.explainPermission(perm) ?: return@mapNotNull null
             PermissionRisk(perm, title, explanation, grantedFlags?.get(perm))
         }.sortedBy { it.title }
+        val matches = InspectorLogic.trackerMatches(components)
         val certificates = certificateReport(packageInfo)
         val installedCertificates = if (installed === packageInfo) certificates else certificateReport(installed)
         return InspectorReport(
@@ -223,10 +236,11 @@ class ApkInspectorRepository(private val context: Context) {
             parts = parts,
             totalBytes = parts.sumOf { it.bytes },
             permissionRisks = risks,
-            trackerMatches = InspectorLogic.trackerMatches(components),
+            trackerMatches = matches,
             certificates = certificates,
             signerComparison = InspectorLogic.compareSigners(certificates, installedCertificates),
             installedVersionName = installed?.versionName,
+            trackerSummary = InspectorLogic.trackerSummary(components.isNotEmpty(), matches),
         )
     }
 
