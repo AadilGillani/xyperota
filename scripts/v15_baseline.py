@@ -10,6 +10,8 @@ import tempfile
 from typing import NamedTuple, Optional
 
 PACKAGES = {"FULL": "com.aadil.turboenhancer.full", "PLAY": "com.aadil.turboenhancer"}
+# Keep the local artifact check aligned with the pinned v15-release-test workflow.
+RELEASE_VERSIONS = {PACKAGES["FULL"]: "1.5.0-test.2", PACKAGES["PLAY"]: "1.5.0-test.2-play"}
 PUBLIC_TEST = "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f"
 
 
@@ -70,7 +72,38 @@ def certificate(apk, sdk, api=None):
     return digests[0].lower()
 
 
-def identity(apk, sdk):
+def manifest_number(tree, field, types, default=None):
+    """Read a literal Android integer or boolean from Build Tools' aapt dump xmltree."""
+    rows = re.findall(rf"^[ \t]*A: android:{field}\b(.*)$", tree, re.M)
+    if not rows and default is not None:
+        return default
+    if len(rows) == 1:
+        match = re.fullmatch(
+            r"(?:\(0x[\da-fA-F]+\))?=\(type (0x[\da-fA-F]+)\)(0x[\da-fA-F]{1,8})", rows[0].strip())
+        if match and int(match[1], 16) in types:
+            return int(match[2], 16)
+    raise SystemExit(f"STOP. Cannot verify manifest attribute {field}.")
+
+
+def manifest_version(tree, header, package, code, release):
+    if not all(re.search(rf"^[ \t]*E: {element}\b", tree, re.M) for element in ("manifest", "application")):
+        raise SystemExit("STOP. Incomplete APK manifest.")
+    # aapt badging can omit versionCodeMajor. Android places it in the upper 32 bits.
+    low = manifest_number(tree, "versionCode", (0x10, 0x11))
+    high = manifest_number(tree, "versionCodeMajor", (0x10, 0x11), default=0)
+    if low != code or high > 0x7fffffff:
+        raise SystemExit("STOP. Inconsistent or unsupported APK version code.")
+    if release:
+        expected = RELEASE_VERSIONS[package]
+        if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
+            raise SystemExit(f"STOP. Expected release test version {expected}.")
+        for field in ("debuggable", "testOnly", "isSplitRequired"):
+            if manifest_number(tree, field, (0x12,), default=0):
+                raise SystemExit(f"STOP. Release test APK has {field} enabled.")
+    return (high << 32) | low
+
+
+def identity(apk, sdk, *, release=False):
     """Read the actual application ID and version code, regardless of file name."""
     if not apk.is_file():
         raise SystemExit("STOP. Expected a local APK file.")
@@ -89,11 +122,16 @@ def identity(apk, sdk):
         raise SystemExit("STOP. Expected a Full or Play XyperOTA APK.")
     if " split='" in row.splitlines()[0]:
         raise SystemExit("STOP. A split APK cannot be checked on its own.")
-    return info[1], int(info[2]), default
+    try:
+        manifest = run(sdk.aapt, "dump", "xmltree", apk, "AndroidManifest.xml")
+    except (OSError, SystemExit):
+        raise SystemExit("STOP. Cannot read the APK manifest with Android Build Tools.") from None
+    code = manifest_version(manifest, row.splitlines()[0], info[1], int(info[2]), release)
+    return info[1], code, default
 
 
-def inspect(apk, package, sdk):
-    actual, code, signer = identity(apk, sdk)
+def inspect(apk, package, sdk, *, release=False):
+    actual, code, signer = identity(apk, sdk, release=release)
     if actual != package:
         raise SystemExit(f"Could not verify the expected package {package}.")
     return code, signer
@@ -179,6 +217,8 @@ def main():
         return diagnose(args.diagnose, args.against, tools(require_adb=args.against is None))
     sdk = tools()
     installed = baseline(sdk)
+    if any(not 1 <= code < 2_100_000_000 for code, _ in installed.values()):
+        raise SystemExit("STOP. Installed version code is outside the test workflow's range. Keep the installed copy.")
     for edition in PACKAGES:
         val = "{}:{}".format(*installed[edition]) if edition in installed else "absent"
         print(f"XY_{edition}_BASELINE={val}")
@@ -191,7 +231,7 @@ def main():
         expected = max([17] + [code for code, _ in installed.values()]) + 1
         for edition, package in PACKAGES.items():
             apk = args.check / f"app-{edition.lower()}-release-test.apk"
-            if not apk.is_file() or inspect(apk, package, sdk) != (expected, next(iter(signers))):
+            if not apk.is_file() or inspect(apk, package, sdk, release=True) != (expected, next(iter(signers))):
                 raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
         print("Both files verified against the baseline. Update only an installed edition. No install performed.")
 

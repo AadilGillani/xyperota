@@ -43,6 +43,12 @@ In phone mode the helper also reads the Android API level. It runs [apksigner ve
 
 A stop result keeps the existing installation in place. A higher code and matching certificate alone cannot establish origin, device compatibility or update eligibility. A changed fingerprint needs separate review of any signing history. A public test key never authorizes use of a private release key. This mode produces no CI settings or installation approval.
 
+### What the manifest check covers
+
+The helper checks the version against the compiled manifest. It combines `versionCodeMajor` and `versionCode` to match [Android's long version code](https://developer.android.com/reference/android/content/pm/PackageInfo#getLongVersionCode()). The current CI plan accepts installed codes from 1 through 2,099,999,999. Outside that range the helper stops before printing CI settings.
+
+`--diagnose` can identify debug downloads. The stricter `--check` also requires the pinned Full and Play names `1.5.0-test.2` and `1.5.0-test.2-play`. It stops on debug, test-only or split-required flags and unreadable version evidence. A passing check still requires an independent file hash comparison and a physical upgrade test. No mode signs or installs an APK.
+
 ## 1. Read the phone first
 
 Use a trusted computer with Python 3, JDK 17, Android SDK Platform Tools and Build Tools 35.0.0. Connect one authorized Android phone by USB with the relevant user profile active. Review and save the linked Python file locally. In a terminal in that folder, run the following command. On Windows you can replace `python` with `py`.

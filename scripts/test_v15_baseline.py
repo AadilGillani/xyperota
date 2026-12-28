@@ -13,6 +13,10 @@ import v15_baseline as check
 
 FULL, PLAY = check.PACKAGES["FULL"], check.PACKAGES["PLAY"]
 SIGNER = "ab" * 32
+TREE = """E: manifest (line=1)
+  A: android:versionCode(0x0101021b)=(type 0x10)0x10
+  E: application (line=2)
+"""
 
 
 class UpgradeCheckTest(unittest.TestCase):
@@ -76,9 +80,59 @@ class UpgradeCheckTest(unittest.TestCase):
     def test_package_and_digest_come_from_tools_not_filename(self):
         row = f"package: name='{PLAY}' versionCode='16' versionName='0.9.2-play'"
         cert = f"Signer #1 certificate SHA-256 digest: {SIGNER.upper()}"
-        with patch.object(check, "run", side_effect=[row, cert]) as command:
+        with patch.object(check, "run", side_effect=[row, cert, TREE]) as command:
             self.assertEqual(check.identity(self.apk, self.sdk), (PLAY, 16, SIGNER))
         self.assertEqual(command.call_args_list[1].args[3:5], ("verify", "--print-certs"))
+        self.assertEqual(command.call_args_list[2].args[1:3], ("dump", "xmltree"))
+
+    def test_manifest_preserves_version_code_major(self):
+        row = f"package: name='{PLAY}' versionCode='16' versionName='0.9.2-play'"
+        cert = f"Signer #1 certificate SHA-256 digest: {SIGNER}"
+        tree = TREE.replace("  E: application", "  A: android:versionCodeMajor(0x01010576)=(type 0x10)0x1\n  E: application")
+        with patch.object(check, "run", side_effect=[row, cert, tree]):
+            self.assertEqual(check.identity(self.apk, self.sdk), (PLAY, (1 << 32) + 16, SIGNER))
+
+    def test_invalid_manifest_evidence_stops(self):
+        for tree in ["", "E: manifest", TREE * 2, TREE.replace(")0x10", ")0xf"),
+                     TREE + "  A: android:versionCodeMajor=(type 0x1)0x123\n"]:
+            with self.subTest(tree=tree), self.assertRaises(SystemExit):
+                check.manifest_version(tree, "", FULL, 16, False)
+
+    def test_release_flags_are_checked_without_blocking_debug_diagnostics(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.2'"
+        for flag in ["debuggable", "testOnly", "isSplitRequired"]:
+            tree = TREE + f"    A: android:{flag}(0x0101000f)=(type 0x12)0xffffffff\n"
+            with self.subTest(flag=flag):
+                self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
+                with self.assertRaisesRegex(SystemExit, flag):
+                    check.manifest_version(tree, header, FULL, 16, True)
+                self.assertEqual(check.manifest_version(tree.replace("0xffffffff", "0x0"), header, FULL, 16, True), 16)
+                with self.assertRaisesRegex(SystemExit, flag):
+                    check.manifest_version(tree.replace("0x12", "0x1"), header, FULL, 16, True)
+
+    def test_check_pins_version_name_per_edition(self):
+        for pkg, name in [(FULL, "1.5.0-test.2"), (PLAY, "1.5.0-test.2-play")]:
+            header = f"package: name='{pkg}' versionCode='16' versionName='{name}'"
+            self.assertEqual(check.manifest_version(TREE, header, pkg, 16, True), 16)
+            with self.assertRaisesRegex(SystemExit, "Expected release test"):
+                check.manifest_version(TREE, header.replace(name, "0.9.1"), pkg, 16, True)
+
+    def test_workflow_unsupported_codes_stop_before_printing_baselines(self):
+        for code in (0, 2_100_000_000, (1 << 32) + 15):
+            with self.subTest(code=code), patch.object(check, "tools", return_value=self.sdk), \
+                    patch.object(check, "baseline", return_value={"FULL": (code, SIGNER)}), \
+                    self.assertRaisesRegex(SystemExit, "workflow"):
+                self.cli()
+        self.assertNotIn("XY_", self.output.getvalue())
+
+    def test_check_applies_release_policy_to_both_files(self):
+        for ed in ("full", "play"):
+            (self.folder / f"app-{ed}-release-test.apk").touch()
+        with patch.object(check, "tools", return_value=self.sdk), \
+                patch.object(check, "baseline", return_value={"PLAY": (16, SIGNER)}), \
+                patch.object(check, "identity", side_effect=[(FULL, 18, SIGNER), (PLAY, 18, SIGNER)]) as read:
+            self.cli("--check", self.folder)
+        self.assertEqual([c.kwargs for c in read.call_args_list], [{"release": True}, {"release": True}])
 
     def test_incomplete_and_ambiguous_inputs_stop(self):
         row = f"package: name='{FULL}' versionCode='16'"
