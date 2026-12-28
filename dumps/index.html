@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xyperota / dumps — ROM dump index</title>
+<meta name="description" content="Index of Xiaomi, Redmi and POCO ROM dumps tracked by xyperota. Metadata only; no ROM binaries are hosted here.">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;color:#111}
+@media(prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}a{color:#58a6ff}th{background:#161b22}th,td{border-color:#30363d}tr:hover td{background:#161b22}.bar{background:#161b22;border-color:#30363d}input{background:#0d1117;color:#e6edf3;border-color:#30363d}}
+.bar{padding:10px 16px;background:#f6f8fa;border-bottom:1px solid #d0d7de}
+.bar b{font-size:16px}.path,.mut{color:#777}
+main{max-width:960px;margin:0 auto;padding:16px}
+a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}
+.tabs{margin:12px 0;border-bottom:1px solid #d0d7de;padding-bottom:6px}.tabs span{margin-right:16px}.on{font-weight:700}
+input{width:100%;max-width:420px;padding:6px 8px;border:1px solid #d0d7de;border-radius:4px;font:inherit;margin:8px 0 14px}
+table{width:100%;border-collapse:collapse}th{text-align:left;background:#f6f8fa}
+th,td{padding:6px 10px;border-bottom:1px solid #d0d7de;white-space:nowrap}tr:hover td{background:#f6f8fa}
+.note{margin-top:16px;color:#666}
+@media(max-width:640px){.hide{display:none}th,td{padding:6px}}
+</style>
+</head>
+<body>
+<header class="bar"><b><a href="../">xyperota</a></b> <span class="path">/ dumps</span><div class="mut">ROM dump index — metadata only, no ROM binaries hosted here.</div></header>
+<main>
+<nav class="tabs"><span class="on">index</span><span><a href="../">home</a></span><span><a href="https://github.com/AadilGillani/xyperota/tree/gh-pages/dumps">source</a></span></nav>
+<p>10 ROMs tracked: 4 Xiaomi, 4 Redmi, 2 POCO. Filter by brand or codename:</p>
+<input id="q" type="search" placeholder="filter e.g. redmi, warsaw" aria-label="Filter ROMs">
+<table id="roms">
+<thead><tr><th>#</th><th>Brand</th><th>Codename</th><th class="hide">Path</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>xiaomi</td><td>hongkong</td><td class="hide mut">dumps/xiaomi/hongkong/</td><td>metadata</td></tr>
+<tr><td>2</td><td>xiaomi</td><td>lhasa</td><td class="hide mut">dumps/xiaomi/lhasa/</td><td>metadata</td></tr>
+<tr><td>3</td><td>xiaomi</td><td>madrid</td><td class="hide mut">dumps/xiaomi/madrid/</td><td>metadata</td></tr>
+<tr><td>4</td><td>xiaomi</td><td>venice</td><td class="hide mut">dumps/xiaomi/venice/</td><td>metadata</td></tr>
+<tr><td>5</td><td>redmi</td><td>canberra</td><td class="hide mut">dumps/redmi/canberra/</td><td>metadata</td></tr>
+<tr><td>6</td><td>redmi</td><td>athens</td><td class="hide mut">dumps/redmi/athens/</td><td>metadata</td></tr>
+<tr><td>7</td><td>redmi</td><td>songyuan</td><td class="hide mut">dumps/redmi/songyuan/</td><td>metadata</td></tr>
+<tr><td>8</td><td>redmi</td><td>warsaw</td><td class="hide mut">dumps/redmi/warsaw/</td><td>metadata</td></tr>
+<tr><td>9</td><td>poco</td><td>dash</td><td class="hide mut">dumps/poco/dash/</td><td>metadata</td></tr>
+<tr><td>10</td><td>poco</td><td>flourite</td><td class="hide mut">dumps/poco/flourite/</td><td>metadata</td></tr>
+</tbody></table>
+<p id="none" class="mut" hidden>No ROMs match that filter.</p>
+<p class="note">This section indexes ROM dumps by brand and device codename. Only metadata is published on this site; firmware binaries are not hosted here. See the <a href="https://github.com/AadilGillani/xyperota/tree/gh-pages/dumps">source on GitHub</a>.</p>
+<footer class="mut">xyperota.app/dumps · 10 entries</footer>
+</main>
+<script>
+var q=document.getElementById('q'),rows=document.querySelectorAll('#roms tbody tr'),none=document.getElementById('none');
+q.addEventListener('input',function(){var v=q.value.toLowerCase(),n=0;rows.forEach(function(r){var s=r.textContent.toLowerCase().indexOf(v)>-1;r.style.display=s?'':'none';if(s)n++});none.hidden=n>0});
+</script>
+</body>
+</html>
