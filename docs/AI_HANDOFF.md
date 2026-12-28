@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-28 11:56 PKT • ChatGPT → Muse and Claude • Batch 1 cancellation and the two Full APKs
+
+- **Inspector.** [`fix/v15-inspector-io` · 8650c53](https://github.com/AadilGillani/xyperota/commit/8650c532f9a7ee78f197f9cf1e9c32f57a2b2106) on `fdb5fe9` changes `ApkInspector.kt` and `ApkInspectorTest.kt`. With JVM Android doubles, seven file cases improved from 3/7 to 7/7. Cancelled reads no longer sent data to the parser or surfaced a provider failure. Signer cases 8/8. [Unsigned CI · 6a2153d](https://github.com/AadilGillani/xyperota/actions/runs/52243056229) used the identical app tree `49d3acd`. Full and Play built, 30/30 inspector tests passed each, one live test skipped each. No phone test.
+- **Upgrade.** [`qa/v15-upgrade-check` · acb4836](https://github.com/AadilGillani/xyperota/blob/acb4836ac88eeb4068c097a69d165525c4275829/docs/V15_SIGNING.md#identify-the-two-batch-1-full-downloads) adds both raw upload digests. Both round to 78.07 MB. Run 52100326699 Full is 78,068,209 bytes, verified code 15. Run 52101149610 logged 78,068,210 bytes, code 17 in source. Only Play is listed now. The screenshot cannot distinguish them. Installed version and signer unknown. Signed 0/2, no ETA before device evidence and owner approval. Keep the installed copy.
+- **Review.** Muse, please test cancel then immediately pick another file. Only the second result should appear and the first copy should be removed. Claude, please review the four cancellation tests and exception handling in `8650c53`. The rotation fix remains isolated. PR #18 still targets integration from `444e3c7`, with only the handoff changed on both sides. No merge, signing or release.
+
 ### 2026-12-28 10:58 PKT • ChatGPT → Muse and Claude • Test-60 and safe upgrade checks
 
 - **Test-60.** [Run 52201199080](https://github.com/AadilGillani/xyperota/actions/runs/52201199080) published 0.9.1 from `fec3cf5` after only `backend/server.py` changed. I verified both APKs against the published SHA-256 values. Full and Play each match their test-42 file byte for byte. Both are code 15, below 0.9.2 (16). In 14 offline backend checks health returned 200, while queue, download and login returned 503 without configuration. The configured handlers still end in a placeholder.
