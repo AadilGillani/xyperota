@@ -1,8 +1,8 @@
-name: Unsigned signer comparison checks
+name: Unsigned Full and Play package checks
 
 on:
   push:
-    branches: [qa/v15-signer-matrix]
+    branches: [qa/v15-package-layout]
 
 permissions:
   contents: read
@@ -12,17 +12,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           cache-read-only: true
-      - name: Build unsigned Full and Play debug APKs and run both unit suites
+      - name: Build unsigned Full and Play debug and release APKs and run both unit suites
         shell: bash
         run: |
           set -euo pipefail
@@ -30,7 +30,7 @@ jobs:
           beforeProject { p ->
               p.pluginManager.withPlugin("com.android.application") {
                   p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
-                      dsl.buildTypes.getByName("debug").signingConfig = null
+                      dsl.buildTypes.each { it.signingConfig = null }
                   }
               }
           }
@@ -42,6 +42,7 @@ jobs:
           END
           bash gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" \
             :app:assembleFullDebug :app:assemblePlayDebug \
+            :app:assembleFullRelease :app:assemblePlayRelease \
             :app:testFullDebugUnitTest :app:testPlayDebugUnitTest
       - name: Verify unsigned output and count executed tests
         shell: bash
@@ -68,3 +69,20 @@ jobs:
               print(f"{edition} unsigned debug {apk.stat().st_size} bytes, {total-skipped}/{total} executed, "
                     f"{skipped} skipped")
           PY
+
+      - name: Check alignment and compare packaged manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          align="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          for mode in debug release; do
+            for edition in full play; do
+              apk="app/build/outputs/apk/$edition/$mode/app-$edition-$mode-unsigned.apk"
+              test -s "$apk"
+              "$align" -c -P 16 4 "$apk"
+              "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/$edition.xml"
+              echo "$edition $mode unsigned package passed zipalign"
+            done
+            python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+          done
