@@ -6,6 +6,23 @@ Keep the installed app and its data. A generic Android installation error does n
 
 > **Review branch only.** The linked workflow pins `444e3c7`, which predates the inspector rotation fix. Do not rerun it for that fix. Signing requires a separately reviewed source revision, a verified phone baseline and explicit owner approval.
 
+## Identify the two Batch 1 Full downloads
+
+Both files were named `app-full-debug.apk` and both sizes round to **78.07 MB**. A suffix such as `(1)` cannot identify the build. Compare the complete **file** SHA-256 locally. Use your file manager's SHA-256 option if available, or run this in PowerShell from the download folder with your actual filename.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\app-full-debug (1).apk'
+```
+
+| Upload log and source | Bytes | File SHA-256 | Version code |
+| --- | ---: | --- | --- |
+| [52100326699](https://github.com/AadilGillani/xyperota/actions/runs/52100326699/job/161099498052) · `4cfffbc` | 78,068,209 | `fac75177819ea2a3aeda55e5cdaa8662da6c56ff10be97f86bfe77b71ffdb658` | 15, verified in APK |
+| [52101149610](https://github.com/AadilGillani/xyperota/actions/runs/52101149610/job/161102121388) · `444e3c7` | 78,068,210 | `b09d13fc564d5f2bb311e69bf972473eab57c48be495228661344c2369afc5d1` | 17 in source only |
+
+Both jobs uploaded raw APKs with `archive: false`. I checked the first file with Android Build Tools. It reports Full 0.9.1, below the 0.9.2 candidate (16). On 28 Dec 2026 only Play was still listed for the second run. The Full digest there comes from the upload log. Its manifest and certificate remain unverified.
+
+A match identifies a download only. If neither matches, the file is unidentified by this table. Keep the installed copy and check the phone baseline before considering an update. Never use a file digest as a signing fingerprint.
+
 ## Diagnose a downloaded APK without installing it
 
 Keep the existing installation. Use Python 3, a JDK and Android SDK Build Tools 35 with `ANDROID_HOME` set. Run the helper from the repository root. The first command compares two files locally. It uses no phone, network connection or signing key.
