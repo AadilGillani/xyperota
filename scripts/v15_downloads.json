@@ -1,0 +1,218 @@
+{
+  "fac75177819ea2a3aeda55e5cdaa8662da6c56ff10be97f86bfe77b71ffdb658": {
+    "label": "Batch 1 · early build",
+    "sources": [
+      {
+        "run": 52100326699,
+        "commit": "4cfffbc",
+        "artifact": 17971898637
+      }
+    ],
+    "bytes": 78068209,
+    "edition": "Full",
+    "version": "0.9.1",
+    "code": 15,
+    "evidence": "APK manifest"
+  },
+  "00cdfe900e1e4db5b1eb0ee221a517fe51bc4fcd56e77c6381f44e9daa86773e": {
+    "label": "Batch 1 · early build",
+    "sources": [
+      {
+        "run": 52100326699,
+        "commit": "4cfffbc",
+        "artifact": 17972701277
+      }
+    ],
+    "bytes": 61672844,
+    "edition": "Play",
+    "version": "0.9.1-play",
+    "code": 15,
+    "evidence": "APK manifest"
+  },
+  "b09d13fc564d5f2bb311e69bf972473eab57c48be495228661344c2369afc5d1": {
+    "label": "Batch 1 · PR #18",
+    "sources": [
+      {
+        "run": 52101149610,
+        "commit": "444e3c7",
+        "artifact": 17972338561
+      }
+    ],
+    "bytes": 78068210,
+    "edition": "Full",
+    "version": "1.5.0-test.2",
+    "code": 17,
+    "evidence": "upload log"
+  },
+  "b4040d4b7bc63e6682997256868d4c461b1e92e88758ddc84d0a3c7b03f58a5d": {
+    "label": "Batch 1 · PR #18",
+    "sources": [
+      {
+        "run": 52101149610,
+        "commit": "444e3c7",
+        "artifact": 17972293771
+      }
+    ],
+    "bytes": 61672855,
+    "edition": "Play",
+    "version": "1.5.0-test.2-play",
+    "code": 17,
+    "evidence": "APK manifest"
+  },
+  "f8ee23180cfa9405f7832f5806a6cfac4218f3c00aa2f96d592e0e84f55b37a9": {
+    "label": "Batch 2a · tracker review",
+    "sources": [
+      {
+        "run": 52172426953,
+        "commit": "b2564b1",
+        "artifact": 18001082154
+      }
+    ],
+    "bytes": 78084595,
+    "edition": "Full",
+    "version": "1.5.0-test.2",
+    "code": 17,
+    "evidence": "APK manifest"
+  },
+  "99c62c0c0cdc1249caa990bb4a87b94d0ae99766c0a78f338c4ab8c21d5deed8": {
+    "label": "Batch 2a · tracker review",
+    "sources": [
+      {
+        "run": 52172426953,
+        "commit": "b2564b1",
+        "artifact": 18000533326
+      }
+    ],
+    "bytes": 61689242,
+    "edition": "Play",
+    "version": "1.5.0-test.2-play",
+    "code": 17,
+    "evidence": "APK manifest"
+  },
+  "8332507d234b42eeb8969edf3e5bba5a9fd320d78e7fc97e9d05057f2b0ae3bf": {
+    "label": "Public test 61",
+    "sources": [
+      {
+        "run": 52266871543,
+        "commit": "4442a4c",
+        "artifact": 18037828271
+      }
+    ],
+    "bytes": 40123690,
+    "edition": "ZIP",
+    "evidence": "archive"
+  },
+  "1afb36d3762457447226714a7c337d75947c6e40ed818afdb3e5fe16329be2e6": {
+    "label": "Public test 61",
+    "sources": [
+      {
+        "run": 52266871543,
+        "commit": "4442a4c",
+        "artifact": 18037828271
+      }
+    ],
+    "bytes": 61607305,
+    "edition": "Play",
+    "version": "0.9.1-play",
+    "code": 15,
+    "evidence": "APK manifest"
+  },
+  "009d734f7f7f7692b71b3124e2331c869f4f074f3a5972d918af727399a2fabf": {
+    "label": "Public test 61",
+    "sources": [
+      {
+        "run": 52266871543,
+        "commit": "4442a4c",
+        "artifact": 18037828271
+      }
+    ],
+    "bytes": 78002677,
+    "edition": "Full",
+    "version": "0.9.1",
+    "code": 15,
+    "evidence": "APK manifest"
+  },
+  "cea9816d54cee6935e2f25e0a59156ece1f3557c679ddd8ec530978af7460668": {
+    "label": "Communities candidate",
+    "sources": [
+      {
+        "run": 52009029545,
+        "commit": "795b4e6",
+        "artifact": 17936016926
+      }
+    ],
+    "bytes": 40124884,
+    "edition": "ZIP",
+    "evidence": "archive"
+  },
+  "3829307e4b2cf5c3a8ed2488ecba9ae2133c005ce4a4944fb9c7b73efac5285e": {
+    "label": "Communities candidate",
+    "sources": [
+      {
+        "run": 52009029545,
+        "commit": "795b4e6",
+        "artifact": 17936016926
+      }
+    ],
+    "bytes": 78002673,
+    "edition": "Full",
+    "version": "0.9.2",
+    "code": 16,
+    "evidence": "APK manifest"
+  },
+  "5aea50996d2f04d297613f7afb0dfa9956ea220a346f78cab9ab64b20eb7168d": {
+    "label": "Communities candidate",
+    "sources": [
+      {
+        "run": 52009029545,
+        "commit": "795b4e6",
+        "artifact": 17936016926
+      }
+    ],
+    "bytes": 61607323,
+    "edition": "Play",
+    "version": "0.9.2-play",
+    "code": 16,
+    "evidence": "APK manifest"
+  },
+  "d1e46c91ba3d677b51a8180e0cb88f1c70ce50c5fd65b5ceb6da956e8a6df1af": {
+    "label": "Batch 2a · signer review",
+    "sources": [
+      {
+        "run": 52172252615,
+        "commit": "cc8396f",
+        "artifact": 18001230739
+      },
+      {
+        "run": 52172236710,
+        "commit": "a7b9ed4",
+        "artifact": 18000128560
+      }
+    ],
+    "bytes": 78068206,
+    "edition": "Full",
+    "version": "1.5.0-test.2",
+    "code": 17,
+    "evidence": "APK manifest"
+  },
+  "76ffae02aa3ace93b4338055374b15e0bf0dbabfbc3925ba508e8b0a63c1cb0e": {
+    "label": "Batch 2a · signer review",
+    "sources": [
+      {
+        "run": 52172252615,
+        "commit": "cc8396f",
+        "artifact": 18001495197
+      },
+      {
+        "run": 52172236710,
+        "commit": "a7b9ed4",
+        "artifact": 18000407864
+      }
+    ],
+    "bytes": 61672853,
+    "edition": "Play",
+    "version": "1.5.0-test.2-play",
+    "code": 17,
+    "evidence": "APK manifest"
+  }
+}

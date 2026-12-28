@@ -1,0 +1,65 @@
+"""Identify known XyperOTA test downloads without SDK tools, network, signing or installs."""
+import argparse
+import json
+from pathlib import Path
+import re
+
+from v15_baseline import file_digest, file_stamp
+
+
+CATALOG = Path(__file__).with_name("v15_downloads.json")
+
+
+def identify(digest, size=None):
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+        raise ValueError("Expected the complete 64-character file SHA-256.")
+    record = json.loads(CATALOG.read_text(encoding="utf-8")).get(digest.lower())
+    if record is not None and size is not None and record["bytes"] != size:
+        raise ValueError("File size disagrees with the matched record.")
+    return record
+
+
+def identify_file(path):
+    before = file_stamp(path)
+    digest = file_digest(path)
+    size = path.stat().st_size
+    if file_stamp(path) != before:
+        raise ValueError("Download changed. Wait for it to finish and repeat.")
+    return digest, identify(digest, size)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("download", type=Path, nargs="?")
+    source.add_argument("--sha256", help="Exact file digest, without a filename or prefix")
+    args = parser.parse_args()
+    try:
+        if args.download is not None:
+            digest, row = identify_file(args.download)
+        else:
+            digest = args.sha256.strip().lower()
+            row = identify(digest)
+    except OSError:
+        raise SystemExit("Could not read the file or reference list.") from None
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
+    print(f"File SHA-256 {digest}")
+    if row is None:
+        raise SystemExit("Unknown download. Keep the installed app.")
+    print(f"{row['label']} / {row['edition']} / {row['bytes']:,} bytes")
+    if row["edition"] == "ZIP":
+        print("Archive only. Compare the extracted APK separately.")
+    else:
+        print(f"Version {row['version']} / code {row['code']}")
+        if row["evidence"] == "upload log":
+            print("Upload digest only. Version from source, APK manifest unverified.")
+        else:
+            print("Version from the reference APK manifest.")
+    for item in row["sources"]:
+        print(f"Run {item['run']} / commit {item['commit']} / artifact {item['artifact']}")
+    print("File identity only. Installed version, signer and upgrade compatibility remain unknown.")
+
+
+if __name__ == "__main__":
+    main()

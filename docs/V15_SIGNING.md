@@ -6,6 +6,19 @@ Keep the installed app and its data. A generic Android installation error does n
 
 > **Review branch only.** The linked workflow pins `444e3c7`, which predates the inspector rotation fix. Do not rerun it for that fix. Signing requires a separately reviewed source revision, a verified phone baseline and explicit owner approval.
 
+## Identify a test download with Python only
+
+This offline check requires Python 3.9+ and the three files `identify_v15.py`, `v15_baseline.py` and `v15_downloads.json` together in `scripts/`. It reads one file or one full file hash. No SDK, phone connection, credentials or APK execution are required. Run from the checkout root.
+
+```sh
+python scripts/identify_v15.py "app-full-debug (1).apk"
+python scripts/identify_v15.py --sha256 "FULL_FILE_SHA256_HERE"
+```
+
+The list covers 12 distinct APK hashes and two ZIPs from seven GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
+
+Three Full APKs round to 78.07 MB in decimal units. The [early Batch 2a build](https://github.com/AadilGillani/xyperota/actions/runs/52172252615) is 78,068,206 bytes, just three bytes smaller than the earlier Batch 1 download. Compare the full file SHA-256 before identifying any build. Unknown files stay unknown.
+
 ## Identify the two Batch 1 Full downloads
 
 Both files were named `app-full-debug.apk` and both sizes round to **78.07 MB**. A suffix such as `(1)` cannot identify the build. Compare the complete **file** SHA-256 locally. Use your file manager's SHA-256 option if available, or run this in PowerShell from the download folder with your actual filename.
