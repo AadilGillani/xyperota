@@ -43,6 +43,12 @@ In phone mode the helper also reads the Android API level. It runs [apksigner ve
 
 A stop result keeps the existing installation in place. A higher code and matching certificate alone cannot establish origin, device compatibility or update eligibility. A changed fingerprint needs separate review of any signing history. A public test key never authorizes use of a private release key. This mode produces no CI settings or installation approval.
 
+### Keep downloads unchanged
+
+Wait for downloads to finish. Both `--diagnose` and `--check` inspect temporary local copies, one APK at a time. Leave enough temporary space for the larger APK. The helper hashes each copy as it reads the original, removes the copy after inspection and rechecks the original files before reporting a match. If an APK disappears, changes or becomes unreadable, repeat the check with stable files. The helper cannot detect changes after its last read.
+
+On success, `--check` prints a file SHA-256 for each edition. Compare **both** with the matching filenames in the approved run summary. Stop if either differs or the summary is missing. These checks cannot prove where a file came from. Repeat them if you move or replace a file.
+
 ### What the manifest check covers
 
 The helper checks the version against the compiled manifest. It combines `versionCodeMajor` and `versionCode` to match [Android's long version code](https://developer.android.com/reference/android/content/pm/PackageInfo#getLongVersionCode()). The current CI plan accepts installed codes from 1 through 2,099,999,999. Outside that range the helper stops before printing CI settings.

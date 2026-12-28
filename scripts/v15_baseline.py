@@ -1,10 +1,12 @@
 """Compare XyperOTA APKs locally or read one authorized phone. No installs or uploads."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 from typing import NamedTuple, Optional
@@ -205,20 +207,67 @@ def baseline(sdk, *, inventory=None):
     return result
 
 
-def diagnose(candidate, reference, sdk):
-    """Explain a single download without authorizing an install or entering the signing flow."""
-    package, code, signer = identity(candidate, sdk)
-    edition = next(key for key, name in PACKAGES.items() if package == name)
+def file_digest(apk, output=None):
+    """Hash the bytes being inspected, optionally writing them to a private copy."""
+    if not apk.is_file():
+        raise OSError("Expected a local APK file.")
     digest = hashlib.sha256()
-    with candidate.open("rb") as stream:
+    with apk.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
-    print(f"Candidate {edition} ({package}) versionCode={code}")
-    print(f"APK SHA-256={digest.hexdigest()}")
+            if output is not None:
+                output.write(chunk)
+    return digest.hexdigest()
+
+
+@contextmanager
+def download_snapshot(apk):
+    """All SDK reads of one download must refer to the same bytes."""
+    if not apk.is_file():
+        raise SystemExit("STOP. Expected a local APK file.")
+    try:
+        with tempfile.TemporaryDirectory() as temp:
+            copy = Path(temp) / apk.name
+            with copy.open("xb") as output:
+                digest = file_digest(apk, output)
+            yield copy, digest
+    except OSError:
+        raise SystemExit("STOP. Cannot check the local APK. Check access and temporary space.") from None
+
+
+def file_stamp(apk):
+    info = apk.stat()
+    if not stat.S_ISREG(info.st_mode):
+        raise OSError("Expected a regular file.")
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def recheck_downloads(files):
+    try:
+        # A file already hashed may disappear or be replaced while we hash its peer.
+        before = [file_stamp(apk) for apk, _ in files]
+        if (all(file_digest(apk) == expected for apk, expected in files)
+                and before == [file_stamp(apk) for apk, _ in files]):
+            return
+    except OSError:
+        pass
+    raise SystemExit("STOP. Local APK changed or became unavailable. Repeat the check.")
+
+
+def diagnose(candidate, reference, sdk):
+    """Explain a single download without authorizing an install or entering the signing flow."""
+    with download_snapshot(candidate) as (copy, digest):
+        package, code, signer = identity(copy, sdk)
+    edition = next(key for key, name in PACKAGES.items() if package == name)
+    print(f"Candidate snapshot {edition} ({package}) versionCode={code}")
+    print(f"APK SHA-256={digest}")
     print(f"Certificate SHA-256={signer}")
+    files = [(candidate, digest)]
     if reference is not None:
         print("Comparing local files only. Phone state unknown.")
-        old_package, old_code, old_signer = identity(reference, sdk)
+        with download_snapshot(reference) as (copy, old_digest):
+            old_package, old_code, old_signer = identity(copy, sdk)
+        files.append((reference, old_digest))
         if package != old_package:
             raise SystemExit("STOP. Different editions. One cannot update the other.")
     else:
@@ -226,6 +275,7 @@ def diagnose(candidate, reference, sdk):
         if edition not in installed:
             raise SystemExit(f"STOP. {edition} is absent from the active profile. No in-place comparison.")
         old_code, old_signer = installed[edition]
+    recheck_downloads(files)
     print(f"Reference versionCode={old_code}")
     reasons = []
     if code < old_code:
@@ -271,13 +321,22 @@ def main():
         raise SystemExit("STOP. Installed editions use different signers. No shared-key build.")
     if args.check is not None:
         expected = max([17] + [code for code, _ in installed.values()]) + 1
+        files = []
         for edition, package in PACKAGES.items():
             apk = args.check / f"app-{edition.lower()}-release-test.apk"
-            if not apk.is_file() or inspect(apk, package, sdk, release=True) != (expected, next(iter(signers))):
-                raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
+            if not apk.is_file():
+                raise SystemExit(f"STOP. {edition} missing.")
+            with download_snapshot(apk) as (copy, digest):
+                if inspect(copy, package, sdk, release=True) != (expected, next(iter(signers))):
+                    raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
+            files.append((apk, digest))
         # Checking two local APKs takes time. Recheck the original paths without pulling APKs again.
         inventory.require_unchanged(sdk.adb)
-        print("Both files verified against the baseline. Update only an installed edition. No install performed.")
+        recheck_downloads(files)
+        for apk, digest in files:
+            print(f"{apk.name} SHA-256={digest}")
+        print("Both files verified against the baseline. Compare both hashes with the approved build.")
+        print("Update only an installed edition. No install performed.")
         return
 
     # Only a successful, standalone phone check should supply CI settings.

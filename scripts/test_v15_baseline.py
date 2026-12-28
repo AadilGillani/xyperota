@@ -26,6 +26,8 @@ class UpgradeCheckTest(unittest.TestCase):
         self.folder = Path(tmp.name)
         self.apk = self.folder / "app-full-debug (1).apk"
         self.apk.write_bytes(b"synthetic input")
+        self.reference = self.folder / "previous.apk"
+        self.reference.write_bytes(b"previous input")
         self.output = StringIO()
         self.sdk = check.Sdk(Path("adb"), Path("aapt"), "java", Path("apksigner.jar"))
 
@@ -37,7 +39,7 @@ class UpgradeCheckTest(unittest.TestCase):
         with patch.object(check, "tools", return_value=self.sdk) as tools, \
                 patch.object(check, "baseline") as phone, \
                 patch.object(check, "identity", side_effect=[(FULL, 17, SIGNER), (FULL, 16, SIGNER)]):
-            self.cli("--diagnose", self.apk, "--against", "old.apk")
+            self.cli("--diagnose", self.apk, "--against", self.reference)
         phone.assert_not_called()
         tools.assert_called_once_with(require_adb=False)
         output = self.output.getvalue()
@@ -57,7 +59,7 @@ class UpgradeCheckTest(unittest.TestCase):
     def test_cross_edition_is_rejected_before_comparing_codes(self):
         with patch.object(check, "identity", side_effect=[(FULL, 17, SIGNER), (PLAY, 16, SIGNER)]), \
                 redirect_stdout(self.output), self.assertRaisesRegex(SystemExit, "Different editions"):
-            check.diagnose(self.apk, Path("reference.apk"), self.sdk)
+            check.diagnose(self.apk, self.reference, self.sdk)
 
     def test_phone_diagnostics_stop_on_each_blocker(self):
         for installed, message in [
@@ -75,7 +77,51 @@ class UpgradeCheckTest(unittest.TestCase):
     def test_public_test_certificate_reports_both_problems(self):
         with patch.object(check, "identity", side_effect=[(PLAY, 15, check.PUBLIC_TEST), (PLAY, 16, check.PUBLIC_TEST)]), \
                 redirect_stdout(self.output), self.assertRaisesRegex(SystemExit, "downgrade.*Public test"):
-            check.diagnose(self.apk, Path("old.apk"), self.sdk)
+            check.diagnose(self.apk, self.reference, self.sdk)
+
+    def test_diagnostics_stop_on_changed_candidate_or_reference(self):
+        for changed in (self.apk, self.reference):
+            copies = []
+
+            def read(copy, sdk):
+                copies.append(copy)
+                if len(copies) == 2:
+                    changed.write_bytes(b"replacement")
+                return FULL, 18 - len(copies), SIGNER
+
+            with self.subTest(name=changed.name), patch.object(check, "identity", side_effect=read), \
+                    redirect_stdout(self.output):
+                with self.assertRaisesRegex(SystemExit, "Local APK changed"):
+                    check.diagnose(self.apk, self.reference, self.sdk)
+                self.assertEqual(len(copies), 2)
+                self.assertFalse(any(copy.exists() for copy in copies))
+                self.assertNotIn("fingerprints match", self.output.getvalue())
+
+    def test_diagnostic_snapshot_is_stable_on_error_and_removed(self):
+        original = self.apk.read_bytes()
+        copies = []
+
+        def read(copy, sdk):
+            copies.append(copy)
+            self.apk.write_bytes(b"new download")
+            self.assertEqual(copy.read_bytes(), original)
+            raise SystemExit("SDK rejected input")
+
+        with patch.object(check, "identity", side_effect=read), self.assertRaisesRegex(SystemExit, "SDK rejected"):
+            check.diagnose(self.apk, self.reference, self.sdk)
+        self.assertFalse(copies[0].exists())
+        self.assertEqual(self.apk.read_bytes(), b"new download")
+
+    def test_phone_diagnosis_stops_if_download_changes_during_baseline(self):
+        def phone(sdk):
+            self.apk.unlink()
+            return {"FULL": (16, SIGNER)}
+
+        with patch.object(check, "identity", return_value=(FULL, 17, SIGNER)), \
+                patch.object(check, "baseline", side_effect=phone), redirect_stdout(self.output), \
+                self.assertRaisesRegex(SystemExit, "Local APK changed"):
+            check.diagnose(self.apk, None, self.sdk)
+        self.assertNotIn("fingerprints match", self.output.getvalue())
 
     def test_package_and_digest_come_from_tools_not_filename(self):
         row = f"package: name='{PLAY}' versionCode='16' versionName='0.9.2-play'"

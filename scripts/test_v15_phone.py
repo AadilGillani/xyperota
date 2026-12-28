@@ -1,6 +1,8 @@
 """Offline CLI tests. Only SDK discovery and external command output are simulated."""
 from contextlib import redirect_stdout
+from hashlib import sha256
 from io import StringIO
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -81,6 +83,7 @@ class PhoneSignerTest(unittest.TestCase):
                     check.main()
                 self.assertNotIn("XY_", output.getvalue())
                 self.assertNotIn("Both files verified", output.getvalue())
+                self.assertNotIn(".apk SHA-256=", output.getvalue())
             else:
                 check.main()
         return output.getvalue()
@@ -102,6 +105,55 @@ class PhoneSignerTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.reports = {(name, 32): [OLD]}
                 self.cli(stop="key rotation")
+
+    def test_pair_hashes_match_original_bytes_and_snapshots_are_removed(self):
+        expected = []
+        for edition in ("full", "play"):
+            path = self.folder / f"app-{edition}-release-test.apk"
+            payload = edition.encode() * 300_000
+            path.write_bytes(payload)
+            expected.append(f"{path.name} SHA-256={sha256(payload).hexdigest()}")
+        with patch.object(check, "inspect", wraps=check.inspect) as inspect:
+            result = self.cli("--check", self.folder)
+        self.assertEqual(result.splitlines()[:2], expected)
+        self.assertEqual(len(self.copies), 2)
+        for call in inspect.call_args_list:
+            self.assertFalse(call.args[0].exists())
+
+    def test_pair_stops_on_changed_local_files_even_with_preserved_size_and_mtime(self):
+        for edition in ("full", "play"):
+            path = self.folder / f"app-{edition}-release-test.apk"
+            for operation in ("remove", "replace", "truncate", "rewrite"):
+                path.write_bytes(b"fixture")
+
+                def change():
+                    if operation == "remove":
+                        path.unlink()
+                    elif operation == "replace":
+                        new = self.folder / "other.apk"
+                        new.write_bytes(b"updated")
+                        new.replace(path)
+                    elif operation == "truncate":
+                        path.write_bytes(b"")
+                    else:
+                        previous = path.stat()
+                        path.write_bytes(b"Fixture")
+                        os.utime(path, ns=(previous.st_atime_ns, previous.st_mtime_ns))
+
+                with self.subTest(edition=edition, operation=operation):
+                    self.after_pair = change
+                    self.cli("--check", self.folder, stop="Local APK changed")
+
+    def test_full_disappears_during_final_play_hash(self):
+        digest = check.file_digest
+
+        def read(path, output=None):
+            if output is None and path.name == "app-play-release-test.apk":
+                (self.folder / "app-full-release-test.apk").unlink()
+            return digest(path, output)
+
+        with patch.object(check, "file_digest", side_effect=read):
+            self.cli("--check", self.folder, stop="Local APK changed")
 
     def test_candidate_rotation_stops_the_pair_even_when_default_matches(self):
         for name in ("app-full-release-test.apk", "app-play-release-test.apk"):
