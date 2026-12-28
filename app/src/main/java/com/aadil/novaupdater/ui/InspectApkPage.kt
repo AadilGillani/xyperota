@@ -1,5 +1,8 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+
 import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -135,12 +138,12 @@ fun InspectApkPage(vm: InspectorViewModel = viewModel()) {
                 color = Nova.TextDim, fontSize = 13.sp,
             )
             Spacer(Modifier.height(12.dp))
-            GradientButton("Pick an APK file", Modifier.fillMaxWidth()) {
+            GradientButton(stringResource(R.string.pick_apk), Modifier.fillMaxWidth()) {
                 picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
             }
             Spacer(Modifier.height(10.dp))
             OutlineButton(
-                if (showApps) "Hide installed apps" else "Inspect an installed app",
+                if (showApps) stringResource(R.string.hide_apps) else stringResource(R.string.show_installed),
                 Modifier.fillMaxWidth(),
             ) {
                 showApps = !showApps
@@ -149,7 +152,7 @@ fun InspectApkPage(vm: InspectorViewModel = viewModel()) {
             if (showApps) {
                 Spacer(Modifier.height(8.dp))
                 OutlineButton(
-                    if (includeSystem) "Showing system apps too" else "Show system apps too",
+                    if (includeSystem) stringResource(R.string.showing_system) else stringResource(R.string.show_system),
                     Modifier.fillMaxWidth(),
                 ) {
                     includeSystem = !includeSystem
@@ -188,17 +191,17 @@ fun InspectApkPage(vm: InspectorViewModel = viewModel()) {
                     Spacer(Modifier.height(10.dp))
                     Text("Inspecting ${s.label}…", color = Nova.TextDim, fontSize = 13.sp)
                     Spacer(Modifier.height(10.dp))
-                    OutlineButton("Cancel", Modifier.fillMaxWidth()) { vm.cancel() }
+                    OutlineButton(stringResource(R.string.cancel), Modifier.fillMaxWidth()) { vm.cancel() }
                 }
                 is InspectorUiState.Failed -> {
                     WarningBox(s.message, Nova.Red)
                     Spacer(Modifier.height(10.dp))
-                    OutlineButton("Try again", Modifier.fillMaxWidth()) { vm.reset() }
+                    OutlineButton(stringResource(R.string.retry), Modifier.fillMaxWidth()) { vm.reset() }
                 }
                 is InspectorUiState.Done -> {
                     InspectorReportView(s.report)
                     Spacer(Modifier.height(12.dp))
-                    OutlineButton("Inspect another", Modifier.fillMaxWidth()) { vm.reset() }
+                    OutlineButton(stringResource(R.string.another), Modifier.fillMaxWidth()) { vm.reset() }
                 }
             }
             Spacer(Modifier.height(24.dp))

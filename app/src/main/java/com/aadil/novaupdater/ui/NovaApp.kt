@@ -1,5 +1,8 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -79,13 +82,13 @@ import com.aadil.novaupdater.data.MainViewModel
 /** Tabs shown: Community stays hidden until its server is set up. */
 fun visibleTabs(): List<Tab> = Tab.entries.filter { it != Tab.COMMUNITY || com.aadil.novaupdater.community.Supa.configured }
 
-enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
-    HOME("Overview", Icons.Outlined.SpaceDashboard, Icons.Rounded.SpaceDashboard),
-    SYSTEM("Updates", Icons.Outlined.SystemUpdateAlt, Icons.Rounded.SystemUpdateAlt),
-    ALL("Apps", Icons.Outlined.Widgets, Icons.Rounded.Widgets),
-    COMMUNITY("Community", Icons.Outlined.Groups, Icons.Rounded.Groups),
-    TOOLS("Tools", Icons.Outlined.Construction, Icons.Rounded.Construction),
-    SETTINGS("Settings", Icons.Outlined.Tune, Icons.Rounded.Tune),
+enum class Tab(val labelRes: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
+    HOME(R.string.overview, Icons.Outlined.SpaceDashboard, Icons.Rounded.SpaceDashboard),
+    SYSTEM(R.string.updates, Icons.Outlined.SystemUpdateAlt, Icons.Rounded.SystemUpdateAlt),
+    ALL(R.string.apps, Icons.Outlined.Widgets, Icons.Rounded.Widgets),
+    COMMUNITY(R.string.community, Icons.Outlined.Groups, Icons.Rounded.Groups),
+    TOOLS(R.string.tools, Icons.Outlined.Construction, Icons.Rounded.Construction),
+    SETTINGS(R.string.settings, Icons.Outlined.Tune, Icons.Rounded.Tune),
 }
 
 @Composable
@@ -120,7 +123,7 @@ fun NovaApp(vm: MainViewModel) {
                     com.aadil.novaupdater.core.Legal.NOTICE, color = Nova.TextDim)
             },
             confirmButton = {
-                TextButton(onClick = { notices.edit().putBoolean("notice_seen", true).apply(); showNotice = false }) { Text("Continue") }
+                TextButton(onClick = { notices.edit().putBoolean("notice_seen", true).apply(); showNotice = false }) { Text(stringResource(R.string.continue_action)) }
             },
         )
     }
@@ -296,7 +299,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            if (on) t.selectedIcon else t.icon, t.label,
+                            if (on) t.selectedIcon else t.icon, stringResource(t.labelRes),
                             tint = if (on) (if (hyper) Nova.Accent else Color.White) else Nova.TextDim, modifier = Modifier.size(if (hyper) 25.dp else 22.dp),
                         )
                     }
@@ -315,7 +318,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                                 .padding(horizontal = 4.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(badgeText, color = Color.White, fontSize = small, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                            Text(badgeText, color = Color.White, fontSize = small, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = androidx.compose.ui.text.TextStyle(
                                     platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                                     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
@@ -328,7 +331,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    t.label, maxLines = 1, softWrap = false,
+                    stringResource(t.labelRes), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     color = if (on) (if (hyper) Nova.Accent else Nova.Text) else Nova.TextDim, fontSize = 11.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 )
@@ -364,7 +367,7 @@ private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(12.dp))
                             .background(if (on) (if (hyper) Brush.linearGradient(listOf(Nova.Accent.copy(alpha = 0.14f), Nova.Accent.copy(alpha = 0.14f))) else Nova.accentGradient) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(if (on) t.selectedIcon else t.icon, t.label, tint = if (on) (if (hyper) Nova.Accent else Color.White) else Nova.TextDim, modifier = Modifier.size(22.dp)) }
+                    ) { Icon(if (on) t.selectedIcon else t.icon, stringResource(t.labelRes), tint = if (on) (if (hyper) Nova.Accent else Color.White) else Nova.TextDim, modifier = Modifier.size(22.dp)) }
                     if (t == Tab.SYSTEM && badge > 0) {
                         Box(
                             Modifier.align(Alignment.Center).offset(x = 16.dp, y = (-12).dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(Nova.Red),
@@ -372,7 +375,7 @@ private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         ) { Text(if (badge > 99) "99+" else "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                     }
                 }
-                Text(t.label, maxLines = 1, softWrap = false, color = if (on) (if (hyper) Nova.Accent else Nova.Text) else Nova.TextDim, fontSize = 11.sp,
+                Text(stringResource(t.labelRes), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = if (on) (if (hyper) Nova.Accent else Nova.Text) else Nova.TextDim, fontSize = 11.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.padding(top = 4.dp))
             }
         }

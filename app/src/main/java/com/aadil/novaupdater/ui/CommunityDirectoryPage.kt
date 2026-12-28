@@ -1,6 +1,11 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -30,31 +35,33 @@ internal fun BrowseGroups(data: Directory.Browse, cvm: CommunityViewModel, nav: 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            ScreenHeader("Communities", "Find your phone or explore a topic")
+            ScreenHeader(stringResource(R.string.communities), stringResource(R.string.explore))
             Spacer(Modifier.height(8.dp))
             Text(when (data.failure) {
-                Directory.Failure.ACCESS -> "Directory access is restricted. Showing the bundled list."
-                Directory.Failure.UNAVAILABLE -> "The server is unavailable. Showing the bundled list."
-                null -> "Live directory. Posts and membership actions are unavailable on this server."
+                Directory.Failure.ACCESS -> stringResource(R.string.access)
+                Directory.Failure.UNAVAILABLE -> stringResource(R.string.offline)
+                null -> stringResource(R.string.directory_live)
             }, color = Nova.TextDim, fontSize = 13.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { cvm.refresh() }, enabled = !loading) {
-                    Text(if (loading) "Loading…" else "Refresh", color = Nova.Accent)
+                    Text(if (loading) stringResource(R.string.loading) else stringResource(R.string.refresh), color = Nova.Accent)
                 }
                 if (signedIn) {
-                    TextButton(onClick = { cvm.signOut() }) { Text("Sign out", color = Nova.Accent) }
+                    TextButton(onClick = { cvm.signOut() }) { Text(stringResource(R.string.sign_out), color = Nova.Accent) }
                 } else if (SignInOptions.google && data.failure == null) {
-                    TextButton(onClick = { nav.open(CPage.SignIn) }) { Text("Sign in", color = Nova.Accent) }
+                    TextButton(onClick = { nav.open(CPage.SignIn) }) { Text(stringResource(R.string.sign_in), color = Nova.Accent) }
                 }
             }
-            OutlinedTextField(query, { query = it.take(100) }, label = { Text("Phone name or codename") },
+            OutlinedTextField(query, { query = it.take(100) }, label = { Text(stringResource(R.string.phone_search)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
-            val labels = listOf("All", "Phones", "Topics")
-            SegmentedToggle(listOf(0, 1, 2), tab, { labels[it] }) { tab = it }
+            val labels = listOf(stringResource(R.string.all), stringResource(R.string.phones), stringResource(R.string.topics))
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                SegmentedToggle(listOf(0, 1, 2), tab, { labels[it] }) { tab = it }
+            }
         }
         if (rows.isEmpty()) item {
-            Text(if (data.rows.isEmpty()) "No public groups available." else "No matching groups.",
+            Text(if (data.rows.isEmpty()) stringResource(R.string.no_groups) else stringResource(R.string.no_matching),
                 color = Nova.TextDim)
         }
         items(rows, key = { it.id }) { group ->

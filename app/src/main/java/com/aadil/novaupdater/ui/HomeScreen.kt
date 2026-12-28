@@ -1,5 +1,8 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -127,14 +130,14 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Device name", color = Nova.TextDim, fontSize = 13.sp)
+                        Text(stringResource(R.string.device_name), color = Nova.TextDim, fontSize = 13.sp)
                         Text(name, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2)
                         Text("${d.codename} · ${d.model}", color = Nova.TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = Nova.TextFaint)
                 }
                 val storage = remember { storageText() }
-                if (storage != null) AboutRow("Storage", storage)
+                if (storage != null) AboutRow(stringResource(R.string.storage), storage)
                 AboutRow("OS version", d.fullVersion.removePrefix("OS").ifEmpty { "Unknown" })
                 AboutRow("Android version", listOf(d.androidRelease, d.buildId).filter { it.isNotBlank() }.joinToString(" "))
                 AboutRow("Android security update", d.securityPatch.ifEmpty { "Unknown" })
@@ -143,10 +146,10 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
         item {
             Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 val (title, sub, color) = when {
-                    system.loading -> Triple("Checking for updates…", "Reading the latest builds for your phone", Nova.Accent)
+                    system.loading -> Triple(stringResource(R.string.checking_updates), "Reading the latest builds for your phone", Nova.Accent)
                     system.error != null -> Triple("Couldn't check", system.error ?: "", Nova.Amber)
-                    updateAvailable -> Triple("New version available", "${latest?.osLabel} · ${latest?.raw}", Nova.Accent)
-                    latest != null -> Triple("Your system is up to date", "No newer ${d.romBuild.regionName} stable build yet", Nova.Green)
+                    updateAvailable -> Triple(stringResource(R.string.new_version), "${latest?.osLabel} · ${latest?.raw}", Nova.Accent)
+                    latest != null -> Triple(stringResource(R.string.up_to_date), "No newer ${d.romBuild.regionName} stable build yet", Nova.Green)
                     else -> Triple("No data for your branch", "Open All builds to look manually", Nova.Amber)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,11 +164,11 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
         }
         item {
             if (updateAvailable) {
-                GradientButton("Open the system updater", modifier = Modifier.fillMaxWidth()) { showBackup = true }
+                GradientButton(stringResource(R.string.open_updater), modifier = Modifier.fillMaxWidth()) { showBackup = true }
                 Spacer(Modifier.height(10.dp))
-                OutlineButton("Check again", modifier = Modifier.fillMaxWidth()) { vm.checkSystem(force = true) }
+                OutlineButton(stringResource(R.string.check_again), modifier = Modifier.fillMaxWidth()) { vm.checkSystem(force = true) }
             } else {
-                GradientButton(if (system.loading) "Checking…" else "Check for updates", modifier = Modifier.fillMaxWidth(), enabled = !system.loading) { vm.checkSystem(force = true) }
+                GradientButton(if (system.loading) stringResource(R.string.checking) else stringResource(R.string.check_updates), modifier = Modifier.fillMaxWidth(), enabled = !system.loading) { vm.checkSystem(force = true) }
             }
         }
 
@@ -179,7 +182,7 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
         }
 
         item {
-            SectionHeader("System updates")
+            SectionHeader(stringResource(R.string.system_updates))
             SettingsGroup {
                 SettingRow(Icons.Filled.Language, Color(0xFF3482FF), if (d.romBuild.isValid) "Latest for ${d.romBuild.regionName}" else "Latest for your branch",
                     latest?.raw ?: "Not known yet", value = latest?.osLabel?.removePrefix("HyperOS ")?.let { "HyperOS $it" },
@@ -188,16 +191,16 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
                     SettingRow(Icons.Filled.Upcoming, Color(0xFF8A5CF6), "Newest anywhere", "${newest.raw} · ${newest.regionName}",
                         value = newest.osLabel, onClick = { onOpenTool(ToolPage.ROMS) })
                 }
-                SettingRow(Icons.Filled.SystemUpdate, Color(0xFF1DB26B), "Open the system updater", "Backup checklist first, then Xiaomi's updater", onClick = { showBackup = true })
+                SettingRow(Icons.Filled.SystemUpdate, Color(0xFF1DB26B), stringResource(R.string.open_updater), "Backup checklist first, then Xiaomi's updater", onClick = { showBackup = true })
                 SettingRow(Icons.Filled.Search, Color(0xFF14A9E0), "Check a build number", "See if a build is newer, older or for another region", onClick = { showBuildCheck = true })
-                if (INSTALL_ENABLED) SettingRow(Icons.Filled.FileOpen, Color(0xFF7D8694), "Install an APK file", "Check a file and see what changes first", onClick = onPickFile)
+                if (INSTALL_ENABLED) SettingRow(Icons.Filled.FileOpen, Color(0xFF7D8694), stringResource(R.string.install_file), stringResource(R.string.check_file), onClick = onPickFile)
             }
         }
 
         item { NextUpdateCard(vm) }
 
         item {
-            SectionHeader("Your phone")
+            SectionHeader(stringResource(R.string.your_phone))
             SettingsGroup {
                 SettingRow(Icons.Filled.Memory, Color(0xFF3482FF), "Spec sheet", "Display, chip, cameras, battery and more", onClick = { onOpenTool(ToolPage.SPECS) })
                 SettingRow(Icons.Filled.Shield, Color(0xFF1DB26B), "Support and end of life", "Security patch ${d.securityPatch}",
@@ -207,27 +210,27 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
         }
 
         item {
-            SectionHeader("App updates")
+            SectionHeader(stringResource(R.string.app_updates))
             SettingsGroup {
-                SettingRow(Icons.Filled.Widgets, Color(0xFF3482FF), "System apps", "Xiaomi and Google apps on your phone",
+                SettingRow(Icons.Filled.Widgets, Color(0xFF3482FF), stringResource(R.string.system_apps), "Xiaomi and Google apps on your phone",
                     value = if (apps.updates.isEmpty()) "Up to date" else "${apps.updates.size} updates", onClick = { onOpenTab(Tab.SYSTEM) })
-                SettingRow(Icons.Filled.Apps, Color(0xFF8A5CF6), "All apps", "Apps you installed",
+                SettingRow(Icons.Filled.Apps, Color(0xFF8A5CF6), stringResource(R.string.all_apps), "Apps you installed",
                     value = if (all.updates.isEmpty()) "Up to date" else "${all.updates.size} updates", onClick = { onOpenTab(Tab.ALL) })
-                SettingRow(Icons.Filled.History, Color(0xFF7D8694), "App changes", "What each update changed inside the app",
+                SettingRow(Icons.Filled.History, Color(0xFF7D8694), stringResource(R.string.app_changes), "What each update changed inside the app",
                     value = "${changes.records.size}", onClick = { onOpenTool(ToolPage.CHANGES) })
             }
         }
 
         item {
-            SectionHeader("Your ROM")
+            SectionHeader(stringResource(R.string.rom_detail))
             GlassCard {
-                InfoRow("Build", d.romBuild.raw.ifEmpty { "Unknown" })
-                InfoRow("System", d.osLabel)
-                InfoRow("Branch", if (d.romBuild.isValid) d.romBuild.regionName + if (d.romBuild.isStable) " Stable" else " (beta/special)" else "Unknown")
+                InfoRow(stringResource(R.string.build), d.romBuild.raw.ifEmpty { "Unknown" })
+                InfoRow(stringResource(R.string.system), d.osLabel)
+                InfoRow(stringResource(R.string.branch), if (d.romBuild.isValid) d.romBuild.regionName + if (d.romBuild.isStable) " Stable" else " (beta/special)" else "Unknown")
                 InfoRow("Android", "${d.androidRelease} (API ${d.sdkInt})")
-                InfoRow("Security patch", d.securityPatch)
-                InfoRow("Codename", d.codename)
-                if (d.romBuild.deviceCode.isNotEmpty()) InfoRow("Device code", d.romBuild.deviceCode)
+                InfoRow(stringResource(R.string.patch), d.securityPatch)
+                InfoRow(stringResource(R.string.codename), d.codename)
+                if (d.romBuild.deviceCode.isNotEmpty()) InfoRow(stringResource(R.string.device_code), d.romBuild.deviceCode)
             }
             Spacer(Modifier.height(14.dp))
             Text(
@@ -311,7 +314,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
     val life by vm.lifecycle.collectAsState()
     LaunchedEffect(Unit) { vm.loadLifecycle() }
     if (showBuildCheck) BuildCheckDialog(vm) { showBuildCheck = false }
-    if (showRoms) FullPage("System updates", { showRoms = false }) { RomBrowser(vm) }
+    if (showRoms) FullPage(stringResource(R.string.system_updates), { showRoms = false }) { RomBrowser(vm) }
     if (showBackup) BackupChecklist(onClose = { showBackup = false }) { showBackup = false; openSystemUpdater(context) }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
@@ -373,15 +376,15 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
             )
             Spacer(Modifier.height(14.dp))
             GradientButton(
-                "Check for system update",
+                stringResource(R.string.check_system),
                 icon = Icons.Filled.Refresh,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !system.loading,
             ) { vm.checkSystem(force = true) }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickAction(Modifier.weight(1f), Icons.Filled.SystemUpdate, "System updater") { showBackup = true }
-                QuickAction(Modifier.weight(1f), Icons.Filled.Search, "Check a build") { showBuildCheck = true }
+                QuickAction(Modifier.weight(1f), Icons.Filled.SystemUpdate, stringResource(R.string.system_updater)) { showBackup = true }
+                QuickAction(Modifier.weight(1f), Icons.Filled.Search, stringResource(R.string.check_build)) { showBuildCheck = true }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -389,7 +392,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
                 if (INSTALL_ENABLED) {
                     QuickAction(Modifier.weight(1f), Icons.Filled.FileOpen, "Install a file", onClick = onPickFile)
                 } else {
-                    QuickAction(Modifier.weight(1f), Icons.Filled.Widgets, "System apps") { onOpenTab(Tab.SYSTEM) }
+                    QuickAction(Modifier.weight(1f), Icons.Filled.Widgets, stringResource(R.string.system_apps)) { onOpenTab(Tab.SYSTEM) }
                 }
             }
         }
@@ -425,18 +428,18 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
 
         // Quick stats
         item {
-            SectionHeader("Updates")
+            SectionHeader(stringResource(R.string.updates))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile(
-                    Modifier.weight(1f), Icons.Filled.Widgets, "System apps",
+                    Modifier.weight(1f), Icons.Filled.Widgets, stringResource(R.string.system_apps),
                     "${apps.updates.size}", "updates", Nova.Accent,
                 ) { onOpenTab(Tab.SYSTEM) }
                 StatTile(
-                    Modifier.weight(1f), Icons.Filled.Apps, "All apps",
+                    Modifier.weight(1f), Icons.Filled.Apps, stringResource(R.string.all_apps),
                     "${all.updates.size}", "updates", Nova.Accent2,
                 ) { onOpenTab(Tab.ALL) }
                 StatTile(
-                    Modifier.weight(1f), Icons.Filled.History, "App changes",
+                    Modifier.weight(1f), Icons.Filled.History, stringResource(R.string.app_changes),
                     "${changes.records.size}", "recorded", Nova.Green,
                 ) { onOpenTool(ToolPage.CHANGES) }
             }
@@ -444,15 +447,15 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
 
         // ROM details
         item {
-            SectionHeader("Your ROM")
+            SectionHeader(stringResource(R.string.rom_detail))
             GlassCard {
-                InfoRow("Build", d.romBuild.raw.ifEmpty { "Unknown" })
-                InfoRow("System", d.osLabel)
-                InfoRow("Branch", if (d.romBuild.isValid) d.romBuild.regionName + if (d.romBuild.isStable) " Stable" else " (beta/special)" else "Unknown")
+                InfoRow(stringResource(R.string.build), d.romBuild.raw.ifEmpty { "Unknown" })
+                InfoRow(stringResource(R.string.system), d.osLabel)
+                InfoRow(stringResource(R.string.branch), if (d.romBuild.isValid) d.romBuild.regionName + if (d.romBuild.isStable) " Stable" else " (beta/special)" else "Unknown")
                 InfoRow("Android", "${d.androidRelease} (API ${d.sdkInt})")
-                InfoRow("Security patch", d.securityPatch)
-                InfoRow("Codename", d.codename)
-                if (d.romBuild.deviceCode.isNotEmpty()) InfoRow("Device code", d.romBuild.deviceCode)
+                InfoRow(stringResource(R.string.patch), d.securityPatch)
+                InfoRow(stringResource(R.string.codename), d.codename)
+                if (d.romBuild.deviceCode.isNotEmpty()) InfoRow(stringResource(R.string.device_code), d.romBuild.deviceCode)
                 InfoRow("Manufacturer", d.manufacturer)
             }
         }

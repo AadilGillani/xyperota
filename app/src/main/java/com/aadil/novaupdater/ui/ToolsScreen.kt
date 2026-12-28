@@ -1,5 +1,8 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -141,21 +144,21 @@ fun toolGroups(): List<ToolGroup> {
     val purple = Color(0xFF8A5CF6); val teal = Color(0xFF14A9E0); val grey = Color(0xFF7D8694)
     val debloatNote = if (ShellBridge.SUPPORTED) "Turn off preinstalled apps, with what each one does" else "Available in the GitHub edition"
     return listOf(
-        ToolGroup("Updates", listOf(
+        ToolGroup(stringResource(R.string.updates), listOf(
             ToolEntry(ToolPage.ROMS, "All builds for your phone", "Every region, with changelogs and ROM files", Icons.Rounded.SystemUpdate, blue, "rom recovery fastboot ota firmware changelog"),
             ToolEntry(ToolPage.UPCOMING, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts", Icons.Rounded.Upcoming, purple, "hyperos 4 android 17"),
             ToolEntry(ToolPage.ROLLOUT, "Rollout alerts by region", "A notification when a build reaches the regions you pick", Icons.Rounded.Public, teal, "notification region"),
             ToolEntry(ToolPage.DOCTOR, "Update doctor", "Why you don't have the update yet", Icons.Rounded.MedicalServices, green),
             ToolEntry(ToolPage.BEFORE, "Before you update", "Backup and battery checklist", Icons.Rounded.Checklist, orange, "backup"),
-            ToolEntry(ToolPage.CHANGES, "App changes", "What each app update changed inside the app", Icons.Rounded.Difference, blue, "diff"),
+            ToolEntry(ToolPage.CHANGES, stringResource(R.string.app_changes), "What each app update changed inside the app", Icons.Rounded.Difference, blue, "diff"),
             ToolEntry(ToolPage.ROLLBACKAPP, "Undo a system app update", "Go back to the version that came with your system", Icons.Rounded.SettingsBackupRestore, grey, "rollback uninstall updates"),
         )),
-        ToolGroup("ROMs and flashing", listOf(
+        ToolGroup(stringResource(R.string.rom_tools), listOf(
             ToolEntry(ToolPage.VERIFY, "ROM download verifier", "Check a downloaded ROM's MD5", Icons.Rounded.Verified, green, "md5 checksum"),
             ToolEntry(ToolPage.ROLLBACK, "Anti-rollback check", "Whether a fastboot package can go on your phone", Icons.Rounded.Lock, red, "arb"),
             ToolEntry(ToolPage.FLASHING, "Unlock and flashing guides", "Bootloader unlock, Mi Flash and going back to stock", Icons.Rounded.LockOpen, orange, "bootloader mi flash fastboot"),
         )),
-        ToolGroup("Fixes and tweaks", listOf(
+        ToolGroup(stringResource(R.string.fixes), listOf(
             ToolEntry(ToolPage.NOTIF, "Notification fixer", "Late WhatsApp or bank alerts? Fix what stops them", Icons.Rounded.NotificationsActive, orange, "battery autostart"),
             ToolEntry(ToolPage.ADS, "Turn off ads", "Every place HyperOS shows ads, one by one", Icons.Rounded.VisibilityOff, red, "msa recommendations"),
             ToolEntry(ToolPage.HIDDEN, "Hidden settings", "Settings screens your phone has but doesn't show", Icons.Rounded.Tune, purple, "activities"),
@@ -163,20 +166,20 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.RECENTS, "Recents style", "Opens Home screen settings: Arrange items in Recents", Icons.Rounded.ViewCarousel, teal, "launcher"),
             ToolEntry(ToolPage.AUTOSTART, "Auto-start after restart", "Turn Wireless debugging back on for Shizuku", Icons.Rounded.RestartAlt, grey, "shizuku adb"),
         )),
-        ToolGroup("Debloat", listOf(
+        ToolGroup(stringResource(R.string.debloat), listOf(
             ToolEntry(ToolPage.DEBLOAT, "Debloater", debloatNote, Icons.Rounded.CleaningServices, orange, "bloatware disable"),
             ToolEntry(ToolPage.PROFILES, "Debloat lists", "Save, share and restore the apps you turned off", Icons.Rounded.Inventory, blue),
             ToolEntry(ToolPage.UNDO, "Undo log", "Every change the app made, with one-tap undo", Icons.Rounded.History, grey),
         )),
-        ToolGroup("Health and tests", listOf(
+        ToolGroup(stringResource(R.string.health), listOf(
             ToolEntry(ToolPage.CHECK, "Device check", "Score, security, support dates, storage and battery", Icons.Rounded.HealthAndSafety, green),
             ToolEntry(ToolPage.BATTERY, "Battery", "Health, temperature, usage graph and battery saver", Icons.Rounded.BatteryChargingFull, green),
             ToolEntry(ToolPage.HARDWARE, "Screen and hardware tests", "Dead pixels, touch, speaker, vibration and sensors", Icons.Rounded.TouchApp, blue, "pixel touch speaker sensor"),
             ToolEntry(ToolPage.HEAT, "Heat and throttling test", "How much your phone slows down when hot", Icons.Rounded.Thermostat, red, "throttle temperature"),
             ToolEntry(ToolPage.PERMISSIONS, "Permission audit", "Which apps can use the camera, mic and location", Icons.Rounded.PrivacyTip, purple, "privacy"),
-            ToolEntry(ToolPage.INSPECT, "Inspect APK", "Look inside an APK file or installed app: permissions, trackers, certificates", Icons.Rounded.Search, blue, "apk analyzer tracker certificate permission risk inspect"),
+            ToolEntry(ToolPage.INSPECT, stringResource(R.string.inspect), stringResource(R.string.inspect_hint), Icons.Rounded.Search, blue, "apk analyzer tracker certificate permission risk inspect app manager"),
         )),
-        ToolGroup("Xiaomi library", listOf(
+        ToolGroup(stringResource(R.string.library), listOf(
             ToolEntry(ToolPage.PHONES, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison", Icons.Rounded.PhoneAndroid, blue, "compare"),
             ToolEntry(ToolPage.EOL, "End of support list", "When each Xiaomi phone stops getting updates", Icons.Rounded.EventBusy, orange, "eol"),
             ToolEntry(ToolPage.DECODER, "Model and build decoder", "Explains a model number or build number", Icons.Rounded.Search, teal),
@@ -185,7 +188,7 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.SECRET, "Secret codes", "Checked Xiaomi dialer codes, with warnings", Icons.Rounded.Dialpad, red, "dialer"),
             ToolEntry(ToolPage.GCAM, "GCam finder", "Camera2 support and where to find GCam", Icons.Rounded.PhotoCamera, grey, "camera google"),
         )),
-        ToolGroup("Your phone", listOf(
+        ToolGroup(stringResource(R.string.your_phone), listOf(
             ToolEntry(ToolPage.SPECS, "Spec sheet", "Your phone's specs", Icons.Rounded.Memory, blue, "specifications"),
             ToolEntry(ToolPage.SUPPORT, "Support and end of life", "When your phone stops getting updates, and AER", Icons.Rounded.Shield, green, "eol aer"),
             ToolEntry(ToolPage.NEWS, "News", "New builds for your phone and XyperOTA news", Icons.Rounded.Newspaper, orange),
@@ -271,7 +274,7 @@ fun ToolsScreen(vm: MainViewModel, open: (ToolPage) -> Unit) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
     ) {
         item {
-            ScreenHeader("Tools", "Extras " + com.aadil.novaupdater.core.Legal.TAGLINE)
+            ScreenHeader(stringResource(R.string.tools), "Extras " + com.aadil.novaupdater.core.Legal.TAGLINE)
             ToolSearchField(query) { query = it }
         }
         if (q.isNotEmpty()) {
@@ -284,7 +287,7 @@ fun ToolsScreen(vm: MainViewModel, open: (ToolPage) -> Unit) {
         val recentEntries = recent.mapNotNull { id -> all.firstOrNull { it.page.name == id } }
         if (recentEntries.isNotEmpty()) {
             item {
-                SectionHeader("Recently used")
+                SectionHeader(stringResource(R.string.recent))
                 SettingsGroup { recentEntries.forEachIndexed { i, e -> if (i > 0) ThinDivider(); ToolRow(e) { openTool(e) } } }
             }
         }
@@ -317,7 +320,7 @@ private fun ToolSearchField(value: String, onChange: (String) -> Unit) {
         Icon(Icons.Rounded.Search, null, tint = Nova.TextDim, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("Search tools", color = Nova.TextDim, fontSize = 16.sp)
+            if (value.isEmpty()) Text(stringResource(R.string.search_tools), color = Nova.TextDim, fontSize = 16.sp)
             androidx.compose.foundation.text.BasicTextField(
                 value, onChange, singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(color = Nova.Text, fontSize = 16.sp),

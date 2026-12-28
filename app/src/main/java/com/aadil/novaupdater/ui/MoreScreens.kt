@@ -1,5 +1,8 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -167,18 +170,20 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
     val context = LocalContext.current
     val canInstall = INSTALL_ENABLED && context.packageManager.canRequestPackageInstalls()
     var showWhatsNew by remember { mutableStateOf(false) }
-    if (showWhatsNew) FullPage("What's new", { showWhatsNew = false }) { WhatsNewContent() }
+    if (showWhatsNew) FullPage(stringResource(R.string.new_features), { showWhatsNew = false }) { WhatsNewContent() }
     // Easter egg: tap the version row 7 times to unlock developer settings.
     var devUnlocked by remember { mutableStateOf(com.aadil.novaupdater.tools.DevMode.unlocked(context)) }
     var taps by remember { mutableStateOf(0) }
     var showDev by remember { mutableStateOf(false) }
-    if (showDev) FullPage("Developer settings", { showDev = false }) { DeveloperPage(vm) { devUnlocked = false; showDev = false } }
+    if (showDev) FullPage(stringResource(R.string.developer_settings), { showDev = false }) { DeveloperPage(vm) { devUnlocked = false; showDev = false } }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
-            ScreenHeader("Settings", "Make XyperOTA yours")
+            ScreenHeader(stringResource(R.string.settings), stringResource(R.string.customize))
 
-            GroupTitle("Appearance")
+            Spacer(Modifier.height(12.dp))
+            LanguageSetting()
+            GroupTitle(stringResource(R.string.appearance))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 UiStyle.entries.forEach { st ->
                     StylePreview(Modifier.weight(1f), st, selected = style == st) { vm.setStyle(st) }
@@ -188,7 +193,7 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
             SettingsGroup {
                 val prefs = remember { context.getSharedPreferences("nova_settings", android.content.Context.MODE_PRIVATE) }
                 var intro by remember { mutableStateOf(prefs.getBoolean("launch_intro", true)) }
-                SettingRow(null, Nova.Accent, "Launch animation", "The XyperOTA intro when the app opens. Tap it to skip.",
+                SettingRow(null, Nova.Accent, stringResource(R.string.launch_animation), stringResource(R.string.intro),
                     trailing = { NovaSwitch(intro, { intro = it; prefs.edit().putBoolean("launch_intro", it).apply() }) })
             }
             Spacer(Modifier.height(10.dp))
@@ -196,7 +201,20 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                 ThemeMode.entries.forEachIndexed { i, m ->
                     if (i > 0) ThinDivider()
                     SettingRow(
-                        null, Nova.Accent, m.label, m.description, onClick = { vm.setTheme(m) },
+                        null, Nova.Accent,
+                        when (m) {
+                            ThemeMode.SYSTEM -> stringResource(R.string.system)
+                            ThemeMode.LIGHT -> stringResource(R.string.light)
+                            ThemeMode.DARK -> stringResource(R.string.dark)
+                            ThemeMode.AMOLED -> m.label
+                        },
+                        stringResource(when (m) {
+                            ThemeMode.SYSTEM -> R.string.theme_phone
+                            ThemeMode.LIGHT -> R.string.always_light
+                            ThemeMode.DARK -> R.string.always_dark
+                            ThemeMode.AMOLED -> R.string.oled
+                        }),
+                        onClick = { vm.setTheme(m) },
                         trailing = { RadioMark(theme == m) },
                     )
                 }
@@ -205,7 +223,7 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
             SettingsGroup {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
                     val monetOk = Build.VERSION.SDK_INT >= 31
-                    Text("Colour", color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                    Text(stringResource(R.string.colour), color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 16.sp)
                     Text(
                         when {
                             accent == Accent.MONET && monetOk -> "Monet: colours from your wallpaper (Material You)"
@@ -237,29 +255,29 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                 }
             }
 
-            GroupTitle("Updates")
+            GroupTitle(stringResource(R.string.updates))
             SettingsGroup {
-                SettingRow(Icons.Rounded.Public, Nova.Accent, "Builds from", "Global is safest. China builds may only have English and Chinese.") {
+                SettingRow(Icons.Rounded.Public, Nova.Accent, stringResource(R.string.builds_from), stringResource(R.string.region_hint)) {
                     SegmentedToggle(Channel.entries, apps.channel, { it.label }) { vm.setChannel(it) }
                 }
                 ThinDivider()
-                SettingRow(Icons.Rounded.Science, Nova.Accent2, "Beta versions", "Show beta releases in Apps") {
+                SettingRow(Icons.Rounded.Science, Nova.Accent2, stringResource(R.string.beta), stringResource(R.string.beta_hint)) {
                     NovaSwitch(all.includeBetas, { vm.setIncludeBetas(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
                 }
                 ThinDivider()
-                SettingRow(Icons.Rounded.PhoneAndroid, Nova.Cyan, "System apps in Apps", "Also list preinstalled apps there") {
+                SettingRow(Icons.Rounded.PhoneAndroid, Nova.Cyan, stringResource(R.string.system_apps_toggle), stringResource(R.string.preinstalled)) {
                     NovaSwitch(all.includeSystem, { vm.setIncludeSystemInAll(it) }, colors = SwitchDefaults.colors(checkedTrackColor = Nova.Accent))
                 }
             }
 
-            GroupTitle("Installing")
+            GroupTitle(stringResource(R.string.installing))
             SettingsGroup {
                 if (INSTALL_ENABLED) {
                     SettingRow(
                         if (canInstall) Icons.Rounded.VerifiedUser else Icons.Rounded.Security,
                         if (canInstall) Nova.Green else Nova.Amber,
-                        if (canInstall) "Allowed to install updates" else "Allow installing updates",
-                        if (canInstall) "Android asks you to confirm each one" else "Tap to open the setting",
+                        if (canInstall) stringResource(R.string.allowed_updates) else stringResource(R.string.allow_updates),
+                        if (canInstall) stringResource(R.string.android_confirms) else stringResource(R.string.open_setting),
                         onClick = if (canInstall) null else {
                             {
                                 runCatching {
@@ -274,42 +292,42 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                         },
                     )
                     ThinDivider()
-                    SettingRow(Icons.Rounded.FolderOpen, Nova.Accent, "HyperOS system apps", "Install through Xiaomi's File Manager, the way HyperOS allows")
+                    SettingRow(Icons.Rounded.FolderOpen, Nova.Accent, stringResource(R.string.system_hyper), stringResource(R.string.file_manager))
                     ThinDivider()
-                    SettingRow(Icons.Rounded.FileOpen, Nova.Accent2, "Install an APK file", "Check a file and see what changes first", onClick = onPickAnyApk)
+                    SettingRow(Icons.Rounded.FileOpen, Nova.Accent2, stringResource(R.string.install_file), stringResource(R.string.check_file), onClick = onPickAnyApk)
                 } else {
-                    SettingRow(Icons.Rounded.Info, Nova.TextDim, "Installing isn't part of this edition", "Download pages open in your browser")
+                    SettingRow(Icons.Rounded.Info, Nova.TextDim, stringResource(R.string.no_install), stringResource(R.string.browser))
                 }
             }
 
-            GroupTitle("Storage")
+            GroupTitle(stringResource(R.string.storage))
             SettingsGroup {
-                SettingRow(Icons.Rounded.CleaningServices, Nova.Cyan, "Clear saved pages", "Forces fresh checks next time", onClick = { vm.clearCache() })
+                SettingRow(Icons.Rounded.CleaningServices, Nova.Cyan, stringResource(R.string.clear_cache), stringResource(R.string.clear_hint), onClick = { vm.clearCache() })
             }
 
-            GroupTitle("Help")
+            GroupTitle(stringResource(R.string.help))
             SettingsGroup {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 val crash = remember { com.aadil.novaupdater.core.CrashLog.read(ctx) }
                 SettingRow(
-                    Icons.Rounded.Info, if (crash != null) Nova.Amber else Nova.TextDim, "Share crash report",
-                    if (crash != null) "The app closed unexpectedly before. Tap to share the details." else "No crash recorded",
+                    Icons.Rounded.Info, if (crash != null) Nova.Amber else Nova.TextDim, stringResource(R.string.share_crash),
+                    if (crash != null) stringResource(R.string.crash_hint) else stringResource(R.string.no_crash),
                     onClick = { if (!com.aadil.novaupdater.core.CrashLog.share(ctx)) vm.toast("No crash recorded.") },
                 )
             }
 
-            GroupTitle("Community")
+            GroupTitle(stringResource(R.string.community))
             SettingsGroup {
                 SettingRow(
-                    Icons.Rounded.Forum, Nova.Amber, "Problem reports",
-                    if (vm.reportsEnabled) "On: see and share reports about updates" else "Not switched on in this build yet",
+                    Icons.Rounded.Forum, Nova.Amber, stringResource(R.string.problems),
+                    if (vm.reportsEnabled) "On: see and share reports about updates" else stringResource(R.string.reports_off),
                 )
             }
 
-            GroupTitle("App updates")
+            GroupTitle(stringResource(R.string.app_updates))
             AppUpdateCard(vm, INSTALL_ENABLED)
 
-            GroupTitle("About")
+            GroupTitle(stringResource(R.string.about))
             SettingsGroup {
                 SettingRow(Icons.Rounded.Bolt, Nova.Accent, "XyperOTA ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, " + com.aadil.novaupdater.core.Legal.TAGLINE,
                     onClick = {
@@ -323,20 +341,20 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                     })
                 if (devUnlocked) {
                     ThinDivider()
-                    SettingRow(Icons.Rounded.Science, Nova.Amber, "Developer settings", "Testing tools and pre-release switches", onClick = { showDev = true })
+                    SettingRow(Icons.Rounded.Science, Nova.Amber, stringResource(R.string.developer_settings), "Testing tools and pre-release switches", onClick = { showDev = true })
                 }
                 ThinDivider()
-                SettingRow(Icons.Rounded.Info, Nova.Accent, "What's new", "What changed in each version", onClick = { showWhatsNew = true })
+                SettingRow(Icons.Rounded.Info, Nova.Accent, stringResource(R.string.new_features), stringResource(R.string.changes_each), onClick = { showWhatsNew = true })
                 ThinDivider()
-                SettingRow(Icons.Rounded.Info, Nova.TextDim, "Terms of use", "On xyperota.com", onClick = {
+                SettingRow(Icons.Rounded.Info, Nova.TextDim, stringResource(R.string.terms), "On xyperota.com", onClick = {
                     openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "terms"))
                 })
                 ThinDivider()
-                SettingRow(Icons.Rounded.Info, Nova.TextDim, "Legal and takedown requests", "Trademarks, copyright and how to reach us", onClick = {
+                SettingRow(Icons.Rounded.Info, Nova.TextDim, stringResource(R.string.legal), "Trademarks, copyright and how to reach us", onClick = {
                     openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "legal"))
                 })
                 ThinDivider()
-                SettingRow(Icons.Rounded.Source, Nova.TextDim, "Data sources", "MobileOS Updates (fan-made site) and APKMirror's public feeds")
+                SettingRow(Icons.Rounded.Source, Nova.TextDim, stringResource(R.string.sources), "MobileOS Updates (fan-made site) and APKMirror's public feeds")
             }
             Text(
                 com.aadil.novaupdater.core.Legal.NOTICE,

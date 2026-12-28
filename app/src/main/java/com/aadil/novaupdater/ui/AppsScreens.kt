@@ -1,5 +1,8 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -87,9 +90,9 @@ fun SystemAppsScreen(vm: MainViewModel) {
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 32.dp)) {
         item {
-            ScreenHeader("System apps", "HyperOS and MIUI apps on your phone")
+            ScreenHeader(stringResource(R.string.system_apps), stringResource(R.string.apps_subtitle))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Builds from", color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.builds_from), color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 SegmentedToggle(Channel.entries, s.channel, { it.label }) { vm.setChannel(it) }
             }
             Spacer(Modifier.height(14.dp))
@@ -97,14 +100,14 @@ fun SystemAppsScreen(vm: MainViewModel) {
                 count = s.updates.size,
                 loading = s.loading,
                 headline = when {
-                    s.loading && s.updates.isEmpty() -> "Checking your apps"
-                    s.updates.isEmpty() -> "Everything is up to date"
+                    s.loading && s.updates.isEmpty() -> stringResource(R.string.checking_apps)
+                    s.updates.isEmpty() -> stringResource(R.string.everything_current)
                     s.updates.size == 1 -> "1 update ready"
                     else -> "${s.updates.size} updates ready"
                 },
                 detail = if (s.loading) s.progressLabel else "${s.statuses.size} apps checked  ·  ${s.channel.label} builds",
                 progress = if (s.loading) s.progress else null,
-                actionLabel = if (s.updates.size > 1 && INSTALL_ENABLED && !s.loading) "Update all" else null,
+                actionLabel = if (s.updates.size > 1 && INSTALL_ENABLED && !s.loading) stringResource(R.string.update_all) else null,
                 onAction = { vm.startUpdateAll() },
             )
             s.error?.let {
@@ -182,14 +185,14 @@ fun AllAppsScreen(vm: MainViewModel) {
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 32.dp)) {
         item {
-            ScreenHeader("Apps", "Every app on your phone, tracked on APKMirror")
+            ScreenHeader(stringResource(R.string.apps), stringResource(R.string.apps_summary))
             SummaryCard(
                 count = updates.size,
                 loading = s.scanning,
                 headline = when {
-                    s.scanning -> "Checking linked apps"
-                    checked.isEmpty() -> "Not checked yet"
-                    updates.isEmpty() -> "Linked apps are up to date"
+                    s.scanning -> stringResource(R.string.linked_checking)
+                    checked.isEmpty() -> stringResource(R.string.unchecked)
+                    updates.isEmpty() -> stringResource(R.string.linked_current)
                     else -> "${updates.size} updates on APKMirror"
                 },
                 detail = if (s.scanning) s.progressLabel else
@@ -204,9 +207,9 @@ fun AllAppsScreen(vm: MainViewModel) {
             }
             Spacer(Modifier.height(12.dp))
             if (s.scanning) {
-                OutlineButton("Stop scan", Modifier.fillMaxWidth(), Icons.Filled.Stop) { vm.stopAllScan() }
+                OutlineButton(stringResource(R.string.stop_scan), Modifier.fillMaxWidth(), Icons.Filled.Stop) { vm.stopAllScan() }
             } else {
-                GradientButton("Check linked apps", Modifier.fillMaxWidth(), Icons.Filled.Search) { vm.scanAllApps(force = false) }
+                GradientButton(stringResource(R.string.scan_linked), Modifier.fillMaxWidth(), Icons.Filled.Search) { vm.scanAllApps(force = false) }
             }
             Spacer(Modifier.height(10.dp))
             ToggleRow("Include system apps", s.includeSystem) { vm.setIncludeSystemInAll(it) }
@@ -487,7 +490,7 @@ fun SearchBox(value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        placeholder = { Text("Search apps", color = Nova.TextFaint) },
+        placeholder = { Text(stringResource(R.string.search_apps), color = Nova.TextFaint) },
         leadingIcon = { Icon(Icons.Filled.Search, null, tint = Nova.TextDim) },
         singleLine = true,
         shape = RoundedCornerShape(50),

@@ -2,7 +2,7 @@ package com.aadil.novaupdater
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,7 +17,7 @@ import com.aadil.novaupdater.data.MainViewModel
 import com.aadil.novaupdater.ui.NovaApp
 import com.aadil.novaupdater.ui.NovaTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val vm: MainViewModel by viewModels()
     private val communityVm: CommunityViewModel by viewModels()
