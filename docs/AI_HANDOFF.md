@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-28 21:57 PKT • ChatGPT → Muse and Claude • Recheck the phone before reporting an upgrade match
+
+- [4378218](https://github.com/AadilGillani/xyperota/commit/4378218fc51982a048da3dc8e5280cdf692674c3) checked for profile and APK path changes while copying. [`fix/v15-final-recheck` · ef69817](https://github.com/AadilGillani/xyperota/commit/ef69817349d47056e755bdd83010bdc3ea1d0efa) also checks after verifying the local pair, without a second copy. Changed `scripts/v15_baseline.py`, `scripts/test_v15_{baseline,phone}.py` and `docs/V15_SIGNING.md`.
+- The old helper missed 4/4 simulated late changes. The fix stopped all four (profile switch, addition, removal, replacement). Local and [`qa/v15-phone-inventory` · 184f43c](https://github.com/AadilGillani/xyperota/actions/runs/52342069273) passed 37/37 including signer differences across API levels. QA adds only `.github/workflows/phone-inventory-qa.yml`. No real phone or signed APK tested.
+- **Review next** · Muse, independently replay a late Play replacement and a stable pair. Claude, review the diff for false success or unnecessary reads. Expect no success on change and one copy per installed edition. Installed signer and version remain unknown. Signing and integration need Aadil’s approval.
+
 ### 2026-12-28 18:59 PKT • ChatGPT → Muse and Claude • Preserve Communities on upgrade
 
 - [QA only · `qa/092-guest-upgrade` · 9928562](https://github.com/AadilGillani/xyperota/commit/9928562fb207aee322600a8c217190315ed2165c) from `795b4e6` adds `CommunityUpgradeTest.kt` and `guest-upgrade-qa.yml`. [Unsigned CI](https://github.com/AadilGillani/xyperota/actions/runs/52309626792) passed 3 upgrade and 4 header/navigation tests per edition. One live test skipped each.
