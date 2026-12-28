@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import com.aadil.novaupdater.tools.PermissionAudit
 import java.io.File
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -64,10 +65,10 @@ data class InspectorReport(
 /** Pure, unit-testable inspector logic. No Android calls in here. */
 object InspectorLogic {
 
-    /** Picked files larger than this are refused before copying, to bound I/O and cache use. */
+    /** Limit bytes written to cache even when a picker cannot report the file size. */
     const val MAX_APK_BYTES: Long = 600L * 1024 * 1024
 
-    fun isOversized(bytes: Long): Boolean = bytes > MAX_APK_BYTES
+    fun isOversized(bytes: Long, limit: Long = MAX_APK_BYTES): Boolean = bytes > limit
 
     fun formatBytes(bytes: Long): String = when {
         bytes < 1024 -> "$bytes B"
@@ -144,9 +145,7 @@ class ApkInspectorRepository(private val context: Context) {
 
     /** Inspect a single APK the user picked with the system document picker. */
     suspend fun inspectPicked(uri: Uri, displayName: String): InspectorReport = withContext(Dispatchers.IO) {
-        val temp = File(context.cacheDir, "inspect-${System.nanoTime()}.apk")
-        try {
-            copyBounded(uri, temp)
+        withInspectionCopy(context.cacheDir, { context.contentResolver.openInputStream(uri) }) { temp ->
             val analysis = AppAnalyzer.analyzeArchive(pm, listOf(temp), temp)
                 ?: throw IllegalArgumentException("That file is not a readable APK.")
             val archiveInfo = packageArchiveInfo(temp)
@@ -159,8 +158,6 @@ class ApkInspectorRepository(private val context: Context) {
                 grantedFlags = null, // A picked file has no grants; requests only.
                 installed = installed,
             )
-        } finally {
-            temp.delete()
         }
     }
 
@@ -187,31 +184,6 @@ class ApkInspectorRepository(private val context: Context) {
     /** Visible installed apps for the picker list. Play visibility limits are preserved. */
     suspend fun visibleApps(includeSystem: Boolean): List<InstalledApp> = withContext(Dispatchers.IO) {
         AppScanner.allApps(pm, includeSystem, context.packageName)
-    }
-
-    private suspend fun copyBounded(uri: Uri, dest: File) {
-        val input = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalArgumentException("Could not open that file.")
-        input.use { stream ->
-            dest.outputStream().use { out ->
-                val buffer = ByteArray(64 * 1024)
-                var total = 0L
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val read = stream.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    if (InspectorLogic.isOversized(total)) {
-                        throw IllegalArgumentException(
-                            "That file is larger than ${InspectorLogic.formatBytes(InspectorLogic.MAX_APK_BYTES)}, " +
-                                "so XyperOTA will not copy it for inspection."
-                        )
-                    }
-                    out.write(buffer, 0, read)
-                }
-                if (total == 0L) throw IllegalArgumentException("That file is empty.")
-            }
-        }
     }
 
     private fun buildReport(
@@ -285,5 +257,49 @@ class ApkInspectorRepository(private val context: Context) {
         } catch (_: Exception) {
             null
         }
+    }
+}
+
+/** Own exactly one cache file. The provider can finish a blocking read after Cancel. */
+internal suspend fun <T> withInspectionCopy(
+    cacheDir: File,
+    openStream: () -> InputStream?,
+    limit: Long = InspectorLogic.MAX_APK_BYTES,
+    inspect: (File) -> T,
+): T {
+    val jobContext = currentCoroutineContext()
+    jobContext.ensureActive()
+    val temp = File.createTempFile("inspect-", ".apk", cacheDir)
+    try {
+        val input = openStream() ?: throw IllegalArgumentException("Could not open that file.")
+        input.use { stream ->
+            temp.outputStream().use { out ->
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    jobContext.ensureActive()
+                    val read = stream.read(buffer)
+                    jobContext.ensureActive()
+                    if (read < 0) break
+                    require(read > 0) { "Could not read that file." }
+                    total += read
+                    require(!InspectorLogic.isOversized(total, limit)) {
+                        "That file is larger than ${InspectorLogic.formatBytes(limit)}, " +
+                            "so XyperOTA will not copy it for inspection."
+                    }
+                    out.write(buffer, 0, read)
+                }
+                require(total > 0L) { "That file is empty." }
+            }
+        }
+        // Closing a provider can also block. Do not start package parsing for a stale pick.
+        jobContext.ensureActive()
+        return inspect(temp).also { jobContext.ensureActive() }
+    } catch (failure: Exception) {
+        // A cancelled provider may throw IOException instead of CancellationException.
+        jobContext.ensureActive()
+        throw failure
+    } finally {
+        temp.delete()
     }
 }
