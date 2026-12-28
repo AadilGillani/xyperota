@@ -1,5 +1,5 @@
 """Offline CLI tests. Only SDK discovery and external command output are simulated."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 from io import StringIO
 import os
@@ -83,6 +83,7 @@ class PhoneSignerTest(unittest.TestCase):
                     check.main()
                 self.assertNotIn("XY_", output.getvalue())
                 self.assertNotIn("Both files verified", output.getvalue())
+                self.assertNotIn("Baseline match", output.getvalue())
                 self.assertNotIn(".apk SHA-256=", output.getvalue())
             else:
                 check.main()
@@ -95,7 +96,9 @@ class PhoneSignerTest(unittest.TestCase):
                 self.checks.clear()
                 previous = len(self.copies)
                 result = self.cli("--check", self.folder)
-                self.assertIn("Both files verified", result)
+                self.assertIn("Baseline match only", result)
+                self.assertIn("manually", result)
+                self.assertNotIn("Both files verified", result)
                 self.assertEqual(len(self.copies) - previous, 2)
                 self.assertNotIn("XY_", result)
                 self.assertCountEqual(self.checks, [(name, level) for name in self.files for level in (None, api)])
@@ -209,3 +212,62 @@ class PhoneSignerTest(unittest.TestCase):
         self.after_pair = lambda: self.paths.update({PLAY: "/data/app/new/base.apk"})
         self.cli("--check", self.folder, stop="editions")
         self.assertEqual(len(self.copies), 1)
+
+    def expected_pair(self):
+        values = []
+        for edition in ("full", "play"):
+            path = self.folder / f"app-{edition}-release-test.apk"
+            path.write_bytes(edition.encode())
+            values.append(sha256(path.read_bytes()).hexdigest())
+        return ["--check", self.folder, "--expect-sha256", *values]
+
+    def test_exact_hashes_are_compared_with_the_original_verified_copies(self):
+        args = self.expected_pair()
+        args[-2] = args[-2].upper()
+        result = self.cli(*args)
+        self.assertIn("Both files verified against the baseline and supplied file hashes", result)
+        self.assertIn(args[-2].lower(), result)
+        self.assertIn(args[-1], result)
+        self.assertNotIn("XY_", result)
+
+    def test_different_build_with_identical_metadata_stops_for_either_edition(self):
+        for edition in ("full", "play"):
+            with self.subTest(edition=edition):
+                args = self.expected_pair()
+                # Same byte count, package, version and reported certificate as before.
+                (self.folder / f"app-{edition}-release-test.apk").write_bytes(edition.upper().encode())
+                self.assertEqual("", self.cli(*args, stop=edition.upper() + " file SHA-256"))
+
+    def test_swapped_hashes_and_certificate_in_place_of_file_hash_stop(self):
+        args = self.expected_pair()
+        for pair in ([args[-1], args[-2]], [CURRENT, args[-1]], [args[-2], CURRENT]):
+            with self.subTest(pair=pair):
+                self.assertEqual("", self.cli(*args[:-2], *pair, stop="file SHA-256"))
+
+    def test_invalid_expected_hash_options_never_read_the_device(self):
+        args = self.expected_pair()
+        for opts in [
+            args[2:], ["--diagnose", "other.apk", *args[2:]], args[:-1], args + args[2:],
+            args[:-1] + [args[-2].upper()], args[:-1] + ["a" * 63], args[:-1] + ["b" * 65],
+            args[:-1] + ["g" * 64], args[:-1] + [" " + args[-1]],
+        ]:
+            with self.subTest(opts=opts), patch.object(check, "tools") as tools, redirect_stderr(StringIO()), \
+                    patch.object(sys, "argv", ["check", *map(str, opts)]), self.assertRaises(SystemExit) as error:
+                check.main()
+            self.assertEqual(error.exception.code, 2)
+            tools.assert_not_called()
+
+    def test_matching_file_hashes_never_override_signer_or_version_stop(self):
+        args = self.expected_pair()
+        play = "app-play-release-test.apk"
+        self.reports[(play, 32)] = [OLD]
+        self.assertEqual("", self.cli(*args, stop="key rotation"))
+        self.reports.clear()
+        self.files[play] = (PLAY, 19, "1.5.0-test.3-play")
+        self.assertEqual("", self.cli(*args, stop="PLAY missing or wrong"))
+
+    def test_supplied_hashes_do_not_replace_final_recheck(self):
+        args = self.expected_pair()
+        full = self.folder / "app-full-release-test.apk"
+        self.after_pair = lambda: full.write_bytes(b"FULL")
+        self.assertEqual("", self.cli(*args, stop="Local APK changed"))

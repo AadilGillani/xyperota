@@ -212,6 +212,7 @@ class UpgradeCheckTest(unittest.TestCase):
             self.cli("--check", self.folder)
         self.assertNotIn("XY_", self.output.getvalue())
         self.assertNotIn("Both files verified", self.output.getvalue())
+        self.assertNotIn("Baseline match", self.output.getvalue())
 
     @patch.object(check, "phone_inventory")
     def test_check_applies_release_policy_to_both_files(self, inventory):
@@ -223,7 +224,8 @@ class UpgradeCheckTest(unittest.TestCase):
             self.cli("--check", self.folder)
         inventory.return_value.require_unchanged.assert_called_once_with(self.sdk.adb)
         self.assertEqual([c.kwargs for c in read.call_args_list], [{"release": True}, {"release": True}])
-        self.assertIn("Both files verified", self.output.getvalue())
+        self.assertIn("Baseline match only", self.output.getvalue())
+        self.assertNotIn("Both files verified", self.output.getvalue())
         self.assertNotIn("XY_", self.output.getvalue())
 
     def test_incomplete_and_ambiguous_inputs_stop(self):

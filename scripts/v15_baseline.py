@@ -301,7 +301,19 @@ def main():
     mode.add_argument("--check", type=Path, help="Folder containing both signed test APKs")
     mode.add_argument("--diagnose", type=Path, metavar="APK", help="Compare one download with the installed edition")
     parser.add_argument("--against", type=Path, metavar="REFERENCE_APK", help="Use a local reference instead of a phone with --diagnose")
+    parser.add_argument("--expect-sha256", nargs=2, action="append", metavar=("FULL", "PLAY"),
+                        help="Compare both APK file hashes from the same approved run with --check")
     args = parser.parse_args()
+    hashes = {}
+    if args.expect_sha256 is not None:
+        if args.check is None or len(args.expect_sha256) != 1:
+            parser.error("Use --expect-sha256 once with --check and both file hashes.")
+        full, play = args.expect_sha256[0]
+        if not all(re.fullmatch(r"[0-9a-fA-F]{64}", value) for value in (full, play)):
+            parser.error("Expected two complete hexadecimal SHA-256 file hashes, Full then Play.")
+        if full.lower() == play.lower():
+            parser.error("Full and Play need distinct APK file hashes. Check the approved run.")
+        hashes = {"FULL": full.lower(), "PLAY": play.lower()}
     if args.against is not None and args.diagnose is None:
         parser.error("--against requires --diagnose")
     if args.diagnose is not None:
@@ -327,6 +339,8 @@ def main():
             if not apk.is_file():
                 raise SystemExit(f"STOP. {edition} missing.")
             with download_snapshot(apk) as (copy, digest):
+                if hashes and digest != hashes[edition]:
+                    raise SystemExit(f"STOP. {edition} file SHA-256 differs from the supplied value. Keep the installed app.")
                 if inspect(copy, package, sdk, release=True) != (expected, next(iter(signers))):
                     raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
             files.append((apk, digest))
@@ -335,7 +349,10 @@ def main():
         recheck_downloads(files)
         for apk, digest in files:
             print(f"{apk.name} SHA-256={digest}")
-        print("Both files verified against the baseline. Compare both hashes with the approved build.")
+        if hashes:
+            print("Both files verified against the baseline and supplied file hashes. Confirm the source of those hashes.")
+        else:
+            print("Baseline match only. Compare both file hashes manually with the approved run before continuing.")
         print("Update only an installed edition. No install performed.")
         return
 

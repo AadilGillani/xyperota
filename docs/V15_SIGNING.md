@@ -60,7 +60,15 @@ A stop result keeps the existing installation in place. A higher code and matchi
 
 Wait for downloads to finish. Both `--diagnose` and `--check` inspect temporary local copies, one APK at a time. Leave enough temporary space for the larger APK. The helper hashes each copy as it reads the original, removes the copy after inspection and rechecks the original files before reporting a match. If an APK disappears, changes or becomes unreadable, repeat the check with stable files. The helper cannot detect changes after its last read.
 
-On success, `--check` prints a file SHA-256 for each edition. Compare **both** with the matching filenames in the approved run summary. Stop if either differs or the summary is missing. These checks cannot prove where a file came from. Repeat them if you move or replace a file.
+### Match both downloads to a reviewed run
+
+In the **sign** summary of one approved run, find the two `sha256sum` lines for `signed/app-full-release-test.apk` and `signed/app-play-release-test.apk`. Copy the two **file** hashes, Full first. Replace both placeholders below with the complete 64 hexadecimal digits. A certificate fingerprint, an archive digest or a hash taken from the download itself cannot serve as the reference.
+
+```sh
+python v15_baseline.py --check "path-to-folder" --expect-sha256 FULL_FILE_SHA256 PLAY_FILE_SHA256
+```
+
+The helper checks both files against the supplied hashes and phone baseline. It runs locally and cannot authenticate the run you chose. Without `--expect-sha256`, a baseline match still requires manual comparison of **both** hashes. Stop if the summary is missing, either file differs or you cannot verify the run. Repeat the check if you move or replace a file.
 
 ### What the manifest check covers
 
@@ -126,7 +134,7 @@ On macOS use `base64 < existing.jks | tr -d '\n' | pbcopy`, then clear with `pri
 
 1. In [Actions](https://github.com/AadilGillani/xyperota/actions/workflows/v15-release-test.yml), open the reviewed candidate commit on `feat/v15-release-candidate`. After setting both variables and the protected environment secrets, select **Re-run all jobs**. Check the SHA before approving the environment. Keep debug logging off. A failed signing job also needs a full rerun because its unsigned inputs belong to a single run attempt.
 2. Check that **plan**, **build** and **sign** all succeed. A skipped signing job means no signed APKs. The signing runner matches the configured key before signing and verifies both APKs with Android Build Tools before uploading either. It does not run Gradle or check out project code. The summary records package IDs, versions, certificate and file SHA-256 values.
-3. Download only `app-full-release-test.apk` and `app-play-release-test.apk` from that run into one folder. Ignore any unsigned staging files. Verify the file hashes against the summary. With the phone connected, run `python v15_baseline.py --check "path-to-folder"` before opening either APK.
+3. Download only `app-full-release-test.apk` and `app-play-release-test.apk` from that run into one folder. Ignore any unsigned staging files. With the phone connected, [check the pair using the hashes from that run](#match-both-downloads-to-a-reviewed-run) before opening either APK.
 4. Only after both checks pass, open the APK for the **already installed** edition on the phone. Full is `com.aadil.turboenhancer.full`. Play is `com.aadil.turboenhancer`. Proceed only if Android offers **Update**. Stop on any conflict, security warning or request to remove data. Verify launch, existing settings and saved data, then try Tools → Inspect APK. Record any exact installer error without personal information. Physical testing remains pending until confirmed.
 
 [GitHub environment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Artifact access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) · [Android signing](https://developer.android.com/studio/publish/app-signing) · [apksigner](https://developer.android.com/tools/apksigner)
