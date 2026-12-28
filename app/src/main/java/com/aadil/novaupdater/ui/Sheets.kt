@@ -464,6 +464,7 @@ private fun InspectorExtrasView(report: InspectorReport) {
     // Tracker Detector (F53)
     GlassCard {
         Text("Tracker SDK hints", color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("Declared components", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Text(report.trackerSummary, color = Nova.TextDim, fontSize = 13.sp)
         if (report.trackerMatches.isNotEmpty()) {
             report.trackerMatches.forEach { match ->
@@ -472,13 +473,31 @@ private fun InspectorExtrasView(report: InspectorReport) {
                 Text("Component: ${match.component}", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono)
                 Text("XyperOTA rule: ${match.rule}", color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Hints come from component names only. A matched SDK may still be switched off, " +
-                    "and unmatched or renamed SDKs are missed.",
-                color = Nova.TextFaint, fontSize = 11.sp,
-            )
         }
+        report.picked?.dexScan?.let { scan ->
+            Spacer(Modifier.height(12.dp))
+            Text("Classes in this APK", color = Nova.TextDim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(scan.summary, color = if (scan.scanned < scan.found) Nova.Amber else Nova.TextDim, fontSize = 13.sp)
+            var expanded by remember(scan) { mutableStateOf(false) }
+            val preview = 3
+            val visible = if (expanded) scan.matches else scan.matches.take(preview)
+            visible.forEach { match ->
+                Spacer(Modifier.height(8.dp))
+                Text(match.label, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("${match.dexName} · ${match.className}", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono)
+                Text("XyperOTA rule: ${match.rule}", color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
+            }
+            if (scan.matches.size > preview) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Show fewer" else "Show all ${scan.matches.size} rules")
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Name matches do not show whether an SDK is active. Renamed or dynamically loaded code can be missed.",
+            color = Nova.TextFaint, fontSize = 11.sp,
+        )
     }
     Spacer(Modifier.height(10.dp))
     // Certificate Viewer
