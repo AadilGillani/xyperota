@@ -4,6 +4,28 @@ Keep the installed app and its data. A generic Android installation error does n
 
 [Workflow run](https://github.com/AadilGillani/xyperota/actions/runs/52137848083) · [Signing workflow](../.github/workflows/v15-release-test.yml) · [Read-only phone check](../scripts/v15_baseline.py)
 
+> **Review branch only.** The linked workflow pins `444e3c7`, which predates the inspector rotation fix. Do not rerun it for that fix. Signing requires a separately reviewed source revision, a verified phone baseline and explicit owner approval.
+
+## Diagnose a downloaded APK without installing it
+
+Keep the existing installation. Use Python 3, a JDK and Android SDK Build Tools 35 with `ANDROID_HOME` set. Run the helper from the repository root. The first command compares two files locally. It uses no phone, network connection or signing key.
+
+```sh
+python scripts/v15_baseline.py --diagnose "downloaded.apk" --against "previous.apk"
+```
+
+The first file is the candidate. The reference must be the same edition. Its contents cannot establish what is installed. To compare with the active profile on one already authorized phone, use Platform Tools and omit `--against`.
+
+```sh
+python scripts/v15_baseline.py --diagnose "downloaded.apk"
+```
+
+Compare the **APK SHA-256** to the trusted build record for that exact file. The **certificate SHA-256** identifies a signer. Two different APKs can share a certificate. The Android version code determines the order of updates. The Full and Play APKs from test-60 are both code 15, below the 0.9.2 candidate at code 16.
+
+In phone mode the helper also reads the Android API level. It runs [apksigner verification](https://developer.android.com/tools/apksigner) with the default range and again for that API level. Different certificate results stop the check for manual review. File-only mode uses the default range and cannot confirm the device-specific signer.
+
+A stop result keeps the existing installation in place. A higher code and matching certificate alone cannot establish origin, device compatibility or update eligibility. A changed fingerprint needs separate review of any signing history. A public test key never authorizes use of a private release key. This mode produces no CI settings or installation approval.
+
 ## 1. Read the phone first
 
 Use a trusted computer with Python 3, JDK 17, Android SDK Platform Tools and Build Tools 35.0.0. Connect one authorized Android phone by USB with the relevant user profile active. Review and save the linked Python file locally. In a terminal in that folder, run the following command. On Windows you can replace `python` with `py`.
@@ -56,7 +78,7 @@ On macOS use `base64 < existing.jks | tr -d '\n' | pbcopy`, then clear with `pri
 
 ## 4. Build, verify and test
 
-1. Open the linked run and choose **Re-run jobs → Re-run all jobs** so the baselines are read again. Keep debug logging off. Confirm the reviewed CI commit and the pinned app source `v1.5-revamp@444e3c7` before approving the signing job.
+1. Stop until the owner approves a reviewed run pinned to the intended app source. Confirm the exact workflow and source commits and fresh baselines. Keep debug logging off.
 2. Check that **plan**, **build** and **sign** all succeed. A skipped signing job means no signed APKs. The signing runner matches the configured key before signing and verifies both APKs with Android Build Tools before uploading either. It does not run Gradle or check out project code. The summary records package IDs, versions, certificate and file SHA-256 values.
 3. Download only `app-full-release-test.apk` and `app-play-release-test.apk` from that run into one folder. Ignore any unsigned staging files. Verify the file hashes against the summary. With the phone connected, run `python v15_baseline.py --check "path-to-folder"` before opening either APK.
 4. Only after both checks pass, open the APK for the **already installed** edition on the phone. Full is `com.aadil.turboenhancer.full`. Play is `com.aadil.turboenhancer`. Proceed only if Android offers **Update**. Stop on any conflict, security warning or request to remove data. Verify launch, existing settings and saved data, then try Tools → Inspect APK. Record any exact installer error without personal information. Physical testing remains pending until confirmed.
