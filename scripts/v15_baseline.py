@@ -166,31 +166,42 @@ def base_paths(adb, user):
     return bases
 
 
-def baseline(sdk):
-    if sdk.phone_api is None:
-        raise SystemExit("STOP. A phone baseline requires an authorized device.")
-    adb = sdk.adb
-    user = active_user(adb)
+class PhoneInventory(NamedTuple):
+    user: str
+    bases: dict
 
-    def require_same_profile():
-        if active_user(adb) != user:
+    def require_same_profile(self, adb):
+        if active_user(adb) != self.user:
             raise SystemExit("STOP. Active Android profile changed. Repeat the check.")
 
-    bases = base_paths(adb, user)
+    def require_unchanged(self, adb):
+        self.require_same_profile(adb)
+        if base_paths(adb, self.user) != self.bases:
+            raise SystemExit("STOP. Installed editions or APK paths changed. Repeat the check.")
+        self.require_same_profile(adb)
+
+
+def phone_inventory(sdk):
+    if sdk.phone_api is None:
+        raise SystemExit("STOP. A phone baseline requires an authorized device.")
+    user = active_user(sdk.adb)
+    bases = base_paths(sdk.adb, user)
     if not bases:
         raise SystemExit("Neither edition found. Check the active phone profile.")
+    return PhoneInventory(user, bases)
+
+
+def baseline(sdk, *, inventory=None):
+    if inventory is None:
+        inventory = phone_inventory(sdk)
     result = {}
     with tempfile.TemporaryDirectory() as temp:
-        for edition, path in bases.items():
-            require_same_profile()
+        for edition, path in inventory.bases.items():
+            inventory.require_same_profile(sdk.adb)
             apk = Path(temp) / (edition + ".apk")
-            run(adb, "pull", path, apk)
+            run(sdk.adb, "pull", path, apk)
             result[edition] = inspect(apk, PACKAGES[edition], sdk)
-    # APK verification can take long enough for a profile switch or app update.
-    require_same_profile()
-    if base_paths(adb, user) != bases:
-        raise SystemExit("STOP. Installed editions or APK paths changed. Repeat the check.")
-    require_same_profile()
+    inventory.require_unchanged(sdk.adb)
     return result
 
 
@@ -246,7 +257,8 @@ def main():
     if args.diagnose is not None:
         return diagnose(args.diagnose, args.against, tools(require_adb=args.against is None))
     sdk = tools()
-    installed = baseline(sdk)
+    inventory = phone_inventory(sdk) if args.check is not None else None
+    installed = baseline(sdk, inventory=inventory)
     if any(not 1 <= code < 2_100_000_000 for code, _ in installed.values()):
         raise SystemExit("STOP. Installed version code is outside the test workflow's range. Keep the installed copy.")
     signers = {cert for _, cert in installed.values()}
@@ -263,6 +275,8 @@ def main():
             apk = args.check / f"app-{edition.lower()}-release-test.apk"
             if not apk.is_file() or inspect(apk, package, sdk, release=True) != (expected, next(iter(signers))):
                 raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
+        # Checking two local APKs takes time. Recheck the original paths without pulling APKs again.
+        inventory.require_unchanged(sdk.adb)
         print("Both files verified against the baseline. Update only an installed edition. No install performed.")
         return
 

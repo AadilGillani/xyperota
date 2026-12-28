@@ -155,7 +155,8 @@ class UpgradeCheckTest(unittest.TestCase):
                     self.assertIn(f"Installed {edition} versionCode={code}", self.output.getvalue())
                     self.assertIn(digest, self.output.getvalue())
 
-    def test_mismatched_second_file_emits_no_settings_or_success(self):
+    @patch.object(check, "phone_inventory")
+    def test_mismatched_second_file_emits_no_settings_or_success(self, inventory):
         for edition in ("full", "play"):
             (self.folder / f"app-{edition}-release-test.apk").touch()
         with patch.object(check, "tools", return_value=self.sdk), \
@@ -166,13 +167,15 @@ class UpgradeCheckTest(unittest.TestCase):
         self.assertNotIn("XY_", self.output.getvalue())
         self.assertNotIn("Both files verified", self.output.getvalue())
 
-    def test_check_applies_release_policy_to_both_files(self):
+    @patch.object(check, "phone_inventory")
+    def test_check_applies_release_policy_to_both_files(self, inventory):
         for ed in ("full", "play"):
             (self.folder / f"app-{ed}-release-test.apk").touch()
         with patch.object(check, "tools", return_value=self.sdk), \
                 patch.object(check, "baseline", return_value={"PLAY": (16, SIGNER)}), \
                 patch.object(check, "identity", side_effect=[(FULL, 18, SIGNER), (PLAY, 18, SIGNER)]) as read:
             self.cli("--check", self.folder)
+        inventory.return_value.require_unchanged.assert_called_once_with(self.sdk.adb)
         self.assertEqual([c.kwargs for c in read.call_args_list], [{"release": True}, {"release": True}])
         self.assertIn("Both files verified", self.output.getvalue())
         self.assertNotIn("XY_", self.output.getvalue())
@@ -203,7 +206,8 @@ class UpgradeCheckTest(unittest.TestCase):
             check.identity(self.apk, sdk)
         self.assertEqual(command.call_args.args[5:9], ("--min-sdk-version", 32, "--max-sdk-version", 32))
 
-    def test_release_mode_still_stops_for_public_key(self):
+    @patch.object(check, "phone_inventory")
+    def test_release_mode_still_stops_for_public_key(self, inventory):
         with patch.object(check, "tools", return_value=self.sdk), \
                 patch.object(check, "baseline", return_value={"FULL": (16, check.PUBLIC_TEST)}), \
                 patch.object(check, "inspect") as inspect, self.assertRaisesRegex(SystemExit, "public test key"):
@@ -211,7 +215,8 @@ class UpgradeCheckTest(unittest.TestCase):
         inspect.assert_not_called()
         self.assertNotIn("XY_", self.output.getvalue())
 
-    def test_release_mode_still_requires_both_editions(self):
+    @patch.object(check, "phone_inventory")
+    def test_release_mode_still_requires_both_editions(self, inventory):
         (self.folder / "app-full-release-test.apk").touch()
         with patch.object(check, "tools", return_value=self.sdk), \
                 patch.object(check, "baseline", return_value={"FULL": (16, SIGNER)}), \
