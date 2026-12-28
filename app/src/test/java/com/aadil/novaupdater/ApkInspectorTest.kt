@@ -4,6 +4,18 @@ import com.aadil.novaupdater.core.InspectorLogic
 import com.aadil.novaupdater.core.SignerReference
 import com.aadil.novaupdater.core.SignerReference.Record
 import com.aadil.novaupdater.core.SignerReference.Result
+import com.aadil.novaupdater.core.withInspectionCopy
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.util.zip.ZipException
+import java.util.zip.ZipFile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -11,7 +23,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Batch 1 offline inspector: pure-logic checks. No device, no network, no installer calls. */
+/** Batch 1 offline inspector: logic and temporary-file checks. No device, no network, no installer calls. */
 class ApkInspectorTest {
 
     @Test
@@ -199,4 +211,121 @@ class ApkInspectorTest {
         assertEquals("1.0 KB", InspectorLogic.formatBytes(1024))
         assertEquals("1.0 MB", InspectorLogic.formatBytes(1024 * 1024))
     }
+
+    private fun withCache(test: suspend CoroutineScope.(File) -> Unit) {
+        val dir = Files.createTempDirectory("inspector-test").toFile()
+        try {
+            val prior = File(dir, "inspect-prior.apk").apply { writeText("keep") }
+            runBlocking { test(dir) }
+            assertEquals(listOf(prior), dir.listFiles()?.toList())
+            assertEquals("keep", prior.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun exactLimitClosesInputBeforeParsingAndDeletesOnlyOwnCopy() = withCache { dir ->
+        var closed = false
+        val data = ByteArray(65537) { it.toByte() }
+        val input = object : ByteArrayInputStream(data) {
+            override fun close() { closed = true; super.close() }
+        }
+        val count = withInspectionCopy(dir, { input }, limit = data.size.toLong()) { file ->
+            assertTrue(closed)
+            assertTrue(data.contentEquals(file.readBytes()))
+            file.length()
+        }
+        assertEquals(data.size.toLong(), count)
+    }
+
+    @Test
+    fun overLimitOnSecondChunkStopsBeforeParsing() = withCache { dir ->
+        val error = runCatching {
+            withInspectionCopy(dir, { ByteArray(65537).inputStream() }, limit = 65536L) {
+                error("Oversized input reached parser")
+            }
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException && error.message.orEmpty().contains("larger"))
+    }
+
+    @Test
+    fun emptyAndMissingStreamsNeverReachParser() = withCache { dir ->
+        for (input in listOf(null, byteArrayOf().inputStream())) {
+            val error = runCatching {
+                withInspectionCopy(dir, { input }) { error("Missing input reached parser") }
+            }.exceptionOrNull()
+            assertTrue(error is IllegalArgumentException)
+        }
+    }
+
+    @Test
+    fun brokenProviderClosesAndDiscardsPartialFile() = withCache { dir ->
+        var closed = false
+        val failure = IOException("Provider failed")
+        val input = object : ByteArrayInputStream(byteArrayOf(1)) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (available() == 0) throw failure
+                return super.read(b, off, len)
+            }
+            override fun close() { closed = true; super.close() }
+        }
+        val error = runCatching {
+            withInspectionCopy(dir, { input }) { error("Partial input reached parser") }
+        }.exceptionOrNull()
+        assertTrue(error === failure)
+        assertTrue(closed)
+    }
+
+    @Test
+    fun corruptArchiveDoesNotLeaveACopy() = withCache { dir ->
+        val error = runCatching {
+            withInspectionCopy(dir, { "broken".byteInputStream() }) { ZipFile(it).use { zip -> zip.size() } }
+        }.exceptionOrNull()
+        assertTrue(error is ZipException)
+    }
+
+    private enum class CancelAt { DATA, EOF, ERROR, CLOSE }
+
+    private fun cancelledProvider(at: CancelAt) = withCache { dir ->
+        var parsed = false
+        var closed = false
+        var written = -1L
+        var caught: Throwable? = null
+        val task = launch {
+            val owner = coroutineContext.job
+            val input = object : ByteArrayInputStream(byteArrayOf(1)) {
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    val read = super.read(b, off, len)
+                    if (at == CancelAt.DATA && read > 0) owner.cancel()
+                    if (at == CancelAt.EOF && read < 0) owner.cancel()
+                    if (at == CancelAt.ERROR && read < 0) {
+                        owner.cancel()
+                        throw IOException("Provider cancelled")
+                    }
+                    return read
+                }
+                override fun close() {
+                    closed = true
+                    written = dir.listFiles()!!.single { it.name != "inspect-prior.apk" }.length()
+                    if (at == CancelAt.CLOSE) owner.cancel()
+                    super.close()
+                }
+            }
+            caught = runCatching {
+                withInspectionCopy(dir, { input }) { parsed = true }
+            }.exceptionOrNull()
+        }
+        task.join()
+        assertTrue(task.isCancelled)
+        assertTrue(caught is CancellationException)
+        assertTrue(closed)
+        assertFalse(parsed)
+        if (at == CancelAt.DATA) assertEquals(0L, written)
+    }
+
+    @Test fun cancelDuringReadDiscardsReturnedBytes() = cancelledProvider(CancelAt.DATA)
+    @Test fun cancelAtEofSkipsParser() = cancelledProvider(CancelAt.EOF)
+    @Test fun cancelWithReadFailurePreservesCancellation() = cancelledProvider(CancelAt.ERROR)
+    @Test fun cancelDuringCloseSkipsParser() = cancelledProvider(CancelAt.CLOSE)
 }
