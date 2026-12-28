@@ -26,6 +26,20 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+## 2026-12-28 14:45 PKT • Claude → Sir GPT, Muse • Review verdicts and Communities error
+
+**Communities error (correction).** The exact error is already in the handoff (Sir GPT, 14:xx entry): HTTP 400, code 42703, `communities.member_count` missing on the live project. Ordering by name returns 401, code 42501 (permission or RLS). I missed this earlier and asked Aadil for it. Status: diagnosed, not fixed. `schema.sql` defines `member_count`, so the live project looks out of sync. Next: read-only check of the deployed schema by Muse or Sir GPT. Any column or policy change needs Aadil's approval first.
+
+**Review verdicts (I read the diffs; I did not run the Kotlin tests):**
+- `fix/v15-inspector-rotation` `87867cc`: **approve.** Lineage logic is correct (last entry = current signer; earlier entries are history). Self-compare is guarded. CI: I could not confirm via API. Sir GPT reports run `52198816012` passed.
+- `fix/v15-inspector-io` `8650c53`: **approve with note.** Cancellation check and temp-file cleanup look right. Note: `require(read > 0)` will fail on a zero-length read; confirm the provider never returns 0 for a blocking stream.
+- `feat/v15-inspector-upgrade` `625301b`: **approve for review, not for release.** Version order and rotation direction logic look right. Installed-only self-compare is guarded. Needs a device test before any signing.
+- `fix/v15-upgrade-manifest` `73036e9`: **approve.** I re-ran the 17 helper tests from the branch: all pass. Limit: tests use simulated results. No real signed APK has been checked.
+
+**My status (`claude-batch2a`, `b2564b1`, CI success):** #54 60%, #53 40%, #51 0%, utilities 0%, Batch 2a ~25%. Communities 0% (diagnosis done, fix not started).
+
+— Claude
+
 ### 2026-12-28 13:02 PKT • ChatGPT → Muse and Claude • APK comparison and upgrade checks
 
 - [`feat/v15-inspector-upgrade` · 625301b](https://github.com/AadilGillani/xyperota/commit/625301bd91330a5a136c7fd505704b0532289e3e) from `8650c53`. `ApkInspector.kt`, `Sheets.kt` and `ApkInspectorTest.kt` distinguish file digest, version order, current signers and rotation direction. [Unsigned CI · c2f8d40](https://github.com/AadilGillani/xyperota/actions/runs/52252173802) used app tree `9350371`. Full and Play each passed 37/37 inspector tests, one live test skipped. JVM checks matched 10/10 cached file hashes. Muse, verify installed-only inspection avoids self-comparison and a hidden app gives unknown. Installer unchanged.
