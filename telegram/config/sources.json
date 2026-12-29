@@ -1,0 +1,79 @@
+{
+ "_comment": "Verified/public/allowlisted only. Credit feed source in every post. Never scrape/copy other Telegram channels' posts or media; use structured feeds/APIs or own tracker output.",
+ "allowlist_domains": [
+  "github.com",
+  "api.github.com",
+  "raw.githubusercontent.com",
+  "xyperota.app",
+  "xmfirmwareupdater.com",
+  "download.xmfirmwareupdater.com",
+  "hyperosupdates.com",
+  "ximitimes.com",
+  "xiaomitime.com",
+  "bigota.d.miui.com",
+  "cdnorg.d.miui.com",
+  "hugeota.d.miui.com",
+  "www.apkmirror.com",
+  "play.google.com",
+  "t.me"
+ ],
+ "sources": [
+  {
+   "id": "xyperota-releases",
+   "kind": "app_release",
+   "type": "github_releases",
+   "repo": "AadilGillani/xyperota",
+   "enabled": true
+  },
+  {
+   "id": "ota-feed",
+   "kind": "ota_build",
+   "type": "json_feed",
+   "url_env": "OTA_TRACKER_FEED_URL",
+   "enabled": false,
+   "note": "Own tracker JSON or licensed feed; items need device/build/region + verified download URLs for buttons"
+  },
+  {
+   "id": "tracker-rss",
+   "kind": "tracker_build",
+   "type": "rss",
+   "url_env": "TRACKER_RSS_URL",
+   "name": "XM Firmware Updater (credit)",
+   "enabled": false,
+   "note": "Per-device RSS from miui-updates-tracker public feeds; attribution requested by project"
+  },
+  {
+   "id": "internal-feed",
+   "kind": "internal_build",
+   "type": "json_feed",
+   "url_env": "INTERNAL_TRACKER_FEED_URL",
+   "enabled": false,
+   "note": "Owner-only feed; hard-routed to private internal chat"
+  },
+  {
+   "id": "system-apps-feed",
+   "kind": "system_app",
+   "type": "json_feed",
+   "url_env": "SYSTEM_APPS_FEED_URL",
+   "enabled": false,
+   "note": "Own system-app tracker JSON; link APK page, do not re-host APKs without rights"
+  },
+  {
+   "id": "certification-feed",
+   "kind": "certification",
+   "type": "json_feed",
+   "url_env": "CERTIFICATION_FEED_URL",
+   "enabled": false,
+   "note": "Own certification scraper JSON (TENAA/FCC/BIS/etc); model+authority required"
+  },
+  {
+   "id": "news-rss",
+   "kind": "news",
+   "type": "rss",
+   "url_env": "NEWS_RSS_URL",
+   "name": "News RSS (credit)",
+   "enabled": false,
+   "note": "Headline+link+short summary only, never full copied articles"
+  }
+ ]
+}
