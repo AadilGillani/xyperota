@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "qa/v15-installed-layout": false,
       "qa/v15-preview-identity": false,
-      "qa/v15-screen-measure": false
+      "qa/v15-screen-measure": false,
+      "qa/v15-community-identities": false
     }
   }
 }

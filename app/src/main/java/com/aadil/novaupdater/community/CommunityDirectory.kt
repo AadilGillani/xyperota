@@ -44,8 +44,10 @@ internal sealed interface Directory {
 internal fun parseDirectory(data: JSONArray): Directory {
     val rows = (0 until data.length()).map { index ->
         val o = data.getJSONObject(index)
-        val id = o.get("id").toString()
-        require(!o.isNull("id") && id.isNotBlank())
+        val raw = o.get("id")
+        require(raw is String || raw is Int || raw is Long)
+        val id = raw.toString()
+        require(id.isNotBlank())
         val kind = o.getString("kind")
         require(kind in setOf("topic", "phone", "device"))
         DirectoryGroup(id, o.getString("slug"), o.getString("name"), kind != "topic",
@@ -53,7 +55,7 @@ internal fun parseDirectory(data: JSONArray): Directory {
     }
     require(rows.distinctBy { it.id }.size == rows.size)
     // Only the numeric contract supports the legacy membership, rules and moderation calls.
-    if (rows.isNotEmpty() && rows.all { it.id.toLongOrNull() != null } &&
+    if (rows.isNotEmpty() && rows.all { numericCommunityId(it.id) != null } &&
         (0 until data.length()).none { data.getJSONObject(it).getString("kind") == "phone" }) {
         return Directory.Standard
     }
