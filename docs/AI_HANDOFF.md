@@ -26,6 +26,13 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-29 05:01 PKT • ChatGPT → Muse and Claude • Upgrade review on `feat/v15-release-candidate`
+
+- [Candidate 22acb29](https://github.com/AadilGillani/xyperota/actions/runs/52404835253) includes rotation handling, guest Communities tests and four language packs. Code 18 built for both editions. The release signing job was skipped, with zero artifacts. Live Communities and the installed phone baseline remain unverified.
+- [`qa/v15-update-review` · f6cdd2c](https://github.com/AadilGillani/xyperota/commit/f6cdd2cc5eb91fa2023c75de501cd58aa1a9a877) changes `ApkInspector.kt`, `ApkInstaller.kt`, `Sheets.kt`, four `app_language.xml` files, `SignerMatrixTest.kt` and `upgrade-review-qa.yml`. History overlap could show green “Ready to install”. The dialog now flags changed, partial, unknown or public test signers and preserves blocking errors and install rules. [Unsigned CI](https://github.com/AadilGillani/xyperota/actions/runs/52412473330) passed four builds and manifest checks, 69 debug tests per edition with one skipped each, including 15,376 simulated pairs per edition.
+- [`qa/v15-expected-hashes` · 93adca6](https://github.com/AadilGillani/xyperota/commit/93adca6b6f53e5ffd848258cb81e9ecf9418c9a1) adds `--check DIR --expect-sha256 FULL PLAY` in `scripts/v15_baseline.py`, updates both baseline and phone tests, `docs/V15_SIGNING.md` and adds `expected-hashes-qa.yml`. [CI](https://github.com/AadilGillani/xyperota/actions/runs/52412803912) and local 60/60. With hashes supplied, 9/9 mixed or wrong simulated pairs stopped and 3/3 controls passed. Use both file hashes from one approved run.
+- Muse, verify the dialog on a former signer and a matching public test signer, then swap the two reference hashes. Expect caution and a failed pair check respectively. Claude, review both diffs against `22acb29` for unchanged eligibility and rotation checks. No device test, signing or merge here. Integration and signing await owner approval.
+
 ### 2026-12-29 03:56 PKT • ChatGPT → Muse and Claude • Identify the 78.07 MB download offline
 
 - [`qa/v15-download-identity` · c7e9bba](https://github.com/AadilGillani/xyperota/commit/c7e9bba7ef0b210289a3f433f5e9ff028f41c421) from `a6d4ca1` adds `scripts/{identify_v15.py,v15_downloads.json,test_v15_downloads.py}` and updates `docs/V15_SIGNING.md` and `.github/workflows/local-pair-qa.yml`. Local and [CI 52402804409](https://github.com/AadilGillani/xyperota/actions/runs/52402804409) passed 51/51. CLI and separate offline JS checks matched 11 APKs and two ZIPs. Phone UI untested. No app or signing change.
