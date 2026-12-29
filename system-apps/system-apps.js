@@ -5,7 +5,7 @@
    build shows only under its own region. Unknown/no region shows under All only.
    Icons: icons/<package>.png next to these pages, letter tile shows if missing. */
 const SA=(()=>{let cache=null;
-async function load(){if(cache)return cache;const r=await fetch("../data/system-apps.json");cache=await r.json();return cache}
+async function load(){if(cache)return cache;const r=await fetch("../data/system-apps.json");if(!r.ok)throw new Error("Catalogue unavailable");cache=await r.json();return cache}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const REGIONS=[["all","All"],["global","Global"],["china","China"]];
 const normRegion=r=>REGIONS.some(([k])=>k===r)?r:"all";
@@ -47,12 +47,31 @@ document.getElementById("sa-versions").innerHTML=vs.length?vs.map(x=>`<a class="
 wireSeg(document.getElementById("sa-seg"),r=>{filter=r;
 const u=new URL(location.href);r==="all"?u.searchParams.delete("region"):u.searchParams.set("region",r);history.replaceState(null,"",u);render()});
 render()}
-async function versionPage(){const d=await load(),p=new URLSearchParams(location.search),el=document.getElementById("app");
-let a=d.apps.find(x=>x.package===p.get("package"));
-if(!a&&p.get("package"))a={name:p.get("package").split(".").pop(),package:p.get("package"),category:"System",description:"",icon_letter:"S",versions:[]};
-let v=a&&a.versions.find(x=>x.version===p.get("version"));
-if(a&&!v&&p.get("version"))v={version:p.get("version"),region:"Universal / China",size_mb:null,date:null,download_url:null,changelog:["Version tracked from the latest system-app feed; verified download link pending."]};
-if(!a||!v){el.innerHTML="<h1>Version not found</h1><p><a href='index.html'>Back to system apps</a></p>";return}
+async function versionPage(){
+const p=new URLSearchParams(location.search),el=document.getElementById("app");
+const back="<p><a href='index.html'>Back to system apps</a></p>";
+function missing(){
+  document.title="Version not found — XyperOTA";
+  el.innerHTML="<h1>Version not found</h1>"+back;
+}
+const packages=p.getAll("package"),versions=p.getAll("version");
+if(packages.length!==1||versions.length!==1||!packages[0].trim()||!versions[0].trim())return missing();
+let d;
+try{
+  d=await load();
+  if(!Array.isArray(d?.apps))throw new Error("Missing catalogue");
+}catch{
+  cache=null;
+  document.title="Catalogue unavailable — XyperOTA";
+  el.innerHTML="<h1>Catalogue unavailable</h1><p>Try again later.</p>"+back;
+  return;
+}
+// A URL selects a record. It cannot supply evidence for a new package or version.
+const apps=d.apps.filter(item=>item?.package===packages[0]);
+if(apps.length!==1||!Array.isArray(apps[0].versions))return missing();
+const a=apps[0],matches=a.versions.filter(item=>item?.version===versions[0]);
+if(matches.length!==1)return missing();
+const v=matches[0];
 document.title=`${a.name} ${v.version} APK — XyperOTA`;
 el.innerHTML=`<p><a href="${appUrl(a)}">← ${esc(a.name)} all versions</a></p><div class="sa-head">${icon(a)}<div><h1>${esc(a.name)} <span class="mono">${esc(v.version)}</span></h1><div class="sa-pkg">${esc(a.package)}</div></div></div><p>${downloadBtn(v)} <button class="btn ghost" id="copy">Copy page link</button></p><dl><dt>Package</dt><dd class="mono">${esc(a.package)}</dd><dt>Region</dt><dd>${esc(v.region||"—")}</dd><dt>Size</dt><dd>${v.size_mb?esc(v.size_mb)+" MB":"—"}</dd><dt>Date</dt><dd>${esc(v.date||"—")}</dd><dt>Android</dt><dd>${esc(v.android_min||"—")}</dd><dt>Architecture</dt><dd>${esc(v.arch||"—")}</dd><dt>SHA-256</dt><dd class="mono">${esc(v.sha256||"Published when the verified file is linked")}</dd></dl>${v.changelog&&v.changelog.length?`<h2>What's new</h2><ul>${v.changelog.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}${installGuide()}`;
 document.getElementById("copy").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.href)}
