@@ -7,6 +7,7 @@ import com.aadil.novaupdater.core.DeviceInfo
 import com.aadil.novaupdater.core.DeviceInfoReader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
@@ -20,8 +21,7 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     /** This phone's ROM build, filled in on new posts so others know what you're running. */
     val build: String get() = device?.romBuild?.raw.orEmpty()
 
-    private val _signedIn = MutableStateFlow(false)
-    val signedIn: StateFlow<Boolean> = _signedIn
+    val signedIn: StateFlow<Boolean> = Supa.signedIn
 
     private val _profile = MutableStateFlow<Profile?>(null)
     val profile: StateFlow<Profile?> = _profile
@@ -51,6 +51,16 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         Supa.init(app)
+        viewModelScope.launch {
+            signedIn.collect { active ->
+                if (!active) {
+                    _profile.value = null
+                    _members.value = emptyMap()
+                    _needsUsername.value = false
+                    _unread.value = 0
+                }
+            }
+        }
         refresh()
     }
 
@@ -75,11 +85,8 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
         refreshJob = viewModelScope.launch {
             _loading.value = true
             try {
-                _signedIn.value = Supa.session != null
                 if (_directory.value != Directory.Standard) {
                     val result = loadDirectory()
-                    // The directory request can clear an expired session while refreshing it.
-                    _signedIn.value = Supa.session != null
                     _directory.value = result
                     if (result != Directory.Standard) {
                         _profile.value = null

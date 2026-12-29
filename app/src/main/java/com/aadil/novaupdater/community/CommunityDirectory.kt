@@ -67,7 +67,9 @@ internal suspend fun loadDirectory(
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    val denied = e is Supa.ApiError && (e.status == 401 || e.status == 403)
+    // A structured refresh rejection can also arrive with 400. An ordinary
+    // schema error or a throttle is not evidence that a guest needs to sign in.
+    val denied = e is Supa.ApiError && (e.status == 401 || e.status == 403 || e.endsSession())
     Directory.Browse(bundledGroups, if (denied) Directory.Failure.ACCESS else Directory.Failure.UNAVAILABLE)
 }
 

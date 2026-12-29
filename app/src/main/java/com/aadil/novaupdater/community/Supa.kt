@@ -3,8 +3,6 @@ package com.aadil.novaupdater.community
 import android.content.Context
 import com.aadil.novaupdater.BuildConfig
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -35,7 +33,7 @@ object Supa {
     /** False until the backend's address and public key are filled in (see docs/COMMUNITIES_SETUP.md). */
     val configured: Boolean get() = url.startsWith("https://") && key.isNotBlank()
 
-    class ApiError(val status: Int, message: String) : IOException(message)
+    class ApiError(val status: Int, message: String, val authCode: String? = null) : IOException(message)
 
     data class Session(
         val accessToken: String,
@@ -46,12 +44,12 @@ object Supa {
         val anonymous: Boolean,
     )
 
-    @Volatile var session: Session? = null
-        private set
     private lateinit var appContext: Context
-    private val refreshLock = Mutex()
+    private val sessions = SessionRefresh(::persist)
+    val session: Session? get() = sessions.current
+    internal val signedIn get() = sessions.signedIn
 
-    fun init(context: Context) {
+    @Synchronized fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
         val p = prefs()
@@ -59,15 +57,18 @@ object Supa {
         val rt = p.getString("rt", null)
         val uid = p.getString("uid", null)
         if (at != null && rt != null && uid != null) {
-            session = Session(at, rt, p.getLong("exp", 0), uid, p.getString("email", null), p.getBoolean("anon", false))
+            sessions.restore(Session(at, rt, p.getLong("exp", 0), uid, p.getString("email", null), p.getBoolean("anon", false)))
         }
     }
 
     private fun prefs() = appContext.getSharedPreferences("community_session", Context.MODE_PRIVATE)
 
-    fun saveSession(json: JSONObject): Session {
+    private fun decode(json: JSONObject): Session {
         val user = json.getJSONObject("user")
-        val s = Session(
+        if (json.isNull("access_token") || json.isNull("refresh_token") || user.isNull("id")) {
+            throw IOException("Incomplete sign-in response. Please try again.")
+        }
+        return Session(
             accessToken = json.getString("access_token"),
             refreshToken = json.getString("refresh_token"),
             expiresAt = System.currentTimeMillis() / 1000 + json.optLong("expires_in", 3600),
@@ -75,35 +76,27 @@ object Supa {
             email = user.optString("email").ifBlank { null },
             anonymous = user.optBoolean("is_anonymous", false),
         )
-        session = s
+    }
+
+    private fun persist(s: Session?) {
+        if (s == null) {
+            prefs().edit().clear().apply()
+            return
+        }
         prefs().edit()
             .putString("at", s.accessToken).putString("rt", s.refreshToken).putLong("exp", s.expiresAt)
             .putString("uid", s.userId).putString("email", s.email).putBoolean("anon", s.anonymous)
             .apply()
-        return s
     }
 
-    fun clearSession() {
-        session = null
-        prefs().edit().clear().apply()
-    }
+    fun saveSession(json: JSONObject): Session = decode(json).also { sessions.replace(it) }
 
-    /** Fresh access token, refreshing it first when it is about to run out. */
-    private suspend fun token(): String? {
-        val s = session ?: return null
-        if (s.expiresAt - System.currentTimeMillis() / 1000 > 60) return s.accessToken
-        return refreshLock.withLock {
-            val cur = session ?: return@withLock null
-            if (cur.expiresAt - System.currentTimeMillis() / 1000 > 60) return@withLock cur.accessToken
-            try {
-                val res = raw("POST", "/auth/v1/token?grant_type=refresh_token",
-                    JSONObject().put("refresh_token", cur.refreshToken).toString())
-                saveSession(JSONObject(res)).accessToken
-            } catch (e: ApiError) {
-                if (e.status in 400..499) clearSession()
-                null
-            }
-        }
+    fun clearSession() = sessions.replace(null)
+
+    private suspend fun token(): String? = sessions.token({ System.currentTimeMillis() / 1000 }) { saved ->
+        val res = raw("POST", "/auth/v1/token?grant_type=refresh_token",
+            JSONObject().put("refresh_token", saved.refreshToken).toString())
+        decode(JSONObject(res))
     }
 
     // ----- Low level -----
@@ -140,7 +133,11 @@ object Supa {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
-            if (code !in 200..299) throw ApiError(code, friendly(code, text))
+            if (code !in 200..299) {
+                val error = runCatching { JSONObject(text) }.getOrNull()
+                val reason = error?.let { it.optString("error_code").ifBlank { it.optString("code") } }
+                throw ApiError(code, friendly(code, error), reason)
+            }
             return text
         } finally {
             conn.disconnect()
@@ -148,8 +145,7 @@ object Supa {
     }
 
     /** Turns a server error into a sentence a person can read. */
-    private fun friendly(code: Int, text: String): String {
-        val j = runCatching { JSONObject(text) }.getOrNull()
+    private fun friendly(code: Int, j: JSONObject?): String {
         val msg = j?.let {
             it.optString("message").ifBlank { null }
                 ?: it.optString("msg").ifBlank { null }
