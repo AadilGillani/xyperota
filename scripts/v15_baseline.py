@@ -99,10 +99,16 @@ def tools(require_adb=True):
 def certificate(apk, sdk, api=None):
     options = [] if api is None else ["--min-sdk-version", api, "--max-sdk-version", api]
     report = run(sdk.java, "-jar", sdk.signer, "verify", "--print-certs", *options, apk)
-    digests = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})$", report, re.M)
-    if len(digests) != 1:
+    # Count signer evidence before validating the digest. A malformed second
+    # signer must not disappear because only the first digest was parseable.
+    rows = [line.strip() for line in report.splitlines() if line.lstrip().startswith("Signer #")]
+    evidence = [line for line in rows if "certificate SHA-256 digest" in line]
+    if len(evidence) != 1 or any(not line.startswith("Signer #1 ") for line in rows):
         raise SystemExit("Expected one signer. Stop for a manual review.")
-    return digests[0].lower()
+    match = re.fullmatch(r"Signer #1 certificate SHA-256 digest: ([a-fA-F0-9]{64})", evidence[0])
+    if not match:
+        raise SystemExit("Expected one signer. Stop for a manual review.")
+    return match[1].lower()
 
 
 def manifest_number(tree, field, types, default=None):
@@ -118,6 +124,22 @@ def manifest_number(tree, field, types, default=None):
     raise SystemExit(f"STOP. Cannot verify manifest attribute {field}.")
 
 
+def require_release_contract(tree):
+    """Match check_v15_packages.py for the release-test SDK and package layout."""
+    if re.search(r"^[ \t]*A: (?:android:sharedUserId|split)\b", tree, re.M):
+        raise SystemExit("STOP. Unexpected shared user ID or split in the release test APK.")
+    # Scope maxSdkVersion to uses-sdk. Permissions may have their own SDK limits.
+    elements = re.split(r"(?m)^[ \t]*E: ", tree)[1:]
+    sdks = [block for block in elements if re.match(r"uses-sdk(?:\s|$)", block)]
+    if len(sdks) != 1:
+        raise SystemExit("STOP. Cannot confirm a single manifest SDK range.")
+    sdk = sdks[0]
+    if (manifest_number(sdk, "minSdkVersion", (0x10, 0x11)) != 28
+            or manifest_number(sdk, "targetSdkVersion", (0x10, 0x11)) != 35
+            or re.search(r"^[ \t]*A: android:maxSdkVersion\b", sdk, re.M)):
+        raise SystemExit("STOP. Release test SDK range changed. Check both APKs.")
+
+
 def manifest_version(tree, header, package, code, release):
     if not all(re.search(rf"^[ \t]*E: {element}\b", tree, re.M) for element in ("manifest", "application")):
         raise SystemExit("STOP. Incomplete APK manifest.")
@@ -127,6 +149,7 @@ def manifest_version(tree, header, package, code, release):
     if low != code or high > 0x7fffffff:
         raise SystemExit("STOP. Inconsistent or unsupported APK version code.")
     if release:
+        require_release_contract(tree)
         expected = RELEASE_VERSIONS[package]
         if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
             raise SystemExit(f"STOP. Expected release test version {expected}.")

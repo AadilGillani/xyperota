@@ -76,7 +76,9 @@ class PhoneSignerTest(unittest.TestCase):
             if args[:2] == ("dump", "xmltree") and args[3:] == ("AndroidManifest.xml",):
                 if self.after_pair and args[2].name == "app-play-release-test.apk":
                     self.after_pair()
-                return f"E: manifest\n  A: android:versionCode=(type 0x10){code:#x}\n  E: application"
+                return (f"E: manifest\n  A: android:versionCode=(type 0x10){code:#x}\n  E: uses-sdk\n"
+                        "    A: android:minSdkVersion=(type 0x10)0x1c\n"
+                        "    A: android:targetSdkVersion=(type 0x10)0x23\n  E: application")
         if executable == self.sdk.java:
             self.assertEqual(args[:4], ("-jar", self.sdk.signer, "verify", "--print-certs"))
             api = self.sdk.phone_api if args[4:-1] else None

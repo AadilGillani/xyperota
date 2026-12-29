@@ -16,7 +16,10 @@ FULL, PLAY = check.PACKAGES["FULL"], check.PACKAGES["PLAY"]
 SIGNER = "ab" * 32
 TREE = """E: manifest (line=1)
   A: android:versionCode(0x0101021b)=(type 0x10)0x10
-  E: application (line=2)
+  E: uses-sdk (line=2)
+    A: android:minSdkVersion(0x0101020c)=(type 0x10)0x1c
+    A: android:targetSdkVersion(0x01010270)=(type 0x10)0x23
+  E: application (line=3)
 """
 
 
@@ -158,6 +161,45 @@ class UpgradeCheckTest(unittest.TestCase):
                 self.assertEqual(check.manifest_version(tree.replace("0xffffffff", "0x0"), header, FULL, 16, True), 16)
                 with self.assertRaisesRegex(SystemExit, flag):
                     check.manifest_version(tree.replace("0x12", "0x1"), header, FULL, 16, True)
+
+    def test_release_sdk_matches_the_pair_workflow(self):
+        for pkg, name in check.RELEASE_VERSIONS.items():
+            header = f"package: name='{pkg}' versionCode='16' versionName='{name}'"
+            for tree in (TREE.replace("0x1c", "0x21"), TREE.replace("0x23", "0x22"),
+                         TREE.replace("E: uses-sdk", "E: uses-feature"),
+                         TREE.replace("  E: application", "  E: uses-sdk\n  E: application"),
+                         TREE.replace("A: android:targetSdkVersion", "A: android:other"),
+                         TREE.replace("  E: application", "    A: android:maxSdkVersion=(type 0x10)0x20\n  E: application")):
+                with self.subTest(pkg=pkg, tree=tree), self.assertRaises(SystemExit):
+                    check.manifest_version(tree, header, pkg, 16, True)
+
+    def test_release_sdk_ignores_permission_scoped_max_and_allows_old_diagnostics(self):
+        tree = TREE.replace("  E: application", "  E: uses-permission\n    A: android:maxSdkVersion=(type 0x10)0x20\n  E: application")
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        self.assertEqual(check.manifest_version(tree, header, FULL, 16, True), 16)
+        self.assertEqual(check.manifest_version(tree.replace("0x23", "0x20"), "", FULL, 16, False), 16)
+
+    def test_release_rejects_shared_uid_and_split_evidence_in_manifest(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for attr in ("android:sharedUserId(0x0101000b)", "split"):
+            tree = TREE.replace("  E: uses-sdk", f'  A: {attr}="fixture"\n  E: uses-sdk')
+            with self.subTest(attr=attr), self.assertRaises(SystemExit):
+                check.manifest_version(tree, header, FULL, 16, True)
+
+    def test_partial_extra_or_misnumbered_signer_evidence_stops(self):
+        valid = "Signer #1 certificate SHA-256 digest: " + SIGNER
+        for report in (valid.replace("#1", "#2"), valid + "\nSigner #2 certificate DN: incomplete",
+                       valid + "\nSigner #2 certificate SHA-256 digest: unreadable",
+                       valid + "\nSigner #1 certificate SHA-256 digest: incomplete",
+                       valid + "\nSigner #1 certificate SHA-256 digest: " + SIGNER):
+            with self.subTest(report=report), patch.object(check, "run", return_value=report), self.assertRaises(SystemExit):
+                check.certificate(self.apk, self.sdk, 35)
+
+    def test_one_signer_with_other_metadata_is_accepted(self):
+        report = ("Signer #1 certificate DN: fixture\nSigner #1 certificate SHA-256 digest: " + SIGNER +
+                  "\nSigner #1 public key SHA-256 digest: " + "12" * 32)
+        with patch.object(check, "run", return_value=report):
+            self.assertEqual(check.certificate(self.apk, self.sdk), SIGNER)
 
     def test_check_pins_version_name_per_edition(self):
         for pkg, name in [(FULL, "1.5.0-test.3"), (PLAY, "1.5.0-test.3-play")]:

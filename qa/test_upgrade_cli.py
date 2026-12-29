@@ -77,7 +77,10 @@ def tool():
         if args[1] == "badging":
             print(f"package: name='{package}' versionCode='{code}' versionName='1.5.0-test.3{suffix}'")
         elif args[1] == "xmltree" and args[3:] == ["AndroidManifest.xml"]:
-            print(f"E: manifest\n  A: android:versionCode(0x0101021b)=(type 0x10){int(code):#x}\n  E: application")
+            minimum = 34 if case == "sdk-drift" and edition == "play" and code != installed[edition] else 28
+            print(f"E: manifest\n  A: android:versionCode(0x0101021b)=(type 0x10){int(code):#x}")
+            print(f"  E: uses-sdk\n    A: android:minSdkVersion=(type 0x10){minimum:#x}")
+            print("    A: android:targetSdkVersion=(type 0x10)0x23\n  E: application")
         else:
             raise SystemExit("Unexpected manifest command")
         return
@@ -91,6 +94,8 @@ def tool():
         if case == f"rotate-{role}-{edition}" and args[4:-1]:
             cert = "bc" * 32
         print("Signer #1 certificate SHA-256 digest: " + cert)
+        if case == "partial-report" and role == "installed" and edition == "full" and args[4:-1]:
+            print("Signer #2 certificate SHA-256 digest: missing")
         return
     raise SystemExit("Unexpected program")
 
@@ -171,6 +176,12 @@ class UpgradeProcess(unittest.TestCase):
 
     def test_api_specific_change_on_second_apk(self):
         self.pair("rotate-candidate-play", "key rotation")
+
+    def test_changed_play_sdk_stops_even_if_both_file_hashes_match(self):
+        self.pair("sdk-drift", "SDK range")
+
+    def test_incomplete_device_signer_stops_before_setup(self):
+        self.compare("partial-report", stop="one signer")
 
     def test_same_version_does_not_qualify(self):
         self.files[0].write_text("full 17")
