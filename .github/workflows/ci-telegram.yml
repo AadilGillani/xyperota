@@ -1,0 +1,63 @@
+# Copy this file to .github/workflows/ci-telegram.yml to activate.
+# It uploads the latest APK artifact to the Telegram CI channel.
+name: CI Telegram Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: "Run ID containing app-debug APK (blank = latest successful CI)"
+        required: false
+        type: string
+      message:
+        description: "Caption override"
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  upload:
+    name: Upload APK to Telegram CI channel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download latest APK artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_RUN_ID: ${{ inputs.artifact_run_id }}
+        run: |
+          set -euo pipefail
+          RUN_ID="$INPUT_RUN_ID"
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow ci.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "Using run $RUN_ID"
+          echo "ARTIFACT_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          gh run download "$RUN_ID" --name app-debug --dir ./artifact || gh run download "$RUN_ID" --dir ./artifact
+          find ./artifact -type f | sort
+          APK=$(find ./artifact -name '*.apk' | head -n 1)
+          if [ -z "$APK" ]; then echo "No APK found"; exit 1; fi
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          ls -lh "$APK"
+
+      - name: Upload APK to Telegram CI channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CI_CHAT_ID: ${{ secrets.TELEGRAM_CI_CHAT_ID }}
+          INPUT_MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CI_CHAT_ID:-}" ]; then
+            echo "Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CI_CHAT_ID secret"; exit 1
+          fi
+          CAPTION="$INPUT_MESSAGE"
+          if [ -z "$CAPTION" ]; then
+            CAPTION="Xyperota CI APK | run $ARTIFACT_RUN_ID | ${GITHUB_SHA:0:7}"
+          fi
+          chmod +x telegram/upload-apk.sh
+          telegram/upload-apk.sh "$APK_PATH" "$TELEGRAM_CI_CHAT_ID" "$CAPTION"
