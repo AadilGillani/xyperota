@@ -22,6 +22,8 @@ def tool():
     name = Path(sys.argv[0]).name
     args = sys.argv[1:]
     case = os.environ["FIXTURE_CASE"]
+    api = os.environ["FIXTURE_API"]
+    installed = {"full": os.environ["FIXTURE_FULL"], "play": os.environ["FIXTURE_PLAY"]}
     with open("calls", "a") as log:
         print(name, *args, file=log)
     if name == "adb":
@@ -38,12 +40,13 @@ def tool():
         if cmd == ["get-state"]:
             print("device")
         elif cmd == ["shell", "getprop", "ro.build.version.sdk"]:
-            print("32")
+            print(api)
         elif cmd == ["shell", "am", "get-current-user"]:
             print("10")
         elif cmd == ["shell", "pm", "list", "packages", "--user", "10", PLAY]:
-            print("package:" + FULL)
-            if case != "full-only":
+            if installed["full"] != "absent":
+                print("package:" + FULL)
+            if installed["play"] != "absent":
                 print("package:" + PLAY)
         elif cmd[:-1] == ["shell", "pm", "path", "--user", "10"] and cmd[-1] in (FULL, PLAY):
             folder = "full" if cmd[-1] == FULL else "play"
@@ -51,7 +54,7 @@ def tool():
             print(f"package:/data/app/{folder}/split_config.apk")
         elif len(cmd) == 3 and cmd[0] == "pull" and cmd[1] in ("/data/app/full/base.apk", "/data/app/play/base.apk"):
             edition = Path(cmd[1]).parent.name
-            Path(cmd[2]).write_text(edition + " 17")
+            Path(cmd[2]).write_text(edition + " " + installed[edition])
             Path("copied").touch()
         else:
             raise SystemExit("Unexpected device request")
@@ -67,11 +70,13 @@ def tool():
             raise SystemExit("Unexpected manifest command")
         return
     if name == "java" and args[0] == "-jar" and args[2:4] == ["verify", "--print-certs"]:
-        if args[4:-1] not in ([], ["--min-sdk-version", "32", "--max-sdk-version", "32"]):
+        if args[4:-1] not in ([], ["--min-sdk-version", api, "--max-sdk-version", api]):
             raise SystemExit("Unexpected verification arguments")
         edition, code = Path(args[-1]).read_text().split()
         cert = PUBLIC_TEST if case == "public" else "ab" * 32
-        if case == "rotation" and args[4:-1] and code == "18" and edition == "play":
+        # Vary only the API-specific report. The bytes and their hashes stay identical.
+        role = "installed" if code == installed[edition] else "candidate"
+        if case == f"rotate-{role}-{edition}" and args[4:-1]:
             cert = "bc" * 32
         print("Signer #1 certificate SHA-256 digest: " + cert)
         return
@@ -93,7 +98,8 @@ class UpgradeProcess(unittest.TestCase):
             target.write_text(f"#!{sys.executable} -B\n" + Path(__file__).read_text())
             target.chmod(0o700)
         self.env = dict(HOME=str(self.root), PATH=str(self.root / "bin"), ANDROID_HOME=str(sdk),
-                        TMPDIR=str(self.root), PYTHONDONTWRITEBYTECODE="1")
+                        TMPDIR=str(self.root), PYTHONDONTWRITEBYTECODE="1",
+                        FIXTURE_API="32", FIXTURE_FULL="17", FIXTURE_PLAY="17")
         self.files = [self.root / f"app-{e}-release-test.apk" for e in ("full", "play")]
         for file, edition in zip(self.files, ("full", "play")):
             file.write_text(edition + " 18")
@@ -133,7 +139,7 @@ class UpgradeProcess(unittest.TestCase):
         self.assertEqual(1, sum(line.startswith("adb -t 7 pull ") for line in calls))
 
     def test_api_specific_change_on_second_apk(self):
-        self.pair("rotation", "key rotation")
+        self.pair("rotate-candidate-play", "key rotation")
 
     def test_same_version_does_not_qualify(self):
         self.files[0].write_text("full 17")
@@ -143,9 +149,35 @@ class UpgradeProcess(unittest.TestCase):
         self.compare("public", stop="public test key")
 
     def test_one_edition_only(self):
-        output, _ = self.compare("full-only")
+        self.env["FIXTURE_PLAY"] = "absent"
+        output, _ = self.compare("ok")
         self.assertEqual(["XY_FULL_BASELINE=17:" + "ab" * 32, "XY_PLAY_BASELINE=absent"],
                          output.splitlines())
+
+    def test_api_specific_installed_and_candidate_signers(self):
+        # Expected release codes for the floor, Play-only and mixed-version installs.
+        scenarios = (("16", "absent", 18), ("absent", "19", 20), ("20", "19", 21))
+        for api in ("28", "32", "33", "35"):
+            for full, play, code in scenarios:
+                self.env.update(FIXTURE_API=api, FIXTURE_FULL=full, FIXTURE_PLAY=play)
+                builds = {"full": full, "play": play}
+                for file, edition in zip(self.files, builds):
+                    file.write_text(f"{edition} {code}")
+                with self.subTest(api=api, full=full, play=play, signer="stable"):
+                    output, _ = self.compare("ok")
+                    self.assertEqual([
+                        f"XY_{edition.upper()}_BASELINE=" +
+                        (value if value == "absent" else value + ":" + "ab" * 32)
+                        for edition, value in builds.items()
+                    ], output.splitlines())
+                    verified, _ = self.pair("ok")
+                    self.assertIn("Both files verified", verified)
+                for edition, value in builds.items():
+                    if value != "absent":
+                        with self.subTest(api=api, full=full, play=play, installed=edition):
+                            self.compare(f"rotate-installed-{edition}", stop="key rotation")
+                    with self.subTest(api=api, full=full, play=play, candidate=edition):
+                        self.pair(f"rotate-candidate-{edition}", stop="key rotation")
 
     def test_file_only_has_no_adb_calls(self):
         old = self.root / "reference (1).apk"
