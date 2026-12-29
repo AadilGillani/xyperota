@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Shared XyperUpdateBot logic: validation, original post templates, feed adapters.
 Stdlib only. No secrets in code. Inspiration: public channel formats only;
-no posts/media copied from other channels. Credit feed sources in posts."""
+no posts/media copied from other channels. Posts link only to xyperota.app
+(plus official ROM/APK download buttons); no source-credit lines or source links."""
 import hashlib, html, json, os, re, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
@@ -19,12 +20,19 @@ def allowed(url, domains):
     return bool(host) and any(host == d or host.endswith("." + d) for d in domains)
 
 DOWNLOADS = [("recovery_url","📥 Recovery ROM"),("incremental_url","📥 Incremental OTA"),
-             ("fastboot_url","📥 Fastboot ROM"),("apk_url","🔗 Download APK"),
-             ("certificate_url","🏷️ Certificate"),("url","🔗 Source")]
+             ("fastboot_url","📥 Fastboot ROM"),("apk_url","🔗 Download APK")]
+SITE = "https://xyperota.app"
+def site_url(item):
+    if item.get("site_url"): return item["site_url"]
+    if item.get("kind") == "system_app" and item.get("package"):
+        q = urllib.parse.urlencode({"package": item["package"], "version": item.get("version","")})
+        return f"{SITE}/system-apps/version.html?{q}"
+    if item.get("kind") == "internal_build": return f"{SITE}/internal-tracker.html"
+    return SITE + "/"
 def buttons(item, domains):
     rows = [[{"text": label, "url": item[key]}] for key, label in DOWNLOADS
             if item.get(key) and allowed(item[key], domains)]
-    rows.append([{"text":"🖤💙 XyperOTA","url":"https://t.me/xyperota"},
+    rows.append([{"text":"🌐 xyperota.app","url":site_url(item)},
                  {"text":"👥 Community","url":"https://t.me/xyperotacommunity"}])
     return {"inline_keyboard": rows}
 
@@ -57,15 +65,13 @@ def fmt(item):
             f"From build: <code>{g('from_build')}</code>" if item.get("from_build") else "",
             f"📝 <b>Changelog:</b>\n{g('changelog')[:900]}" if item.get("changelog") else "",
             f"MD5: <code>{g('md5')}</code>" if item.get("md5") else "",
-            "⚠️ Verify device/codename/region + checksum before flashing. Incremental OTA only from the exact From build.",
-            f"Source: {g('source_name') or g('url')}", FOOTER)
+            "⚠️ Verify device/codename/region + checksum before flashing. Incremental OTA only from the exact From build.", FOOTER)
     if k == "internal_build":
         return _lines(
             f"<b>{g('device')} - {g('region')} - {g('build')}" + (f" (Android {g('android')})" if item.get("android") else "") + "</b>",
             "🚨 <b>New internal test version detected!</b> #internal",
             f"📆 {g('date')} 📱 #{g('codename')}" if item.get("date") or item.get("codename") else "",
-            "🔒 Internal/private tracking only — not a public release, do not flash unless you know exactly what you are doing.",
-            f"Source: {g('source_name') or g('url')}", FOOTER)
+            "🔒 Internal/private tracking only — not a public release, do not flash unless you know exactly what you are doing.", FOOTER)
     if k == "system_app":
         return _lines(
             f"<b>New {g('app')} Update 👇</b>",
@@ -74,8 +80,7 @@ def fmt(item):
             f"🗃 Size: {g('size')}" if item.get("size") else "",
             f"📦 Package: <code>{g('package')}</code>" if item.get("package") else "",
             f"✨ {g('notes')[:500]}" if item.get("notes") else "",
-            "⚠️ Check region/Android/HyperOS compatibility before installing.",
-            f"Source: {g('source_name') or g('url')}", FOOTER)
+            "⚠️ Check region/Android/HyperOS compatibility before installing.", FOOTER)
     if k == "certification":
         return _lines(
             f"🏷️ <b>New {g('authority')} certificate added!</b>",
@@ -86,12 +91,10 @@ def fmt(item):
             f"<b>Type:</b> {g('cert_type')}" if item.get("cert_type") else "",
             f"<b>Certification:</b> <code>{g('certification')}</code>" if item.get("certification") else "",
             f"<b>Date:</b> {g('date')}" if item.get("date") else "",
-            "ℹ️ Certification ≠ launch confirmed. Model identity is provisional until official announcement.",
-            f"Source: {g('source_name') or g('url')}", FOOTER)
+            "ℹ️ Certification ≠ launch confirmed. Model identity is provisional until official announcement.", FOOTER)
     if k == "news":
         return _lines(f"📰 <b>{g('title')}</b>",
-            f"{g('notes')[:900]}" if item.get("notes") else "",
-            f"Source: {g('source_name') or g('url')}", FOOTER)
+            f"{g('notes')[:900]}" if item.get("notes") else "", FOOTER)
     if k == "app_release":
         return _lines(f"🚀 <b>XyperOTA release: {g('title')}</b>",
             f"Version: <code>{g('version')}</code>" if item.get("version") else "",
@@ -181,7 +184,7 @@ def parse_xmfu_latest(text):
     if cur: rows.append(cur)
     return rows
 def fetch_xmfu_latest(source, since):
-    """XM Firmware Updater public all-in-one YAML (credit in every post).
+    """XM Firmware Updater public all-in-one YAML (internal data source only; posts link xyperota.app).
     Groups Recovery+Fastboot of same build into ONE post with both buttons.
     Test/internal builds (OS*.0.100.x etc) -> internal_build, private only."""
     url = source.get("url") or "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml"
@@ -233,7 +236,7 @@ SYSTEM_APP_WATCHLIST = [
 ]
 def fetch_memeos_system_apps(source, since):
     """MemeOS/MobileOS Updates public app pages: latest version/size/dateModified.
-    Button links to the app page (Download APK page), APK not re-hosted."""
+    Button links to our own xyperota.app system-app version page."""
     out = []
     for app, pkg in SYSTEM_APP_WATCHLIST:
         url = f"https://memeosupdates.com/apps/{pkg}/"
@@ -248,9 +251,10 @@ def fetch_memeos_system_apps(source, since):
             try:
                 if datetime.fromisoformat(date).replace(tzinfo=timezone.utc) < since: continue
             except Exception: pass
+        own = f"{SITE}/system-apps/version.html?" + urllib.parse.urlencode({"package":pkg,"version":version})
         out.append({"kind":"system_app","app":app,"version":version,"package":pkg,
-          "region":"Universal / China","size":size,"date":date,"apk_url":url,"url":url,
-          "source_name":"MobileOS Updates (MemeOS)"})
+          "region":"Universal / China","size":size,"date":date,"apk_url":own,"site_url":own,"url":url,
+          "source_name":"MobileOS Updates (MemeOS)"})  # internal audit only, never rendered
     out.sort(key=lambda x: x.get("date") or "", reverse=True)
     return out
 
