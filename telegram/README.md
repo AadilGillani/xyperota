@@ -42,3 +42,12 @@ XyperOTA: /systemapps /certification /tracker /internal (owner) /dumps
 `python3 tests/test_templates.py` · `DRY_RUN=1 python3 src/bot.py` ·
 `DRY_RUN=1 python3 src/automation.py test`
 Feed item shapes: `data/feed-examples.json`. Research: `docs/CHANNEL_RESEARCH.md`.
+
+## Real feeds live (2026-12-29)
+- OTA + internal: XM Firmware Updater public `latest.yml` (credit in post), Recovery+Fastboot buttons grouped; test builds OS*.0.100.x -> private internal only.
+- System apps: MobileOS Updates (MemeOS) public app-page watchlist, Download APK button to app page.
+- Certification: Google Play public supported-devices CSV (Xiaomi/Redmi/POCO).
+- News: XimiTimes RSS headline+link+summary, credit.
+- No test posts: `test` previews real items, never sends.
+- `backfill` = all previous available in feeds, capped 25/kind/run, dedupe persists; scheduled `run` every 15 min caps 5/kind.
+- Needed secrets: TELEGRAM_BOT_TOKEN (set), TELEGRAM_CHAT_INTERNAL (private internal chat id). Public handles used for certification/system-apps/dumps.

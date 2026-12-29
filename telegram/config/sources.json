@@ -1,21 +1,25 @@
 {
  "_comment": "Verified/public/allowlisted only. Credit feed source in every post. Never scrape/copy other Telegram channels' posts or media; use structured feeds/APIs or own tracker output.",
  "allowlist_domains": [
-  "github.com",
   "api.github.com",
-  "raw.githubusercontent.com",
-  "xyperota.app",
-  "xmfirmwareupdater.com",
-  "download.xmfirmwareupdater.com",
-  "hyperosupdates.com",
-  "ximitimes.com",
-  "xiaomitime.com",
   "bigota.d.miui.com",
   "cdnorg.d.miui.com",
+  "download.xmfirmwareupdater.com",
+  "github.com",
   "hugeota.d.miui.com",
-  "www.apkmirror.com",
+  "hyperosupdates.com",
+  "memeosupdates.com",
+  "mobileosupdates.com",
   "play.google.com",
-  "t.me"
+  "raw.githubusercontent.com",
+  "storage.googleapis.com",
+  "support.google.com",
+  "t.me",
+  "www.apkmirror.com",
+  "xiaomitime.com",
+  "ximitimes.com",
+  "xmfirmwareupdater.com",
+  "xyperota.app"
  ],
  "sources": [
   {
@@ -26,53 +30,38 @@
    "enabled": true
   },
   {
-   "id": "ota-feed",
+   "id": "xmfu-latest-ota-internal",
    "kind": "ota_build",
-   "type": "json_feed",
-   "url_env": "OTA_TRACKER_FEED_URL",
-   "enabled": false,
-   "note": "Own tracker JSON or licensed feed; items need device/build/region + verified download URLs for buttons"
-  },
-  {
-   "id": "tracker-rss",
-   "kind": "tracker_build",
-   "type": "rss",
-   "url_env": "TRACKER_RSS_URL",
+   "type": "xmfu_latest",
+   "enabled": true,
+   "url": "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml",
    "name": "XM Firmware Updater (credit)",
-   "enabled": false,
-   "note": "Per-device RSS from miui-updates-tracker public feeds; attribution requested by project"
+   "note": "Public YAML reusable with credit; Recovery+Fastboot grouped; OS*.0.100.x test builds routed internal/private only"
   },
   {
-   "id": "internal-feed",
-   "kind": "internal_build",
-   "type": "json_feed",
-   "url_env": "INTERNAL_TRACKER_FEED_URL",
-   "enabled": false,
-   "note": "Owner-only feed; hard-routed to private internal chat"
-  },
-  {
-   "id": "system-apps-feed",
+   "id": "memeos-system-apps",
    "kind": "system_app",
-   "type": "json_feed",
-   "url_env": "SYSTEM_APPS_FEED_URL",
-   "enabled": false,
-   "note": "Own system-app tracker JSON; link APK page, do not re-host APKs without rights"
+   "type": "memeos_system_apps",
+   "enabled": true,
+   "name": "MobileOS Updates (MemeOS)",
+   "note": "Public app pages watchlist; button to APK download page, no re-hosting"
   },
   {
-   "id": "certification-feed",
+   "id": "google-play-certification",
    "kind": "certification",
-   "type": "json_feed",
-   "url_env": "CERTIFICATION_FEED_URL",
-   "enabled": false,
-   "note": "Own certification scraper JSON (TENAA/FCC/BIS/etc); model+authority required"
+   "type": "google_play_certification",
+   "enabled": true,
+   "url": "https://storage.googleapis.com/play_public/supported_devices.csv",
+   "name": "Google Play",
+   "note": "Public supported-devices CSV; Xiaomi/Redmi/POCO model+codename sightings"
   },
   {
-   "id": "news-rss",
+   "id": "ximitimes-news",
    "kind": "news",
    "type": "rss",
-   "url_env": "NEWS_RSS_URL",
-   "name": "News RSS (credit)",
-   "enabled": false,
+   "url": "https://ximitimes.com/feed/",
+   "name": "XimiTimes (credit)",
+   "enabled": true,
    "note": "Headline+link+short summary only, never full copied articles"
   }
  ]
