@@ -5,7 +5,8 @@
       "qa/v15-preview-identity": false,
       "qa/v15-screen-measure": false,
       "qa/v15-community-identities": false,
-      "qa/v15-upgrade-contract": false
+      "qa/v15-upgrade-contract": false,
+      "qa/v15-offline-converter": false
     }
   }
 }

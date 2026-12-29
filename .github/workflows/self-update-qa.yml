@@ -1,8 +1,8 @@
-name: Unsigned Full and Play community identity checks
+name: Unsigned Full and Play offline converter checks
 
 on:
   push:
-    branches: [qa/v15-community-identities]
+    branches: [qa/v15-offline-converter]
 
 permissions:
   contents: read
@@ -65,7 +65,7 @@ jobs:
               suites = [ET.parse(f).getroot() for f in path.glob("TEST-*.xml")]
               total = sum(int(s.get("tests")) for s in suites)
               skipped = sum(int(s.get("skipped", 0)) for s in suites)
-              for name, minimum in (("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 12), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
+              for name, minimum in (("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 12), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
                   tests = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
                   if len(tests) != 1 or int(tests[0].get("tests")) < minimum or int(tests[0].get("skipped", 0)):
                       raise SystemExit(f"Missing {name} coverage in {edition}")
