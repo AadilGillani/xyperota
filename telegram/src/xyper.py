@@ -141,14 +141,160 @@ def fetch_rss(source, since):
     url = os.environ.get(source.get("url_env",""), "") or source.get("url","")
     if not url: print(f"skip {source['id']}: {source.get('url_env')} not set"); return []
     root = ET.fromstring(http(url)); out = []
+    from email.utils import parsedate_to_datetime
     for it in root.iter("item"):
         get = lambda t: (it.findtext(t) or "").strip()
-        out.append({"kind": source["kind"], "title": get("title"), "url": get("link"),
-                    "notes": re.sub("<[^>]+>","", get("description"))[:600],
-                    "date": get("pubDate")[:16], "source_name": source.get("name","RSS")})
+        try:
+            dt = parsedate_to_datetime(get("pubDate"))
+            if dt < since: continue
+            date = dt.date().isoformat()
+        except Exception: date = get("pubDate")[:16]
+        out.append({"kind": source["kind"], "title": html.unescape(get("title")), "url": get("link"),
+                    "notes": html.unescape(re.sub("<[^>]+>","", get("description")))[:600],
+                    "date": date, "source_name": source.get("name","RSS")})
+    out.sort(key=lambda x: x.get("date") or "", reverse=True)
     return out
 
-FETCHERS = {"github_releases": fetch_github_releases, "json_feed": fetch_json_feed, "rss": fetch_rss}
+
+# ---- Real verified feeds (enabled 2026-12-29) ----
+REGION_SUFFIX = [("_eea_global","EEA"),("_in_global","India"),("_id_global","Indonesia"),
+ ("_ru_global","Russia"),("_tr_global","Turkey"),("_tw_global","Taiwan"),
+ ("_jp_global","Japan"),("_kr_global","Korea"),("_sg_global","Singapore"),
+ ("_global","Global")]
+def _region(codename, name):
+    for suf,reg in REGION_SUFFIX:
+        if codename.endswith(suf): return reg, codename[:-len(suf)]
+    return "China", codename
+def _is_internal(version):
+    m = re.match(r"OS\d+\.0\.(\d+)\.(\d+)\.", version or "")
+    return bool(m) and int(m.group(1)) >= 100 and int(m.group(1)) % 100 == 0 and int(m.group(2)) != 0
+def parse_xmfu_latest(text):
+    rows, cur = [], None
+    for line in text.splitlines():
+        if line.startswith("- "):
+            if cur: rows.append(cur)
+            cur = {}
+            line = "  " + line[2:]
+        if cur is not None and ":" in line:
+            k,v = line.strip().split(":",1)
+            cur[k.strip()] = v.strip().strip("'\"")
+    if cur: rows.append(cur)
+    return rows
+def fetch_xmfu_latest(source, since):
+    """XM Firmware Updater public all-in-one YAML (credit in every post).
+    Groups Recovery+Fastboot of same build into ONE post with both buttons.
+    Test/internal builds (OS*.0.100.x etc) -> internal_build, private only."""
+    url = source.get("url") or "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml"
+    groups = {}
+    for r in parse_xmfu_latest(http(url).decode(errors="ignore")):
+        if not r.get("version") or not r.get("link"): continue
+        try:
+            dt = datetime.fromisoformat(r["date"]).replace(tzinfo=timezone.utc)
+        except Exception: continue
+        if dt < since: continue
+        key = (r.get("codename"), r["version"], r.get("branch"))
+        g = groups.setdefault(key, dict(r)); g.setdefault("md5", None)
+        if g.get("md5") == "null": g["md5"] = None
+        if r.get("method") == "Recovery": g["recovery_url"] = r["link"]; g["size"] = r.get("size")
+        elif r.get("method") == "Fastboot": g["fastboot_url"] = r["link"]
+        if r.get("md5") and r["md5"] != "null": g["md5"] = r["md5"]
+    out = []
+    for g in groups.values():
+        region, base = _region(g.get("codename",""), g.get("name",""))
+        device = re.sub(r"\s+(China|Global|EEA|India|Indonesia|Russia|Turkey|Taiwan|Japan|Korea|Singapore)$","",g.get("name",""))
+        internal = _is_internal(g["version"]) or g.get("branch") == "Weekly" and _is_internal(g["version"])
+        kind = "internal_build" if internal else "ota_build"
+        ota_type = {"Stable":"Stable","Weekly":"Weekly / Beta","Public":"Public Beta"}.get(g.get("branch"),g.get("branch") or "Stable")
+        methods = " + ".join(x for x,y in [("Recovery",g.get("recovery_url")),("Fastboot",g.get("fastboot_url"))] if y)
+        out.append({"kind":kind,"device":device,"region":region,"build":g["version"],
+          "android":g.get("android"),"codename":base,"codename_tag":g.get("codename"),
+          "date":g.get("date"),"size":g.get("size"),"md5":g.get("md5"),
+          "ota_type":f"{ota_type} {methods}".strip(),
+          "recovery_url":g.get("recovery_url"),"fastboot_url":g.get("fastboot_url"),
+          "url":"https://xmfirmwareupdater.com/hyperos/",
+          "source_name":"XM Firmware Updater / XiaomiFirmwareUpdater (data: miui-updates-tracker latest.yml)"})
+    out.sort(key=lambda x: x.get("date") or "", reverse=True)
+    return out
+
+SYSTEM_APP_WATCHLIST = [
+ ("HyperOS Launcher","com.miui.home"),("HyperOS Security","com.miui.securitycenter"),
+ ("HyperOS Gallery","com.miui.gallery"),("HyperOS Camera","com.android.camera"),
+ ("HyperOS Settings","com.android.settings"),("HyperOS Updater","com.android.updater"),
+ ("System Service Plugin","com.miui.system"),("HyperOS Notes","com.miui.notes"),
+ ("HyperOS Weather","com.miui.weather2"),("HyperOS Clock","com.android.deskclock"),
+ ("HyperOS Calculator","com.miui.calculator"),("HyperOS Compass","com.miui.compass"),
+ ("HyperOS Files","com.android.fileexplorer"),("HyperOS Themes","com.android.thememanager"),
+ ("HyperOS Browser","com.mi.globalbrowser"),("HyperOS Wallet","com.mipay.wallet"),
+ ("Mi AI","com.miui.voiceassist"),("HyperOS AOD","com.miui.aod"),
+ ("HyperOS Screenshot","com.miui.screenshot"),("HyperOS Screen Recorder","com.miui.screenrecorder"),
+ ("HyperOS Cleaner","com.miui.cleanmaster"),("HyperOS Feedback","com.miui.bugreport"),
+ ("System Security Components","com.miui.guardprovider"),("HyperOS PowerKeeper","com.miui.powerkeeper"),
+ ("Xiaomi System Apps Updater","com.xiaomi.market"),("HyperOS Mi Drive","com.miui.cloudservice"),
+]
+def fetch_memeos_system_apps(source, since):
+    """MemeOS/MobileOS Updates public app pages: latest version/size/dateModified.
+    Button links to the app page (Download APK page), APK not re-hosted."""
+    out = []
+    for app, pkg in SYSTEM_APP_WATCHLIST:
+        url = f"https://memeosupdates.com/apps/{pkg}/"
+        try: page = http(url).decode(errors="ignore")
+        except Exception as e: print(f"system app {pkg} failed: {e}"); continue
+        m = re.search(r"Latest HyperOS Version:\s*([^<]+)", page) or re.search(r"<title>[^<]*?\s([\w.\-]+)\s+APK Download", page)
+        if not m: continue
+        version = m.group(1).strip()
+        size = (re.search(r'"Size":"([^"]+)"', page) or [None,None])[1]
+        date = (re.search(r'"dateModified":"(\d{4}-\d{2}-\d{2})"', page) or [None,None])[1]
+        if date:
+            try:
+                if datetime.fromisoformat(date).replace(tzinfo=timezone.utc) < since: continue
+            except Exception: pass
+        out.append({"kind":"system_app","app":app,"version":version,"package":pkg,
+          "region":"Universal / China","size":size,"date":date,"apk_url":url,"url":url,
+          "source_name":"MobileOS Updates (MemeOS)"})
+    out.sort(key=lambda x: x.get("date") or "", reverse=True)
+    return out
+
+def fetch_google_play_certification(source, since):
+    """Google Play supported-devices CSV (public): Xiaomi/Redmi/POCO model +
+    codename sightings. No dates in source; dedupe state makes only new
+    models post after first seeding/backfill caps."""
+    url = source.get("url") or "https://storage.googleapis.com/play_public/supported_devices.csv"
+    # Large UTF-16 CSV; connection often drops early -> resumable Range reads
+    raw, total = b"", None
+    for _ in range(30):
+        headers = {"Range": f"bytes={len(raw)}-"} if raw else {}
+        req = urllib.request.Request(url, headers={"User-Agent": "XyperUpdateBot/2.0", **headers})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                cr = r.headers.get("Content-Range", "")
+                if "/" in cr: total = int(cr.rsplit("/", 1)[1])
+                elif r.headers.get("Content-Length"): total = int(r.headers["Content-Length"])
+                raw += r.read()
+        except Exception as e:
+            part = getattr(e, "partial", b"")
+            if part: raw += part
+            elif not raw: raise
+        if total and len(raw) >= total: break
+    text = raw.decode("utf-16", errors="ignore")
+    out, seen_models = [], set()
+    import csv, io
+    for parts in list(csv.reader(io.StringIO(text)))[1:]:
+        parts = [p.strip() for p in parts]
+        if len(parts) < 4: continue
+        brand, marketing, device, model = parts[0], parts[1], parts[2], parts[3]
+        if brand not in ("Xiaomi","Redmi","POCO") or not model or model in seen_models: continue
+        seen_models.add(model)
+        out.append({"kind":"certification","model":model,"device":marketing or None,
+          "codename":device,"brand":brand,"authority":"Google Play",
+          "cert_type":"Supported device listing",
+          "url":"https://support.google.com/googleplay/answer/1727131",
+          "source_name":"Google Play supported devices (public CSV)"})
+    out.sort(key=lambda x: (x["model"][:1].isdigit(), x["model"]), reverse=True)
+    return out
+
+FETCHERS = {"github_releases": fetch_github_releases, "json_feed": fetch_json_feed, "rss": fetch_rss,
+ "xmfu_latest": fetch_xmfu_latest, "memeos_system_apps": fetch_memeos_system_apps,
+ "google_play_certification": fetch_google_play_certification}
 def fetch(source, since):
     fn = FETCHERS.get(source["type"])
     if not fn: print(f"unknown source type {source['type']}"); return []
