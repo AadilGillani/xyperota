@@ -1,0 +1,68 @@
+name: CI APKs to Telegram
+
+# Every successful "Build APK" run pushes its Full + Play debug APKs to the
+# XyperOTA CI Telegram channel as a permanent, searchable build log.
+# Chat: secret TELEGRAM_CHAT_CI (numeric id preferred), fallback @xyperotaci.
+# Bot token: existing secret TELEGRAM_BOT_TOKEN (@XyperUpdateBot must be
+# admin of the CI channel with Post Messages permission).
+on:
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build APK run ID to upload (blank = latest successful main run)"
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: ci-telegram
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Resolve build run
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
+          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          RID="${INPUT_RUN_ID:-$EVENT_RUN_ID}"
+          if [ -z "$RID" ]; then
+            RID=$(gh run list --workflow build.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          fi
+          echo "run_id=$RID" >> "$GITHUB_OUTPUT"
+          gh run view "$RID" --json headSha,headBranch,number,displayTitle,url \
+            -q '"commit=\(.headSha)\nbranch=\(.headBranch)\nnumber=\(.number)\ntitle=\(.displayTitle)\nurl=\(.url)"' >> "$GITHUB_OUTPUT"
+
+      - name: Download APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: XyperOTA-debug-apk
+          path: out
+          run-id: ${{ steps.run.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Upload APKs to Telegram CI channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_CI: ${{ secrets.TELEGRAM_CHAT_CI }}
+          CI_COMMIT: ${{ steps.run.outputs.commit }}
+          CI_BRANCH: ${{ steps.run.outputs.branch }}
+          CI_RUN_NUMBER: ${{ steps.run.outputs.number }}
+          CI_COMMIT_MSG: ${{ steps.run.outputs.title }}
+          CI_RUN_URL: ${{ steps.run.outputs.url }}
+        run: python3 telegram/ci_upload.py out
