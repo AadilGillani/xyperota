@@ -1,0 +1,173 @@
+{
+ "apps": [
+  {
+   "category": "Home",
+   "description": "App Vault / personal assistant panel on the HyperOS home screen.",
+   "icon_letter": "A",
+   "name": "App Vault",
+   "package": "com.miui.personalassistant",
+   "versions": []
+  },
+  {
+   "category": "Tools",
+   "description": "Xiaomi / Mi Browser system app.",
+   "icon_letter": "B",
+   "name": "Browser",
+   "package": "com.mi.globalbrowser",
+   "versions": []
+  },
+  {
+   "category": "Media",
+   "description": "Xiaomi Camera system app updates.",
+   "icon_letter": "C",
+   "name": "Camera",
+   "package": "com.android.camera",
+   "versions": []
+  },
+  {
+   "category": "Tools",
+   "description": "Xiaomi Clock system app.",
+   "icon_letter": "C",
+   "name": "Clock",
+   "package": "com.android.deskclock",
+   "versions": []
+  },
+  {
+   "category": "Tools",
+   "description": "Xiaomi File Manager system app.",
+   "icon_letter": "F",
+   "name": "File Manager",
+   "package": "com.mi.android.globalFileexplorer",
+   "versions": []
+  },
+  {
+   "category": "Media",
+   "description": "Xiaomi Gallery system app.",
+   "icon_letter": "G",
+   "name": "Gallery",
+   "package": "com.miui.gallery",
+   "versions": []
+  },
+  {
+   "category": "Store",
+   "description": "Xiaomi GetApps store system app.",
+   "icon_letter": "G",
+   "name": "GetApps",
+   "package": "com.xiaomi.market",
+   "versions": []
+  },
+  {
+   "category": "System",
+   "description": "System features plug-in updates for HyperOS.",
+   "icon_letter": "H",
+   "name": "HyperOS System Features Plug-in",
+   "package": "com.miui.miwallpaper",
+   "versions": []
+  },
+  {
+   "category": "System",
+   "description": "Xiaomi Joyose performance / cloud control system service.",
+   "icon_letter": "J",
+   "name": "Joyose",
+   "package": "com.xiaomi.joyose",
+   "versions": []
+  },
+  {
+   "category": "Home",
+   "description": "HyperOS / MIUI system launcher.",
+   "icon_letter": "L",
+   "name": "Launcher",
+   "package": "com.miui.home",
+   "versions": []
+  },
+  {
+   "category": "Media",
+   "description": "Xiaomi Mi Music system app.",
+   "icon_letter": "M",
+   "name": "Mi Music",
+   "package": "com.miui.player",
+   "versions": []
+  },
+  {
+   "category": "Media",
+   "description": "Xiaomi Mi Video system app.",
+   "icon_letter": "V",
+   "name": "Mi Video",
+   "package": "com.miui.videoplayer",
+   "versions": []
+  },
+  {
+   "category": "Tools",
+   "description": "Xiaomi Notes system app.",
+   "icon_letter": "N",
+   "name": "Notes",
+   "package": "com.miui.notes",
+   "versions": []
+  },
+  {
+   "category": "Security",
+   "description": "HyperOS Security centre: cleaner, battery, permissions and protection tools.",
+   "icon_letter": "S",
+   "name": "Security",
+   "package": "com.miui.securitycenter",
+   "versions": []
+  },
+  {
+   "category": "Security",
+   "description": "Xiaomi system service plugin for HyperOS/MIUI security and system features.",
+   "icon_letter": "S",
+   "name": "System Service Plugin",
+   "package": "com.miui.securityadd",
+   "versions": [
+    {
+     "android_min": null,
+     "arch": null,
+     "changelog": [],
+     "date": "2026-12-29",
+     "download_url": null,
+     "region": "Universal / China",
+     "sha256": null,
+     "size_mb": 107.26,
+     "version": "9.52.60-261215.0.1"
+    },
+    {
+     "android_min": "7.0+",
+     "arch": "arm64-v8a + armeabi-v7a",
+     "changelog": [],
+     "date": "2026-11-30",
+     "download_url": null,
+     "region": "Universal / China",
+     "sha256": null,
+     "size_mb": 101.37,
+     "version": "9.52.59-261123.0.1"
+    }
+   ]
+  },
+  {
+   "category": "Home",
+   "description": "HyperOS Themes system app.",
+   "icon_letter": "T",
+   "name": "Themes",
+   "package": "com.android.thememanager",
+   "versions": []
+  },
+  {
+   "category": "System",
+   "description": "HyperOS system Updater app.",
+   "icon_letter": "U",
+   "name": "Updater",
+   "package": "com.android.updater",
+   "versions": []
+  },
+  {
+   "category": "Tools",
+   "description": "Xiaomi Weather system app.",
+   "icon_letter": "W",
+   "name": "Weather",
+   "package": "com.miui.weather2",
+   "versions": []
+  }
+ ],
+ "note": "Xiaomi / Redmi / POCO system app APK updates only. download_url is set only when a verified APK file URL is known; null means the version is tracked and the file link is pending verification. Never invent versions, sizes or links.",
+ "updated": "2026-12-29"
+}
