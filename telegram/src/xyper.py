@@ -187,7 +187,7 @@ def fetch_xmfu_latest(source, since):
     """XM Firmware Updater public all-in-one YAML (internal data source only; posts link xyperota.app).
     Groups Recovery+Fastboot of same build into ONE post with both buttons.
     Test/internal builds (OS*.0.100.x etc) -> internal_build, private only."""
-    url = source.get("url") or "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml"
+    url = os.environ.get(source.get("url_env",""),"") or source.get("url") or "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml"
     groups = {}
     for r in parse_xmfu_latest(http(url).decode(errors="ignore")):
         if not r.get("version") or not r.get("link"): continue
@@ -217,6 +217,7 @@ def fetch_xmfu_latest(source, since):
           "url":"https://xmfirmwareupdater.com/hyperos/",
           "source_name":"XM Firmware Updater / XiaomiFirmwareUpdater (data: miui-updates-tracker latest.yml)"})
     out.sort(key=lambda x: x.get("date") or "", reverse=True)
+    if source.get("only_kind"): out=[i for i in out if i["kind"]==source["only_kind"]]
     return out
 
 SYSTEM_APP_WATCHLIST = [

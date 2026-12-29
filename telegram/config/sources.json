@@ -37,7 +37,19 @@
    "enabled": true,
    "url": "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml",
    "name": "XM Firmware Updater",
-   "note": "Public YAML; Recovery+Fastboot grouped; OS*.0.100.x test builds routed internal/private only"
+   "note": "Public YAML; Recovery+Fastboot grouped; OS*.0.100.x test builds routed internal/private only",
+   "only_kind": "ota_build"
+  },
+  {
+   "id": "xmfu-internal-builds",
+   "kind": "internal_build",
+   "type": "xmfu_latest",
+   "enabled": true,
+   "url_env": "INTERNAL_TRACKER_FEED_URL",
+   "url": "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml",
+   "only_kind": "internal_build",
+   "name": "XM Firmware Updater",
+   "note": "Default internal/test builds (OS*.0.100.x) from XM firmware latest.yml when INTERNAL_TRACKER_FEED_URL secret empty; private only"
   },
   {
    "id": "memeos-system-apps",
