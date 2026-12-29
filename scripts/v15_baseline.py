@@ -1,6 +1,7 @@
 """Compare XyperOTA APKs locally or read one authorized phone. No installs or uploads."""
 import argparse
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 import hashlib
 import os
 from pathlib import Path
@@ -17,8 +18,37 @@ RELEASE_VERSIONS = {PACKAGES["FULL"]: "1.5.0-test.3", PACKAGES["PLAY"]: "1.5.0-t
 PUBLIC_TEST = "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f"
 
 
+@dataclass(frozen=True)
+class PhoneTarget:
+    """One local ADB session. Never print or persist the device identifier."""
+    path: Path
+    transport: str
+    serial: str = field(repr=False)
+
+    @classmethod
+    def select(cls, path):
+        lines = run(path, "devices", "-l").splitlines()
+        if len(lines) != 2 or lines[0].strip() != "List of devices attached":
+            raise SystemExit("STOP. Connect exactly one authorized phone and repeat the check.")
+        columns = lines[1].split()
+        ids = [c for c in columns[2:] if c.startswith("transport_id:")]
+        if (len(columns) < 3 or columns[1] != "device" or len(ids) != 1
+                or not re.fullmatch(r"transport_id:[1-9][0-9]{0,18}", ids[0])
+                or columns[0] == "unknown" or "?" in columns[0] or "\ufffd" in columns[0]
+                or (os.getenv("ANDROID_SERIAL") and os.getenv("ANDROID_SERIAL") != columns[0])):
+            raise SystemExit("STOP. Cannot select one phone. Check Platform Tools and USB authorization.")
+        return cls(path, ids[0].split(":")[1], columns[0])
+
+    def __call__(self, *args):
+        return run(self.path, "-t", self.transport, *args)
+
+    def require_same(self):
+        if self.select(self.path) != self:
+            raise SystemExit("STOP. Phone connection changed. Repeat the check.")
+
+
 class Sdk(NamedTuple):
-    adb: Path
+    adb: Optional[PhoneTarget]
     aapt: Path
     java: str
     signer: Path
@@ -33,9 +63,9 @@ def run(*args):
 
 
 def phone_api(adb):
-    if run(adb, "get-state") != "device":
+    if adb("get-state") != "device":
         raise SystemExit("Connect just one authorized device.")
-    level = run(adb, "shell", "getprop", "ro.build.version.sdk")
+    level = adb("shell", "getprop", "ro.build.version.sdk")
     if not re.fullmatch(r"[1-9][0-9]{1,2}", level) or int(level) < 28:
         raise SystemExit("STOP. Cannot confirm a supported Android API level (28 or newer).")
     return int(level)
@@ -59,7 +89,8 @@ def tools(require_adb=True):
             aapt = bt / ("aapt" + exe)
             signer = bt / "lib/apksigner.jar"
             if (not require_adb or adb.is_file()) and aapt.is_file() and signer.is_file():
-                return Sdk(adb, aapt, java, signer, phone_api(adb) if require_adb else None)
+                target = PhoneTarget.select(adb) if require_adb else None
+                return Sdk(target, aapt, java, signer, phone_api(target) if target else None)
     if not require_adb:
         raise SystemExit("Set ANDROID_HOME to the SDK with Build Tools 35.0.0.")
     raise SystemExit("Set ANDROID_HOME to the SDK with Platform Tools and Build Tools 35.0.0.")
@@ -140,7 +171,7 @@ def inspect(apk, package, sdk, *, release=False):
 
 
 def active_user(adb):
-    user = run(adb, "shell", "am", "get-current-user")
+    user = adb("shell", "am", "get-current-user")
     if not re.fullmatch(r"[0-9]+", user):
         raise SystemExit("STOP. Cannot determine the active Android profile.")
     return user
@@ -148,7 +179,7 @@ def active_user(adb):
 
 def base_paths(adb, user):
     """Read only the exact Full and Play package paths for this profile."""
-    packages = run(adb, "shell", "pm", "list", "packages", "--user", user, "com.aadil.turboenhancer").splitlines()
+    packages = adb("shell", "pm", "list", "packages", "--user", user, "com.aadil.turboenhancer").splitlines()
     if any(not re.fullmatch(r"package:[A-Za-z0-9_.]+", line) for line in packages):
         raise SystemExit("STOP. Cannot check installed applications in this profile.")
     bases = {}
@@ -158,7 +189,7 @@ def base_paths(adb, user):
             continue
         if count != 1:
             raise SystemExit("STOP. Duplicate package in phone inventory.")
-        paths = run(adb, "shell", "pm", "path", "--user", user, package).splitlines()
+        paths = adb("shell", "pm", "path", "--user", user, package).splitlines()
         if any(not re.fullmatch(r"package:/\S+\.apk", line) for line in paths):
             raise SystemExit("STOP. Cannot read installed APK paths.")
         base = [line[8:] for line in paths if line.endswith("/base.apk")]
@@ -176,15 +207,19 @@ class PhoneInventory(NamedTuple):
         if active_user(adb) != self.user:
             raise SystemExit("STOP. Active Android profile changed. Repeat the check.")
 
-    def require_unchanged(self, adb):
+    def require_unchanged(self, sdk):
+        adb = sdk.adb
         self.require_same_profile(adb)
         if base_paths(adb, self.user) != self.bases:
             raise SystemExit("STOP. Installed editions or APK paths changed. Repeat the check.")
         self.require_same_profile(adb)
+        if phone_api(adb) != sdk.phone_api:
+            raise SystemExit("STOP. Android API changed. Repeat the check.")
+        adb.require_same()
 
 
 def phone_inventory(sdk):
-    if sdk.phone_api is None:
+    if sdk.phone_api is None or sdk.adb is None:
         raise SystemExit("STOP. A phone baseline requires an authorized device.")
     user = active_user(sdk.adb)
     bases = base_paths(sdk.adb, user)
@@ -199,11 +234,12 @@ def baseline(sdk, *, inventory=None):
     result = {}
     with tempfile.TemporaryDirectory() as temp:
         for edition, path in inventory.bases.items():
+            sdk.adb.require_same()
             inventory.require_same_profile(sdk.adb)
             apk = Path(temp) / (edition + ".apk")
-            run(sdk.adb, "pull", path, apk)
+            sdk.adb("pull", path, apk)
             result[edition] = inspect(apk, PACKAGES[edition], sdk)
-    inventory.require_unchanged(sdk.adb)
+    inventory.require_unchanged(sdk)
     return result
 
 
@@ -242,13 +278,17 @@ def file_stamp(apk):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def recheck_downloads(files):
+def recheck_downloads(files, *, inventory=None, sdk=None):
     try:
         # A file already hashed may disappear or be replaced while we hash its peer.
         before = [file_stamp(apk) for apk, _ in files]
-        if (all(file_digest(apk) == expected for apk, expected in files)
-                and before == [file_stamp(apk) for apk, _ in files]):
-            return
+        if all(file_digest(apk) == expected for apk, expected in files):
+            # Hashing can take time. Re-read phone state afterwards, then make
+            # sure the downloads stayed unchanged during those ADB calls too.
+            if inventory is not None:
+                inventory.require_unchanged(sdk)
+            if before == [file_stamp(apk) for apk, _ in files]:
+                return
     except OSError:
         pass
     raise SystemExit("STOP. Local APK changed or became unavailable. Repeat the check.")
@@ -263,6 +303,7 @@ def diagnose(candidate, reference, sdk):
     print(f"APK SHA-256={digest}")
     print(f"Certificate SHA-256={signer}")
     files = [(candidate, digest)]
+    inventory = None
     if reference is not None:
         print("Comparing local files only. Phone state unknown.")
         with download_snapshot(reference) as (copy, old_digest):
@@ -271,11 +312,12 @@ def diagnose(candidate, reference, sdk):
         if package != old_package:
             raise SystemExit("STOP. Different editions. One cannot update the other.")
     else:
-        installed = baseline(sdk)
+        inventory = phone_inventory(sdk)
+        installed = baseline(sdk, inventory=inventory)
         if edition not in installed:
             raise SystemExit(f"STOP. {edition} is absent from the active profile. No in-place comparison.")
         old_code, old_signer = installed[edition]
-    recheck_downloads(files)
+    recheck_downloads(files, inventory=inventory, sdk=sdk)
     print(f"Reference versionCode={old_code}")
     reasons = []
     if code < old_code:
@@ -344,9 +386,7 @@ def main():
                 if inspect(copy, package, sdk, release=True) != (expected, next(iter(signers))):
                     raise SystemExit(f"STOP. {edition} missing or wrong package, version or signer.")
             files.append((apk, digest))
-        # Checking two local APKs takes time. Recheck the original paths without pulling APKs again.
-        inventory.require_unchanged(sdk.adb)
-        recheck_downloads(files)
+        recheck_downloads(files, inventory=inventory, sdk=sdk)
         for apk, digest in files:
             print(f"{apk.name} SHA-256={digest}")
         if hashes:

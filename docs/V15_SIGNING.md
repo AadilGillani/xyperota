@@ -86,7 +86,9 @@ python v15_baseline.py
 
 The helper reads the two package paths and copies only the installed base APKs to a temporary local directory. It verifies their signatures and removes the temporary copies. It does not upload anything or touch your app data. Disconnect USB debugging when finished.
 
-Keep the same phone and profile active throughout the check. The helper rechecks the active profile, installed editions and base APK paths after reading the copies. In `--check` mode it checks them again after verifying both downloaded files, without copying the installed APKs a second time. If they change or the inventory is ambiguous, it stops. Wait for app updates to finish and repeat the check. These snapshots cannot detect every intervening change. Repeat the check if the phone or installed apps change later.
+Connect just one authorized phone and keep the profile active. Use current Platform Tools with [ADB transport selection](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/user/adb.1.md). All phone reads use the same transport. The device identifier is compared in memory only. If selection is ambiguous, the phone reconnects or a different device is selected, stop and repeat the check. Do not share ADB device listings.
+
+After copying each installed base APK once, the helper rechecks the connection, Android API, profile, editions and APK paths. Both phone-based `--diagnose` and `--check` repeat these checks after the final download hashes, then compare local file metadata again. File-only `--against` stays independent of ADB. These snapshots cannot rule out every intervening change. Wait for updates to finish and repeat the check after any change. A match does not authorize installation.
 
 Only a successful phone check without arguments prints the two `XY_…_BASELINE` settings. If signing certificates differ or the public test key is present, the helper displays the installed version codes and public certificate fingerprints for diagnosis and stops. Never turn those diagnostic lines into settings. Neither `--diagnose` nor `--check` produces CI settings.
 
