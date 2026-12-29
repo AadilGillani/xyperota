@@ -196,4 +196,20 @@
     <string name="txt_exact">保留首次完全匹配的行和所有空行。区分空格与大小写。</string>
     <string name="txt_undo">撤销修改</string>
     <string name="txt_clear">全部清除</string>
+    <string name="measure_title">直尺与像素密度</string>
+    <string name="measure_hint">校准毫米直尺或计算屏幕像素密度</string>
+    <string name="measure_ruler">屏幕直尺</string>
+    <string name="measure_calibrate">用实体直尺测量两条长刻度线之间的距离。窗口大小改变后请重新校准。测量结果仅供参考。</string>
+    <string name="measure_span">实测间距（毫米）</string>
+    <string name="measure_ticks">每个小刻度代表 1 毫米。输入长度后，将从起点高亮显示该长度。</string>
+    <string name="measure_target">高亮长度（毫米）</string>
+    <string name="measure_range">请输入大于零且不超过实测间距的长度。</string>
+    <string name="measure_span_error">请输入 1 到 500 毫米的间距，最多保留两位小数。</string>
+    <string name="measure_ppi">像素密度</string>
+    <string name="measure_panel">请输入整块面板的分辨率和对角线长度。此计算与直尺无关，也不会更改显示设置。</string>
+    <string name="measure_width">宽度（像素）</string>
+    <string name="measure_height">高度（像素）</string>
+    <string name="measure_diagonal">对角线（英寸）</string>
+    <string name="measure_result">每英寸 %1$s 像素</string>
+    <string name="measure_invalid">像素数须为正整数，对角线长度须大于零，最多保留两位小数。</string>
 </resources>

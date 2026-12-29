@@ -196,4 +196,20 @@
     <string name="txt_exact">Keeps the first exact match and all blank lines. Spaces and case matter.</string>
     <string name="txt_undo">Undo change</string>
     <string name="txt_clear">Clear all</string>
+    <string name="measure_title">Ruler and pixel density</string>
+    <string name="measure_hint">Calibrate a ruler in millimetres or calculate screen PPI</string>
+    <string name="measure_ruler">Screen ruler</string>
+    <string name="measure_calibrate">Use a physical ruler to measure between the two tall marks. Calibrate again after resizing. Measurements are estimates.</string>
+    <string name="measure_span">Measured gap (mm)</string>
+    <string name="measure_ticks">Each tick is 1 mm. Enter a length to highlight it from the starting edge.</string>
+    <string name="measure_target">Length to highlight (mm)</string>
+    <string name="measure_range">Enter a positive length within the measured gap.</string>
+    <string name="measure_span_error">Enter a gap from 1 to 500 mm with up to two decimal places.</string>
+    <string name="measure_ppi">Pixel density</string>
+    <string name="measure_panel">Use the full panel resolution and diagonal. This calculation is separate from the ruler and does not change display settings.</string>
+    <string name="measure_width">Width (pixels)</string>
+    <string name="measure_height">Height (pixels)</string>
+    <string name="measure_diagonal">Diagonal (inches)</string>
+    <string name="measure_result">%1$s pixels per inch</string>
+    <string name="measure_invalid">Enter positive whole pixel counts and a positive diagonal with up to two decimal places.</string>
 </resources>

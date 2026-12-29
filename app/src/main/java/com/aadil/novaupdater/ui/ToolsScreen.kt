@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -132,7 +133,7 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 
 /** Every tool page. Tool pages open over the current screen, so the list underneath keeps its place. */
-enum class ToolPage { INSPECT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS }
+enum class ToolPage { INSPECT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE }
 
 /** One line in the Tools list and its search. */
 data class ToolEntry(val page: ToolPage, val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val keywords: String = "")
@@ -192,6 +193,8 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.GCAM, "GCam finder", "Camera2 support and where to find GCam", Icons.Rounded.PhotoCamera, grey, "camera google"),
         )),
         ToolGroup(stringResource(R.string.txt_group), listOf(
+            ToolEntry(ToolPage.SCREEN_MEASURE, stringResource(R.string.measure_title), stringResource(R.string.measure_hint),
+                Icons.Rounded.Straighten, teal, "ruler millimetres millimeters scale pixel density display screen dpi ppi"),
             ToolEntry(ToolPage.TEXT_TOOLS, stringResource(R.string.txt_title), stringResource(R.string.txt_hint),
                 Icons.Rounded.TextFields, purple, "text words count case upper lower duplicate lines"),
         )),
@@ -228,6 +231,7 @@ fun ToolHost(vm: MainViewModel, page: ToolPage, onBack: () -> Unit) {
             ToolPage.INSPECT -> InspectApkPage()
             ToolPage.APP_EXPORT -> AppListExportPage()
             ToolPage.TEXT_TOOLS -> TextToolsPage()
+            ToolPage.SCREEN_MEASURE -> ScreenMeasurePage()
             ToolPage.CHECK -> DeviceCheckPage(vm)
             ToolPage.HIDDEN -> HiddenPage(vm)
             ToolPage.UPCOMING -> UpcomingPage(vm)

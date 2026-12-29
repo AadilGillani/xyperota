@@ -196,4 +196,20 @@
     <string name="txt_exact">يُحتفظ بأول سطر مطابق وبجميع الأسطر الفارغة. تختلف الأسطر باختلاف المسافات وحالة الأحرف.</string>
     <string name="txt_undo">تراجع عن التغيير</string>
     <string name="txt_clear">مسح الكل</string>
+    <string name="measure_title">المسطرة وكثافة البكسل</string>
+    <string name="measure_hint">عاير المسطرة بالملليمتر أو احسب كثافة بكسلات الشاشة</string>
+    <string name="measure_ruler">مسطرة الشاشة</string>
+    <string name="measure_calibrate">قِس المسافة بين العلامتين الطويلتين بمسطرة حقيقية. أعد المعايرة بعد تغيير الحجم. القياسات تقريبية.</string>
+    <string name="measure_span">المسافة المقاسة (مم)</string>
+    <string name="measure_ticks">كل تدريجة تساوي ١ مم. أدخل طولًا لإبرازه من طرف البداية.</string>
+    <string name="measure_target">الطول المراد إبرازه (مم)</string>
+    <string name="measure_range">أدخل طولًا موجبًا لا يتجاوز المسافة المقاسة.</string>
+    <string name="measure_span_error">أدخل مسافة من ١ إلى ٥٠٠ مم بمنزلتين عشريتين على الأكثر.</string>
+    <string name="measure_ppi">كثافة البكسل</string>
+    <string name="measure_panel">استخدم دقة الشاشة بالكامل وقياس قطرها. هذا الحساب مستقل عن المسطرة ولا يغير إعدادات العرض.</string>
+    <string name="measure_width">العرض (بكسل)</string>
+    <string name="measure_height">الارتفاع (بكسل)</string>
+    <string name="measure_diagonal">القطر (بوصة)</string>
+    <string name="measure_result">%1$s بكسل لكل بوصة</string>
+    <string name="measure_invalid">أدخل عدد بكسلات صحيحًا موجبًا وقطرًا موجبًا بمنزلتين عشريتين على الأكثر.</string>
 </resources>

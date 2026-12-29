@@ -196,4 +196,20 @@
     <string name="txt_exact">یکساں سطروں میں پہلی سطر اور تمام خالی سطریں برقرار رہتی ہیں۔ خالی جگہوں اور چھوٹے بڑے حروف کا فرق شمار ہوتا ہے۔</string>
     <string name="txt_undo">تبدیلی واپس لیں</string>
     <string name="txt_clear">سب صاف کریں</string>
+    <string name="measure_title">پیمانہ اور پکسل کی کثافت</string>
+    <string name="measure_hint">ملی میٹر میں پیمانہ ترتیب دیں یا اسکرین کا PPI معلوم کریں</string>
+    <string name="measure_ruler">اسکرین کا پیمانہ</string>
+    <string name="measure_calibrate">اصل پیمانے سے دونوں لمبے نشانوں کے درمیان فاصلہ ناپیں۔ اسکرین کا سائز بدلنے پر دوبارہ ناپیں۔ یہ پیمائش تخمینی ہے۔</string>
+    <string name="measure_span">ناپا گیا فاصلہ (ملی میٹر)</string>
+    <string name="measure_ticks">ہر چھوٹا نشان ایک ملی میٹر کا ہے۔ آغاز سے مطلوبہ لمبائی نمایاں کرنے کے لیے اس کی قدر لکھیں۔</string>
+    <string name="measure_target">مطلوبہ لمبائی (ملی میٹر)</string>
+    <string name="measure_range">صفر سے زیادہ اور ناپے گئے فاصلے کے اندر لمبائی لکھیں۔</string>
+    <string name="measure_span_error">۱ سے ۵۰۰ ملی میٹر تک فاصلہ لکھیں۔ اعشاریے کے بعد دو ہندسے لکھ سکتے ہیں۔</string>
+    <string name="measure_ppi">پکسل کی کثافت</string>
+    <string name="measure_panel">پوری اسکرین کی ریزولوشن اور قطر استعمال کریں۔ یہ حساب پیمانے سے الگ ہے اور اسکرین کی سیٹنگز نہیں بدلتا۔</string>
+    <string name="measure_width">چوڑائی (پکسل)</string>
+    <string name="measure_height">اونچائی (پکسل)</string>
+    <string name="measure_diagonal">قطر (انچ)</string>
+    <string name="measure_result">فی انچ %1$s پکسل</string>
+    <string name="measure_invalid">پکسلز کی تعداد مثبت صحیح عدد میں لکھیں۔ قطر صفر سے زیادہ ہو اور اعشاریے کے بعد دو تک ہندسے ہوں۔</string>
 </resources>

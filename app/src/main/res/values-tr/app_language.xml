@@ -196,4 +196,20 @@
     <string name="txt_exact">İlk tam eşleşmeyi ve tüm boş satırları korur. Boşluklar ve harf büyüklüğü önemlidir.</string>
     <string name="txt_undo">Değişikliği geri al</string>
     <string name="txt_clear">Tümünü temizle</string>
+    <string name="measure_title">Cetvel ve piksel yoğunluğu</string>
+    <string name="measure_hint">Cetveli milimetreye göre kalibre edin veya ekranın PPI değerini hesaplayın</string>
+    <string name="measure_ruler">Ekran cetveli</string>
+    <string name="measure_calibrate">İki uzun çizginin arasını gerçek bir cetvelle ölçün. Boyut değiştiğinde yeniden ölçün. Ölçümler yaklaşık değerlerdir.</string>
+    <string name="measure_span">Ölçülen aralık (mm)</string>
+    <string name="measure_ticks">Her küçük çizgi 1 mm gösterir. Başlangıçtan itibaren vurgulamak istediğiniz uzunluğu girin.</string>
+    <string name="measure_target">Vurgulanacak uzunluk (mm)</string>
+    <string name="measure_range">Sıfırdan büyük ve ölçülen aralığı aşmayan bir uzunluk girin.</string>
+    <string name="measure_span_error">1 ile 500 mm arasında en fazla iki ondalık basamaklı bir aralık girin.</string>
+    <string name="measure_ppi">Piksel yoğunluğu</string>
+    <string name="measure_panel">Panelin tam çözünürlüğünü ve köşegenini kullanın. Bu hesaplama cetvelden bağımsızdır ve ekran ayarlarını değiştirmez.</string>
+    <string name="measure_width">Genişlik (piksel)</string>
+    <string name="measure_height">Yükseklik (piksel)</string>
+    <string name="measure_diagonal">Köşegen (inç)</string>
+    <string name="measure_result">İnç başına %1$s piksel</string>
+    <string name="measure_invalid">Piksel sayılarını pozitif tam sayı olarak girin. Köşegen pozitif ve en fazla iki ondalık basamaklı olmalıdır.</string>
 </resources>
