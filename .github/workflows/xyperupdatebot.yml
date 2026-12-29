@@ -7,6 +7,9 @@ on:
       days: {description: "backfill days (120 = 3-4 months)", default: "120"}
       kind: {description: "only this kind (optional)", default: ""}
       dry_run: {description: "1 = dry-run, 0 = live", default: "1"}
+      limit:
+        description: max per kind
+        default: 10
 concurrency: {group: xyperupdatebot, cancel-in-progress: false}
 permissions: {contents: write}
 jobs:
@@ -32,7 +35,7 @@ jobs:
           CERTIFICATION_FEED_URL: ${{ secrets.CERTIFICATION_FEED_URL }}
           NEWS_RSS_URL: ${{ secrets.NEWS_RSS_URL }}
         run: |
-          python3 src/automation.py "${{ inputs.mode || 'run' }}" --days "${{ inputs.days || '7' }}" ${{ inputs.kind && format('--kind {0}', inputs.kind) || '' }}
+          python3 src/automation.py "${{ inputs.mode || 'run' }}" --days "${{ inputs.days || '7' }}" ${{ inputs.kind && format('--kind {0}', inputs.kind) || '' }} --limit "${{ inputs.limit || 10 }}"
       - name: Persist dedupe state
         working-directory: .
         if: ${{ inputs.dry_run != '1' }}
