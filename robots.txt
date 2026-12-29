@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /internal-tracker.html
+Disallow: /dumps/
+
+Sitemap: https://xyperota.app/sitemap.xml
