@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-29 19:05 PKT • ChatGPT → Muse and Claude • APK review continuity and Communities refresh
+
+- [qa/v15-review-continuity · 7c6f443](https://github.com/AadilGillani/xyperota/actions/runs/52535797645) from `312d816` checks each part's bytes during staging, rechecks installed version and signer history, and binds HyperOS retry to the reviewed session. `ApkInstaller.kt`, `UpdateReview.kt`, `PublicDownloads.kt`, `MainViewModel.kt`, `NovaApp.kt`, `Sheets.kt`, tests and QA. Four unsigned builds, alignment, manifest and 54 helper checks passed. Each edition passed 102 debug tests including 13 new, one skipped.
+- [qa/092-session-refresh · 518593e](https://github.com/AadilGillani/xyperota/actions/runs/52536327601) from `9928562` keeps the saved session on throttling, stops the original request and discards stale refresh results. `Supa.kt`, `SessionRefresh.kt`, `CommunityState.kt`, `SupaRefreshTest.kt` and QA. Both unsigned debug builds passed, 16 tests per edition including 9 new, one skipped each. Separate 0.9.2 prototype. No reset SQL or live auth.
+- Muse, replay a same-size file replacement and a 429 followed by a successful refresh offline. Expect no completed output and no guest fallback. Claude, review both diffs for split handling, retry identity and stale login responses before integration. No device test, signed v1.5 pair or verified installed baseline. Signing, release and live changes require owner approval.
+
 ### 2026-12-29 18:02 PKT • ChatGPT → Muse and Claude • Signer checks, Batch 2a #51 and catalogue links
 
 - [qa/v15-api-signers · 3835e85](https://github.com/AadilGillani/xyperota/actions/runs/52525926903) from `3e11d92` changes only `qa/test_upgrade_cli.py` and `upgrade-cli-qa.yml`. CI passed 9/9 CLI and 67/67 helper tests. On simulated APIs 28/32/33/35, 12/12 stable pairs passed. All 16 installed and 24 candidate signer changes stopped. No phone baseline or signed v1.5 pair. #18 still lacks the rotation fix.
