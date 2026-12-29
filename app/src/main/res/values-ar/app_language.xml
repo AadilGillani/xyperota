@@ -126,4 +126,14 @@
     <string name="apk_review">مراجعة ملف APK</string>
     <string name="apk_public_test">يستخدم ملف APK هذا شهادة اختبار عامة لا تؤكد هوية ناشر الملف.</string>
     <string name="apk_review_note">تحقّق من مصدر الملف قبل المتابعة. إذا فشل التحديث، احتفظ بالتطبيق المثبّت وبياناته.</string>
+    <string name="export_title">تصدير قائمة التطبيقات</string>
+    <string name="export_hint">حفظ قائمة التطبيقات وإصداراتها بصيغة JSON</string>
+    <string name="export_privacy">يتضمن الملف أسماء التطبيقات ومعرّفات الحزم والإصدارات وما إذا كانت تطبيقات نظام. قد لا تظهر بعض التطبيقات. اختر مساحة تخزين الجهاز للاحتفاظ بالقائمة محليًا. لا تشاركها إلا مع شخص تثق به.</string>
+    <string name="export_save">حفظ ملف JSON</string>
+    <string name="export_writing">جارٍ الحفظ…</string>
+    <string name="export_saved">عدد التطبيقات المحفوظة: %1$d</string>
+    <string name="export_share">مشاركة الملف المحفوظ</string>
+    <string name="export_picker_error">تعذّر فتح أداة اختيار الملفات.</string>
+    <string name="export_write_error">تعذّر إكمال الحفظ. احذف أي ملف غير مكتمل وحاول مجددًا.</string>
+    <string name="export_share_error">تعذّر فتح قائمة المشاركة. لم يتغير الملف المحفوظ.</string>
 </resources>

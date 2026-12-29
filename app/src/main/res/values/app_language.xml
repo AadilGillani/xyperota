@@ -126,4 +126,14 @@
     <string name="apk_review">Review APK</string>
     <string name="apk_public_test">This APK uses a public test certificate. It cannot confirm who published the file.</string>
     <string name="apk_review_note">Check the source before continuing. If the update fails, keep the installed app and its data.</string>
+    <string name="export_title">Export app list</string>
+    <string name="export_hint">Save a JSON list of apps and versions</string>
+    <string name="export_privacy">The file includes app names, package IDs, versions and system status. Some apps may be hidden. Choose device storage to keep the list local. Share it only with someone you trust.</string>
+    <string name="export_save">Save JSON file</string>
+    <string name="export_writing">Saving…</string>
+    <string name="export_saved">Apps saved: %1$d</string>
+    <string name="export_share">Share saved file</string>
+    <string name="export_picker_error">Cannot open the file picker.</string>
+    <string name="export_write_error">Could not finish saving. Discard any incomplete file and try again.</string>
+    <string name="export_share_error">Could not open the share menu. Your saved file is unchanged.</string>
 </resources>

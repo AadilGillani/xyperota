@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
@@ -178,7 +179,7 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.HEAT, "Heat and throttling test", "How much your phone slows down when hot", Icons.Rounded.Thermostat, red, "throttle temperature"),
             ToolEntry(ToolPage.PERMISSIONS, "Permission audit", "Which apps can use the camera, mic and location", Icons.Rounded.PrivacyTip, purple, "privacy"),
             ToolEntry(ToolPage.INSPECT, stringResource(R.string.inspect), stringResource(R.string.inspect_hint), Icons.Rounded.Search, blue, "apk analyzer tracker certificate permission risk inspect app manager"),
-            ToolEntry(ToolPage.APP_EXPORT, "Export app list", "Save every visible app as JSON, with versions and install type", Icons.Rounded.Share, blue, "app manager export backup json list"),
+            ToolEntry(ToolPage.APP_EXPORT, stringResource(R.string.export_title), stringResource(R.string.export_hint), Icons.Rounded.Save, blue, "app manager export backup json list"),
         )),
         ToolGroup(stringResource(R.string.library), listOf(
             ToolEntry(ToolPage.PHONES, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison", Icons.Rounded.PhoneAndroid, blue, "compare"),

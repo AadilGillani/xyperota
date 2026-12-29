@@ -126,4 +126,14 @@
     <string name="apk_review">APK کا جائزہ لیں</string>
     <string name="apk_public_test">اس APK پر عوامی ٹیسٹ سرٹیفکیٹ سے دستخط کیے گئے ہیں۔ اس سے تصدیق نہیں ہوتی کہ فائل کس نے جاری کی ہے۔</string>
     <string name="apk_review_note">آگے بڑھنے سے پہلے فائل کا ماخذ چیک کریں۔ اگر اپ ڈیٹ ناکام ہو تو انسٹال شدہ ایپ اور اس کا ڈیٹا حذف نہ کریں۔</string>
+    <string name="export_title">ایپس کی فہرست محفوظ کریں</string>
+    <string name="export_hint">ایپس اور ان کے ورژن کی فہرست JSON میں محفوظ کریں</string>
+    <string name="export_privacy">فائل میں ایپس کے نام، پیکیج آئی ڈیز، ورژن اور سسٹم ایپ ہونے کی تفصیل شامل ہے۔ کچھ ایپس چھپی ہو سکتی ہیں۔ فہرست فون پر رکھنے کے لیے فون کی اسٹوریج منتخب کریں۔ صرف قابلِ اعتماد شخص سے شیئر کریں۔</string>
+    <string name="export_save">JSON فائل محفوظ کریں</string>
+    <string name="export_writing">محفوظ ہو رہی ہے…</string>
+    <string name="export_saved">محفوظ کردہ ایپس: %1$d</string>
+    <string name="export_share">محفوظ فائل شیئر کریں</string>
+    <string name="export_picker_error">فائل منتخب کرنے کی اسکرین نہیں کھل سکی۔</string>
+    <string name="export_write_error">فائل مکمل طور پر محفوظ نہیں ہوئی۔ نامکمل فائل حذف کر کے دوبارہ کوشش کریں۔</string>
+    <string name="export_share_error">شیئر مینیو نہیں کھل سکا۔ محفوظ فائل میں کوئی تبدیلی نہیں ہوئی۔</string>
 </resources>
