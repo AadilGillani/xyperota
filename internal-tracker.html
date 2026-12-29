@@ -88,8 +88,9 @@ async function unlock(){const v=document.getElementById('pw').value;const h=[...
 function show(){document.getElementById('gate').style.display='none';document.getElementById('app').style.display='block';load();renderWatchlist()}
 if(sessionStorage.getItem('it_unlocked')==='1')show();
 
-function load(){fetch('internal_feed.json').then(r=>r.json()).then(f=>{
+function load(){Promise.all([fetch('internal_feed.json').then(r=>r.json()),fetch('data/internal_feed.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([f,d])=>{
 rows=f.history||f.all_internal_tracked||[];
+if(d){const seen=new Set(rows.map(r=>r.codename+'|'+r.version+'|'+(r.region||'')));const extra=[...(d.new_detections||[]),...(d.all_internal_tracked||[])].filter(r=>!seen.has(r.codename+'|'+r.version+'|'+(r.region||''))&&seen.add(r.codename+'|'+r.version+'|'+(r.region||'')));rows=[...extra.map(r=>({...r,channel:r.channel||r.kind,detected_at_pkt:r.detected_at_pkt||r.date})),...rows];if(d.generated_at&&d.generated_at>f.generated_at)f.generated_at=d.generated_at}
 document.getElementById('updated').textContent='Feed generated '+pkt(f.generated_at)+' · watching '+f.watchlist_size+' codenames · '+rows.length+' tracked builds in history';
 document.getElementById('attr').textContent=f.attribution||'';
 const dev=[...new Set(rows.map(r=>r.codename))].sort();
