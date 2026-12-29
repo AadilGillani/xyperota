@@ -165,4 +165,10 @@
     <string name="su_fail">اپ ڈیٹ کی جانچ نہیں ہو سکی۔ %1$s</string>
     <string name="su_external">GitHub کے ٹیسٹ ڈاؤن لوڈز براؤزر میں کھلتے ہیں۔ XyperOTA ان فائلوں کی تصدیق نہیں کر سکتا۔</string>
     <string name="su_internal">صرف GitHub کی ٹیسٹ بلڈز۔ جائزے سے پہلے XyperOTA فائل، ایپ، ورژن کوڈ اور موجودہ دستخطوں کی جانچ کرتا ہے۔</string>
+    <string name="local_upgrade_baseline">اس ایڈیشن کا انسٹال شدہ کاپی سے موازنہ ممکن نہیں۔ اپنی موجودہ ایپ اور اس کا ڈیٹا برقرار رکھیں۔</string>
+    <string name="local_upgrade_single">اس ایڈیشن کی ایک XyperOTA APK منتخب کریں۔ یہاں تقسیم شدہ پیکیج کی جانچ نہیں ہو سکتی۔</string>
+    <string name="local_upgrade_unknown">دونوں کاپیوں کے موجودہ دستخطی سرٹیفکیٹ پڑھنا ممکن نہیں۔ انسٹال شدہ ایپ برقرار رکھیں۔</string>
+    <string name="local_upgrade_changed">موجودہ دستخط مختلف ہیں۔ پرانا مشترکہ سرٹیفکیٹ اس اپ ڈیٹ کے لیے کافی نہیں۔ انسٹال شدہ ایپ برقرار رکھیں۔</string>
+    <string name="local_upgrade_code">اس XyperOTA ایڈیشن کے لیے زیادہ ورژن کوڈ والی فائل منتخب کریں۔</string>
+    <string name="local_upgrade_match">موجودہ دستخط یکساں اور ورژن کوڈ زیادہ ہے۔ یہ موازنہ ناشر کی تصدیق یا انسٹالیشن کی ضمانت نہیں دیتا۔</string>
 </resources>

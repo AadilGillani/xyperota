@@ -65,6 +65,8 @@ import com.aadil.novaupdater.core.InspectorLogic
 import com.aadil.novaupdater.core.InspectorReport
 import com.aadil.novaupdater.core.SignerReference
 import com.aadil.novaupdater.core.VersionComparison
+import com.aadil.novaupdater.core.XyperUpgrade
+import com.aadil.novaupdater.core.xyperUpgrade
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
 import com.aadil.novaupdater.data.ReportKind
@@ -426,10 +428,29 @@ fun InspectorReportView(report: InspectorReport) {
                 color = if (comparison == VersionComparison.OLDER) Nova.Amber else Nova.TextDim,
                 fontSize = 13.sp,
             )
+            report.xyperUpgrade?.let { UpgradeNote(it) }
         }
     }
     Spacer(Modifier.height(10.dp))
     AnalysisView(a, report)
+}
+
+@Composable
+private fun UpgradeNote(result: XyperUpgrade) {
+    val message = when (result) {
+        XyperUpgrade.NO_BASELINE -> R.string.local_upgrade_baseline
+        XyperUpgrade.NEED_SINGLE_APK -> R.string.local_upgrade_single
+        XyperUpgrade.UNKNOWN_SIGNER -> R.string.local_upgrade_unknown
+        XyperUpgrade.CHANGED_SIGNER -> R.string.local_upgrade_changed
+        XyperUpgrade.NOT_NEWER -> R.string.local_upgrade_code
+        XyperUpgrade.MATCH -> R.string.local_upgrade_match
+    }
+    Spacer(Modifier.height(6.dp))
+    if (result == XyperUpgrade.MATCH) {
+        NoteBox(stringResource(message), Nova.TextDim)
+    } else {
+        WarningBox(stringResource(message), Nova.Red)
+    }
 }
 
 @Composable
@@ -622,6 +643,7 @@ fun ApkCheckDialog(
                     color = if (check.prompt == ApkCheck.Prompt.CHECK_SIGNERS) Nova.Amber else Nova.TextDim,
                     fontSize = 13.sp,
                 )
+                check.xyperUpgrade?.let { UpgradeNote(it) }
                 if (check.publicTestSigner) {
                     Spacer(Modifier.height(6.dp))
                     WarningBox(stringResource(R.string.apk_public_test), Nova.Amber)

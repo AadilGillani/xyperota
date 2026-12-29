@@ -33,9 +33,16 @@ data class ApkCheck(
     val newAnalysis: AppAnalysis? = null,
     val review: UpdateReview? = null,
 ) {
-    val canInstall: Boolean get() = problems.isEmpty()
+    internal val xyperUpgrade: XyperUpgrade? get() = XyperUpgrade.assess(
+        packageName, files.size, newVersionCode, installedVersionCode, signerRelation,
+    )
 
-    // Presentation only. A shared ancestor can satisfy the preliminary installer check.
+    val canInstall: Boolean get() = problems.isEmpty() && when (xyperUpgrade) {
+        null, XyperUpgrade.MATCH -> true
+        else -> false
+    }
+
+    // The Android checks and version/signer comparison both precede the confirmation.
     enum class Prompt { BLOCKED, CHECK_SIGNERS, REVIEW }
 
     val prompt: Prompt get() = when {
@@ -164,24 +171,24 @@ object ApkInstaller {
         }
 
         val candidate = certificateReport(info)
-        return ApkCheck(
+        val result = ApkCheck(
             diff = diff,
             newAnalysis = newAnalysis,
             files = apks,
-            review = if (problems.isEmpty()) UpdateReview.capture(pkg, installedIdentity(installed), apks) else null,
             packageName = pkg,
             label = label,
             newVersionName = info.versionName ?: newCode.toString(),
             newVersionCode = newCode,
             installedVersionName = installed?.versionName,
             installedVersionCode = oldCode,
-            // The installer eligibility check also considers history. Only compare current sets in the UI.
             signerRelation = InspectorLogic.signerRelation(candidate, installed?.let(::certificateReport)),
             publicTestSigner = SignerReference.compare(pkg, candidate) == SignerReference.Result.TEST,
             minSdk = minSdk,
             problems = problems,
             warnings = warnings,
         )
+        if (!result.canInstall) return result
+        return result.copy(review = UpdateReview.capture(pkg, installedIdentity(installed), apks))
     }
 
     private fun archiveInfo(pm: PackageManager, f: File): PackageInfo? =

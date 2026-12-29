@@ -648,6 +648,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Saves the checked APK to Downloads/XyperOTA and opens it in Xiaomi's File Manager. */
     fun installWithFileManager(check: ApkCheck) {
+        if (!INSTALL_ENABLED || !check.canInstall) return
         _apkCheck.value = null
         ApkInstaller.reset()
         viewModelScope.launch {
@@ -1080,6 +1081,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun install(check: ApkCheck) {
+        if (!INSTALL_ENABLED || !check.canInstall) return
         _apkCheck.value = null
         if (ROOT_INSTALLER_ENABLED && _installer.value == InstallerChoice.ROOT && _rootAvailable.value) {
             ApkInstaller.reset()

@@ -165,4 +165,10 @@
     <string name="su_fail">अपडेट की जाँच नहीं हो सकी। %1$s</string>
     <string name="su_external">GitHub के टेस्ट डाउनलोड ब्राउज़र में खुलते हैं। XyperOTA उन फ़ाइलों की पुष्टि नहीं कर सकता।</string>
     <string name="su_internal">सिर्फ़ GitHub के टेस्ट बिल्ड। समीक्षा से पहले XyperOTA फ़ाइल, ऐप, वर्शन कोड और मौजूदा हस्ताक्षरों की जाँच करता है।</string>
+    <string name="local_upgrade_baseline">इस एडिशन की तुलना इंस्टॉल की गई कॉपी से नहीं हो सकी। अपना ऐप और उसका डेटा सुरक्षित रखें।</string>
+    <string name="local_upgrade_single">इस एडिशन की एक XyperOTA APK चुनें। यहाँ स्प्लिट पैकेज की जाँच नहीं हो सकती।</string>
+    <string name="local_upgrade_unknown">दोनों कॉपियों के मौजूदा हस्ताक्षर प्रमाणपत्र नहीं पढ़े जा सके। इंस्टॉल किया गया ऐप रखें।</string>
+    <string name="local_upgrade_changed">मौजूदा हस्ताक्षर अलग हैं। एक पुराना साझा प्रमाणपत्र इस अपडेट के लिए पर्याप्त नहीं है। इंस्टॉल किया गया ऐप रखें।</string>
+    <string name="local_upgrade_code">इस XyperOTA एडिशन के लिए बड़े वर्शन कोड वाली फ़ाइल चुनें।</string>
+    <string name="local_upgrade_match">मौजूदा हस्ताक्षर मेल खाते हैं और वर्शन कोड बड़ा है। यह तुलना प्रकाशक की पुष्टि या इंस्टॉलेशन की गारंटी नहीं देती।</string>
 </resources>

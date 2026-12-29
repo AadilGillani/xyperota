@@ -165,4 +165,10 @@
     <string name="su_fail">Could not check for updates. %1$s</string>
     <string name="su_external">GitHub test downloads open in your browser. XyperOTA cannot verify those files.</string>
     <string name="su_internal">GitHub test builds only. XyperOTA checks the file, app, version code and current signers before review.</string>
+    <string name="local_upgrade_baseline">Cannot compare this edition with an installed copy. Keep your current app and its data.</string>
+    <string name="local_upgrade_single">Choose a single XyperOTA APK for this edition. Split packages cannot be checked here.</string>
+    <string name="local_upgrade_unknown">Cannot read both sets of current signing certificates. Keep the installed app.</string>
+    <string name="local_upgrade_changed">Current signers differ. A shared past certificate is insufficient for this update. Keep the installed app.</string>
+    <string name="local_upgrade_code">Choose a higher version code for this XyperOTA edition.</string>
+    <string name="local_upgrade_match">The current signers match and the version code is higher. This comparison cannot verify the publisher or guarantee installation.</string>
 </resources>

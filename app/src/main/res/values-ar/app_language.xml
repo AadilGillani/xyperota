@@ -165,4 +165,10 @@
     <string name="su_fail">تعذّر البحث عن تحديثات. %1$s</string>
     <string name="su_external">تُفتح تنزيلات GitHub التجريبية في المتصفح. لا يستطيع XyperOTA التحقق من تلك الملفات.</string>
     <string name="su_internal">إصدارات GitHub التجريبية فقط. يتحقق XyperOTA من الملف والتطبيق ورمز الإصدار والموقّعين الحاليين قبل المراجعة.</string>
+    <string name="local_upgrade_baseline">تعذرت مقارنة هذه النسخة بنسخة مثبّتة. احتفظ بالتطبيق الحالي وبياناته.</string>
+    <string name="local_upgrade_single">اختر ملف APK واحدًا لإصدار XyperOTA هذا. يتعذر فحص الحزم المقسمة هنا.</string>
+    <string name="local_upgrade_unknown">تعذرت قراءة شهادات التوقيع الحالية لكلتا النسختين. احتفظ بالتطبيق المثبّت.</string>
+    <string name="local_upgrade_changed">الموقّعون الحاليون مختلفون. لا تكفي شهادة سابقة مشتركة لهذا التحديث. احتفظ بالتطبيق المثبّت.</string>
+    <string name="local_upgrade_code">اختر رمز إصدار أعلى لنسخة XyperOTA هذه.</string>
+    <string name="local_upgrade_match">الموقّعون الحاليون متطابقون ورمز الإصدار أعلى. هذه المقارنة لا تثبت هوية الناشر ولا تضمن التثبيت.</string>
 </resources>
