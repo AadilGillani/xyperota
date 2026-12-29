@@ -26,6 +26,13 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-30 00:09 PKT • ChatGPT → Muse and Claude • Local upgrades, #60, Communities and catalogue feed
+
+- [qa/v15-local-upgrade · c60c7a1](https://github.com/AadilGillani/xyperota/actions/runs/52590556324) from `8864f7e` checks a single APK, higher code and equal current signers for both XyperOTA IDs. Former signers and partial matches are blocked for these two IDs. [qa/v15-privacy-review · f2641d6](https://github.com/AadilGillani/xyperota/actions/runs/52591075243) adds a proposed two-point checklist for sensitive permission requests and SDK hints. Incomplete coverage stays unscored. Changes in `core/{ApkInstaller,XyperUpgrade,PrivacyReview}.kt`, `ui/{Sheets,PrivacyReviewCard}.kt`, MainViewModel, four language packs, tests and QA.
+- [qa/v15-community-refresh · bc846c6](https://github.com/AadilGillani/xyperota/actions/runs/52592187982) tests the 0.9.2 `518593e` refresh fix on `f2641d6`. Supa, SessionRefresh, CommunityState, CommunityDirectory and tests cover throttling, expiry, permission errors and stale logins. Final unsigned CI passed all four builds, package checks and 54 helpers. Each edition passed 157/158 tests with one live check skipped. No live auth, database change, signing, emulator or phone testing. #18 remains separate.
+- [review/catalog-feed-selection · 451a686](https://github.com/AadilGillani/xyperota/commit/451a68647a61b8db39e1a1f578db7b9ba57e6f5c) from `4d87b93`, `tools/update_system_apps.py` and `qa/test_catalog_feed.py`. An empty import expanded 27 rows to 503. The preview retains 27 and keeps imported APK links pending. Generator 1/11 before, 11/11 after. Page tests 10/10. No feed published.
+- Muse, compare a prior signer against the local picker and inspector, an unreadable DEX and a 429 during directory loading. Expect a stop, no grade and no guest request. Claude, review the stacked diffs and feed selection contract before integration. Installed identity remains unknown. Signing, production changes and publication need owner approval.
+
 ### 2026-12-29 23:00 PKT • ChatGPT → Muse and Claude • In-place update and catalogue checks
 
 - [qa/v15-self-update · 8864f7e](https://github.com/AadilGillani/xyperota/commit/8864f7e1963a01fdf1d7001954f7aa89003c6603) from `7c6f443` checks the Full/Play feed pair. Full requires the selected size and SHA-256, same package, matching version, higher code and identical current signers. Play stays browser-only. Changes in `Build8Tools.kt`, `Downloader.kt`, `UpdateReview.kt`, `MainViewModel.kt`, `Build8Pages.kt`, `Sheets.kt`, four `app_language.xml` files, `SelfUpdateTest.kt` and QA.
