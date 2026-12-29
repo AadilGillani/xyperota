@@ -89,3 +89,94 @@ test("Failed reads do not generate records or poison a retry", async () => {
     assert.ok((await render(search)).title.includes(version));
   }
 });
+
+function detailPages(apps) {
+  const ids = ["app","copy","sa-latest","sa-versions","sa-guide","sa-seg"];
+  const dom = Object.fromEntries(ids.map(id=>[id,{innerHTML:"",querySelectorAll:()=>[]}]));
+  const document = {getElementById:id=>dom[id],title:""};
+  const location = {};
+  const api = vm.runInNewContext(source + "\nSA", {
+    window:{}, document, location, URLSearchParams,
+    fetch:async url=>{
+      assert.equal(url,"../data/system-apps.json");
+      return {ok:true,json:async()=>({apps})};
+    },
+  }, {timeout:1000,codeGeneration:{strings:false,wasm:false}});
+  return async (versionPage, search) => {
+    for (const node of Object.values(dom)) node.innerHTML = "";
+    location.search = search;
+    if(versionPage) await api.versionPage();
+    else await api.appPage();
+    return Object.values(dom).map(node=>node.innerHTML).join("\n");
+  };
+}
+
+const pkg = "example.catalog";
+const own = "https://xyperota.app/system-apps/download/example.catalog/1.0.apk";
+const readyRow = {version:"1.0",region:"Global",download_status:"verified",
+  download_url:own,own_download_url:own,sha256:"01".repeat(32)};
+const appWith = (...versions)=>({name:"Example app",package:pkg,versions});
+const noDownload = html=>assert.doesNotMatch(html,/ download rel=|How to install|href="#"|>Download<|Download APK/);
+
+test("Pending catalogue rows have no download or install prompt",async()=>{
+  const render = detailPages(data.apps);
+  let pending = 0, allPending = 0;
+  for (const a of data.apps) {
+    for(const v of a.versions) if(v.download_status==="pending_own_server"){
+      const html = await render(true,query(a.package,v.version));
+      assert.match(html,/Version tracked[.] APK unavailable/);
+      noDownload(html);
+      pending++;
+    }
+    if(a.versions.every(v=>v.download_status==="pending_own_server")){
+      noDownload(await render(false,"?package="+encodeURIComponent(a.package)));
+      allPending++;
+    }
+  }
+  console.log(pending,"pending version screens and",allPending,"app screens checked");
+});
+
+test("A synthetic eligible record shows its exact link and instructions on both pages",async()=>{
+  const render = detailPages([appWith(readyRow)]);
+  for(const page of [false,true]){
+    const html = await render(page, query(pkg,readyRow.version));
+    assert.ok(html.includes('href="'+own+'" download rel="noopener"'));
+    assert.match(html,/How to install/);
+    if(page) assert.ok(html.includes(readyRow.sha256));
+  }
+});
+
+test("The planned path alone, wrong path, foreign source or incomplete evidence stays unavailable",async()=>{
+  const changes = [
+    {download_url:null}, {own_download_url:null}, {download_status:null},
+    {download_status:"pending_own_server"}, {sha256:null}, {sha256:"ab"}, {sha256:"0".repeat(64)},
+    {sha256:"z".repeat(64)}, {own_download_url:own+"?mirror"},
+    ...["https://example.invalid/app.apk",own+"?other",own+"#anchor",own.replace("1.0","1.1"),
+        own.replace("https:", "http:"),own.replace(pkg,"example.other")].map(url=>({download_url:url,own_download_url:url})),
+  ];
+  for(const change of changes){
+    const render = detailPages([appWith({...readyRow,...change})]);
+    for(const page of [true,false]){
+      const html = await render(page,query(pkg,readyRow.version));
+      assert.match(html,/APK unavailable/);
+      noDownload(html);
+    }
+  }
+});
+
+test("Duplicate app or version evidence and ambiguous selection suppress the link",async()=>{
+  const app = appWith(readyRow);
+  for(const apps of [[app,app],[appWith(readyRow,readyRow)]]){
+    const render = detailPages(apps);
+    for(const page of [true,false]) noDownload(await render(page,query(pkg,readyRow.version)));
+  }
+  const render = detailPages([app]);
+  noDownload(await render(false,"?package="+pkg+"&package="+pkg));
+});
+
+test("A pending regional selection does not inherit installation instructions",async()=>{
+  const pending = {version:"2.0",region:"China",download_status:"pending_own_server"};
+  const render = detailPages([appWith(readyRow,pending)]);
+  assert.match(await render(false,"?package="+pkg+"&region=global"),/How to install/);
+  noDownload(await render(false,"?package="+pkg+"&region=china"));
+});

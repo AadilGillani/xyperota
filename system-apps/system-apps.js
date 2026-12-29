@@ -32,16 +32,34 @@ if(sort.value==="name")rows.sort((x,y)=>x.name.localeCompare(y.name));else rows.
 grid.innerHTML=rows.map(a=>card(a,filter)).join("")||`<p>No system app matches. Try another search${filter!=="all"?" or switch region to All":""}.</p>`;
 count.textContent=rows.length+" system apps"+(filter!=="all"?" with "+(filter==="global"?"Global":"China")+" versions":"")}
 [q,cat,sort].forEach(el=>el.addEventListener("input",render));render()}
-function downloadBtn(v){return v.download_url?`<a class="btn" href="${esc(v.download_url)}" download rel="noopener">⬇ Download APK${v.size_mb?` (${esc(v.size_mb)} MB)`:""}</a>`:`<a class="btn" aria-disabled="true" href="#" title="Verified file link pending">⬇ Download APK — link pending verification</a>`}
+// Preview contract only. A catalogue row cannot verify bytes, signing or distribution rights.
+// Never use a planned path or an upstream source URL as the download.
+function ready(a,v){
+  if(!v||v.download_status!=="verified"||typeof v.sha256!=="string"||
+     !/^[0-9a-f]{64}$/i.test(v.sha256)||/^0+$/.test(v.sha256))return false;
+  if(typeof a.package!=="string"||!/^[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)+$/.test(a.package)||
+     typeof v.version!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._+-]*$/.test(v.version))return false;
+  const expected="https://xyperota.app/system-apps/download/"+encodeURIComponent(a.package)+"/"+
+      encodeURIComponent(v.version)+".apk";
+  return v.own_download_url===expected && v.download_url===expected &&
+      a.versions.filter(x=>x?.version===v.version).length===1;
+}
+function downloadBtn(a,v){
+  if(!ready(a,v))return '<span class="note">Version tracked. APK unavailable.</span>';
+  return `<a class="btn" href="${esc(v.download_url)}" download rel="noopener">⬇ Download APK${v.size_mb?` (${esc(v.size_mb)} MB)`:""}</a>`;
+}
 function installGuide(){return `<h2>How to install</h2><ol class="steps"><li>Download the APK on your Xiaomi / Redmi / POCO phone.</li><li>Open the file and allow “Install via browser/files” if HyperOS asks.</li><li>Tap <b>Update</b>. If it says the version is older or signatures differ, do not force it — pick the version for your region.</li><li>Restart the phone if the app asks, then check Settings → Apps for the new version.</li></ol><p class="note">System app APKs only. Installing a China-region build on a Global phone (or the reverse) can break features — match the region shown on the version page. XyperOTA never modifies APKs.</p>`}
-async function appPage(){const d=await load(),params=new URLSearchParams(location.search),pkg=params.get("package"),a=d.apps.find(x=>x.package===pkg),el=document.getElementById("app");
+async function appPage(){const d=await load(),params=new URLSearchParams(location.search),pkg=params.get("package"),el=document.getElementById("app");
+const matches=d.apps.filter(x=>x?.package===pkg);
+const a=params.getAll("package").length===1 && matches.length===1 && Array.isArray(matches[0].versions)?matches[0]:null;
 if(!a){el.innerHTML="<h1>App not found</h1><p><a href='index.html'>Back to system apps</a></p>";return}
 document.title=a.name+" APK updates — XyperOTA";
 let filter=normRegion(params.get("region"));
-el.innerHTML=`<div class="sa-head">${icon(a)}<div><h1>${esc(a.name)}</h1><div class="sa-pkg">${esc(a.package)} · ${esc(a.category)}</div></div></div><p class="lead">${esc(a.description||"")}</p><div id="sa-latest"></div><h2>All versions</h2><div class="tools" id="sa-seg">${segHTML(filter)}</div><div id="sa-versions"></div>${installGuide()}`;
+el.innerHTML=`<div class="sa-head">${icon(a)}<div><h1>${esc(a.name)}</h1><div class="sa-pkg">${esc(a.package)} · ${esc(a.category)}</div></div></div><p class="lead">${esc(a.description||"")}</p><div id="sa-latest"></div><h2>All versions</h2><div class="tools" id="sa-seg">${segHTML(filter)}</div><div id="sa-versions"></div><div id="sa-guide"></div>`;
 function render(){const vs=versionsFor(a,filter),v=vs[0]||null;
-document.getElementById("sa-latest").innerHTML=v?`<p>${downloadBtn(v)} <a class="btn ghost" href="${verUrl(a,v)}">Latest ${filter==="all"?"":(filter==="global"?"Global ":"China ")}version details</a></p>`:"";
-document.getElementById("sa-versions").innerHTML=vs.length?vs.map(x=>`<a class="ver-row" href="${verUrl(a,x)}"><span><b class="mono">${esc(x.version)}</b><br><span class="sa-pkg">${esc(x.date||"")} · ${esc(x.region||"")}${x.size_mb?" · "+esc(x.size_mb)+" MB":""}</span></span><span class="pill ${x.download_url?"new":""}">${x.download_url?"Download":"Tracked"}</span></a>`).join("")
+document.getElementById("sa-guide").innerHTML=ready(a,v)?installGuide():"";
+document.getElementById("sa-latest").innerHTML=v?`<p>${downloadBtn(a,v)} <a class="btn ghost" href="${verUrl(a,v)}">Latest ${filter==="all"?"":(filter==="global"?"Global ":"China ")}version details</a></p>`:"";
+document.getElementById("sa-versions").innerHTML=vs.length?vs.map(x=>`<a class="ver-row" href="${verUrl(a,x)}"><span><b class="mono">${esc(x.version)}</b><br><span class="sa-pkg">${esc(x.date||"")} · ${esc(x.region||"")}${x.size_mb?" · "+esc(x.size_mb)+" MB":""}</span></span><span class="pill ${ready(a,x)?"new":""}">${ready(a,x)?"Download":"Tracked"}</span></a>`).join("")
 :a.versions.length?`<p class="note">No ${filter==="global"?"Global":"China"} versions of ${esc(a.name)} tracked yet — switch to All to see every version.</p>`
 :`<p class="note">This system app is in the tracker. Its first verified version will appear here automatically when the feed publishes it.</p>`}
 wireSeg(document.getElementById("sa-seg"),r=>{filter=r;
@@ -73,6 +91,6 @@ const a=apps[0],matches=a.versions.filter(item=>item?.version===versions[0]);
 if(matches.length!==1)return missing();
 const v=matches[0];
 document.title=`${a.name} ${v.version} APK — XyperOTA`;
-el.innerHTML=`<p><a href="${appUrl(a)}">← ${esc(a.name)} all versions</a></p><div class="sa-head">${icon(a)}<div><h1>${esc(a.name)} <span class="mono">${esc(v.version)}</span></h1><div class="sa-pkg">${esc(a.package)}</div></div></div><p>${downloadBtn(v)} <button class="btn ghost" id="copy">Copy page link</button></p><dl><dt>Package</dt><dd class="mono">${esc(a.package)}</dd><dt>Region</dt><dd>${esc(v.region||"—")}</dd><dt>Size</dt><dd>${v.size_mb?esc(v.size_mb)+" MB":"—"}</dd><dt>Date</dt><dd>${esc(v.date||"—")}</dd><dt>Android</dt><dd>${esc(v.android_min||"—")}</dd><dt>Architecture</dt><dd>${esc(v.arch||"—")}</dd><dt>SHA-256</dt><dd class="mono">${esc(v.sha256||"Published when the verified file is linked")}</dd></dl>${v.changelog&&v.changelog.length?`<h2>What's new</h2><ul>${v.changelog.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}${installGuide()}`;
+el.innerHTML=`<p><a href="${appUrl(a)}">← ${esc(a.name)} all versions</a></p><div class="sa-head">${icon(a)}<div><h1>${esc(a.name)} <span class="mono">${esc(v.version)}</span></h1><div class="sa-pkg">${esc(a.package)}</div></div></div><p>${downloadBtn(a,v)} <button class="btn ghost" id="copy">Copy page link</button></p><dl><dt>Package</dt><dd class="mono">${esc(a.package)}</dd><dt>Region</dt><dd>${esc(v.region||"—")}</dd><dt>Size</dt><dd>${v.size_mb?esc(v.size_mb)+" MB":"—"}</dd><dt>Date</dt><dd>${esc(v.date||"—")}</dd><dt>Android</dt><dd>${esc(v.android_min||"—")}</dd><dt>Architecture</dt><dd>${esc(v.arch||"—")}</dd><dt>SHA-256</dt><dd class="mono">${ready(a,v)?esc(v.sha256):"No downloadable file"}</dd></dl>${v.changelog&&v.changelog.length?`<h2>What's new</h2><ul>${v.changelog.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}${ready(a,v)?installGuide():""}`;
 document.getElementById("copy").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.href)}
 return{list,appPage,versionPage}})();
