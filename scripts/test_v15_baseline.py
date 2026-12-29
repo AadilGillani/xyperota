@@ -4,6 +4,7 @@ from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 import sys
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -61,7 +62,8 @@ class UpgradeCheckTest(unittest.TestCase):
                 redirect_stdout(self.output), self.assertRaisesRegex(SystemExit, "Different editions"):
             check.diagnose(self.apk, self.reference, self.sdk)
 
-    def test_phone_diagnostics_stop_on_each_blocker(self):
+    @patch.object(check, "phone_inventory")
+    def test_phone_diagnostics_stop_on_each_blocker(self, inventory):
         for installed, message in [
             ({"PLAY": (15, SIGNER)}, "absent"),
             ({"FULL": (16, SIGNER)}, "Same version"),
@@ -112,8 +114,9 @@ class UpgradeCheckTest(unittest.TestCase):
         self.assertFalse(copies[0].exists())
         self.assertEqual(self.apk.read_bytes(), b"new download")
 
-    def test_phone_diagnosis_stops_if_download_changes_during_baseline(self):
-        def phone(sdk):
+    @patch.object(check, "phone_inventory")
+    def test_phone_diagnosis_stops_if_download_changes_during_baseline(self, inventory):
+        def phone(sdk, *, inventory):
             self.apk.unlink()
             return {"FULL": (16, SIGNER)}
 
@@ -212,6 +215,7 @@ class UpgradeCheckTest(unittest.TestCase):
             self.cli("--check", self.folder)
         self.assertNotIn("XY_", self.output.getvalue())
         self.assertNotIn("Both files verified", self.output.getvalue())
+        self.assertNotIn("Baseline match", self.output.getvalue())
 
     @patch.object(check, "phone_inventory")
     def test_check_applies_release_policy_to_both_files(self, inventory):
@@ -221,9 +225,10 @@ class UpgradeCheckTest(unittest.TestCase):
                 patch.object(check, "baseline", return_value={"PLAY": (16, SIGNER)}), \
                 patch.object(check, "identity", side_effect=[(FULL, 18, SIGNER), (PLAY, 18, SIGNER)]) as read:
             self.cli("--check", self.folder)
-        inventory.return_value.require_unchanged.assert_called_once_with(self.sdk.adb)
+        inventory.return_value.require_unchanged.assert_called_once_with(self.sdk)
         self.assertEqual([c.kwargs for c in read.call_args_list], [{"release": True}, {"release": True}])
-        self.assertIn("Both files verified", self.output.getvalue())
+        self.assertIn("Baseline match only", self.output.getvalue())
+        self.assertNotIn("Both files verified", self.output.getvalue())
         self.assertNotIn("XY_", self.output.getvalue())
 
     def test_incomplete_and_ambiguous_inputs_stop(self):
@@ -241,7 +246,7 @@ class UpgradeCheckTest(unittest.TestCase):
         for level in ("", "unknown", "27", "35-preview"):
             with self.subTest(level=level), patch.object(check, "run", side_effect=["device", level]), \
                     self.assertRaises(SystemExit):
-                check.phone_api("adb")
+                check.phone_api(check.PhoneTarget(Path("adb"), "1", "fixture"))
 
     def test_api_dependent_signer_stops_before_issuing_a_baseline(self):
         row = f"package: name='{FULL}' versionCode='16'"
@@ -273,13 +278,25 @@ class UpgradeCheckTest(unittest.TestCase):
 
 class PhoneInventoryTest(unittest.TestCase):
     def setUp(self):
-        self.sdk = check.Sdk(Path("adb"), Path("aapt"), "java", Path("apksigner.jar"), 35)
+        env = patch.dict(os.environ, {"ANDROID_SERIAL": ""})
+        env.start()
+        self.addCleanup(env.stop)
+        target = check.PhoneTarget(Path("adb"), "1", "fixture")
+        self.sdk = check.Sdk(target, Path("aapt"), "java", Path("apksigner.jar"), 35)
         self.user = "10"
         self.paths = {FULL: "/data/app/a/base.apk", PLAY: "/data/app/b/base.apk"}
         self.pulls = []
 
     def adb(self, executable, *args):
-        self.assertEqual(executable, self.sdk.adb)
+        self.assertEqual(executable, self.sdk.adb.path)
+        if args == ("devices", "-l"):
+            return "List of devices attached\nfixture device transport_id:1"
+        self.assertEqual(args[:2], ("-t", "1"))
+        args = args[2:]
+        if args == ("get-state",):
+            return "device"
+        if args == ("shell", "getprop", "ro.build.version.sdk"):
+            return "35"
         if args == ("shell", "am", "get-current-user"):
             return self.user
         if args == ("shell", "pm", "list", "packages", "--user", "10", PLAY):
@@ -306,7 +323,7 @@ class PhoneInventoryTest(unittest.TestCase):
     def tearDown(self):
         self.assertFalse(any(p.exists() for p in self.pulls))
 
-    def test_stable_inventory_ignores_splits_and_similar_package_names(self):
+    def test_stable_inventory_pulls_only_bases_and_ignores_similar_package_names(self):
         self.assertEqual(self.read(), {"FULL": (16, SIGNER), "PLAY": (16, SIGNER)})
         self.assertEqual(len(self.pulls), 2)
         del self.paths[FULL]
@@ -341,4 +358,4 @@ class PhoneInventoryTest(unittest.TestCase):
         for rows in [[full + "\n" + full], [full + "\npackage:" + PLAY + " pending"],
                      [full, base + "\nerror"], [full, base + "\n" + base], [full, ""]]:
             with self.subTest(rows=rows), patch.object(check, "run", side_effect=rows), self.assertRaises(SystemExit):
-                check.base_paths(self.sdk.adb, self.user)
+                check.installed_paths(self.sdk.adb, self.user)
