@@ -31,6 +31,7 @@ data class ApkCheck(
     /** What changes inside the app (components, permissions, trackers, libraries). */
     val diff: AppDiff? = null,
     val newAnalysis: AppAnalysis? = null,
+    val review: UpdateReview? = null,
 ) {
     val canInstall: Boolean get() = problems.isEmpty()
 
@@ -48,10 +49,23 @@ sealed interface InstallState {
     data object Idle : InstallState
     data class Working(val message: String) : InstallState
     data class Done(val packageName: String) : InstallState
-    data class Failed(val message: String, val useFileManager: Boolean = false) : InstallState
+    data class Failed(val message: String, val retry: ApkCheck? = null) : InstallState {
+        val useFileManager: Boolean get() = retry != null
+    }
 }
 
+private fun installedIdentity(info: PackageInfo?): UpdateReview.Installed? = info?.let {
+    val certs = certificateReport(it)
+    UpdateReview.Installed(it.packageName, AppScanner.longVersionCode(it), it.firstInstallTime,
+        it.lastUpdateTime, certs.currentSigners.toSet(), certs.rotationHistory.toList())
+}
+
+internal fun ApkCheck.installedNow(pm: PackageManager) =
+    installedIdentity(AppScanner.installed(pm, packageName, withSignatures = true))
+
 object ApkInstaller {
+    internal val retry = InstallRetry()
+
 
     private val _state = MutableStateFlow<InstallState>(InstallState.Idle)
     val state: StateFlow<InstallState> = _state
@@ -65,6 +79,7 @@ object ApkInstaller {
      * and checks it against the installed app: same package, newer version, same signing key,
      * and supported Android version. Nothing is installed here.
      */
+    @Synchronized
     fun inspect(context: Context, uri: Uri, expectedPackage: String?): ApkCheck {
         val work = File(context.cacheDir, "incoming").apply { deleteRecursively(); mkdirs() }
         val raw = File(work, "picked.bin")
@@ -76,6 +91,7 @@ object ApkInstaller {
     }
 
     /** Same checks for a file XyperOTA downloaded itself. */
+    @Synchronized
     fun inspectDownloaded(context: Context, file: File, expectedPackage: String?): ApkCheck {
         val work = File(context.cacheDir, "incoming_" + file.nameWithoutExtension).apply { deleteRecursively(); mkdirs() }
         val raw = File(work, "picked.bin")
@@ -152,6 +168,7 @@ object ApkInstaller {
             diff = diff,
             newAnalysis = newAnalysis,
             files = apks,
+            review = if (problems.isEmpty()) UpdateReview.capture(pkg, installedIdentity(installed), apks) else null,
             packageName = pkg,
             label = label,
             newVersionName = info.versionName ?: newCode.toString(),
@@ -188,7 +205,7 @@ object ApkInstaller {
         zip.use { z ->
             if (z.getEntry("AndroidManifest.xml") != null) {
                 val apk = File(dir, "base.apk")
-                raw.renameTo(apk)
+                require(raw.renameTo(apk)) { "Could not prepare the APK. Please try again." }
                 return listOf(apk)
             }
             val out = mutableListOf<File>()
@@ -198,6 +215,7 @@ object ApkInstaller {
                 // Ignore any path tricks inside the zip; keep only the plain file name.
                 if (name.isBlank() || name.contains("..")) continue
                 val f = File(dir, name)
+                require(!f.exists()) { "Duplicate APK part. Choose another file." }
                 z.getInputStream(e).use { input -> f.outputStream().use { input.copyTo(it) } }
                 out += f
             }
@@ -210,36 +228,39 @@ object ApkInstaller {
      * confirmation screen, and the user must approve every install.
      */
     fun install(context: Context, check: ApkCheck) {
-        require(check.canInstall) { "This APK didn't pass the checks." }
         _state.value = InstallState.Working("Preparing ${check.label}...")
-        val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(check.packageName)
-            if (Build.VERSION.SDK_INT >= 31) {
-                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
-            }
-        }
-        val sessionId = installer.createSession(params)
         try {
-            installer.openSession(sessionId).use { session ->
-                check.files.forEachIndexed { i, f ->
-                    f.inputStream().use { input ->
-                        session.openWrite("part$i.apk", 0, f.length()).use { out ->
-                            input.copyTo(out)
-                            session.fsync(out)
-                        }
-                    }
+            val review = check.requireReview()
+            val installer = context.packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+                setAppPackageName(check.packageName)
+                if (Build.VERSION.SDK_INT >= 31) {
+                    setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
                 }
-                val intent = Intent(context, InstallResultReceiver::class.java)
-                    .putExtra(InstallResultReceiver.EXTRA_PKG, check.packageName)
-                val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-                    (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-                val pi = PendingIntent.getBroadcast(context, sessionId, intent, flags)
-                _state.value = InstallState.Working("Waiting for your confirmation...")
-                session.commit(pi.intentSender)
             }
-        } catch (t: Throwable) {
-            installer.abandonSession(sessionId)
+            val sessionId = installer.createSession(params)
+            finishPending(discard = {
+                retry.finish(sessionId, check.packageName)
+                installer.abandonSession(sessionId)
+            }) {
+                installer.openSession(sessionId).use { session ->
+                    review.stage(
+                        current = { check.installedNow(context.packageManager) },
+                        open = { i, size -> session.openWrite("part$i.apk", 0, size) },
+                        sync = { session.fsync(it) },
+                    )
+                    val intent = Intent(context, InstallResultReceiver::class.java)
+                        .putExtra(InstallResultReceiver.EXTRA_PKG, check.packageName)
+                        .putExtra(InstallResultReceiver.EXTRA_REVIEW_ID, sessionId)
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                        (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                    val pi = PendingIntent.getBroadcast(context, sessionId, intent, flags)
+                    _state.value = InstallState.Working("Waiting for your confirmation...")
+                    retry.remember(sessionId, check)
+                    session.commit(pi.intentSender)
+                }
+            }
+        } catch (t: Exception) {
             _state.value = InstallState.Failed(t.message ?: "Install failed")
         }
     }
@@ -252,7 +273,10 @@ object ApkInstaller {
 class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pkg = intent.getStringExtra(EXTRA_PKG) ?: ""
-        when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val retry = if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) null else
+            ApkInstaller.retry.finish(intent.getIntExtra(EXTRA_REVIEW_ID, -1), pkg)
+        when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -268,11 +292,11 @@ class InstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> ApkInstaller.report(InstallState.Done(pkg))
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                if (PublicDownloads.isIsolationError(msg)) {
+                if (PublicDownloads.isIsolationError(msg) && retry != null) {
                     ApkInstaller.report(
                         InstallState.Failed(
                             "On HyperOS, system apps update through File Manager. Tap Open in File Manager, then Install.",
-                            useFileManager = true,
+                            retry = retry,
                         ),
                     )
                     return
@@ -294,6 +318,7 @@ class InstallResultReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        const val EXTRA_REVIEW_ID = "review_session"
         const val EXTRA_PKG = "pkg"
     }
 }

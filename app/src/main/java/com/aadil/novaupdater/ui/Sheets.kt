@@ -589,7 +589,7 @@ fun ApkCheckDialog(
     onInstall: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var confirmedWarning by remember { mutableStateOf(false) }
+    var confirmedWarning by remember(check.review, reports?.shouldWarn) { mutableStateOf(false) }
     val needsExtraConfirm = reports?.shouldWarn == true || check.diff?.addedTrackers?.isNotEmpty() == true
     AlertDialog(
         onDismissRequest = onDismiss,
