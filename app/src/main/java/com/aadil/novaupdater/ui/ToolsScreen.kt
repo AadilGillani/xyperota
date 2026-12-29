@@ -130,7 +130,7 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 
 /** Every tool page. Tool pages open over the current screen, so the list underneath keeps its place. */
-enum class ToolPage { INSPECT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS }
+enum class ToolPage { INSPECT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS }
 
 /** One line in the Tools list and its search. */
 data class ToolEntry(val page: ToolPage, val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val keywords: String = "")
@@ -178,6 +178,7 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.HEAT, "Heat and throttling test", "How much your phone slows down when hot", Icons.Rounded.Thermostat, red, "throttle temperature"),
             ToolEntry(ToolPage.PERMISSIONS, "Permission audit", "Which apps can use the camera, mic and location", Icons.Rounded.PrivacyTip, purple, "privacy"),
             ToolEntry(ToolPage.INSPECT, stringResource(R.string.inspect), stringResource(R.string.inspect_hint), Icons.Rounded.Search, blue, "apk analyzer tracker certificate permission risk inspect app manager"),
+            ToolEntry(ToolPage.APP_EXPORT, "Export app list", "Save every visible app as JSON, with versions and install type", Icons.Rounded.Share, blue, "app manager export backup json list"),
         )),
         ToolGroup(stringResource(R.string.library), listOf(
             ToolEntry(ToolPage.PHONES, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison", Icons.Rounded.PhoneAndroid, blue, "compare"),
@@ -219,6 +220,7 @@ fun ToolHost(vm: MainViewModel, page: ToolPage, onBack: () -> Unit) {
     FullPage(toolTitle(page), onBack) {
         when (page) {
             ToolPage.INSPECT -> InspectApkPage()
+            ToolPage.APP_EXPORT -> AppListExportPage()
             ToolPage.CHECK -> DeviceCheckPage(vm)
             ToolPage.HIDDEN -> HiddenPage(vm)
             ToolPage.UPCOMING -> UpcomingPage(vm)
