@@ -1,0 +1,44 @@
+# @XyperUpdateBot + XyperOTA Telegram automation
+
+One bot, two jobs:
+1. **Interactive bot** (`src/bot.py`) — XiaomiGeeks-style commands + XyperOTA extras.
+2. **Channel automation** (`src/automation.py`) — GitHub Actions every 30 min
+   sends verified updates to the right channel: certification, internal
+   (private only), system apps, OTA/tracker, news, app releases.
+
+## Commands
+OS: /recovery /fastboot /latest /archive /list /ota · Firmware: /firmware
+/vendor /eu /twrp /of /pb /oss · Device: /whatis /codename /models /specs ·
+XyperOTA: /systemapps /certification /tracker /internal (owner) /dumps
+/romscout /app /website /news /mods /network · /subscribe /subscriptions
+/unsubscribe /set_codename /set_lang /settings · /guides /unlockbl /tools /arb
+
+## One-time setup (Aadil)
+1. @BotFather → /newbot → name `Xyper Update`, username `XyperUpdateBot`.
+2. BotFather → /setcommands → paste `docs/botfather-commands.txt`.
+3. Add bot as **admin** (post messages) to every XyperOTA channel/group.
+4. Token ONLY into GitHub Secrets / host env — never in chat or code.
+5. Push this folder to a repo (e.g. AadilGillani/xyperota under
+   `telegram/` or its own repo). Workflow: `.github/workflows/xyperupdatebot.yml`.
+6. GitHub Secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_CERTIFICATION`,
+   `TELEGRAM_CHAT_SYSTEM_APPS`, `TELEGRAM_CHAT_INTERNAL`, `TELEGRAM_CHAT_DUMPS`
+   (numeric chat IDs for private/env channels), feed URLs as feeds go live:
+   `OTA_TRACKER_FEED_URL`, `TRACKER_RSS_URL`, `INTERNAL_TRACKER_FEED_URL`,
+   `SYSTEM_APPS_FEED_URL`, `CERTIFICATION_FEED_URL`, `NEWS_RSS_URL`.
+7. Enable each source in `config/sources.json` only when its feed is verified.
+8. Actions → run workflow `mode=test dry_run=1`, then `dry_run=0`,
+   then `mode=backfill days=120` for 3–4 month backfill.
+9. Interactive bot needs an always-on host (Render worker / Railway / VPS):
+   `TELEGRAM_BOT_TOKEN=... TELEGRAM_OWNER_ID=<your numeric id> python3 src/bot.py`
+
+## Safety
+- Dry-run default. Internal builds hard-routed to private chat, never public.
+- Source + download domains allowlisted; OTA needs device/build/region;
+  incremental needs exact from_build; fastboot must be .tgz; checksums checked.
+- No copied posts/media from other channels; credit feed source in post.
+- System-app APKs linked, not re-hosted. Certification ≠ launch.
+
+## Test
+`python3 tests/test_templates.py` · `DRY_RUN=1 python3 src/bot.py` ·
+`DRY_RUN=1 python3 src/automation.py test`
+Feed item shapes: `data/feed-examples.json`. Research: `docs/CHANNEL_RESEARCH.md`.

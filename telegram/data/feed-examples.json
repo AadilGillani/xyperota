@@ -1,0 +1,6 @@
+{"items":[
+ {"kind":"ota_build","device":"Xiaomi Pad 8 Pro","codename":"piano","codename_tag":"piano_tw_global","region":"Taiwan","build":"OS4.0.1.0.XPYTWXM","android":"17","date":"2026/12/28","ota_type":"Stable Recovery","changelog":"[Basic experience] Reduced system load...","url":"https://t.me/xyperotatracker","source_name":"XyperOTA Tracker"},
+ {"kind":"internal_build","device":"Xiaomi 15","codename":"dada","region":"China","build":"OS4.0.100.1.XOCCNXM","android":"17","date":"2026/12/22","url":"https://xyperota.app","source_name":"XyperOTA Internal Tracker"},
+ {"kind":"system_app","app":"System Service Plugin","version":"9.52.60-261215.0.1","region":"Universal / China","size":"107.26 MB","url":"https://hyperosupdates.com","source_name":"HyperOSUpdates"},
+ {"kind":"certification","authority":"EEC (EAEU)","model":"2702DRP33G","device":"REDMI Pad Plus (provisional)","date":"2026-12-10","url":"https://github.com/XiaomiFirmwareUpdater/xiaomi_certification_tracker","source_name":"Certification record"},
+ {"kind":"news","title":"HyperOS news headline","notes":"Short own summary, link to source.","url":"https://ximitimes.com","source_name":"XimiTimes"}]}

@@ -1,0 +1,26 @@
+start - Start XyperUpdateBot
+help - All commands
+recovery - Latest recovery ROM by codename
+fastboot - Latest fastboot ROM by codename
+latest - Latest OS version by codename
+archive - Official ROM archive by codename
+firmware - Firmware/vendor by codename
+eu - Xiaomi.eu by codename
+twrp - TWRP recovery by codename
+of - OrangeFox recovery by codename
+pb - PitchBlack recovery by codename
+whatis - Device lookup by codename
+codename - Find codename by name
+models - Model numbers by codename
+specs - Device specs by codename
+systemapps - HyperOS system app updates
+certification - Xiaomi certification tracker
+tracker - HyperOS build tracker
+dumps - Dumps info by codename
+romscout - ROM Scout latest
+subscribe - Subscribe rom/firmware/systemapps/certification
+subscriptions - My subscriptions
+set_codename - Set preferred device
+settings - Bot settings
+network - XyperOTA network
+guides - Guides and warnings
