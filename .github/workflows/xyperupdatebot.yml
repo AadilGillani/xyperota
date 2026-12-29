@@ -1,6 +1,6 @@
 name: XyperUpdateBot automation
 on:
-  schedule: [{cron: "*/30 * * * *"}]
+  schedule: [{cron: "*/15 * * * *"}]
   workflow_dispatch:
     inputs:
       mode: {description: "run|backfill|test", default: "run"}
