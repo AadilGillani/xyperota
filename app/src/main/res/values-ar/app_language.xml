@@ -183,4 +183,17 @@
     <string name="pr_declared">مطلوب في الملف. حالة المنح غير معروفة.</string>
     <string name="pr_flag_yes">يُظهر Android أن علامة المنح مفعّلة.</string>
     <string name="pr_flag_no">يُظهر Android أن علامة المنح غير مفعّلة.</string>
+    <string name="txt_group">أدوات بلا إنترنت</string>
+    <string name="txt_title">أدوات النص</string>
+    <string name="txt_hint">عدّ الكلمات وتغيير حالة الأحرف وإزالة الأسطر المكررة</string>
+    <string name="txt_session">انسخ ما تريد الاحتفاظ به قبل مغادرة الصفحة أو تدوير الشاشة.</string>
+    <string name="txt_input">اكتب النص أو الصقه</string>
+    <string name="txt_limit">النص طويل جدًا. جرّب تحديد جزء أقصر.</string>
+    <string name="txt_words">عدد الكلمات · %1$d</string>
+    <string name="txt_upper">أحرف كبيرة</string>
+    <string name="txt_lower">أحرف صغيرة</string>
+    <string name="txt_unique">إزالة الأسطر المكررة</string>
+    <string name="txt_exact">يُحتفظ بأول سطر مطابق وبجميع الأسطر الفارغة. تختلف الأسطر باختلاف المسافات وحالة الأحرف.</string>
+    <string name="txt_undo">تراجع عن التغيير</string>
+    <string name="txt_clear">مسح الكل</string>
 </resources>

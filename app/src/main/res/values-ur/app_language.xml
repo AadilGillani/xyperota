@@ -183,4 +183,17 @@
     <string name="pr_declared">اس فائل میں درخواست موجود ہے۔ اجازت کی حالت معلوم نہیں۔</string>
     <string name="pr_flag_yes">Android کے مطابق اجازت کا فلیگ فعال ہے۔</string>
     <string name="pr_flag_no">Android کے مطابق اجازت کا فلیگ غیر فعال ہے۔</string>
+    <string name="txt_group">آف لائن سہولیات</string>
+    <string name="txt_title">متن کے اوزار</string>
+    <string name="txt_hint">الفاظ گنیں، حروف کی شکل بدلیں اور دہرائی گئی سطریں ہٹائیں</string>
+    <string name="txt_session">صفحہ چھوڑنے یا اسکرین گھمانے سے پہلے مطلوبہ متن کاپی کر لیں۔</string>
+    <string name="txt_input">متن لکھیں یا پیسٹ کریں</string>
+    <string name="txt_limit">متن بہت طویل ہے۔ چھوٹا حصہ منتخب کریں۔</string>
+    <string name="txt_words">الفاظ کی تعداد · %1$d</string>
+    <string name="txt_upper">بڑے حروف</string>
+    <string name="txt_lower">چھوٹے حروف</string>
+    <string name="txt_unique">دہرائی گئی سطریں ہٹائیں</string>
+    <string name="txt_exact">یکساں سطروں میں پہلی سطر اور تمام خالی سطریں برقرار رہتی ہیں۔ خالی جگہوں اور چھوٹے بڑے حروف کا فرق شمار ہوتا ہے۔</string>
+    <string name="txt_undo">تبدیلی واپس لیں</string>
+    <string name="txt_clear">سب صاف کریں</string>
 </resources>

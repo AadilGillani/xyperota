@@ -183,4 +183,17 @@
     <string name="pr_declared">Requested in this file. Grant status is unknown.</string>
     <string name="pr_flag_yes">Android reports the grant flag as set.</string>
     <string name="pr_flag_no">Android reports the grant flag as unset.</string>
+    <string name="txt_group">Offline utilities</string>
+    <string name="txt_title">Text tools</string>
+    <string name="txt_hint">Count words, change case and remove duplicate lines</string>
+    <string name="txt_session">Copy any text you want to keep before leaving or rotating the screen.</string>
+    <string name="txt_input">Type or paste text</string>
+    <string name="txt_limit">That change was too long. Try a shorter selection.</string>
+    <string name="txt_words">Word count · %1$d</string>
+    <string name="txt_upper">Uppercase</string>
+    <string name="txt_lower">Lowercase</string>
+    <string name="txt_unique">Remove duplicate lines</string>
+    <string name="txt_exact">Keeps the first exact match and all blank lines. Spaces and case matter.</string>
+    <string name="txt_undo">Undo change</string>
+    <string name="txt_clear">Clear all</string>
 </resources>

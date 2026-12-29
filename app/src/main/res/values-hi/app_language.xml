@@ -183,4 +183,17 @@
     <string name="pr_declared">फ़ाइल में अनुमति माँगी गई है। मंज़ूरी की स्थिति अज्ञात है।</string>
     <string name="pr_flag_yes">Android में अनुमति का फ़्लैग चालू है।</string>
     <string name="pr_flag_no">Android में अनुमति का फ़्लैग बंद है।</string>
+    <string name="txt_group">ऑफ़लाइन सुविधाएँ</string>
+    <string name="txt_title">टेक्स्ट टूल</string>
+    <string name="txt_hint">शब्द गिनें, अक्षरों का केस बदलें और दोहराई गई पंक्तियाँ हटाएँ</string>
+    <string name="txt_session">स्क्रीन घुमाने या पेज छोड़ने से पहले ज़रूरी टेक्स्ट कॉपी कर लें।</string>
+    <string name="txt_input">टेक्स्ट लिखें या पेस्ट करें</string>
+    <string name="txt_limit">टेक्स्ट बहुत लंबा है। छोटा हिस्सा चुनें।</string>
+    <string name="txt_words">शब्दों की संख्या · %1$d</string>
+    <string name="txt_upper">बड़े अक्षर</string>
+    <string name="txt_lower">छोटे अक्षर</string>
+    <string name="txt_unique">दोहराई गई पंक्तियाँ हटाएँ</string>
+    <string name="txt_exact">एक जैसी पंक्तियों में पहली और सभी खाली पंक्तियाँ रहेंगी। स्पेस और छोटे-बड़े अक्षरों का फ़र्क गिना जाता है।</string>
+    <string name="txt_undo">बदलाव वापस लें</string>
+    <string name="txt_clear">सब साफ़ करें</string>
 </resources>
