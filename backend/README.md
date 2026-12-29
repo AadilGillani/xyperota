@@ -181,3 +181,17 @@ partition needs a machine with the files. Sensible split:
 - [ ] Worker command runs as a limited user; disk quota checked pre-download
 - [ ] `data/audit.log` reviewed; backups of `data/` (jobs/audit) only
 - [ ] Logged-out test: queue + download endpoints refuse (401/Access)
+
+## Storage relay (Render + private storage host)
+
+Render has no ROM files (`storage_root_exists:false`). The storage
+host (machine with `extracted-partitions/`) runs `relay_agent.py`,
+which polls the public backend outbound — no inbound tunnel needed:
+
+1. Set the same `RELAY_SECRET` (long random) on Render and in the
+   storage host `.env.live` (`chmod 600`, never in chat/git).
+2. Storage host: `./start-storage-host.sh`
+3. Owner unlocks xyperota.app/dumps with the code; the page logs into
+   the backend, then `/builds`, `/tree`, `/dump-downloads` are relayed
+   to the storage host and APK/zip bytes stream back through Render
+   via short-lived signed URLs. Unauthenticated requests get 401.

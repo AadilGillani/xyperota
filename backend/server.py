@@ -45,6 +45,7 @@ import socket
 import tempfile
 import threading
 import time
+import urllib.request
 import zipfile
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -74,6 +75,10 @@ class Config:
             _env("ROM_STORAGE_ROOT", str(default_storage))
         ).expanduser()
         self.public_base_url = _env("PUBLIC_BASE_URL").rstrip("/")
+        # Render (no ROM files) proxies tree/download to the storage
+        # host tunnel, e.g. http://bore.pub:18787 (non-secret URL).
+        self.storage_proxy_url = _env("STORAGE_PROXY_URL").rstrip("/")
+        self.relay_secret = _env("RELAY_SECRET")
         self.allowed_origin = _env("ALLOWED_ORIGIN", "https://xyperota.app")
         self.session_ttl = int(_env("SESSION_TTL_SECONDS", str(12 * 3600)))
         self.signed_ttl = int(_env("SIGNED_URL_TTL_SECONDS", "600"))
@@ -101,6 +106,52 @@ class Config:
 
 
 CFG = Config()
+
+# Owner code cached in RAM only (never logged/persisted) so the public
+# Render instance can forward tree/download requests to the private
+# storage host with X-Owner-Code. Keyed by sha256(session token).
+_CODE_CACHE: dict[str, tuple[str, float]] = {}
+_CODE_LOCK = threading.Lock()
+
+def _cache_code(token: str, code: str) -> None:
+    with _CODE_LOCK:
+        _CODE_CACHE[hashlib.sha256(token.encode()).hexdigest()] = (
+            code, time.time() + CFG.session_ttl)
+
+def _cached_code(handler) -> str:
+    jar = cookies.SimpleCookie(handler.headers.get("Cookie", ""))
+    morsel = jar.get("xyper_owner")
+    if not morsel:
+        return handler.headers.get("X-Owner-Code", "")
+    key = hashlib.sha256(morsel.value.encode()).hexdigest()
+    with _CODE_LOCK:
+        code, exp = _CODE_CACHE.get(key, ("", 0))
+    return code if exp > time.time() else ""
+
+# Relay: public instance queues owner requests; storage-host agent
+# polls outbound (no inbound tunnel needed) and fulfils them.
+_RELAY: dict[str, dict] = {}
+_RELAY_COND = threading.Condition()
+
+def _relay_create(kind, payload):
+    jid = "relay-" + secrets.token_hex(8)
+    with _RELAY_COND:
+        _RELAY[jid] = {"id": jid, "kind": kind, "payload": payload,
+                       "status": "pending", "result": None,
+                       "file": None, "filename": None, "ctype": None,
+                       "created": time.time()}
+        _RELAY_COND.notify_all()
+    return jid
+
+def _relay_wait(jid, timeout=25):
+    end = time.time() + timeout
+    with _RELAY_COND:
+        while time.time() < end:
+            job = _RELAY.get(jid)
+            if job and job["status"] in ("done", "error"):
+                return job
+            _RELAY_COND.wait(timeout=max(0.1, end - time.time()))
+    return None
 
 ALLOWED_PARTITIONS = {
     "system", "vendor", "product", "system_ext", "odm", "boot",
@@ -409,6 +460,21 @@ def resolve_download_path(scope: str, brand: str, codename: str,
         if part in ("", ".", "..") or not SEGMENT_RE.match(part):
             raise ApiError(400, f"invalid path segment: {part!r}")
     if parts[0] not in ALLOWED_PARTITIONS:
+        # Static tree pages carry APK buttons with a bare filename
+        # (e.g. "Settings.apk"); resolve it inside allowlisted
+        # partitions of this build only, never outside storage.
+        if scope == "apk" and len(parts) == 1 and \
+                parts[0].lower().endswith(".apk"):
+            for part in sorted(ALLOWED_PARTITIONS):
+                base = build_root / part
+                if not base.is_dir():
+                    continue
+                for hit in base.rglob(parts[0]):
+                    if hit.is_file() and not hit.is_symlink():
+                        real = hit.resolve()
+                        if build_root in real.parents:
+                            return real
+            raise ApiError(404, "apk not found in private storage")
         raise ApiError(400, f"partition not allowlisted: {parts[0]}")
     if scope == "partition" and len(parts) != 1:
         raise ApiError(400, "partition scope needs a single partition path")
@@ -585,7 +651,11 @@ class Handler(BaseHTTPRequestHandler):
                 "service": "xyperota-dumps-backend",
                 "auth_configured": CFG.auth_configured,
                 "storage_root_exists": CFG.storage_root.is_dir(),
+                "storage_proxy_configured": bool(CFG.storage_proxy_url),
+                "relay_configured": len(CFG.relay_secret) >= 16,
             })
+        if path == "/relay/poll":
+            return self._relay_poll()
         if path.startswith("/signed-download/"):
             return self._signed_download(
                 unquote(path[len("/signed-download/"):]))
@@ -612,7 +682,22 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(404, "job not found")
             return self._send_json(200, {"job": job})
         if path == "/tree":
+            if self._proxy("GET", self.path):
+                return
             return self._tree(parse_qs(parsed.query))
+        if path == "/builds":
+            if self._proxy("GET", "/builds"):
+                return
+            builds = []
+            if CFG.storage_root.is_dir():
+                for child in sorted(CFG.storage_root.iterdir()):
+                    if child.is_dir() and not child.is_symlink():
+                        parts = sorted(
+                            p.name for p in child.iterdir()
+                            if p.is_dir() and p.name in ALLOWED_PARTITIONS)
+                        builds.append({"codename": child.name,
+                                       "partitions": parts})
+            return self._send_json(200, {"builds": builds})
         raise ApiError(404, "not found")
 
     def _drain_body(self):
@@ -620,6 +705,27 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         if length:
             self.rfile.read(min(length, 1024 * 1024))
+
+    def _relay_auth(self):
+        secret = self.headers.get("X-Relay-Secret", "")
+        if len(CFG.relay_secret) < 16 or not hmac.compare_digest(
+                secret, CFG.relay_secret):
+            raise ApiError(401, "relay auth required")
+
+    def _relay_poll(self):
+        self._relay_auth()
+        end = time.time() + 20
+        with _RELAY_COND:
+            while True:
+                for job in _RELAY.values():
+                    if job["status"] == "pending":
+                        job["status"] = "claimed"
+                        return self._send_json(200, {
+                            "id": job["id"], "kind": job["kind"],
+                            "payload": job["payload"]})
+                if time.time() >= end:
+                    return self._send_json(200, {"job": None})
+                _RELAY_COND.wait(timeout=end - time.time())
 
     def _route_post(self):
         path = urlparse(self.path).path.rstrip("/") or "/"
@@ -630,6 +736,34 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(
                 200, {"ok": True},
                 {"Set-Cookie": self._session_cookie("", 0)})
+        m = re.fullmatch(r"/relay/(result|upload)/(relay-[a-f0-9]+)", path)
+        if m:
+            self._relay_auth()
+            jid = m.group(2)
+            with _RELAY_COND:
+                job = _RELAY.get(jid)
+            if not job:
+                raise ApiError(404, "relay job not found")
+            if m.group(1) == "result":
+                body = self._read_json()
+                with _RELAY_COND:
+                    if body.get("error"):
+                        job.update(status="error", error=body["error"],
+                                   http_status=body.get("http_status", 502))
+                    else:
+                        job.update(status="done", result=body.get("result"))
+                    _RELAY_COND.notify_all()
+            else:
+                length = int(self.headers.get("Content-Length") or 0)
+                if length > CFG.max_download_bytes:
+                    raise ApiError(413, "file too large")
+                data = self.rfile.read(length)
+                with _RELAY_COND:
+                    job.update(status="done", file=data,
+                               filename=self.headers.get("X-Filename","download"),
+                               ctype=self.headers.get("Content-Type"))
+                    _RELAY_COND.notify_all()
+            return self._send_json(200, {"ok": True})
         self._require_auth()
         if path == "/dump-jobs":
             job = STORE.add(validate_job(self._read_json()))
@@ -653,7 +787,10 @@ class Handler(BaseHTTPRequestHandler):
             audit("job-" + m.group(2), job=job["id"])
             return self._send_json(200, {"job": job})
         if path == "/dump-downloads":
-            return self._issue_download(self._read_json())
+            body = self._read_json()
+            if self._proxy("POST", "/dump-downloads", body):
+                return
+            return self._issue_download(body)
         raise ApiError(404, "not found")
 
     # -- handlers ------------------------------------------------------
@@ -672,10 +809,95 @@ class Handler(BaseHTTPRequestHandler):
         token = sign_token(
             {"role": "owner", "exp": int(time.time()) + CFG.session_ttl},
             CFG.session_secret)
+        _cache_code(token, code)
         audit("login-ok", ip=ip)
         self._send_json(200, {"owner": True},
                         {"Set-Cookie": self._session_cookie(
                             token, CFG.session_ttl)})
+
+
+    def _proxy(self, method, path_qs, body=None):
+        """Forward to private storage host; returns True if proxied."""
+        if CFG.storage_root.is_dir():
+            return False
+        if CFG.relay_secret:
+            kind = ("download" if path_qs.startswith("/dump-downloads")
+                    else "builds" if path_qs.startswith("/builds")
+                    else "tree")
+            payload = body if body is not None else {"path_qs": path_qs}
+            jid = _relay_create(kind, payload)
+            job = _relay_wait(jid, timeout=120 if kind=="download" else 25)
+            if not job:
+                raise ApiError(504, "storage host did not respond; "
+                                    "is the relay agent running?")
+            if job["status"] == "error":
+                raise ApiError(job.get("http_status", 502),
+                               job.get("error", "storage error"))
+            if kind == "download":
+                token = sign_token({"relay_file": jid,
+                    "filename": job["filename"],
+                    "exp": int(time.time()) + CFG.signed_ttl,
+                    "nonce": secrets.token_hex(8)}, CFG.signing_secret)
+                base = CFG.public_base_url or ("https://" + self.headers.get("Host",""))
+                return self._send_json(200, {
+                    "url": f"{base}/signed-download/{quote(token, safe='.')}",
+                    "filename": job["filename"],
+                    "expires_in_seconds": CFG.signed_ttl}) or True
+            return self._send_json(200, job["result"]) or True
+        if not CFG.storage_proxy_url:
+            return False
+        code = _cached_code(self)
+        if not code:
+            raise ApiError(401, "re-login required for storage access")
+        req = urllib.request.Request(
+            CFG.storage_proxy_url + path_qs,
+            data=json.dumps(body).encode() if body is not None else None,
+            method=method,
+            headers={"Content-Type": "application/json",
+                     "X-Owner-Code": code})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                raw, status = resp.read(), resp.status
+        except urllib.error.HTTPError as e:
+            raw, status = e.read(), e.code
+        except Exception as e:
+            raise ApiError(502, f"storage host unreachable: {e}")
+        if path_qs.startswith("/dump-downloads") and status == 200:
+            data = json.loads(raw)
+            # Rewrite signed URL host to this public instance; the
+            # token is verified by the storage host on proxy-back.
+            token = data["url"].split("/signed-download/", 1)[1]
+            base = CFG.public_base_url or (
+                "https://" + self.headers.get("Host", ""))
+            data["url"] = f"{base}/signed-download/{token}"
+            raw = json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self._cors_headers(); self.end_headers(); self.wfile.write(raw)
+        return True
+
+    def _proxy_signed(self, token):
+        if CFG.storage_root.is_dir() or not CFG.storage_proxy_url:
+            return False
+        req = urllib.request.Request(
+            CFG.storage_proxy_url + "/signed-download/" + quote(token, safe="."))
+        try:
+            resp = urllib.request.urlopen(req, timeout=300)
+        except urllib.error.HTTPError as e:
+            raise ApiError(e.code, "signed link invalid or expired")
+        except Exception as e:
+            raise ApiError(502, f"storage host unreachable: {e}")
+        self.send_response(200)
+        for h in ("Content-Type", "Content-Length", "Content-Disposition"):
+            if resp.headers.get(h):
+                self.send_header(h, resp.headers[h])
+        self.send_header("Cache-Control", "no-store"); self.end_headers()
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk: break
+            self.wfile.write(chunk)
+        return True
 
     def _tree(self, query: dict):
         def q(name):
@@ -739,6 +961,21 @@ class Handler(BaseHTTPRequestHandler):
         if not CFG.auth_configured:
             raise ApiError(503, "backend auth is not configured")
         payload = verify_token(token, CFG.signing_secret)
+        if payload and payload.get("relay_file"):
+            with _RELAY_COND:
+                job = _RELAY.get(payload["relay_file"])
+            if not job or not job.get("file"):
+                raise ApiError(410, "download expired; click again")
+            data = job["file"]
+            self.send_response(200)
+            self.send_header("Content-Type", job["ctype"] or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Disposition",
+                f'attachment; filename="{job["filename"]}"')
+            self.send_header("Cache-Control", "no-store"); self.end_headers()
+            self.wfile.write(data); return
+        if not payload and self._proxy_signed(token):
+            return
         if not payload:
             raise ApiError(403, "signed link is invalid or expired; "
                                 "click the download button again")
