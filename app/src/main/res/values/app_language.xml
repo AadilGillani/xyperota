@@ -136,4 +136,20 @@
     <string name="export_picker_error">Cannot open the file picker.</string>
     <string name="export_write_error">Could not finish saving. Discard any incomplete file and try again.</string>
     <string name="export_share_error">Could not open the share menu. Your saved file is unchanged.</string>
+    <string name="ph_title">Permission history</string>
+    <string name="ph_notice">Save the last five scans for this app on this device. Each scan records the app version and selected sensitive permissions. The time shown is when you scanned. Access may have changed earlier.</string>
+    <string name="ph_save">Save permission snapshot</string>
+    <string name="ph_show">Show scans</string>
+    <string name="ph_hide">Hide scans</string>
+    <string name="ph_clear">Clear saved scans</string>
+    <string name="ph_confirm">Clear all saved scans for this app?</string>
+    <string name="ph_error">Could not complete the request. Check that the app is still installed and try again.</string>
+    <string name="ph_granted">Granted</string>
+    <string name="ph_not_granted">Not granted</string>
+    <string name="ph_not_listed">Not listed</string>
+    <string name="ph_baseline">Baseline for this installation</string>
+    <string name="ph_unchanged">No changes since the previous scan</string>
+    <string name="ph_empty">No monitored permissions listed</string>
+    <string name="ph_change">%1$s → %2$s</string>
+    <string name="ph_observed">%1$s · Build %2$s</string>
 </resources>

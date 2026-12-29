@@ -136,4 +136,20 @@
     <string name="export_picker_error">फ़ाइल चुनने की स्क्रीन नहीं खुल सकी।</string>
     <string name="export_write_error">फ़ाइल पूरी तरह सेव नहीं हुई। अधूरी फ़ाइल हटाकर फिर कोशिश करें।</string>
     <string name="export_share_error">शेयर मेन्यू नहीं खुल सका। सेव की गई फ़ाइल में कोई बदलाव नहीं हुआ।</string>
+    <string name="ph_title">अनुमतियों का इतिहास</string>
+    <string name="ph_notice">इस ऐप के आखिरी पाँच स्कैन इसी डिवाइस पर रखे जाते हैं। हर स्कैन में ऐप का वर्शन और चुनी हुई संवेदनशील अनुमतियाँ दर्ज होती हैं। समय स्कैन का है, अनुमति बदलने का नहीं।</string>
+    <string name="ph_save">अनुमतियों का स्नैपशॉट सहेजें</string>
+    <string name="ph_show">स्कैन दिखाएँ</string>
+    <string name="ph_hide">स्कैन छिपाएँ</string>
+    <string name="ph_clear">सहेजे गए स्कैन हटाएँ</string>
+    <string name="ph_confirm">इस ऐप के सभी सहेजे गए स्कैन हटाएँ?</string>
+    <string name="ph_error">अनुरोध पूरा नहीं हुआ। जाँचें कि ऐप अब भी इंस्टॉल है और फिर कोशिश करें।</string>
+    <string name="ph_granted">अनुमति मिली है</string>
+    <string name="ph_not_granted">अनुमति नहीं मिली</string>
+    <string name="ph_not_listed">सूची में नहीं</string>
+    <string name="ph_baseline">इस इंस्टॉलेशन का आधार</string>
+    <string name="ph_unchanged">पिछले स्कैन से कोई बदलाव नहीं</string>
+    <string name="ph_empty">निगरानी वाली कोई अनुमति सूची में नहीं है</string>
+    <string name="ph_change">%1$s से %2$s</string>
+    <string name="ph_observed">%1$s · बिल्ड %2$s</string>
 </resources>

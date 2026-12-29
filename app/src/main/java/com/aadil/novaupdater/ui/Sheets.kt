@@ -163,6 +163,8 @@ fun AppDetailSheet(
                     color = Nova.TextFaint, fontSize = 12.sp)
             }
 
+            PermissionHistoryCard(d.app.packageName)
+
             // Screenshots
             if (d.screenshots.isNotEmpty()) {
                 SectionHeader("Screenshots", d.screenshots.size, Nova.Cyan)

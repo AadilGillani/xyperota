@@ -136,4 +136,20 @@
     <string name="export_picker_error">فائل منتخب کرنے کی اسکرین نہیں کھل سکی۔</string>
     <string name="export_write_error">فائل مکمل طور پر محفوظ نہیں ہوئی۔ نامکمل فائل حذف کر کے دوبارہ کوشش کریں۔</string>
     <string name="export_share_error">شیئر مینیو نہیں کھل سکا۔ محفوظ فائل میں کوئی تبدیلی نہیں ہوئی۔</string>
+    <string name="ph_title">اجازتوں کی تاریخ</string>
+    <string name="ph_notice">اس ایپ کے آخری پانچ اسکین اسی فون پر محفوظ ہوتے ہیں۔ ہر اسکین میں ایپ کا ورژن اور منتخب حساس اجازتیں درج ہوتی ہیں۔ دکھایا گیا وقت اسکین کا ہے، اجازت بدلنے کا نہیں۔</string>
+    <string name="ph_save">اجازتوں کا ریکارڈ محفوظ کریں</string>
+    <string name="ph_show">اسکین دکھائیں</string>
+    <string name="ph_hide">اسکین چھپائیں</string>
+    <string name="ph_clear">محفوظ اسکین مٹائیں</string>
+    <string name="ph_confirm">اس ایپ کے تمام محفوظ اسکین مٹا دیں؟</string>
+    <string name="ph_error">درخواست مکمل نہیں ہوئی۔ چیک کریں کہ ایپ انسٹال ہے اور دوبارہ کوشش کریں۔</string>
+    <string name="ph_granted">اجازت ہے</string>
+    <string name="ph_not_granted">اجازت نہیں ہے</string>
+    <string name="ph_not_listed">فہرست میں نہیں</string>
+    <string name="ph_baseline">اس انسٹالیشن کا ابتدائی ریکارڈ</string>
+    <string name="ph_unchanged">پچھلے اسکین کے بعد کوئی تبدیلی نہیں</string>
+    <string name="ph_empty">زیر نگرانی اجازتوں میں سے کوئی درج نہیں</string>
+    <string name="ph_change">%1$s سے %2$s</string>
+    <string name="ph_observed">%1$s · بلڈ %2$s</string>
 </resources>

@@ -136,4 +136,20 @@
     <string name="export_picker_error">تعذّر فتح أداة اختيار الملفات.</string>
     <string name="export_write_error">تعذّر إكمال الحفظ. احذف أي ملف غير مكتمل وحاول مجددًا.</string>
     <string name="export_share_error">تعذّر فتح قائمة المشاركة. لم يتغير الملف المحفوظ.</string>
+    <string name="ph_title">سجل الأذونات</string>
+    <string name="ph_notice">تُحفظ آخر خمس لقطات لهذا التطبيق على هذا الجهاز. تسجّل كل لقطة إصدار التطبيق وأذونات حساسة محددة. الوقت المعروض هو وقت الفحص وليس وقت تغيير الإذن.</string>
+    <string name="ph_save">حفظ لقطة للأذونات</string>
+    <string name="ph_show">عرض اللقطات</string>
+    <string name="ph_hide">إخفاء اللقطات</string>
+    <string name="ph_clear">مسح اللقطات المحفوظة</string>
+    <string name="ph_confirm">هل تريد مسح كل اللقطات المحفوظة لهذا التطبيق؟</string>
+    <string name="ph_error">تعذّر إكمال الطلب. تأكد من أن التطبيق لا يزال مثبّتًا ثم أعد المحاولة.</string>
+    <string name="ph_granted">ممنوح</string>
+    <string name="ph_not_granted">غير ممنوح</string>
+    <string name="ph_not_listed">غير مدرج</string>
+    <string name="ph_baseline">اللقطة المرجعية لهذا التثبيت</string>
+    <string name="ph_unchanged">لا تغييرات منذ الفحص السابق</string>
+    <string name="ph_empty">لا توجد أذونات مدرجة ضمن القائمة المتابَعة</string>
+    <string name="ph_change">من %1$s إلى %2$s</string>
+    <string name="ph_observed">%1$s · رقم البناء %2$s</string>
 </resources>
