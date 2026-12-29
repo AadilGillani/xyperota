@@ -63,8 +63,13 @@ sealed interface InstallState {
 
 private fun installedIdentity(info: PackageInfo?): UpdateReview.Installed? = info?.let {
     val certs = certificateReport(it)
+    val layout = if (XyperUpgrade.isEdition(it.packageName)) {
+        val app = it.applicationInfo
+        InstalledApks.snapshot(app?.sourceDir, it.baseRevisionCode, app?.splitNames, app?.splitSourceDirs,
+            it.splitNames, it.splitRevisionCodes)
+    } else null
     UpdateReview.Installed(it.packageName, AppScanner.longVersionCode(it), it.firstInstallTime,
-        it.lastUpdateTime, certs.currentSigners.toSet(), certs.rotationHistory.toList())
+        it.lastUpdateTime, certs.currentSigners.toSet(), certs.rotationHistory.toList(), layout)
 }
 
 internal fun ApkCheck.installedNow(pm: PackageManager) =

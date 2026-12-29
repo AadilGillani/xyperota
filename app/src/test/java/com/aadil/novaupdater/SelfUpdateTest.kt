@@ -17,7 +17,8 @@ import org.junit.rules.TemporaryFolder
 class SelfUpdateTest {
     @get:Rule val temp = TemporaryFolder()
     private val pkg = "com.aadil.turboenhancer.full"
-    private val old = UpdateReview.Installed(pkg, 18, 1, 2, setOf("B"), listOf("A", "B"))
+    private val old = UpdateReview.Installed(pkg, 18, 1, 2, setOf("B"), listOf("A", "B"),
+        InstalledApks.snapshot("/fixture/base.apk", 0, null, null, null, null))
     private val data = ByteArray(65539) { (it % 251).toByte() }
     private val hash = MessageDigest.getInstance("SHA-256").digest(data).toHex()
     private val expected = ReleaseBytes(data.size.toLong(), hash)

@@ -9,10 +9,13 @@ internal enum class XyperUpgrade {
     NO_BASELINE, NEED_SINGLE_APK, UNKNOWN_SIGNER, CHANGED_SIGNER, NOT_NEWER, MATCH;
 
     companion object {
+        fun isEdition(pkg: String): Boolean =
+            pkg == "com.aadil.turboenhancer" || pkg == "com.aadil.turboenhancer.full"
+
         fun assess(
             pkg: String, parts: Int, candidateCode: Long, installedCode: Long?, relation: SignerRelation,
         ): XyperUpgrade? = when {
-            pkg != "com.aadil.turboenhancer" && pkg != "com.aadil.turboenhancer.full" -> null
+            !isEdition(pkg) -> null
             installedCode == null || installedCode <= 0 -> NO_BASELINE
             parts != 1 -> NEED_SINGLE_APK
             relation == SignerRelation.UNKNOWN -> UNKNOWN_SIGNER

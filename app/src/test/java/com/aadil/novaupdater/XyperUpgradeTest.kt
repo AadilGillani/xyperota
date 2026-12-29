@@ -21,7 +21,8 @@ class XyperUpgradeTest {
     private fun local(pkg: String, candidate: CertificateReport = single(b),
                       installed: CertificateReport = rotated): ApkCheck {
         val part = temp.newFile().apply { writeBytes(byteArrayOf(1, 2, 3)) }
-        val old = UpdateReview.Installed(pkg, 18, 1, 2, installed.currentSigners.toSet(), installed.rotationHistory)
+        val old = UpdateReview.Installed(pkg, 18, 1, 2, installed.currentSigners.toSet(), installed.rotationHistory,
+            InstalledApks.snapshot("/fixture/base.apk", 0, null, null, null, null))
         return ApkCheck(
             files = listOf(part), packageName = pkg, label = "fixture",
             newVersionName = "1.5.0-test.4", newVersionCode = 19,
