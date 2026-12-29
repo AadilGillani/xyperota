@@ -78,6 +78,8 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
                 _signedIn.value = Supa.session != null
                 if (_directory.value != Directory.Standard) {
                     val result = loadDirectory()
+                    // The directory request can clear an expired session while refreshing it.
+                    _signedIn.value = Supa.session != null
                     _directory.value = result
                     if (result != Directory.Standard) {
                         _profile.value = null

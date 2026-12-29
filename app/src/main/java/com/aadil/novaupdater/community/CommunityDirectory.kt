@@ -26,7 +26,18 @@ internal data class DirectoryGroup(
 internal sealed interface Directory {
     data object Loading : Directory
     data object Standard : Directory
-    data class Browse(val rows: List<DirectoryGroup>, val failure: Failure? = null) : Directory
+    enum class AccountAction { SIGN_IN, SIGN_OUT, NONE }
+
+    data class Browse(val rows: List<DirectoryGroup>, val failure: Failure? = null) : Directory {
+        // A denied directory read doesn't establish whether login will succeed.
+        // Offer the existing account screen only. This never enables membership or posting.
+        fun accountAction(signedIn: Boolean, googleConfigured: Boolean): AccountAction = when {
+            signedIn -> AccountAction.SIGN_OUT
+            googleConfigured && failure != Failure.UNAVAILABLE -> AccountAction.SIGN_IN
+            else -> AccountAction.NONE
+        }
+    }
+
     enum class Failure { ACCESS, UNAVAILABLE }
 }
 
