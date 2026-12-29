@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "review/catalog-file-evidence": false
+    }
+  }
+}
