@@ -171,4 +171,16 @@
     <string name="local_upgrade_changed">الموقّعون الحاليون مختلفون. لا تكفي شهادة سابقة مشتركة لهذا التحديث. احتفظ بالتطبيق المثبّت.</string>
     <string name="local_upgrade_code">اختر رمز إصدار أعلى لنسخة XyperOTA هذه.</string>
     <string name="local_upgrade_match">الموقّعون الحاليون متطابقون ورمز الإصدار أعلى. هذه المقارنة لا تثبت هوية الناشر ولا تضمن التثبيت.</string>
+    <string name="pr_score">مراجعة الخصوصية · %1$d/2</string>
+    <string name="pr_partial">مراجعة الخصوصية · فحص غير مكتمل</string>
+    <string name="pr_counts">فئات الأذونات الحساسة المطلوبة: %1$d · مؤشرات SDK: %2$d</string>
+    <string name="pr_file">ملف APK · فحص التصريحات وفئات DEX. لا يُظهر الملف الأذونات الممنوحة.</string>
+    <string name="pr_installed">تطبيق مثبّت · فحص الأذونات المطلوبة والمكوّنات المعلنة فقط.</string>
+    <string name="pr_unavailable">حالة منح الأذونات غير متاحة.</string>
+    <string name="pr_granted">يُظهر Android منح %1$d من أصل %2$d من الأذونات الخاضعة للمراقبة.</string>
+    <string name="pr_explain">نقطة لطلبات الأذونات الحساسة ونقطة لمؤشرات SDK. لا تثبت هذه المؤشرات وجود تتبّع أو سلامة التطبيق.</string>
+    <string name="pr_empty">لم يطابق أي إذن مطلوب قائمة الأذونات الحساسة.</string>
+    <string name="pr_declared">مطلوب في الملف. حالة المنح غير معروفة.</string>
+    <string name="pr_flag_yes">يُظهر Android أن علامة المنح مفعّلة.</string>
+    <string name="pr_flag_no">يُظهر Android أن علامة المنح غير مفعّلة.</string>
 </resources>

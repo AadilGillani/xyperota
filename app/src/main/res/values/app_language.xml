@@ -171,4 +171,16 @@
     <string name="local_upgrade_changed">Current signers differ. A shared past certificate is insufficient for this update. Keep the installed app.</string>
     <string name="local_upgrade_code">Choose a higher version code for this XyperOTA edition.</string>
     <string name="local_upgrade_match">The current signers match and the version code is higher. This comparison cannot verify the publisher or guarantee installation.</string>
+    <string name="pr_score">Privacy review · %1$d/2</string>
+    <string name="pr_partial">Privacy review · Incomplete scan</string>
+    <string name="pr_counts">Sensitive permission groups requested: %1$d · SDK hints: %2$d</string>
+    <string name="pr_file">APK · Checks declarations and DEX classes. A file cannot show granted access.</string>
+    <string name="pr_installed">Installed app · Checks requested permissions and declared components only.</string>
+    <string name="pr_unavailable">Grant status unavailable.</string>
+    <string name="pr_granted">Android marks %1$d of %2$d monitored permissions as granted.</string>
+    <string name="pr_explain">One point for sensitive requests and one for SDK hints. These clues cannot prove tracking or safety.</string>
+    <string name="pr_empty">No requested permission matched the sensitive list.</string>
+    <string name="pr_declared">Requested in this file. Grant status is unknown.</string>
+    <string name="pr_flag_yes">Android reports the grant flag as set.</string>
+    <string name="pr_flag_no">Android reports the grant flag as unset.</string>
 </resources>

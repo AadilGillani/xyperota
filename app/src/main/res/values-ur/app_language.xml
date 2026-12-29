@@ -171,4 +171,16 @@
     <string name="local_upgrade_changed">موجودہ دستخط مختلف ہیں۔ پرانا مشترکہ سرٹیفکیٹ اس اپ ڈیٹ کے لیے کافی نہیں۔ انسٹال شدہ ایپ برقرار رکھیں۔</string>
     <string name="local_upgrade_code">اس XyperOTA ایڈیشن کے لیے زیادہ ورژن کوڈ والی فائل منتخب کریں۔</string>
     <string name="local_upgrade_match">موجودہ دستخط یکساں اور ورژن کوڈ زیادہ ہے۔ یہ موازنہ ناشر کی تصدیق یا انسٹالیشن کی ضمانت نہیں دیتا۔</string>
+    <string name="pr_score">رازداری کا جائزہ · %1$d/2</string>
+    <string name="pr_partial">رازداری کا جائزہ · اسکین نامکمل ہے</string>
+    <string name="pr_counts">درخواست کردہ حساس اجازتوں کے گروپ: %1$d · SDK کے اشارے: %2$d</string>
+    <string name="pr_file">APK · اعلانات اور DEX کلاسز کی جانچ۔ فائل سے دی گئی اجازتوں کا علم نہیں ہوتا۔</string>
+    <string name="pr_installed">انسٹال شدہ ایپ · صرف درخواست کردہ اجازتوں اور درج اجزا کی جانچ۔</string>
+    <string name="pr_unavailable">اجازت کی موجودہ حالت دستیاب نہیں۔</string>
+    <string name="pr_granted">Android کے مطابق زیرِ نگرانی %2$d اجازتوں میں سے %1$d دی گئی ہیں۔</string>
+    <string name="pr_explain">حساس اجازتوں کی درخواست پر ایک پوائنٹ اور SDK کے اشاروں پر ایک۔ ان سے ٹریکنگ یا محفوظ ہونے کی تصدیق نہیں ہوتی۔</string>
+    <string name="pr_empty">درخواست کردہ کوئی اجازت حساس فہرست میں نہیں ملی۔</string>
+    <string name="pr_declared">اس فائل میں درخواست موجود ہے۔ اجازت کی حالت معلوم نہیں۔</string>
+    <string name="pr_flag_yes">Android کے مطابق اجازت کا فلیگ فعال ہے۔</string>
+    <string name="pr_flag_no">Android کے مطابق اجازت کا فلیگ غیر فعال ہے۔</string>
 </resources>
