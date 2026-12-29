@@ -1,0 +1,41 @@
+name: XyperUpdateBot automation
+on:
+  schedule: [{cron: "*/30 * * * *"}]
+  workflow_dispatch:
+    inputs:
+      mode: {description: "run|backfill|test", default: "run"}
+      days: {description: "backfill days (120 = 3-4 months)", default: "120"}
+      kind: {description: "only this kind (optional)", default: ""}
+      dry_run: {description: "1 = dry-run, 0 = live", default: "1"}
+concurrency: {group: xyperupdatebot, cancel-in-progress: false}
+permissions: {contents: write}
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: telegram}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Send updates
+        env:
+          DRY_RUN: ${{ inputs.dry_run || '0' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_CERTIFICATION: ${{ secrets.TELEGRAM_CHAT_CERTIFICATION }}
+          TELEGRAM_CHAT_SYSTEM_APPS: ${{ secrets.TELEGRAM_CHAT_SYSTEM_APPS }}
+          TELEGRAM_CHAT_INTERNAL: ${{ secrets.TELEGRAM_CHAT_INTERNAL }}
+          TELEGRAM_CHAT_DUMPS: ${{ secrets.TELEGRAM_CHAT_DUMPS }}
+          OTA_TRACKER_FEED_URL: ${{ secrets.OTA_TRACKER_FEED_URL }}
+          TRACKER_RSS_URL: ${{ secrets.TRACKER_RSS_URL }}
+          INTERNAL_TRACKER_FEED_URL: ${{ secrets.INTERNAL_TRACKER_FEED_URL }}
+          SYSTEM_APPS_FEED_URL: ${{ secrets.SYSTEM_APPS_FEED_URL }}
+          CERTIFICATION_FEED_URL: ${{ secrets.CERTIFICATION_FEED_URL }}
+          NEWS_RSS_URL: ${{ secrets.NEWS_RSS_URL }}
+        run: |
+          python3 src/automation.py "${{ inputs.mode || 'run' }}" --days "${{ inputs.days || '7' }}" ${{ inputs.kind && format('--kind {0}', inputs.kind) || '' }}
+      - name: Persist dedupe state
+        working-directory: .
+        if: ${{ inputs.dry_run != '1' }}
+        run: |
+          git config user.name "xyperupdatebot"; git config user.email "bot@xyperota.app"
+          git add telegram/data/state.json && git diff --cached --quiet || git commit -m "bot: dedupe state" && git push || true
