@@ -1,26 +1,52 @@
 /* XyperOTA system app APKs: data/system-apps.json is the single source.
-   Pages: index.html (list+search/filter), app.html?package=, version.html?package=&version= */
+   Pages: index.html (list+search/filter), app.html?package=, version.html?package=&version=
+   Region switch: All / Global / China. A "Universal" build (e.g. "Universal / China")
+   works on both, so it shows under Global and China; a pure Global or pure China
+   build shows only under its own region. Unknown/no region shows under All only.
+   Icons: icons/<package>.png next to these pages, letter tile shows if missing. */
 const SA=(()=>{let cache=null;
 async function load(){if(cache)return cache;const r=await fetch("../data/system-apps.json");cache=await r.json();return cache}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const latest=a=>(a.versions&&a.versions[0])||null;
-const appUrl=a=>"app.html?package="+encodeURIComponent(a.package);
+const REGIONS=[["all","All"],["global","Global"],["china","China"]];
+const normRegion=r=>REGIONS.some(([k])=>k===r)?r:"all";
+function regionMatches(v,filter){if(!filter||filter==="all")return true;const r=String(v.region||"").toLowerCase();
+if(r.includes("universal"))return true;
+return filter==="global"?r.includes("global"):r.includes("china")}
+const versionsFor=(a,filter)=>(a.versions||[]).filter(v=>regionMatches(v,filter));
+const latest=(a,filter)=>versionsFor(a,filter)[0]||null;
+const appUrl=(a,filter)=>"app.html?package="+encodeURIComponent(a.package)+(filter&&filter!=="all"?"&region="+filter:"");
 const verUrl=(a,v)=>"version.html?package="+encodeURIComponent(a.package)+"&version="+encodeURIComponent(v.version);
-function card(a){const v=latest(a);return `<a class="sa-card" href="${appUrl(a)}"><div class="sa-head"><div class="sa-icon" aria-hidden="true">${esc(a.icon_letter||a.name[0])}</div><div><h3>${esc(a.name)}</h3><div class="sa-pkg">${esc(a.package)}</div></div></div><p>${esc(a.description||"")}</p><div class="sa-meta"><span class="pill">${esc(a.category||"System")}</span>${v?`<span class="pill new">Latest ${esc(v.version)}</span><span class="pill">${esc(v.region||"")}</span>${v.size_mb?`<span class="pill">${esc(v.size_mb)} MB</span>`:""}`:`<span class="pill">Tracking — first version pending feed</span>`}</div></a>`}
-async function list(){const d=await load(),grid=document.getElementById("grid"),q=document.getElementById("q"),cat=document.getElementById("cat"),reg=document.getElementById("reg"),sort=document.getElementById("sort"),count=document.getElementById("count");
+const icon=a=>`<div class="sa-icon" aria-hidden="true"><span>${esc(a.icon_letter||(a.name||"?")[0])}</span><img src="${(window.SA_ICONS||{})[a.package]||'icons/'+encodeURIComponent(a.package)+'.png'}" alt="" loading="lazy" onerror="this.remove()"></div>`;
+const segHTML=current=>`<div class="seg" role="group" aria-label="Filter by region" title="Universal builds show under both Global and China">${REGIONS.map(([k,t])=>`<button type="button" data-region="${k}" aria-pressed="${k===current}">${t}</button>`).join("")}</div>`;
+function wireSeg(root,onPick){root.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{
+root.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));onPick(b.dataset.region)}))}
+function card(a,filter){const v=latest(a,filter);return `<a class="sa-card" href="${appUrl(a,filter)}"><div class="sa-head">${icon(a)}<div><h3>${esc(a.name)}</h3><div class="sa-pkg">${esc(a.package)}</div></div></div><p>${esc(a.description||"")}</p><div class="sa-meta"><span class="pill">${esc(a.category||"System")}</span>${v?`<span class="pill new">Latest ${esc(v.version)}</span><span class="pill">${esc(v.region||"")}</span>${v.size_mb?`<span class="pill">${esc(v.size_mb)} MB</span>`:""}`:`<span class="pill">Tracking — first version pending feed</span>`}</div></a>`}
+async function list(){const d=await load(),grid=document.getElementById("grid"),q=document.getElementById("q"),cat=document.getElementById("cat"),sort=document.getElementById("sort"),count=document.getElementById("count"),seg=document.getElementById("region-seg");
+let filter=normRegion(new URLSearchParams(location.search).get("region"));
 [...new Set(d.apps.map(a=>a.category))].sort().forEach(c=>cat.insertAdjacentHTML("beforeend",`<option>${esc(c)}</option>`));
-[...new Set(d.apps.flatMap(a=>a.versions.map(v=>v.region).filter(Boolean)))].sort().forEach(c=>reg.insertAdjacentHTML("beforeend",`<option>${esc(c)}</option>`));
 document.getElementById("updated").textContent=d.updated;
-function render(){let rows=d.apps.filter(a=>(!q.value||(a.name+" "+a.package+" "+a.category).toLowerCase().includes(q.value.toLowerCase()))&&(!cat.value||a.category===cat.value)&&(!reg.value||a.versions.some(v=>v.region===reg.value)));
-if(sort.value==="name")rows.sort((x,y)=>x.name.localeCompare(y.name));else rows.sort((x,y)=>((latest(y)?.date||"")>(latest(x)?.date||"")?1:-1));
-grid.innerHTML=rows.map(card).join("")||`<p>No system app matches. Try another search.</p>`;count.textContent=rows.length+" system apps"}
-[q,cat,reg,sort].forEach(el=>el.addEventListener("input",render));render()}
+if(seg){seg.innerHTML=segHTML(filter);wireSeg(seg,r=>{filter=r;
+const u=new URL(location.href);r==="all"?u.searchParams.delete("region"):u.searchParams.set("region",r);history.replaceState(null,"",u);render()})}
+function render(){let rows=d.apps.filter(a=>(!q.value||(a.name+" "+a.package+" "+a.category).toLowerCase().includes(q.value.toLowerCase()))&&(!cat.value||a.category===cat.value)&&(filter==="all"||versionsFor(a,filter).length));
+if(sort.value==="name")rows.sort((x,y)=>x.name.localeCompare(y.name));else rows.sort((x,y)=>((latest(y,filter)?.date||"")>(latest(x,filter)?.date||"")?1:-1));
+grid.innerHTML=rows.map(a=>card(a,filter)).join("")||`<p>No system app matches. Try another search${filter!=="all"?" or switch region to All":""}.</p>`;
+count.textContent=rows.length+" system apps"+(filter!=="all"?" with "+(filter==="global"?"Global":"China")+" versions":"")}
+[q,cat,sort].forEach(el=>el.addEventListener("input",render));render()}
 function downloadBtn(v){return v.download_url?`<a class="btn" href="${esc(v.download_url)}" download rel="noopener">⬇ Download APK${v.size_mb?` (${esc(v.size_mb)} MB)`:""}</a>`:`<a class="btn" aria-disabled="true" href="#" title="Verified file link pending">⬇ Download APK — link pending verification</a>`}
 function installGuide(){return `<h2>How to install</h2><ol class="steps"><li>Download the APK on your Xiaomi / Redmi / POCO phone.</li><li>Open the file and allow “Install via browser/files” if HyperOS asks.</li><li>Tap <b>Update</b>. If it says the version is older or signatures differ, do not force it — pick the version for your region.</li><li>Restart the phone if the app asks, then check Settings → Apps for the new version.</li></ol><p class="note">System app APKs only. Installing a China-region build on a Global phone (or the reverse) can break features — match the region shown on the version page. XyperOTA never modifies APKs.</p>`}
-async function appPage(){const d=await load(),pkg=new URLSearchParams(location.search).get("package"),a=d.apps.find(x=>x.package===pkg),el=document.getElementById("app");
+async function appPage(){const d=await load(),params=new URLSearchParams(location.search),pkg=params.get("package"),a=d.apps.find(x=>x.package===pkg),el=document.getElementById("app");
 if(!a){el.innerHTML="<h1>App not found</h1><p><a href='index.html'>Back to system apps</a></p>";return}
-document.title=a.name+" APK updates — XyperOTA";const v=latest(a);
-el.innerHTML=`<div class="sa-head"><div class="sa-icon">${esc(a.icon_letter||a.name[0])}</div><div><h1>${esc(a.name)}</h1><div class="sa-pkg">${esc(a.package)} · ${esc(a.category)}</div></div></div><p class="lead">${esc(a.description||"")}</p>${v?`<p>${downloadBtn(v)} <a class="btn ghost" href="${verUrl(a,v)}">Latest version details</a></p>`:""}<h2>All versions</h2>${a.versions.length?a.versions.map(x=>`<a class="ver-row" href="${verUrl(a,x)}"><span><b class="mono">${esc(x.version)}</b><br><span class="sa-pkg">${esc(x.date||"")} · ${esc(x.region||"")}${x.size_mb?" · "+esc(x.size_mb)+" MB":""}</span></span><span class="pill ${x.download_url?"new":""}">${x.download_url?"Download":"Tracked"}</span></a>`).join(""):`<p class="note">This system app is in the tracker. Its first verified version will appear here automatically when the feed publishes it.</p>`}${installGuide()}`}
+document.title=a.name+" APK updates — XyperOTA";
+let filter=normRegion(params.get("region"));
+el.innerHTML=`<div class="sa-head">${icon(a)}<div><h1>${esc(a.name)}</h1><div class="sa-pkg">${esc(a.package)} · ${esc(a.category)}</div></div></div><p class="lead">${esc(a.description||"")}</p><div id="sa-latest"></div><h2>All versions</h2><div class="tools" id="sa-seg">${segHTML(filter)}</div><div id="sa-versions"></div>${installGuide()}`;
+function render(){const vs=versionsFor(a,filter),v=vs[0]||null;
+document.getElementById("sa-latest").innerHTML=v?`<p>${downloadBtn(v)} <a class="btn ghost" href="${verUrl(a,v)}">Latest ${filter==="all"?"":(filter==="global"?"Global ":"China ")}version details</a></p>`:"";
+document.getElementById("sa-versions").innerHTML=vs.length?vs.map(x=>`<a class="ver-row" href="${verUrl(a,x)}"><span><b class="mono">${esc(x.version)}</b><br><span class="sa-pkg">${esc(x.date||"")} · ${esc(x.region||"")}${x.size_mb?" · "+esc(x.size_mb)+" MB":""}</span></span><span class="pill ${x.download_url?"new":""}">${x.download_url?"Download":"Tracked"}</span></a>`).join("")
+:a.versions.length?`<p class="note">No ${filter==="global"?"Global":"China"} versions of ${esc(a.name)} tracked yet — switch to All to see every version.</p>`
+:`<p class="note">This system app is in the tracker. Its first verified version will appear here automatically when the feed publishes it.</p>`}
+wireSeg(document.getElementById("sa-seg"),r=>{filter=r;
+const u=new URL(location.href);r==="all"?u.searchParams.delete("region"):u.searchParams.set("region",r);history.replaceState(null,"",u);render()});
+render()}
 async function versionPage(){const d=await load(),p=new URLSearchParams(location.search),el=document.getElementById("app");
 let a=d.apps.find(x=>x.package===p.get("package"));
 if(!a&&p.get("package"))a={name:p.get("package").split(".").pop(),package:p.get("package"),category:"System",description:"",icon_letter:"S",versions:[]};
@@ -28,6 +54,6 @@ let v=a&&a.versions.find(x=>x.version===p.get("version"));
 if(a&&!v&&p.get("version"))v={version:p.get("version"),region:"Universal / China",size_mb:null,date:null,download_url:null,changelog:["Version tracked from the latest system-app feed; verified download link pending."]};
 if(!a||!v){el.innerHTML="<h1>Version not found</h1><p><a href='index.html'>Back to system apps</a></p>";return}
 document.title=`${a.name} ${v.version} APK — XyperOTA`;
-el.innerHTML=`<p><a href="${appUrl(a)}">← ${esc(a.name)} all versions</a></p><h1>${esc(a.name)} <span class="mono">${esc(v.version)}</span></h1><p>${downloadBtn(v)} <button class="btn ghost" id="copy">Copy page link</button></p><dl><dt>Package</dt><dd class="mono">${esc(a.package)}</dd><dt>Region</dt><dd>${esc(v.region||"—")}</dd><dt>Size</dt><dd>${v.size_mb?esc(v.size_mb)+" MB":"—"}</dd><dt>Date</dt><dd>${esc(v.date||"—")}</dd><dt>Android</dt><dd>${esc(v.android_min||"—")}</dd><dt>Architecture</dt><dd>${esc(v.arch||"—")}</dd><dt>SHA-256</dt><dd class="mono">${esc(v.sha256||"Published when the verified file is linked")}</dd></dl>${v.changelog&&v.changelog.length?`<h2>What's new</h2><ul>${v.changelog.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}${installGuide()}`;
+el.innerHTML=`<p><a href="${appUrl(a)}">← ${esc(a.name)} all versions</a></p><div class="sa-head">${icon(a)}<div><h1>${esc(a.name)} <span class="mono">${esc(v.version)}</span></h1><div class="sa-pkg">${esc(a.package)}</div></div></div><p>${downloadBtn(v)} <button class="btn ghost" id="copy">Copy page link</button></p><dl><dt>Package</dt><dd class="mono">${esc(a.package)}</dd><dt>Region</dt><dd>${esc(v.region||"—")}</dd><dt>Size</dt><dd>${v.size_mb?esc(v.size_mb)+" MB":"—"}</dd><dt>Date</dt><dd>${esc(v.date||"—")}</dd><dt>Android</dt><dd>${esc(v.android_min||"—")}</dd><dt>Architecture</dt><dd>${esc(v.arch||"—")}</dd><dt>SHA-256</dt><dd class="mono">${esc(v.sha256||"Published when the verified file is linked")}</dd></dl>${v.changelog&&v.changelog.length?`<h2>What's new</h2><ul>${v.changelog.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}${installGuide()}`;
 document.getElementById("copy").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.href)}
 return{list,appPage,versionPage}})();

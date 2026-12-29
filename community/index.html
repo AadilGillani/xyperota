@@ -48,7 +48,7 @@ a{color:var(--blue)}
 .removed{color:var(--hot)}
 </style>
 <script src="../nav.js" defer></script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4851283956163588" crossorigin="anonymous"></script></head>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4851283956163588" crossorigin="anonymous"></script><script async src="https://www.googletagmanager.com/gtag/js?id=G-77GQB8C3F0"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-77GQB8C3F0');</script></head>
 <body>
 <header><nav aria-label="Main"><a class="brand" href="../index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a><div class="links"><a href="../index.html">Home</a></div></nav></header>
 <main>
@@ -88,6 +88,8 @@ a{color:var(--blue)}
       ${p.body ? '<p class="body soft">' + esc(p.body.length > 280 ? p.body.slice(0, 280) + '…' : p.body) + '</p>' : ''}
       <div class="meta">${p.score} points · ${p.comment_count} comments</div>
     </article>`;
+  // member_count/post_count may be missing (null/undefined) in the live schema — hide them instead of printing "undefined".
+  const counts = c => [c.codename, c.member_count != null ? c.member_count + ' members' : null, c.post_count != null ? c.post_count + ' posts' : null].filter(Boolean).join(' · ');
   const sortParam = s => ({hot: 'hot.desc', new: 'created_at.desc', top: 'score.desc'})[s] || 'hot.desc';
   const sortBar = (extra) => `<div class="bar">${extra || ''}<select id="sort" aria-label="Sort posts">
       <option value="hot">Hot</option><option value="new">New</option><option value="top">Top</option></select></div>`;
@@ -122,7 +124,7 @@ a{color:var(--blue)}
       if (!c) { view.innerHTML = '<p class="soft">No community with that name yet. It starts when an owner of the phone signs in to the app.</p>'; return; }
       document.title = c.name + ' · XyperOTA Communities';
       document.getElementById('title').textContent = c.name;
-      document.getElementById('lead').textContent = [c.codename, c.member_count + ' members', c.post_count + ' posts'].filter(Boolean).join(' · ');
+      document.getElementById('lead').textContent = counts(c);
       const ratings = c.codename ? await api('build_ratings?codename=eq.' + encodeURIComponent(c.codename) + '&select=*&order=last_review.desc&limit=5') : [];
       const load = async () => {
         const s = document.getElementById('sort')?.value || 'hot';
@@ -139,8 +141,8 @@ a{color:var(--blue)}
     }
 
     // Home: every community plus the newest posts.
-    const all = await api('communities?select=*&order=member_count.desc,name.asc&limit=300');
-    const card = c => `<a class="card" style="display:block;text-decoration:none;color:inherit" href="?c=${encodeURIComponent(c.slug)}"><strong>${esc(c.name)}</strong><div class="meta">${[c.codename, c.member_count + ' members', c.post_count + ' posts'].filter(Boolean).map(esc).join(' · ')}</div></a>`;
+    const all = await api('communities?select=*&order=name.asc&limit=300');
+    const card = c => `<a class="card" style="display:block;text-decoration:none;color:inherit" href="?c=${encodeURIComponent(c.slug)}"><strong>${esc(c.name)}</strong><div class="meta">${esc(counts(c))}</div></a>`;
     view.innerHTML = `<div class="bar"><input id="find" type="search" placeholder="Find your phone by name or codename" aria-label="Find a community"></div>
       <h2>Phones</h2><div class="grid" id="phones"></div>
       <h2>Topics</h2><div class="grid" id="topics"></div>

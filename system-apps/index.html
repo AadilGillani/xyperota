@@ -3,13 +3,13 @@
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css"><link rel="stylesheet" href="system-apps.css">
-<script src="../nav.js" defer></script><script src="system-apps.js" defer></script></head><body>
+<script src="../nav.js" defer></script><script src="icons-data.js" defer></script><script src="system-apps.js" defer></script></head><body>
 <header><nav aria-label="Main"><a class="brand" href="../index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect x="6" y="6" width="96" height="96" rx="24" fill="#6fb6ff" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><path d="M58 22 34 58h16l-6 28 26-38H54z" fill="#fff"/></svg>XyperOTA</a>
 <div class="links"><a class="hide" href="../phones.html">Phones</a><a href="../roms.html">Updates</a><a href="index.html" aria-current="page">System apps</a><a class="hide" href="../news.html">News</a><a href="../index.html#download">Download</a></div></nav></header>
 <section class="top band"><div class="wrap"><h1>System app APK updates</h1><p>HyperOS / MIUI system apps only — every tracked app, every version, with region, size and install guide. Updated <span id="updated">…</span>.</p></div></section>
 <main class="band"><div class="wrap"><div class="tools"><input id="q" type="search" placeholder="Search app or package, e.g. securityadd" aria-label="Search system apps">
 <select id="cat" aria-label="Category"><option value="">All categories</option></select>
-<select id="reg" aria-label="Region"><option value="">All regions</option></select>
+<div id="region-seg"></div>
 <select id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="name">Name A–Z</option></select></div>
 <p id="count" aria-live="polite"></p><div id="grid" class="sa-grid"></div>
 <p class="note" style="margin-top:18px">Only Xiaomi / Redmi / POCO <b>system</b> apps are listed here — no third-party apps. A version shows a Download button only when its verified APK file link is published; tracked versions without a button are still being verified.</p>
