@@ -24,6 +24,26 @@ a{color:#7ea6ff}
 <div id="app" style="display:none">
 <p class="meta" id="updated"></p>
 
+<h2>🕵️ Newly detected unreleased codenames (ROM Scout)</h2>
+<p class="meta">Detected 28–29 Dec 2026 by scanning 12 dumped HyperOS ROMs. <b>Possible-new only:</b> these codenames do not appear in prior public Xiaomi reporting found (EN/ZH) as of 29 Dec 2026 — that is <b>not</b> a world-first/exclusive claim (X/Telegram/Weibo are incompletely indexed). No device, model number or build is confirmed for any of them yet; treat as unreleased leads to watch, not announcements.</p>
+<div id="unreleased"></div>
+<script>
+const UNRELEASED=[
+ {code:'bianzhong',note:'Possible-new. No prior public Xiaomi-context hit found.'},
+ {code:'yongan',note:'Possible-new. No prior public Xiaomi-context hit found.'},
+ {code:'taian',note:'Possible-new. No prior public Xiaomi-context hit found.'},
+ {code:'springcm',note:'Possible-new. No prior public Xiaomi-context hit found.'},
+ {code:'dallas',note:'Possible-new. No prior public Xiaomi-context hit found.'},
+ {code:'chengde',note:'Possible-new. No prior public Xiaomi-context hit found.'},
+ {code:'meteor',note:'⚠️ ON HOLD — Erdils says this one is old / already known. Do not claim as new; prior-art source pending.',hold:true},
+ {code:'kyanite',note:'Weak lead — possible-new, lower confidence, needs more evidence.'},
+ {code:'crest',note:'Weak lead — possible-new, lower confidence, needs more evidence.'}];
+document.getElementById('unreleased').innerHTML=UNRELEASED.map(u=>
+ '<div class="card"><span class="tag '+(u.hold?'danger':'beta')+'"'+(u.hold?' style="background:#7a2230"':'')+'>'+(u.hold?'on hold':'unreleased · possible-new')+'</span> <b>#'+u.code+'</b>'
+ +'<div class="meta">'+u.note+'</div>'
+ +'<div class="meta">Status: no confirmed device/build yet · first seen in ROM Scout dumps, Dec 2026</div></div>').join('');
+</script>
+
 <h2>Track a device / build yourself</h2>
 <div class="card">
 <p class="meta">Fill what you know — only the codename is required. <b>Track now</b> instantly checks the current feed for matches and saves the entry to <b>My watchlist</b> on this device (browser localStorage). The backend tracker cron only starts watching these entries after the exported <code>watchlist.json</code> is pushed to the repo — see the export box below.</p>
