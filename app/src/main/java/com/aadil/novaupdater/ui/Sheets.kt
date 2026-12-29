@@ -590,7 +590,7 @@ fun ApkCheckDialog(
     onDismiss: () -> Unit,
 ) {
     var confirmedWarning by remember(check.review, reports?.shouldWarn) { mutableStateOf(false) }
-    val needsExtraConfirm = reports?.shouldWarn == true || check.diff?.addedTrackers?.isNotEmpty() == true
+    val needsExtraConfirm = check.publicTestSigner || reports?.shouldWarn == true || check.diff?.addedTrackers?.isNotEmpty() == true
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Nova.BgBottom,

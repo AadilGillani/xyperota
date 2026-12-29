@@ -152,4 +152,17 @@
     <string name="ph_empty">No monitored permissions listed</string>
     <string name="ph_change">%1$s → %2$s</string>
     <string name="ph_observed">%1$s · Build %2$s</string>
+    <string name="su_title">App updates</string>
+    <string name="su_local">Installed version • %1$s</string>
+    <string name="su_download">Downloading…</string>
+    <string name="su_update">Review update %1$s</string>
+    <string name="su_browser">Open %1$s in browser</string>
+    <string name="su_check">Check for updates</string>
+    <string name="su_busy">Checking…</string>
+    <string name="su_found">Test version %1$s is available.</string>
+    <string name="su_none">No newer version in the GitHub test channel.</string>
+    <string name="su_preview">Developer preview only. No newer build is available.</string>
+    <string name="su_fail">Could not check for updates. %1$s</string>
+    <string name="su_external">GitHub test downloads open in your browser. XyperOTA cannot verify those files.</string>
+    <string name="su_internal">GitHub test builds only. XyperOTA checks the file, app, version code and current signers before review.</string>
 </resources>

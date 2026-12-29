@@ -152,4 +152,17 @@
     <string name="ph_empty">لا توجد أذونات مدرجة ضمن القائمة المتابَعة</string>
     <string name="ph_change">من %1$s إلى %2$s</string>
     <string name="ph_observed">%1$s · رقم البناء %2$s</string>
+    <string name="su_title">تحديثات التطبيق</string>
+    <string name="su_local">الإصدار المثبّت • %1$s</string>
+    <string name="su_download">جارٍ التنزيل…</string>
+    <string name="su_update">مراجعة التحديث %1$s</string>
+    <string name="su_browser">فتح %1$s في المتصفح</string>
+    <string name="su_check">البحث عن تحديثات</string>
+    <string name="su_busy">جارٍ البحث…</string>
+    <string name="su_found">الإصدار التجريبي %1$s متاح.</string>
+    <string name="su_none">لا يوجد إصدار أحدث في قناة الاختبار على GitHub.</string>
+    <string name="su_preview">معاينة المطوّر فقط. لا يتوفر بناء أحدث.</string>
+    <string name="su_fail">تعذّر البحث عن تحديثات. %1$s</string>
+    <string name="su_external">تُفتح تنزيلات GitHub التجريبية في المتصفح. لا يستطيع XyperOTA التحقق من تلك الملفات.</string>
+    <string name="su_internal">إصدارات GitHub التجريبية فقط. يتحقق XyperOTA من الملف والتطبيق ورمز الإصدار والموقّعين الحاليين قبل المراجعة.</string>
 </resources>

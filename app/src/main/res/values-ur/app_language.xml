@@ -152,4 +152,17 @@
     <string name="ph_empty">زیر نگرانی اجازتوں میں سے کوئی درج نہیں</string>
     <string name="ph_change">%1$s سے %2$s</string>
     <string name="ph_observed">%1$s · بلڈ %2$s</string>
+    <string name="su_title">ایپ کی اپ ڈیٹس</string>
+    <string name="su_local">انسٹال شدہ ورژن • %1$s</string>
+    <string name="su_download">ڈاؤن لوڈ جاری ہے…</string>
+    <string name="su_update">اپ ڈیٹ %1$s کا جائزہ لیں</string>
+    <string name="su_browser">%1$s براؤزر میں کھولیں</string>
+    <string name="su_check">اپ ڈیٹس دیکھیں</string>
+    <string name="su_busy">جانچ جاری ہے…</string>
+    <string name="su_found">ٹیسٹ ورژن %1$s دستیاب ہے۔</string>
+    <string name="su_none">GitHub کے ٹیسٹ چینل میں کوئی نیا ورژن نہیں ہے۔</string>
+    <string name="su_preview">صرف ڈویلپر پیش منظر۔ کوئی نئی بلڈ دستیاب نہیں۔</string>
+    <string name="su_fail">اپ ڈیٹ کی جانچ نہیں ہو سکی۔ %1$s</string>
+    <string name="su_external">GitHub کے ٹیسٹ ڈاؤن لوڈز براؤزر میں کھلتے ہیں۔ XyperOTA ان فائلوں کی تصدیق نہیں کر سکتا۔</string>
+    <string name="su_internal">صرف GitHub کی ٹیسٹ بلڈز۔ جائزے سے پہلے XyperOTA فائل، ایپ، ورژن کوڈ اور موجودہ دستخطوں کی جانچ کرتا ہے۔</string>
 </resources>

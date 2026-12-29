@@ -152,4 +152,17 @@
     <string name="ph_empty">निगरानी वाली कोई अनुमति सूची में नहीं है</string>
     <string name="ph_change">%1$s से %2$s</string>
     <string name="ph_observed">%1$s · बिल्ड %2$s</string>
+    <string name="su_title">ऐप अपडेट</string>
+    <string name="su_local">इंस्टॉल किया गया वर्शन • %1$s</string>
+    <string name="su_download">डाउनलोड हो रहा है…</string>
+    <string name="su_update">अपडेट %1$s की जाँच करें</string>
+    <string name="su_browser">%1$s ब्राउज़र में खोलें</string>
+    <string name="su_check">अपडेट देखें</string>
+    <string name="su_busy">जाँच हो रही है…</string>
+    <string name="su_found">टेस्ट वर्शन %1$s उपलब्ध है।</string>
+    <string name="su_none">GitHub के टेस्ट चैनल में कोई नया वर्शन नहीं है।</string>
+    <string name="su_preview">सिर्फ़ डेवलपर प्रीव्यू। कोई नया बिल्ड उपलब्ध नहीं है।</string>
+    <string name="su_fail">अपडेट की जाँच नहीं हो सकी। %1$s</string>
+    <string name="su_external">GitHub के टेस्ट डाउनलोड ब्राउज़र में खुलते हैं। XyperOTA उन फ़ाइलों की पुष्टि नहीं कर सकता।</string>
+    <string name="su_internal">सिर्फ़ GitHub के टेस्ट बिल्ड। समीक्षा से पहले XyperOTA फ़ाइल, ऐप, वर्शन कोड और मौजूदा हस्ताक्षरों की जाँच करता है।</string>
 </resources>
