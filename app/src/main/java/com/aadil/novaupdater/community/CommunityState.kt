@@ -7,6 +7,7 @@ import com.aadil.novaupdater.core.DeviceInfo
 import com.aadil.novaupdater.core.DeviceInfoReader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /** Who you are in Communities and what you've joined, shared by every Communities screen. */
@@ -18,8 +19,7 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     /** This phone's ROM build, filled in on new posts so others know what you're running. */
     val build: String get() = device?.romBuild?.raw.orEmpty()
 
-    private val _signedIn = MutableStateFlow(false)
-    val signedIn: StateFlow<Boolean> = _signedIn
+    val signedIn: StateFlow<Boolean> = Supa.signedIn
 
     private val _profile = MutableStateFlow<Profile?>(null)
     val profile: StateFlow<Profile?> = _profile
@@ -45,6 +45,16 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         Supa.init(app)
+        viewModelScope.launch {
+            signedIn.collect { active ->
+                if (!active) {
+                    _profile.value = null
+                    _members.value = emptyMap()
+                    _needsUsername.value = false
+                    _unread.value = 0
+                }
+            }
+        }
         refresh()
     }
 
@@ -68,7 +78,6 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _loading.value = true
             try {
-                _signedIn.value = Supa.session != null
                 val p = if (Supa.session != null) CommunityRepo.myProfile() else null
                 _profile.value = p
                 _needsUsername.value = Supa.session != null && p == null
