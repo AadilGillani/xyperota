@@ -51,3 +51,10 @@ Feed item shapes: `data/feed-examples.json`. Research: `docs/CHANNEL_RESEARCH.md
 - No test posts: `test` previews real items, never sends.
 - `backfill` = all previous available in feeds, capped 25/kind/run, dedupe persists; scheduled `run` every 15 min caps 5/kind.
 - Needed secrets: TELEGRAM_BOT_TOKEN (set), TELEGRAM_CHAT_INTERNAL (private internal chat id). Public handles used for certification/system-apps/dumps.
+
+## 2026-12-29 fix: 429 / system apps / internal / own-site links
+- Sender honours Telegram `retry_after`, paces 3.5s (`SEND_DELAY_SECONDS`), retries 429/5xx/network x4.
+- Priority: system_app, internal_build, certification, then OTA; caps backfill 10/kind, run 3/kind.
+- Dedupe per target (`key@target`), persisted after each delivery; a 429-failed channel retries next run. Legacy bare keys = all targets (no duplicates); optional `REPLAY_LEGACY_TARGETS=download,pakistan_india` one-off replay to those targets only.
+- No source-credit lines/links in posts; buttons link xyperota.app (system apps -> own version page) + official ROM download buttons.
+- Chat env secret (numeric id) overrides @handle. Internal builds still need `TELEGRAM_CHAT_INTERNAL` secret (private channel numeric -100... id, bot admin); without it they stay unseen, never public.

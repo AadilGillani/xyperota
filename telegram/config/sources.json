@@ -1,5 +1,5 @@
 {
- "_comment": "Verified/public/allowlisted only. Credit feed source in every post. Never scrape/copy other Telegram channels' posts or media; use structured feeds/APIs or own tracker output.",
+ "_comment": "Verified/public/allowlisted data sources (internal only). Posts carry NO source-credit line/link; buttons link xyperota.app + official ROM/APK downloads. Never scrape/copy other Telegram channels.",
  "allowlist_domains": [
   "api.github.com",
   "bigota.d.miui.com",
@@ -27,7 +27,8 @@
    "kind": "app_release",
    "type": "github_releases",
    "repo": "AadilGillani/xyperota",
-   "enabled": true
+   "enabled": true,
+   "name": ""
   },
   {
    "id": "xmfu-latest-ota-internal",
@@ -35,8 +36,8 @@
    "type": "xmfu_latest",
    "enabled": true,
    "url": "https://raw.githubusercontent.com/XiaomiFirmwareUpdater/miui-updates-tracker/master/data/latest.yml",
-   "name": "XM Firmware Updater (credit)",
-   "note": "Public YAML reusable with credit; Recovery+Fastboot grouped; OS*.0.100.x test builds routed internal/private only"
+   "name": "XM Firmware Updater",
+   "note": "Public YAML; Recovery+Fastboot grouped; OS*.0.100.x test builds routed internal/private only"
   },
   {
    "id": "memeos-system-apps",
@@ -44,7 +45,7 @@
    "type": "memeos_system_apps",
    "enabled": true,
    "name": "MobileOS Updates (MemeOS)",
-   "note": "Public app pages watchlist; button to APK download page, no re-hosting"
+   "note": "Public app pages watchlist; button to own xyperota.app system-app version page"
   },
   {
    "id": "google-play-certification",
@@ -60,7 +61,7 @@
    "kind": "news",
    "type": "rss",
    "url": "https://ximitimes.com/feed/",
-   "name": "XimiTimes (credit)",
+   "name": "XimiTimes",
    "enabled": true,
    "note": "Headline+link+short summary only, never full copied articles"
   }
