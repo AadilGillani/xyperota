@@ -24,15 +24,18 @@ class AppLanguages(unittest.TestCase):
         self.assertEqual("true", app.get(ANDROID + "supportsRtl"))
         config = ET.parse(RES / "xml/locales_config.xml").getroot()
         tags = [node.get(ANDROID + "name") for node in config]
-        self.assertEqual(["en", "ur", "hi", "ar"], tags)
+        self.assertEqual(["en", "ur", "hi", "ar", "zh-Hans", "tr"], tags)
         picker = (MAIN / "java/com/aadil/novaupdater/ui/LanguageSetting.kt").read_text()
-        self.assertEqual([""] + tags, re.findall(r'"([a-z]{0,2})" to ', picker))
+        self.assertEqual([""] + tags, re.findall(r'"([a-zA-Z-]*)" to ', picker))
 
     def test_all_packs_have_the_same_keys_and_localized_nav(self):
         default = strings("values")
-        for lang in ("ur", "hi", "ar"):
-            pack = strings("values-" + lang)
+        for folder in ("values-ur", "values-hi", "values-ar", "values-b+zh+Hans", "values-tr"):
+            pack = strings(folder)
             self.assertEqual(default.keys(), pack.keys())
+            for key, value in default.items():
+                placeholders = lambda text: sorted(re.findall(r"%[0-9]+\$[dsf]", text))
+                self.assertEqual(placeholders(value), placeholders(pack[key]), (folder, key))
             for key in ("language", "follow_system", "overview", "apps", "settings", "tools", "community", "updates"):
                 self.assertNotEqual(default[key], pack[key])
 

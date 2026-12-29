@@ -4,4 +4,6 @@
     <locale android:name="ur" />
     <locale android:name="hi" />
     <locale android:name="ar" />
+    <locale android:name="zh-Hans" />
+    <locale android:name="tr" />
 </locale-config>
