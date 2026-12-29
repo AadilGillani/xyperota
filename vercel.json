@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "qa/v15-installed-layout": false
+      "qa/v15-installed-layout": false,
+      "qa/v15-preview-identity": false
     }
   }
 }

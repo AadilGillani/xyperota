@@ -17,6 +17,16 @@ python scripts/identify_v15.py --sha256 "FULL_FILE_SHA256_HERE"
 
 The list covers 12 distinct APK hashes and two ZIPs from seven GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
 
+[PR #30 at `258f55b`](https://github.com/AadilGillani/xyperota/actions/runs/52622123236) produced a debug preview. The two manifests identify code 18, with the Full and Play package IDs preserved. Both APKs use the public test certificate. A recognized file is not an upgrade approval. Keep the installed app and its data.
+
+| File in run 52622123236 | Bytes | File SHA-256 |
+| --- | ---: | --- |
+| Artifact ZIP 18187082850 | 41,688,517 | `6caea8f387b2417d3dc10b499467990222cc92434692beb798f4ea596ff1e303` |
+| XyperOTA-full-DEBUG-TEST-ONLY.apk | 79,776,745 | `6131c76d2ae00d9f609c50b966b76fc3ed604c605680b9f4925a34e063ae652a` |
+| XyperOTA-play-DEBUG-TEST-ONLY.apk | 63,364,997 | `77b895bbee549d70890ec69329733458555c66caba094bfedd37f8e72069f851` |
+
+Match the ZIP and each extracted file separately. The file hash identifies the bytes. The signing certificate alone cannot identify a build.
+
 Three Full APKs round to 78.07 MB in decimal units. The [early Batch 2a build](https://github.com/AadilGillani/xyperota/actions/runs/52172252615) is 78,068,206 bytes, just three bytes smaller than the earlier Batch 1 download. Compare the full file SHA-256 before identifying any build. Unknown files stay unknown.
 
 ## Identify the two Batch 1 Full downloads

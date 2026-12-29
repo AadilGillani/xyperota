@@ -1,7 +1,7 @@
 name: Offline upgrade CLI checks
 on:
   push:
-    branches: [qa/v15-upgrade-inventory]
+    branches: [qa/v15-preview-identity]
 
 permissions:
   contents: read

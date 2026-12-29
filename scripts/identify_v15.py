@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from v15_baseline import file_digest, file_stamp
+from v15_baseline import PUBLIC_TEST, file_digest, file_stamp
 
 
 CATALOG = Path(__file__).with_name("v15_downloads.json")
@@ -56,6 +56,9 @@ def main():
             print("Upload digest only. Version from source, APK manifest unverified.")
         else:
             print("Version from the reference APK manifest.")
+        if row.get("debuggable") and row.get("certificate_sha256") == PUBLIC_TEST:
+            print("Debug APK with the public test certificate. Keep the installed copy.")
+            print("This is not a release or evidence of a signer match on your phone.")
     for item in row["sources"]:
         print(f"Run {item['run']} / commit {item['commit']} / artifact {item['artifact']}")
     print("File identity only. Installed version, signer and upgrade compatibility remain unknown.")
