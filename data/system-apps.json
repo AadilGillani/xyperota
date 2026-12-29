@@ -1,6 +1,26 @@
 {
  "apps": [
   {
+   "name": "AOD",
+   "package": "com.miui.aod",
+   "category": "System",
+   "description": "HyperOS AOD system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "A",
+   "versions": [
+    {
+     "version": "DEV-2466.1.0.1-11241948",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-18",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
    "category": "Home",
    "description": "App Vault / personal assistant panel on the HyperOS home screen.",
    "icon_letter": "A",
@@ -14,7 +34,39 @@
    "icon_letter": "B",
    "name": "Browser",
    "package": "com.mi.globalbrowser",
-   "versions": []
+   "versions": [
+    {
+     "version": "14.30.3-gn",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2025-05-06",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Calculator",
+   "package": "com.miui.calculator",
+   "category": "System",
+   "description": "HyperOS Calculator system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "C",
+   "versions": [
+    {
+     "version": "17.5.0",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Media",
@@ -22,7 +74,39 @@
    "icon_letter": "C",
    "name": "Camera",
    "package": "com.android.camera",
-   "versions": []
+   "versions": [
+    {
+     "version": "6.8.003500.6",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-18",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Cleaner",
+   "package": "com.miui.cleanmaster",
+   "category": "System",
+   "description": "HyperOS Cleaner system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "C",
+   "versions": [
+    {
+     "version": "1072.0.261208.release",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Tools",
@@ -30,7 +114,59 @@
    "icon_letter": "C",
    "name": "Clock",
    "package": "com.android.deskclock",
-   "versions": []
+   "versions": [
+    {
+     "version": "18.38.0",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Compass",
+   "package": "com.miui.compass",
+   "category": "System",
+   "description": "HyperOS Compass system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "C",
+   "versions": [
+    {
+     "version": "17.2.0.1",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Feedback",
+   "package": "com.miui.bugreport",
+   "category": "System",
+   "description": "HyperOS Feedback system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "F",
+   "versions": [
+    {
+     "version": "18.0.5.4",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-11-04",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Tools",
@@ -41,12 +177,44 @@
    "versions": []
   },
   {
+   "name": "Files",
+   "package": "com.android.fileexplorer",
+   "category": "System",
+   "description": "HyperOS Files system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "F",
+   "versions": [
+    {
+     "version": "9.3.2.3",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
    "category": "Media",
    "description": "Xiaomi Gallery system app.",
    "icon_letter": "G",
    "name": "Gallery",
    "package": "com.miui.gallery",
-   "versions": []
+   "versions": [
+    {
+     "version": "5.4.4.7-1214-cn",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Store",
@@ -54,7 +222,19 @@
    "icon_letter": "G",
    "name": "GetApps",
    "package": "com.xiaomi.market",
-   "versions": []
+   "versions": [
+    {
+     "version": "4.133.s.00",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-18",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "System",
@@ -78,7 +258,59 @@
    "icon_letter": "L",
    "name": "Launcher",
    "package": "com.miui.home",
-   "versions": []
+   "versions": [
+    {
+     "version": "RELEASE-8.01.03.1383-261207-12101349-R",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Mi AI",
+   "package": "com.miui.voiceassist",
+   "category": "System",
+   "description": "Mi AI system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "M",
+   "versions": [
+    {
+     "version": "8.2.82.10722",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-01",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Mi Drive",
+   "package": "com.miui.cloudservice",
+   "category": "System",
+   "description": "HyperOS Mi Drive system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "M",
+   "versions": [
+    {
+     "version": "1.12.0.10.80",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-24",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Media",
@@ -102,7 +334,79 @@
    "icon_letter": "N",
    "name": "Notes",
    "package": "com.miui.notes",
-   "versions": []
+   "versions": [
+    {
+     "version": "3.4.4.1",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "PowerKeeper",
+   "package": "com.miui.powerkeeper",
+   "category": "System",
+   "description": "HyperOS PowerKeeper system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "P",
+   "versions": [
+    {
+     "version": "4.2.00",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-08-25",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Screen Recorder",
+   "package": "com.miui.screenrecorder",
+   "category": "System",
+   "description": "HyperOS Screen Recorder system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "S",
+   "versions": [
+    {
+     "version": "4.16.4.1.1",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Screenshot",
+   "package": "com.miui.screenshot",
+   "category": "System",
+   "description": "HyperOS Screenshot system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "S",
+   "versions": [
+    {
+     "version": "RELEASE-1.6.3.60-12151552",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Security",
@@ -110,7 +414,59 @@
    "icon_letter": "S",
    "name": "Security",
    "package": "com.miui.securitycenter",
-   "versions": []
+   "versions": [
+    {
+     "version": "14.2.2-261216.0.1",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Settings",
+   "package": "com.android.settings",
+   "category": "System",
+   "description": "HyperOS Settings system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "S",
+   "versions": [
+    {
+     "version": "16",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-05-19",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "System Security Components",
+   "package": "com.miui.guardprovider",
+   "category": "System",
+   "description": "System Security Components system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "S",
+   "versions": [
+    {
+     "version": "3.1.11-20261127.0",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-04",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Security",
@@ -149,7 +505,19 @@
    "icon_letter": "T",
    "name": "Themes",
    "package": "com.android.thememanager",
-   "versions": []
+   "versions": [
+    {
+     "version": "11.6.7.0",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-11-03",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "System",
@@ -157,7 +525,39 @@
    "icon_letter": "U",
    "name": "Updater",
    "package": "com.android.updater",
-   "versions": []
+   "versions": [
+    {
+     "version": "9.8.0",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
+  },
+  {
+   "name": "Wallet",
+   "package": "com.mipay.wallet",
+   "category": "System",
+   "description": "HyperOS Wallet system app updates for Xiaomi / Redmi / POCO.",
+   "icon_letter": "W",
+   "versions": [
+    {
+     "version": "6.117.0.5812.2761",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-12",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   },
   {
    "category": "Tools",
@@ -165,7 +565,19 @@
    "icon_letter": "W",
    "name": "Weather",
    "package": "com.miui.weather2",
-   "versions": []
+   "versions": [
+    {
+     "version": "18.0.1.12-R",
+     "region": "Universal / China",
+     "size_mb": null,
+     "date": "2026-12-21",
+     "android_min": null,
+     "arch": null,
+     "download_url": null,
+     "sha256": null,
+     "changelog": []
+    }
+   ]
   }
  ],
  "note": "Xiaomi / Redmi / POCO system app APK updates only. download_url is set only when a verified APK file URL is known; null means the version is tracked and the file link is pending verification. Never invent versions, sizes or links.",

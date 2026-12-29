@@ -3,6 +3,237 @@
  "items": [
   {
    "kind": "system_app",
+   "name": "AOD",
+   "package": "com.miui.aod",
+   "version": "DEV-2466.1.0.1-11241948",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-18",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.aod&version=DEV-2466.1.0.1-11241948",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Browser",
+   "package": "com.mi.globalbrowser",
+   "version": "14.30.3-gn",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2025-05-06",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.mi.globalbrowser&version=14.30.3-gn",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Calculator",
+   "package": "com.miui.calculator",
+   "version": "17.5.0",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.calculator&version=17.5.0",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Camera",
+   "package": "com.android.camera",
+   "version": "6.8.003500.6",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-18",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.android.camera&version=6.8.003500.6",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Cleaner",
+   "package": "com.miui.cleanmaster",
+   "version": "1072.0.261208.release",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.cleanmaster&version=1072.0.261208.release",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Clock",
+   "package": "com.android.deskclock",
+   "version": "18.38.0",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.android.deskclock&version=18.38.0",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Compass",
+   "package": "com.miui.compass",
+   "version": "17.2.0.1",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.compass&version=17.2.0.1",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Feedback",
+   "package": "com.miui.bugreport",
+   "version": "18.0.5.4",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-11-04",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.bugreport&version=18.0.5.4",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Files",
+   "package": "com.android.fileexplorer",
+   "version": "9.3.2.3",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.android.fileexplorer&version=9.3.2.3",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Gallery",
+   "package": "com.miui.gallery",
+   "version": "5.4.4.7-1214-cn",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.gallery&version=5.4.4.7-1214-cn",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "GetApps",
+   "package": "com.xiaomi.market",
+   "version": "4.133.s.00",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-18",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.xiaomi.market&version=4.133.s.00",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Launcher",
+   "package": "com.miui.home",
+   "version": "RELEASE-8.01.03.1383-261207-12101349-R",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.home&version=RELEASE-8.01.03.1383-261207-12101349-R",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Mi AI",
+   "package": "com.miui.voiceassist",
+   "version": "8.2.82.10722",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-01",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.voiceassist&version=8.2.82.10722",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Mi Drive",
+   "package": "com.miui.cloudservice",
+   "version": "1.12.0.10.80",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-24",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.cloudservice&version=1.12.0.10.80",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Notes",
+   "package": "com.miui.notes",
+   "version": "3.4.4.1",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.notes&version=3.4.4.1",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "PowerKeeper",
+   "package": "com.miui.powerkeeper",
+   "version": "4.2.00",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-08-25",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.powerkeeper&version=4.2.00",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Screen Recorder",
+   "package": "com.miui.screenrecorder",
+   "version": "4.16.4.1.1",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.screenrecorder&version=4.16.4.1.1",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Screenshot",
+   "package": "com.miui.screenshot",
+   "version": "RELEASE-1.6.3.60-12151552",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.screenshot&version=RELEASE-1.6.3.60-12151552",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Security",
+   "package": "com.miui.securitycenter",
+   "version": "14.2.2-261216.0.1",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.securitycenter&version=14.2.2-261216.0.1",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Settings",
+   "package": "com.android.settings",
+   "version": "16",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-05-19",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.android.settings&version=16",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "System Security Components",
+   "package": "com.miui.guardprovider",
+   "version": "3.1.11-20261127.0",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-04",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.guardprovider&version=3.1.11-20261127.0",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
    "name": "System Service Plugin",
    "package": "com.miui.securityadd",
    "version": "9.52.60-261215.0.1",
@@ -21,6 +252,50 @@
    "size_mb": 101.37,
    "date": "2026-11-30",
    "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.securityadd&version=9.52.59-261123.0.1",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Themes",
+   "package": "com.android.thememanager",
+   "version": "11.6.7.0",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-11-03",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.android.thememanager&version=11.6.7.0",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Updater",
+   "package": "com.android.updater",
+   "version": "9.8.0",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.android.updater&version=9.8.0",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Wallet",
+   "package": "com.mipay.wallet",
+   "version": "6.117.0.5812.2761",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-12",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.mipay.wallet&version=6.117.0.5812.2761",
+   "download_url": null
+  },
+  {
+   "kind": "system_app",
+   "name": "Weather",
+   "package": "com.miui.weather2",
+   "version": "18.0.1.12-R",
+   "region": "Universal / China",
+   "size_mb": null,
+   "date": "2026-12-21",
+   "page_url": "https://xyperota.app/system-apps/version.html?package=com.miui.weather2&version=18.0.1.12-R",
    "download_url": null
   }
  ]
