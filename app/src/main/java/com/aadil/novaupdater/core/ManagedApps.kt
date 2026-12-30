@@ -80,11 +80,11 @@ object ManagedAppLogic {
         val byLabel = compareBy<ManagedApp> { it.label.lowercase(Locale.ROOT) }.thenBy { it.pkg }
         val comparator = when (sort) {
             ManagedSort.LABEL -> byLabel
-            ManagedSort.PACKAGE -> compareBy<ManagedApp> { it.pkg }.thenBy(byLabel)
-            ManagedSort.UPDATED -> compareByDescending<ManagedApp> { it.lastUpdated ?: Long.MIN_VALUE }.thenBy(byLabel)
-            ManagedSort.INSTALLED -> compareByDescending<ManagedApp> { it.firstInstalled ?: Long.MIN_VALUE }.thenBy(byLabel)
-            ManagedSort.SDK -> compareByDescending<ManagedApp> { it.targetSdk ?: -1 }.thenBy(byLabel)
-            ManagedSort.SPLITS -> compareByDescending<ManagedApp> { it.splitCount }.thenBy(byLabel)
+            ManagedSort.PACKAGE -> compareBy<ManagedApp> { it.pkg }.thenComparing(byLabel)
+            ManagedSort.UPDATED -> compareByDescending<ManagedApp> { it.lastUpdated ?: Long.MIN_VALUE }.thenComparing(byLabel)
+            ManagedSort.INSTALLED -> compareByDescending<ManagedApp> { it.firstInstalled ?: Long.MIN_VALUE }.thenComparing(byLabel)
+            ManagedSort.SDK -> compareByDescending<ManagedApp> { it.targetSdk ?: -1 }.thenComparing(byLabel)
+            ManagedSort.SPLITS -> compareByDescending<ManagedApp> { it.splitCount }.thenComparing(byLabel)
         }
         return apps.filter {
             val system = it.system || it.updatedSystem
@@ -239,7 +239,7 @@ class ManagedAppsRepository(context: Context) {
             val f = File(path)
             require(f.isFile && f.canRead() && f.length() > 0L) { "An installed APK part cannot be read." }
             val splitName = if (index == 0) null else requireNotNull(ai.splitNames)[index - 1]
-            val revision = if (index == 0) pi.baseRevisionCode else requireNotNull(revisionByName[splitName])
+            val revision = if (index == 0) pi.baseRevisionCode else requireNotNull(revisionByName[requireNotNull(splitName)])
             Part(f, f.length(), f.lastModified(), splitName, revision)
         }
         return BackupInput(row, signers.currentSigners, signers.rotationHistory, parts, layout)
@@ -263,7 +263,9 @@ class ManagedAppsRepository(context: Context) {
         }.sortedWith(compareBy<ManagedComponent> { it.type }.thenBy { it.name })
         val source = if (Build.VERSION.SDK_INT >= 30) runCatching { pm.getInstallSourceInfo(row.pkg) }.getOrNull() else null
         val cert = certificateReport(pi)
-        val backup = if (BuildConfig.INSTALL_ENABLED) runCatching { backupInput(row.pkg) }.getOrNull() else null
+        val backup = if (BuildConfig.INSTALL_ENABLED) runCatching { backupInput(row.pkg) }.getOrNull()?.takeIf {
+            it.app.versionCode == latest.versionCode && it.app.lastUpdated == latest.lastUpdated
+        } else null
         val names = pi.splitNames.orEmpty()
         val revisions = pi.splitRevisionCodes ?: intArrayOf()
         val revMap = if (names.size == revisions.size && names.toSet().size == names.size)
