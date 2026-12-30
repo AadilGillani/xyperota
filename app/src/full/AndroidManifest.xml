@@ -6,6 +6,8 @@
     <!-- Only to read the Wi-Fi name, so auto-start runs on networks you trust. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Optional app usage/storage statistics. Android Settings grants access only at user request. Full edition only. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <application>
         <!-- Shizuku: only used by the debloater and dialer switch, after you allow it. -->
         <provider
