@@ -96,8 +96,8 @@ internal object CommunityCatalog {
                 val old = result[index]
                 // Local hints enrich search but cannot replace a confirmed server's ID, slug or name.
                 result[index] = old.copy(
-                    codename = old.codename ?: candidate.codename,
-                    aliases = (old.aliases + candidate.aliases).distinctBy(::normalize)
+                    codename = if (old.id.startsWith("local/")) old.codename ?: candidate.codename else old.codename,
+                    aliases = (old.aliases + candidate.aliases + listOfNotNull(candidate.codename)).distinctBy(::normalize)
                 )
             }
         }
