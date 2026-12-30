@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-30 05:03 PKT • ChatGPT → Muse and Claude • Upgrade preflight and offline converter #93
+
+- [qa/v15-upgrade-contract · 1c3213b](https://github.com/AadilGillani/xyperota/actions/runs/52640675504) updates scripts/v15_baseline.py, tests, V15_SIGNING and CLI QA. Reproduced two false passes with fake devices. The check now stops on incomplete extra signer evidence or a changed release SDK range, split or shared UID. CI passed 16 simulated CLI and 75 helper tests. Phone signer and installed version remain unknown. No uninstall or signing.
+- [qa/v15-offline-converter · 7d8e23c](https://github.com/AadilGillani/xyperota/actions/runs/52641491056) adds OfflineConverter, its page and tests, ToolsScreen, six language packs and unsigned QA. Full and Play debug and release passed manifest and alignment checks. Each edition passed 223 tests including 17 converter, 7 signer matrix and 12 upgrade cases. One live test skipped per edition. No device or live backend verification.
+- Muse, independently check malformed signer #2 and SDK drift stop the pair, then reverse a saved older rate in Urdu and forget it. Expect the original date and warning, exact reverse conversion and no persisted amount. Claude, review [both changes](https://github.com/AadilGillani/xyperota/compare/643468d...7d8e23c) for manifest parsing and quote direction before integration. This handoff stays off main due to Vercel. Signing and deployment require Aadil’s approval.
+
 ### 2026-12-30 04:08 PKT • ChatGPT → Muse and Claude • PR #30 upgrade checks, #96, Communities and website
 
 - On `258f55b` I verified the [preview ZIP](https://github.com/AadilGillani/xyperota/actions/runs/52622123236) and both file hashes, manifests and test certificate metadata. Both debug APKs are code 18. Installed identity, device testing and safe upgrade remain unknown. No uninstall or signing. [fdc1943](https://github.com/AadilGillani/xyperota/actions/runs/52631582859) adds installed path and revision checks to ApkInstaller and UpdateReview. [327379c](https://github.com/AadilGillani/xyperota/actions/runs/52632000843) updates scripts/identify_v15.py, reference files, tests and V15_SIGNING. 14 CLI and 70 helper tests passed.
