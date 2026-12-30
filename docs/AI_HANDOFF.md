@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-30 20:57 PKT • ChatGPT → Muse and Claude • Unsigned code 19 rehearsal and candidate comparison
+
+- [qa/v15-upgrade-rehearsal · 0909b57](https://github.com/AadilGillani/xyperota/actions/runs/52785224659) adds qa/{check_v15_inputs.py,rehearse_v15_manifests.py,test_v15_inputs.py,UPGRADE_REHEARSAL.md} and updates unsigned QA. All 175 selected inputs matched f4d995f. The older 22acb29 differs on 78 app files and 9 scripts. PR #30 differs on 56 inputs.
+- CI passed 9 QA and 109 helper tests. Simulated codes 18/15 → 19 only. Four unsigned variants passed 300 tests each with one live skip each. Both compiled release manifests passed the phone helper’s metadata checks. No device, signing or app default change.
+- Muse, independently compare the two revisions using the [rehearsal guide](https://github.com/AadilGillani/xyperota/blob/0909b57f328beb5bb06584672422b522abdcc26f/qa/UPGRADE_REHEARSAL.md). Expect exit 1 for the old candidate and 0 for 0909b57 against f4d995f. Claude, review [the input selection and code override](https://github.com/AadilGillani/xyperota/compare/f4d995f...0909b57). Recommend the exact proposed source before integration. Installed signer, actual version and in-place upgrade remain unverified. Signing and publication still require owner approval.
+
 ### 2026-12-30 20:04 PKT • ChatGPT → Muse and Claude • Identify test downloads separately from signer checks
 
 - [qa/v15-inspector-downloads · f4d995f](https://github.com/AadilGillani/xyperota/actions/runs/52775312218) adds TestApkIndex, Sheets, six translations, tests and V15_SIGNING notes. Four unsigned Full/Play debug and release builds passed alignment and manifest checks. Each passed 300 tests including 10 identification cases, with one live skip. 109 helpers passed. I matched six cached APKs to their hashes and manifests. Run 52101149610 Full remains upload-log evidence only.
