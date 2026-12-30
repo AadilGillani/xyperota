@@ -358,3 +358,49 @@ internal fun WorkspaceDiffCard(state: WorkspaceDiffState, onClose: () -> Unit) {
         OutlineButton("Close text comparison", Modifier.fillMaxWidth(), onClick = onClose)
     }
 }
+
+@Composable
+internal fun WorkspaceSqliteCard(state: WorkspaceSqliteState, busy: Boolean, onClose: () -> Unit, onTable: (String) -> Unit) {
+    var query by remember(state.catalog.sha256) { mutableStateOf("") }
+    var tableLimit by remember(state.catalog.sha256, query) { mutableIntStateOf(12) }
+    val tables = remember(state.catalog, query) { state.catalog.tables.filter { it.name.contains(query, true) } }
+    GlassCard {
+        Text(state.name, color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("${state.catalog.bytes} bytes · ${state.catalog.tables.size} ordinary tables${if (state.catalog.truncated) " · partial catalog" else ""}", color = Nova.Text, fontSize = 12.sp)
+        SelectionContainer { Text("SHA-256: ${state.catalog.sha256}", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono) }
+        Text("Only selected tables, ordinary stored columns, and bounded local row previews. Virtual/shadow tables, views, SQL execution and updates are unavailable.", color = Nova.TextDim, fontSize = 11.sp)
+        OutlinedTextField(query, { query = it.take(200) }, label = { Text("Filter table names") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        tables.take(tableLimit).forEach { table ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(table.name, color = Nova.Text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                TextButton(enabled = !busy, onClick = { onTable(table.name) }) { Text("Preview rows") }
+            }
+        }
+        if (tables.size > tableLimit) OutlineButton("Show next 12 tables", Modifier.fillMaxWidth()) { tableLimit += 12 }
+        state.preview?.let { preview ->
+            var page by remember(preview) { mutableIntStateOf(0) }
+            val pageSize = 5
+            val total = maxOf(1, (preview.rows.size + pageSize - 1) / pageSize)
+            ThinDivider()
+            Text(preview.table, color = Nova.Text, fontWeight = FontWeight.Bold)
+            Text("${preview.columns.size} stored columns${if (preview.moreColumns) " · more columns not shown" else ""}; ${preview.rows.size} rows${if (preview.moreRows) " · more rows not shown" else ""}. Values capped; BLOB content never shown.", color = Nova.TextDim, fontSize = 11.sp)
+            preview.columns.forEach { column ->
+                Text("${column.name} · ${column.type.ifBlank { "unspecified type" }}", color = Nova.Text, fontSize = 11.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(enabled = page > 0, onClick = { page-- }) { Text("Previous") }
+                Text("Page ${page+1}/$total", color = Nova.Text, fontSize = 12.sp)
+                TextButton(enabled = page + 1 < total, onClick = { page++ }) { Text("Next") }
+            }
+            // No clipboard/export control; this is local on-screen data from explicitly selected file/table.
+            preview.rows.drop(page * pageSize).take(pageSize).forEachIndexed { index, row ->
+                ThinDivider()
+                Text("Preview row ${page * pageSize + index + 1}", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                row.forEachIndexed { i, value ->
+                    Text("${preview.columns[i].name}: $value", color = Nova.Text, fontSize = 11.sp)
+                }
+            }
+        }
+        if (!busy) OutlineButton("Close SQLite browser / clear preview", Modifier.fillMaxWidth(), onClick = onClose)
+    }
+}
