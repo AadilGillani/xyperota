@@ -36,6 +36,17 @@ class RoomDraftTest {
         assertNull(RoomDraftCodec.decode("""{"title":"old","body":"body","images":[]}""".toByteArray()).flair)
         assertFalse(RoomDraftCodec.valid(RoomDraft(flair="unverified")))
     }
+    @Test fun legacyDraftVisibleOnlyToItsAccount() {
+        assertTrue(canViewLocalDraft("legacy/account-a/12", "account-a"))
+        assertFalse(canViewLocalDraft("legacy/account-a/12", null))
+        assertFalse(canViewLocalDraft("legacy/account-a/12", "account-b"))
+        assertTrue(canViewLocalDraft("local/android-17", null))
+    }
+    @Test fun malformedLegacyKeysAreNotExposed() {
+        assertFalse(canViewLocalDraft("legacy/account-a/0", "account-a"))
+        assertFalse(canViewLocalDraft("legacy/account-a/1/extra", "account-a"))
+        assertFalse(canViewLocalDraft("legacy//4", ""))
+    }
     @Test fun limitsAndNoImplicitPublishing() {
         assertTrue(RoomDraftCodec.valid(RoomDraft()))
         assertFalse(RoomDraftCodec.valid(RoomDraft(title = "a".repeat(301))))
