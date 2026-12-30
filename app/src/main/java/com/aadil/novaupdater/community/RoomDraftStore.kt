@@ -12,6 +12,13 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.Base64
 
+/** Legacy account drafts are not listed or opened by another account or signed-out viewer. */
+internal fun canViewLocalDraft(room: String, accountId: String?): Boolean {
+    if (!room.startsWith("legacy/")) return true
+    val parts = room.split('/')
+    return parts.size == 3 && !accountId.isNullOrBlank() && parts[1] == accountId && parts[2].toLongOrNull()?.let { it > 0 } == true
+}
+
 internal data class RoomDraft(val title: String = "", val body: String = "", val images: List<ByteArray> = emptyList(), val flair: String? = null)
 internal data class LocalDraftSummary(
     val roomId: String, val roomName: String, val title: String, val imageCount: Int, val updatedAt: Long,
