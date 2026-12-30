@@ -62,8 +62,20 @@ internal fun parseDirectory(data: JSONArray): Directory {
     return Directory.Browse(rows)
 }
 
+/** Bounded page reads, no writes and no guessed IDs. Backend denial never invents rows. */
+internal suspend fun readDirectoryPages(read: suspend (Int) -> JSONArray): JSONArray {
+    val all = JSONArray()
+    for (offset in 0 until 2000 step 200) {
+        val page = read(offset)
+        require(page.length() <= 200)
+        for (i in 0 until page.length()) all.put(page.getJSONObject(i))
+        if (page.length() < 200) break
+    }
+    return all
+}
+
 internal suspend fun loadDirectory(
-    read: suspend () -> JSONArray = { Supa.select("communities", DIRECTORY_QUERY) },
+    read: suspend () -> JSONArray = { readDirectoryPages { offset -> Supa.select("communities", "$DIRECTORY_QUERY&offset=$offset") } },
 ): Directory = try {
     parseDirectory(read())
 } catch (e: CancellationException) {
