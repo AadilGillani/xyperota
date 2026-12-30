@@ -163,8 +163,9 @@ object CommunityRepo {
 
     suspend fun join(communityId: Long, notify: Boolean = false) {
         val s = Supa.session ?: throw Supa.ApiError(401, "Please sign in first")
-        Supa.upsert("community_members", JSONObject().put("community_id", communityId).put("user_id", s.userId).put("notify", notify),
-            "community_id,user_id")
+        submitMembership(communityId, s.userId, notify) { path, body, preference ->
+            Supa.call("POST", path, body, prefer = preference)
+        }
     }
 
     suspend fun leave(communityId: Long) {
