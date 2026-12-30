@@ -14,7 +14,8 @@ from test_v15_packages import fixture
 
 
 def variants():
-    full, play = fixture(True, False), fixture(False, False)
+    code = os.environ.get("CODE", "18")
+    full, play = fixture(True, False, code), fixture(False, False, code)
     yield "Full unchanged", full, True
     yield "Play unchanged", play, True
     for name in sorted(pair.FULL_ONLY):
@@ -138,7 +139,7 @@ def main():
                 provider.set(pair.ANDROID + "name", f"{package}.FixtureProvider{index}")
             # Compile the same manifest that the paired XML check examines.
             try:
-                other = fixture(not full, False)
+                other = fixture(not full, False, os.environ.get("CODE", "18"))
                 left, right = (root, other) if full else (other, root)
                 pair.check_pair(left, right, False)
             except ValueError:
