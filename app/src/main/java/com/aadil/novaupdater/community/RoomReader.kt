@@ -10,6 +10,7 @@ internal sealed interface RoomRead {
     data object Loading : RoomRead
     data object Local : RoomRead
     data object Denied : RoomRead
+    data object SchemaMismatch : RoomRead
     data object Unavailable : RoomRead
     data class Ready(val posts: List<RoomPost>) : RoomRead
 }
@@ -59,6 +60,7 @@ internal suspend fun loadRoom(
         throw e
     } catch (e: Exception) {
         if (e is Supa.ApiError && (e.status in setOf(401, 403) || e.endsSession())) RoomRead.Denied
+        else if (e is Supa.ApiError && e.status == 400 && e.authCode == "42703") RoomRead.SchemaMismatch
         else RoomRead.Unavailable
     }
 }
