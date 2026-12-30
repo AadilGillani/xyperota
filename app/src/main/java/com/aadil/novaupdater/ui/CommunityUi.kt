@@ -200,7 +200,7 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
     var scope by rememberSaveable { mutableStateOf(if (members.isEmpty()) Scope.MY_PHONE else Scope.HOME) }
     var sort by rememberSaveable { mutableStateOf(Sort.HOT) }
     var flair by rememberSaveable { mutableStateOf<String?>(null) }
-    var compact by rememberSaveable { mutableStateOf(false) }
+    var compact by rememberFeedDensity("home")
     var reload by remember { mutableStateOf(0) }
 
     if (needsUsername) PickUsernameDialog(cvm)
@@ -219,6 +219,7 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
             sort = sort,
             flair = flair,
             compact = compact,
+            onFlairPick = { flair = it },
             reloadKey = reload + members.size,
             emptyText = when (scope) {
                 Scope.HOME -> if (signedIn) "Join a community to see its posts here." else "Sign in to join communities. You can read without an account."
@@ -343,6 +344,15 @@ private fun PhoneCard(c: Community, joined: Boolean, onOpen: () -> Unit, onJoin:
 
 /** A scrolling list of posts with "load more" at the end. */
 @Composable
+private fun rememberFeedDensity(surface: String): androidx.compose.runtime.MutableState<Boolean> {
+    val context = LocalContext.current
+    val prefs = remember { context.applicationContext.getSharedPreferences("community_feed", Context.MODE_PRIVATE) }
+    val state = remember(surface) { mutableStateOf(prefs.getBoolean("compact/$surface", false)) }
+    LaunchedEffect(surface, state.value) { prefs.edit().putBoolean("compact/$surface", state.value).apply() }
+    return state
+}
+
+@Composable
 fun FlairMenu(flair: String?, onPick: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -364,6 +374,7 @@ fun PostList(
     emptyText: String,
     flair: String? = null,
     compact: Boolean = false,
+    onFlairPick: ((String) -> Unit)? = null,
     header: @Composable () -> Unit = {},
 ) {
     val members by cvm.members.collectAsState()
@@ -417,6 +428,7 @@ fun PostList(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp)) {
         item { header() }
         item {
+            TextButton(enabled = !loading, onClick = { scope.launch { load(true) } }) { Text("Refresh feed") }
             if (hidden.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SmallChip(if (showHidden) "Hide hidden posts" else "Manage hidden posts (${hidden.size})") { showHidden = !showHidden }
@@ -432,7 +444,7 @@ fun PostList(
                     Text("A post is hidden from your local feed", color = Nova.TextDim)
                     TextButton(onClick = { setHidden(HiddenPostPolicy.restore(hidden, p.id)) }) { Text("Unhide") }
                 }
-            } else PostCard(p, cvm, nav, compact = compact, onHide = {
+            } else PostCard(p, cvm, nav, compact = compact, onFlairPick = onFlairPick, onHide = {
                 val next = HiddenPostPolicy.hide(hidden, p.id)
                 if (next != null) setHidden(next) else cvm.say("Hidden list full. Restore a post first.")
             }, onChanged = { updated ->
@@ -457,10 +469,10 @@ fun PostList(
 
 /** One post in a list. */
 @Composable
-fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, compact: Boolean = false, onHide: (() -> Unit)? = null, onChanged: (Post?) -> Unit) {
+fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, compact: Boolean = false, onHide: (() -> Unit)? = null, onFlairPick: ((String) -> Unit)? = null, onChanged: (Post?) -> Unit) {
     val context = LocalContext.current
     GlassCard(padding = PaddingValues(if (compact) 10.dp else 14.dp), onClick = { nav.open(CPage.OfPost(p.id)) }) {
-        PostMeta(p, nav, showCommunity)
+        PostMeta(p, nav, showCommunity, onFlairPick)
         Spacer(Modifier.height(6.dp))
         Text(p.title, color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis)
         if (p.removed) {
@@ -486,7 +498,7 @@ fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean
 }
 
 @Composable
-fun PostMeta(p: Post, nav: CNav, showCommunity: Boolean) {
+fun PostMeta(p: Post, nav: CNav, showCommunity: Boolean, onFlairPick: ((String) -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (p.pinned) { Icon(Icons.Rounded.PushPin, "Pinned", tint = Nova.Green, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
         if (p.locked) { Icon(Icons.Rounded.Lock, "Locked", tint = Nova.Amber, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
@@ -509,7 +521,9 @@ fun PostMeta(p: Post, nav: CNav, showCommunity: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             tags.forEach { t ->
                 Text(t, color = Nova.Cyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Nova.Cyan.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 3.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Nova.Cyan.copy(alpha = 0.14f))
+                        .clickable(enabled = t == p.flair && t in FLAIRS && onFlairPick != null) { onFlairPick?.invoke(t) }
+                        .padding(horizontal = 8.dp, vertical = 3.dp))
             }
             p.rating?.let { r -> Stars(r) }
         }
@@ -708,7 +722,7 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
             return@FullPage
         }
         Box(Modifier.weight(1f)) {
-            PostList(cvm, nav, Feed.InCommunity(cc.id), sort, reloadKey = 0, emptyText = "No posts yet. Be the first to post.", flair = flair, compact = compact, header = {
+            PostList(cvm, nav, Feed.InCommunity(cc.id), sort, reloadKey = 0, emptyText = "No posts yet. Be the first to post.", flair = flair, compact = compact, onFlairPick = { flair = it }, header = {
                 GlassCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
