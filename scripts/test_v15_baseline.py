@@ -24,12 +24,34 @@ TREE_TEMPLATE = """E: manifest (line=1)
 INSTALL = '  E: uses-permission (line=3)\n    A: android:name(0x01010003)="android.permission.REQUEST_INSTALL_PACKAGES" (Raw: "android.permission.REQUEST_INSTALL_PACKAGES")\n'
 QUERY = '  E: uses-permission-sdk-23\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
 
+def activity_tree(pkg):
+    return f"""    E: activity
+      A: android:name="com.aadil.novaupdater.MainActivity"
+      A: android:exported=(type 0x12)0x1
+      E: intent-filter
+        E: action
+          A: android:name="android.intent.action.MAIN"
+        E: category
+          A: android:name="android.intent.category.LAUNCHER"
+      E: intent-filter
+        E: action
+          A: android:name="android.intent.action.VIEW"
+        E: category
+          A: android:name="android.intent.category.DEFAULT"
+        E: category
+          A: android:name="android.intent.category.BROWSABLE"
+        E: data
+          A: android:scheme="{pkg}"
+          A: android:host="auth"
+"""
+
+
 def package_tree(pkg):
     declaration = f'  E: permission\n    A: android:name="{pkg}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
     providers = f'    E: provider\n      A: android:authorities(0x01010018)="{pkg}.androidx-startup" (Raw: "{pkg}.androidx-startup")\n'
     if pkg == FULL:
         providers += f'    E: provider\n      A: android:authorities="{pkg}.shizuku"\n'
-    return TREE_TEMPLATE.replace("  E: application", declaration + "  E: application") + providers
+    return TREE_TEMPLATE.replace("  E: application", declaration + "  E: application") + activity_tree(pkg) + providers
 
 
 PLAY_TREE = package_tree(PLAY)
@@ -171,7 +193,7 @@ class UpgradeCheckTest(unittest.TestCase):
         header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
         for flag in ["debuggable", "testOnly", "isSplitRequired"]:
             attr = f"    A: android:{flag}(0x0101000f)=(type 0x12)0xffffffff\n"
-            tree = TREE.replace(RECEIVER, attr + RECEIVER)
+            tree = TREE.replace("  E: application (line=3)\n", "  E: application (line=3)\n" + attr)
             with self.subTest(flag=flag):
                 self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
                 with self.assertRaisesRegex(SystemExit, flag):
@@ -218,6 +240,23 @@ class UpgradeCheckTest(unittest.TestCase):
                   "\nSigner #1 public key SHA-256 digest: " + "12" * 32)
         with patch.object(check, "run", return_value=report):
             self.assertEqual(check.certificate(self.apk, self.sdk), SIGNER)
+
+    def test_release_requires_edition_specific_entry_points(self):
+        for pkg, other, tree in ((FULL, PLAY, TREE), (PLAY, FULL, PLAY_TREE)):
+            header = f"package: name='{pkg}' versionCode='16' versionName='{check.RELEASE_VERSIONS[pkg]}'"
+            original = activity_tree(pkg)
+            for bad in ("", original * 2, activity_tree(other),
+                        original.replace("0x12)0x1", "0x12)0x0"),
+                        original.replace("action.MAIN", "action.VIEW"),
+                        original.replace("category.LAUNCHER", "category.DEFAULT"),
+                        original.replace("category.BROWSABLE", "category.DEFAULT"),
+                        original.replace('host="auth"', 'host="other"'),
+                        original.replace('host="auth"', 'host="auth"\n          A: android:port="1234"'),
+                        original.replace('host="auth"', 'host="auth" (Raw: "elsewhere")')):
+                changed = tree.replace(original, bad)
+                with self.subTest(pkg=pkg, bad=bad), self.assertRaises(SystemExit):
+                    check.manifest_version(changed, header, pkg, 16, True)
+                self.assertEqual(16, check.manifest_version(changed, "", pkg, 16, False))
 
     def test_check_pins_version_name_per_edition(self):
         for pkg, name in [(FULL, "1.5.0-test.3"), (PLAY, "1.5.0-test.3-play")]:

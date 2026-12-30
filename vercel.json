@@ -24,7 +24,8 @@
       "qa/v15-inspector-downloads": false,
       "qa/v15-upgrade-rehearsal": false,
       "qa/v15-stable-inspection": false,
-      "qa/v15-installer-snapshot": false
+      "qa/v15-installer-snapshot": false,
+      "qa/v15-launcher-callbacks": false
     }
   }
 }

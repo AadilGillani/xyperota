@@ -17,6 +17,28 @@ PLAY = "com.aadil.turboenhancer"
 PUBLIC_TEST = "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f"
 
 
+def activity_tree(pkg):
+    return f"""    E: activity
+      A: android:name="com.aadil.novaupdater.MainActivity"
+      A: android:exported=(type 0x12)0x1
+      E: intent-filter
+        E: action
+          A: android:name="android.intent.action.MAIN"
+        E: category
+          A: android:name="android.intent.category.LAUNCHER"
+      E: intent-filter
+        E: action
+          A: android:name="android.intent.action.VIEW"
+        E: category
+          A: android:name="android.intent.category.DEFAULT"
+        E: category
+          A: android:name="android.intent.category.BROWSABLE"
+        E: data
+          A: android:scheme="{pkg}"
+          A: android:host="auth"
+"""
+
+
 def tool():
     """Accept only the expected read operations. No real device, JDK or SDK."""
     name = Path(sys.argv[0]).name
@@ -118,6 +140,12 @@ def tool():
                 print(f'    E: provider\n      A: android:authorities="{package}.shizuku"')
             if case == "disabled-component":
                 print('    E: receiver\n      A: android:name="demo.Other"\n      A: android:enabled=(type 0x12)0x0')
+            entry = activity_tree(package)
+            if updating and case == "wrong-callback-" + edition:
+                entry = activity_tree(PLAY if edition == "full" else FULL)
+            if updating and case == "lost-launcher-" + edition:
+                entry = entry.replace("category.LAUNCHER", "category.DEFAULT")
+            print(entry, end="")
             candidate = code != installed[edition]
             if (edition == "full" and not (candidate and case == "missing-receiver")) or (
                     edition == "play" and candidate and case == "play-receiver"):
@@ -238,6 +266,14 @@ class UpgradeProcess(unittest.TestCase):
 
     def test_api_specific_change_on_second_apk(self):
         self.pair("rotate-candidate-play", "key rotation")
+
+    def test_wrong_callback_stops_pair_even_with_correct_hashes(self):
+        for edition in ("full", "play"):
+            self.pair("wrong-callback-" + edition, "entry points")
+
+    def test_missing_launcher_stops_pair_even_with_correct_hashes(self):
+        for edition in ("full", "play"):
+            self.pair("lost-launcher-" + edition, "entry points")
 
     def test_expiring_full_permissions_stop_pair_even_with_correct_hashes(self):
         for name in ("REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES"):

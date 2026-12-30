@@ -19,6 +19,15 @@ def fixture(full, debug, code="18"):
     ET.SubElement(root, "uses-permission", {A + "name": "android.permission.INTERNET"})
     ET.SubElement(root, "permission", {A + "name": pkg + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"})
     app = ET.SubElement(root, "application", {A + "debuggable": str(debug).lower()})
+    main = ET.SubElement(app, "activity", {A + "name": "com.aadil.novaupdater.MainActivity", A + "exported": "true"})
+    launcher = ET.SubElement(main, "intent-filter")
+    ET.SubElement(launcher, "action", {A + "name": "android.intent.action.MAIN"})
+    ET.SubElement(launcher, "category", {A + "name": "android.intent.category.LAUNCHER"})
+    auth = ET.SubElement(main, "intent-filter")
+    ET.SubElement(auth, "action", {A + "name": "android.intent.action.VIEW"})
+    for name in ("DEFAULT", "BROWSABLE"):
+        ET.SubElement(auth, "category", {A + "name": "android.intent.category." + name})
+    ET.SubElement(auth, "data", {A + "scheme": pkg, A + "host": "auth"})
     ET.SubElement(app, "provider", {A + "authorities": pkg + ".androidx-startup"})
     if full:
         for name in packages.FULL_ONLY:
@@ -72,6 +81,36 @@ class ManifestPair(unittest.TestCase):
 
     def test_unchanged_pair(self):
         self.both(lambda r: None, sdk=True, permitted=True)
+
+    def test_launcher_cannot_be_disabled_removed_or_restricted(self):
+        for key, value in (("enabled", "false"), ("exported", "false"), ("permission", "demo.access")):
+            self.both(lambda r: r.find("application/activity").set(A + key, value))
+        self.both(lambda r: r.find("application").remove(r.find("application/activity")))
+
+    def test_queries_and_separate_filters_cannot_supply_the_launcher(self):
+        def split(root):
+            main = root.find("application/activity")
+            launcher, auth = main.findall("intent-filter")
+            queries = ET.SubElement(root, "queries")
+            declaration = ET.SubElement(queries, "intent")
+            declaration.extend(copy.deepcopy(list(launcher)))
+            category = launcher.find("category")
+            launcher.remove(category)
+            auth.append(category)
+        self.both(split)
+
+    def test_filter_order_and_unrelated_components_do_not_matter(self):
+        def reorder(root):
+            main = root.find("application/activity")
+            main[:] = list(reversed(main))
+            for intent in main:
+                intent[:] = list(reversed(intent))
+            ET.SubElement(root.find("application"), "activity", {A + "name": "demo.Other", A + "enabled": "false"})
+        self.both(reorder, permitted=True)
+
+    def test_browser_callback_is_per_edition(self):
+        for key, value in (("host", "elsewhere"), ("scheme", "demo"), ("path", "/restricted")):
+            self.both(lambda r: r.find(".//data").set(A + key, value))
 
     def test_no_platform_ceiling(self):
         self.both(lambda r: r.find("uses-sdk").set(A + "maxSdkVersion", "34"), sdk=True)

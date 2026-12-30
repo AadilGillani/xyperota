@@ -4,6 +4,11 @@ from os import environ
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+if __package__:
+    from .v15_baseline import require_entry_points
+else:
+    from v15_baseline import require_entry_points
+
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 BASE = "com.aadil.turboenhancer"
 RECEIVER = "com.aadil.novaupdater.core.InstallResultReceiver"
@@ -58,6 +63,7 @@ def check_edition(root, full, debug):
     require(len(receivers) == int(full) and all(
         r.get(ANDROID + "exported") == "false" and r.get(ANDROID + "enabled", "true") == "true"
         for r in receivers), f"{pkg} installer receiver")
+    require_entry_points(app, pkg)
     return names(app.findall("provider"), "authorities"), names(root.findall("permission"), "name")
 
 
@@ -84,4 +90,4 @@ if __name__ == "__main__":
     parser.add_argument("play", type=Path)
     args = parser.parse_args()
     check_pair(ET.parse(args.full).getroot(), ET.parse(args.play).getroot(), args.build == "debug")
-    print(f"{args.build} Full and Play passed package, version, SDK, provider, receiver and permission checks")
+    print(f"{args.build} Full and Play passed package, version, SDK, provider, receiver, permission and entry point checks")

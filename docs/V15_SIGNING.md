@@ -6,6 +6,12 @@ Keep the installed app and its data. A generic Android installation error does n
 
 The candidate is built at its exact event commit on `feat/v15-release-candidate`. Do not rerun the old job pinned to Batch 1. Recheck the installed copies and approve only the intended revision. On a run with no phone settings, CI validates the unsigned packages and tests Gradle signing with a temporary fixture. It discards the fixtures. Neither is an owner-signed update.
 
+## Check the launcher and Communities sign-in return
+
+On this QA branch, both the paired manifest check and the local `--check` verify that the exported, enabled `MainActivity` retains two separate intent filters. One launches the app. The other accepts browser returns at `com.aadil.turboenhancer.full://auth` for Full or `com.aadil.turboenhancer://auth` for Play. A launcher declaration in the package visibility queries cannot satisfy the activity check. A second activity or alias claiming a launcher category or either callback scheme also stops review.
+
+These checks cover the reviewed manifest structure. They do not exercise an account, an OAuth provider, a package installation or device settings. Historical `--diagnose` comparisons still accept older layouts. Run the paired checker with `v15_baseline.py` in the same scripts directory.
+
 ## Identify a picked test APK in the inspector
 
 On this review branch, choose **Tools → Inspect APK** and select a single XyperOTA APK. The inspector reuses the SHA-256 it already computed while reading the file. A match also requires the same package name, exact byte count, version code and version name. The displayed GitHub Actions run numbers identify the reference uploads. Some runs produced identical bytes. No network request, installation or new permission is involved.

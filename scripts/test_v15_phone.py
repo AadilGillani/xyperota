@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import v15_baseline as check
+from test_v15_baseline import activity_tree
 
 
 FULL = "com.aadil.turboenhancer.full"
@@ -86,7 +87,7 @@ class PhoneSignerTest(unittest.TestCase):
                            '  E: uses-permission\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
                            if package == FULL else "")
                         + f'  E: permission\n    A: android:name="{package}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
-                        + "  E: application\n"
+                        + "  E: application\n" + activity_tree(package)
                         + f'    E: provider\n      A: android:authorities="{package}.androidx-startup"\n'
                         + (f'    E: provider\n      A: android:authorities="{package}.shizuku"\n' if package == FULL else "")
                         + ('    E: receiver\n      A: android:name="com.aadil.novaupdater.core.InstallResultReceiver"\n'

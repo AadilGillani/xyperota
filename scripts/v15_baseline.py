@@ -224,6 +224,73 @@ def require_installer_receiver(tree, package):
         raise SystemExit("STOP. Installer receiver does not match this edition.")
 
 
+MAIN_ACTIVITY = "com.aadil.novaupdater.MainActivity"
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+
+
+def require_entry_points(app, package):
+    """Pin the two reviewed filters. Do not combine separate intents or count queries."""
+    def require(ok):
+        if not ok:
+            raise ValueError("Unexpected launcher or browser sign-in entry points")
+
+    def signature(intent):
+        return sorted((item.tag, tuple(sorted(item.attrib.items()))) for item in intent)
+
+    main = [a for a in app.findall("activity") if a.get(ANDROID + "name") == MAIN_ACTIVITY]
+    require(len(main) == 1)
+    activity = main[0]
+    require(activity.get(ANDROID + "exported") == "true"
+            and activity.get(ANDROID + "enabled", "true") == "true"
+            and all(ANDROID + "permission" not in node.attrib for node in (app, activity)))
+    key = ANDROID + "name"
+    launcher = [("action", ((key, "android.intent.action.MAIN"),)),
+                ("category", ((key, "android.intent.category.LAUNCHER"),))]
+    callback = [("action", ((key, "android.intent.action.VIEW"),)),
+                ("category", ((key, "android.intent.category.BROWSABLE"),)),
+                ("category", ((key, "android.intent.category.DEFAULT"),)),
+                ("data", ((ANDROID + "host", "auth"), (ANDROID + "scheme", package)))]
+    require(sorted(signature(f) for f in activity.findall("intent-filter")) == [launcher, callback])
+    for other in app.findall("activity") + app.findall("activity-alias"):
+        if other is activity:
+            continue
+        for intent in other.findall("intent-filter"):
+            require(all(c.get(key) != "android.intent.category.LAUNCHER" for c in intent.findall("category")))
+            require(all(d.get(ANDROID + "scheme") not in PACKAGES.values() for d in intent.findall("data")))
+
+
+def require_compiled_entry_points(tree, package):
+    """Read only the application, activity and filter fields used in the paired XML check."""
+    from xml.etree import ElementTree as ET
+
+    app = ET.Element("application")
+    prefix = ("manifest", "application")
+    for parents, tag, block in manifest_elements(tree):
+        fields = re.findall(r"(?m)^[ \t]*A: android:(\w+)", block)
+        if parents + (tag,) == prefix:
+            if "permission" in fields:
+                app.set(ANDROID + "permission", "restricted")
+        elif parents == prefix and tag in ("activity", "activity-alias"):
+            name = literal_name(block, "activity")
+            current = ET.SubElement(app, tag, {ANDROID + "name": name})
+            if name == MAIN_ACTIVITY:
+                for field, default in (("enabled", 1), ("exported", 0)):
+                    value = manifest_number(block, field, (0x12,), default=default)
+                    current.set(ANDROID + field, "true" if value in (1, 0xffffffff) else "false")
+                if "permission" in fields:
+                    current.set(ANDROID + "permission", "restricted")
+        elif parents[:2] == prefix and len(parents) >= 3 and parents[2] in ("activity", "activity-alias"):
+            if len(parents) == 3 and tag == "intent-filter":
+                intent = ET.SubElement(current, tag)
+            elif parents[3:] == ("intent-filter",):
+                attrs = {ANDROID + key: literal_name(block, "intent filter", key) for key in fields}
+                ET.SubElement(intent, tag, attrs)
+    try:
+        require_entry_points(app, package)
+    except ValueError as error:
+        raise SystemExit(f"STOP. {error}.") from None
+
+
 def manifest_version(tree, header, package, code, release):
     if not all(re.search(rf"^[ \t]*E: {element}\b", tree, re.M) for element in ("manifest", "application")):
         raise SystemExit("STOP. Incomplete APK manifest.")
@@ -237,6 +304,7 @@ def manifest_version(tree, header, package, code, release):
         require_edition_permissions(tree, package)
         require_installer_receiver(tree, package)
         require_package_namespaces(tree, package)
+        require_compiled_entry_points(tree, package)
         expected = RELEASE_VERSIONS[package]
         if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
             raise SystemExit(f"STOP. Expected release test version {expected}.")

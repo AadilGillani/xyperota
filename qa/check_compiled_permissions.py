@@ -80,6 +80,40 @@ def variants():
             else:
                 ET.SubElement(root, "permission", {pair.ANDROID + "name": pkg + ".extra"})
             yield change + " " + pkg, root, False
+    for template, peer in ((full, play), (play, full)):
+        for change in ("removed", "hidden", "disabled", "split-filters", "wrong-scheme", "restricted-path",
+                       "missing-browsable", "other-launcher", "other-callback", "reordered"):
+            root = deepcopy(template)
+            app = root.find("application")
+            main = app.find("activity")
+            launcher, callback = main.findall("intent-filter")
+            if change == "removed":
+                app.remove(main)
+            elif change == "hidden":
+                main.set(pair.ANDROID + "exported", "false")
+            elif change == "disabled":
+                main.set(pair.ANDROID + "enabled", "false")
+            elif change == "split-filters":
+                category = launcher.find("category")
+                launcher.remove(category)
+                callback.append(category)
+            elif change == "wrong-scheme":
+                callback.find("data").set(pair.ANDROID + "scheme", peer.get("package"))
+            elif change == "restricted-path":
+                callback.find("data").set(pair.ANDROID + "path", "/other")
+            elif change == "missing-browsable":
+                callback.remove(callback.findall("category")[1])
+            elif change in ("other-launcher", "other-callback"):
+                alias = ET.SubElement(app, "activity-alias", {
+                    pair.ANDROID + "name": "demo.Alias", pair.ANDROID + "exported": "true",
+                    pair.ANDROID + "targetActivity": main.get(pair.ANDROID + "name"),
+                })
+                alias.append(deepcopy(launcher if change == "other-launcher" else callback))
+            elif change == "reordered":
+                main[:] = [callback, launcher]
+                callback[:] = list(reversed(callback))
+            yield "entry points " + change + " " + root.get("package"), root, change == "reordered"
+
     combined = deepcopy(full)
     app = combined.find("application")
     first, second = app.findall("provider")
@@ -122,8 +156,11 @@ def main():
                 phone.require_edition_permissions(tree, package)
                 phone.require_installer_receiver(tree, package)
                 phone.require_package_namespaces(tree, package)
+                phone.require_compiled_entry_points(tree, package)
             except SystemExit as error:
                 reason = "receiver" if label.startswith("receiver ") else "permission"
+                if label.startswith("entry points "):
+                    reason = "entry points"
                 if "-provider " in label:
                     reason = "provider"
                 if expected or reason not in str(error):
