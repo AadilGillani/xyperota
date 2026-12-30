@@ -32,9 +32,16 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
     var query by rememberSaveable(id) { mutableStateOf("") }
     val user = if (active) Supa.session?.userId else null
     var result by remember(id, data, user, refresh) { mutableStateOf<RoomRead>(RoomRead.Loading) }
+    var mediaVerified by remember(id, data, user, refresh) { mutableStateOf(false) }
     LaunchedEffect(id, data, user, refresh) {
-        result = if (isLocal && room != null) RoomRead.Local
-            else if (data != null && room != null) loadRoom(data, id) else RoomRead.Unavailable
+        result = if (isLocal && room != null) RoomRead.Local else if (data != null && room != null) {
+            mediaVerified = UuidRoomPublisher.available(data, id)
+            val loaded = loadRoom(data, id, verifiedMedia = mediaVerified)
+            if (mediaVerified && loaded == RoomRead.Unavailable) {
+                mediaVerified = false
+                loadRoom(data, id)
+            } else loaded
+        } else RoomRead.Unavailable
     }
     val posts = (result as? RoomRead.Ready)?.posts.orEmpty()
     val visible = posts.filter { query.isBlank() || it.title.contains(query, true) || it.body.contains(query, true) }
@@ -97,6 +104,14 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
                     if (post.body.isNotBlank()) Text(post.body, color = Nova.TextDim,
                         maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
                     if (post.body.isNotBlank()) TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show less" else "Read post") }
+                    if (mediaVerified && post.imagePaths.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            post.imagePaths.take(4).forEach { path ->
+                                val url = Supa.publicImage(path)
+                                RemoteImage(url, { CommunityImages.load(context, it) }, Modifier.weight(1f).height(88.dp), onClick = { nav.open(CPage.Image(url)) })
+                            }
+                        }
+                    }
                 }
             }
         }
