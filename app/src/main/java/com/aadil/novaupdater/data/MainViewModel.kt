@@ -250,9 +250,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setIncludeBetas(v: Boolean) {
+        val wasLoading = _all.value.inventoryLoading
         stopAllScan()
         settings.includeBetas = v
         _all.update { it.copy(includeBetas = v, results = emptyMap(), notice = null) }
+        // Changing a feed filter must not leave a first-time inventory empty.
+        if (wasLoading) loadAllApps()
     }
 
     fun clearMessage() {
@@ -364,9 +367,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // ---------- All apps ----------
 
     fun setExtendedSources(enabled: Boolean) {
+        val wasLoading = _all.value.inventoryLoading
         stopAllScan()
         _all.update { it.copy(extended = enabled, results = emptyMap(), notice = null,
             sources = repo.paths(it.apps, enabled)) }
+        if (wasLoading) loadAllApps()
     }
 
     fun loadAllApps() = inventory(false, false)
@@ -486,7 +491,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val cached = _all.value.results[pkg]
             val mirror = cached ?: withContext(Dispatchers.IO) {
-                runCatching { repo.apkMirrorStatus(app, settings.includeBetas, false) }.getOrNull()
+                runCatching {
+                    repo.apkMirrorStatus(app, settings.includeBetas, false, _all.value.extended)
+                }.getOrNull()
             }
             _detail.update { d ->
                 if (d?.app?.packageName == pkg) {
