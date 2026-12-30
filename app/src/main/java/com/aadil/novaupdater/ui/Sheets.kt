@@ -435,6 +435,10 @@ fun InspectorReportView(report: InspectorReport) {
     }
     Spacer(Modifier.height(10.dp))
     AnalysisView(a, report)
+    Spacer(Modifier.height(10.dp))
+    ManifestInspectorCard(report)
+    Spacer(Modifier.height(10.dp))
+    ApkArchiveInventoryCard(report)
 }
 
 @Composable

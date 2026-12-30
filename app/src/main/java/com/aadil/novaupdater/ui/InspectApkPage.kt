@@ -4,6 +4,8 @@ import androidx.compose.ui.res.stringResource
 import com.aadil.novaupdater.R
 
 import android.app.Application
+import android.content.Intent
+import android.provider.Settings
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -117,6 +120,11 @@ fun InspectApkPage(vm: InspectorViewModel = viewModel()) {
     val apps by vm.apps.collectAsState()
     var showApps by remember { mutableStateOf(false) }
     var includeSystem by remember { mutableStateOf(false) }
+    var appQuery by remember { mutableStateOf("") }
+    val filteredApps = remember(apps, appQuery) {
+        val q = appQuery.trim()
+        if (q.isEmpty()) apps else apps.filter { it.label.contains(q, ignoreCase = true) || it.packageName.contains(q, ignoreCase = true) }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -160,14 +168,18 @@ fun InspectApkPage(vm: InspectorViewModel = viewModel()) {
                 }
                 Text(
                     "Only apps Android lets XyperOTA see are listed. On the Play edition that list is shorter.",
-                    color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp),
+                    color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
                 )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = appQuery, onValueChange = { appQuery = it.take(200) }, singleLine = true,
+                    label = { Text("Search visible apps or package names") }, modifier = Modifier.fillMaxWidth())
+                Text("${filteredApps.size} of ${apps.size} visible apps", color = Nova.TextDim, fontSize = 12.sp)
             }
             Spacer(Modifier.height(16.dp))
         }
 
         if (showApps && state !is InspectorUiState.Done) {
-            items(apps, key = { it.packageName }) { app ->
+            items(filteredApps, key = { it.packageName }) { app ->
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -200,6 +212,15 @@ fun InspectApkPage(vm: InspectorViewModel = viewModel()) {
                 }
                 is InspectorUiState.Done -> {
                     InspectorReportView(s.report)
+                    if (s.report.picked == null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlineButton("Open Android app settings", Modifier.fillMaxWidth()) {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", s.report.analysis.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(12.dp))
                     OutlineButton(stringResource(R.string.another), Modifier.fillMaxWidth()) { vm.reset() }
                 }

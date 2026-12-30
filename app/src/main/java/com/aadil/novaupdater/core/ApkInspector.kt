@@ -89,6 +89,8 @@ data class InspectorReport(
     val certificates: CertificateReport,
     val picked: PickedApkEvidence?,
     val trackerSummary: String,
+    val manifestDetails: ManifestDetails? = null,
+    val archiveInventory: ApkArchiveInventory? = null,
 ) {
     // An installed-only inspection must never present a self-comparison as evidence.
     val signerComparison: String? get() = picked?.let {
@@ -199,6 +201,8 @@ class ApkInspectorRepository(private val context: Context) {
             val analysis = AppAnalyzer.analyzeArchive(pm, listOf(temp), temp)
                 ?: throw IllegalArgumentException("That file is not a readable APK.")
             val archiveInfo = packageArchiveInfo(temp)
+            val inspectionJob = currentCoroutineContext()
+            val archiveInventory = ApkArchiveReader.inventory(temp) { inspectionJob.ensureActive() }
             val pkg = analysis.packageName
             stableInspection(pkg, required = false, read = {
                 try {
@@ -220,6 +224,7 @@ class ApkInspectorRepository(private val context: Context) {
                         },
                         dexScan = DexSdkHints.scan(temp),
                     ),
+                    archiveInventory = archiveInventory,
                 )
             }
         }
@@ -259,6 +264,7 @@ class ApkInspectorRepository(private val context: Context) {
         packageInfo: PackageInfo?,
         grantedFlags: Map<String, Boolean>?,
         picked: PickedApkEvidence?,
+        archiveInventory: ApkArchiveInventory? = null,
     ): InspectorReport {
         val components = analysis.activities + analysis.services + analysis.receivers + analysis.providers
         val risks = analysis.permissions.mapNotNull { perm ->
@@ -277,6 +283,8 @@ class ApkInspectorRepository(private val context: Context) {
             certificates = certificates,
             picked = picked,
             trackerSummary = InspectorLogic.trackerSummary(components.isNotEmpty(), matches),
+            manifestDetails = ManifestInspector.read(packageInfo, pm, installed = picked == null),
+            archiveInventory = archiveInventory,
         )
     }
 
@@ -287,7 +295,8 @@ class ApkInspectorRepository(private val context: Context) {
     }
 
     private fun packageArchiveInfo(file: File): PackageInfo? {
-        val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
+        val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES or
+            PackageManager.GET_CONFIGURATIONS or PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS
         return try {
             if (Build.VERSION.SDK_INT >= 33) {
                 pm.getPackageArchiveInfo(file.absolutePath, PackageManager.PackageInfoFlags.of(flags.toLong()))
@@ -315,7 +324,8 @@ private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {
 }
 
 internal fun readInspectionPackage(pm: PackageManager, pkg: String): PackageInfo? {
-    val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES
+    val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES or
+        PackageManager.GET_CONFIGURATIONS or PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS
     return try {
         if (Build.VERSION.SDK_INT >= 33) {
             pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags.toLong()))
