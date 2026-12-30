@@ -240,9 +240,9 @@ object CommunityRepo {
         require(title.trim().length in 3..300 && body.trim().length <= 10000)
         require(flair == null || flair in FLAIRS)
         require(build.orEmpty().length <= 60 && images.size <= 4)
-        require(kind != "update_review" || rating in 1..5)
+        require(kind != "update_review" || (rating != null && rating in 1..5))
         val current = myProfile()
-        require(current?.id == s.userId && current.acceptedRules) { "Sign in and accept the community rules first" }
+        require(current != null && current.id == s.userId && current.acceptedRules) { "Sign in and accept the community rules first" }
         fun sameAccount() = check(Supa.session?.userId == s.userId) { "Your account changed. Please reopen the composer." }
         sameAccount()
         // Validate and resize all selected attachments before any upload; no partially prepared image set.
