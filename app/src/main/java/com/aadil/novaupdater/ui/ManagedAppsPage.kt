@@ -66,6 +66,7 @@ fun ManagedAppsPage() {
     var detail by remember { mutableStateOf<ManagedDetail?>(null) }
     var detailError by remember { mutableStateOf(false) }
     var writing by remember { mutableStateOf(false) }
+    var verifying by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var pendingMetadata by remember { mutableStateOf<List<ManagedApp>?>(null) }
     var pendingBackup by remember { mutableStateOf<List<ManagedApp>?>(null) }
@@ -126,7 +127,7 @@ fun ManagedAppsPage() {
     val list = inventory.orEmpty()
     val displayed = remember(list, filter, sort, query) { ManagedAppLogic.filterAndSort(list, filter, sort, query) }
     val selectedRows = remember(list, selection) { ManagedAppLogic.selection(list, selection) }
-    val busy = loading || writing || pendingMetadata != null || pendingBackup != null
+    val busy = loading || writing || verifying || pendingMetadata != null || pendingBackup != null
     LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -182,8 +183,12 @@ fun ManagedAppsPage() {
                     Text("APK-file backup is Full edition only. You can export metadata for visible apps here.",
                         color = Nova.TextDim, fontSize = 12.sp)
                 }
+                ManagedBatchReviewCard(selectedRows, enabled = !busy)
                 if (writing) Text("Preparing selected export locally…", color = Nova.TextDim)
                 feedback?.let { Text(it, color = Nova.Text, fontSize = 13.sp) }
+            }
+            GlassCard {
+                ManagedBackupVerifierCard(enabled = !busy, onBusy = { verifying = it })
             }
         }
         if (!loading && displayed.isEmpty()) {
@@ -217,6 +222,7 @@ fun ManagedAppsPage() {
                                 } catch (_: RuntimeException) { feedback = "App settings unavailable." }
                             }
                             ManagedDetailCard(data)
+                            ManagedAppEvidencePanel(row)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (data.launchable) {
                                     TextButton(enabled = !busy, onClick = {
