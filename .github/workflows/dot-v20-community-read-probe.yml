@@ -1,0 +1,89 @@
+name: Communities public GET aggregate smoke
+on:
+  push:
+    branches: [dot/v20-community-read-probe]
+    paths: [.github/workflows/dot-v20-community-read-probe.yml]
+permissions:
+  contents: read
+jobs:
+  public-read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Public directory and room GET only (redacted aggregate)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, json, re, urllib.parse, urllib.request, urllib.error
+          settings = {}
+          for line in open('gradle.properties', encoding='utf-8'):
+              if line.startswith('community.') and '=' in line:
+                  key, val = line.strip().split('=', 1)
+                  settings[key] = val
+          url = settings.get('community.url', '').rstrip('/')
+          key = settings.get('community.key', '')
+          endpoint = urllib.parse.urlparse(url)
+          assert endpoint.scheme == 'https' and endpoint.hostname and endpoint.hostname.endswith('.supabase.co') and not endpoint.username and not endpoint.password and not endpoint.port and endpoint.path in ('','/') and not endpoint.query and not endpoint.fragment, 'Unrecognized endpoint; stop'
+          headers = {'apikey': key, 'Accept': 'application/json'}
+          if key.startswith('eyJ'):
+              parts = key.split('.')
+              assert len(parts) == 3
+              claim = json.loads(base64.urlsafe_b64decode(parts[1] + '=' * (-len(parts[1]) % 4)))
+              assert claim.get('role') == 'anon', 'Not a public anonymous key; stop'
+              headers['Authorization'] = 'Bearer ' + key
+          else:
+              assert key.startswith('sb_publishable_'), 'Not a publishable key; stop'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect)
+          def get(table, query):
+              assert table in ('communities','posts','post_feed')
+              path = url + '/rest/v1/' + table + '?' + urllib.parse.urlencode(query)
+              request = urllib.request.Request(path, headers=headers, method='GET')
+              try:
+                  with opener.open(request, timeout=15) as response:
+                      if response.status != 200: raise RuntimeError('unexpected status')
+                      data = response.read(2_000_001)
+                  assert len(data) <= 2_000_000, 'Response over cap'
+                  value = json.loads(data)
+                  assert isinstance(value, list)
+                  return value
+              except urllib.error.HTTPError as err:
+                  print(f'{table} GET HTTP {err.code}; read probe stopped, no response body recorded.')
+                  raise SystemExit(1)
+              except Exception:
+                  print(f'{table} GET failed or schema differed; no response body recorded.')
+                  raise SystemExit(1)
+          rooms = []
+          for offset in range(0, 2000, 200):
+              page = get('communities', {'select':'id,slug,kind,name,codename,description','order':'name.asc,id.asc','limit':'200','offset':str(offset)})
+              assert len(page) <= 200
+              rooms.extend(page)
+              if len(page) < 200: break
+          ids = [x.get('id') for x in rooms]
+          assert len(ids) == len(set(ids)), 'Duplicate directory IDs'
+          uuid = re.compile(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')
+          numeric = sum(isinstance(x,int) and not isinstance(x,bool) and x>0 for x in ids)
+          uuid_count = sum(isinstance(x,str) and bool(uuid.fullmatch(x)) for x in ids)
+          devices = sum(x.get('kind') == 'device' for x in rooms)
+          topics = sum(x.get('kind') == 'topic' for x in rooms)
+          print(f'Communities HTTP 200: rows={len(rooms)} (cap=2000), device={devices}, topic={topics}, numeric={numeric}, UUID={uuid_count}, other ID={len(ids)-numeric-uuid_count}.')
+          if not rooms:
+              print('No visible public rooms; no room GET attempted.')
+          else:
+              for kind in ('device','topic'):
+                  room = next((x for x in rooms if x.get('kind') == kind and (isinstance(x.get('id'),int) or isinstance(x.get('id'),str) and uuid.fullmatch(x['id']))), None)
+                  if room is None:
+                      print(f'{kind}: no compatible visible room.')
+                      continue
+                  room_id = room['id']
+                  if isinstance(room_id, str):
+                      rows = get('posts', {'select':'id,community_id,title,body,created_at','community_id':'eq.'+room_id,'removed':'eq.false','order':'created_at.desc,id.desc','limit':'30'})
+                  else:
+                      rows = get('post_feed', {'select':'id,community_id,title,body,created_at','community_id':'eq.'+str(room_id),'order':'created_at.desc,id.desc','limit':'30'})
+                  assert len(rows) <= 30 and all(str(r.get('community_id')) == str(room_id) for r in rows), 'Room scope mismatch'
+                  print(f'{kind} room GET HTTP 200: {len(rows)} visible rows (max 30); room scope matched. No contents recorded.')
+          print('Unauthenticated public GET only. No login, OAuth, media, posting, moderation or policy acceptance tested.')
+          PY
