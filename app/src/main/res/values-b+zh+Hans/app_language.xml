@@ -263,4 +263,13 @@
     <string name="join_saved">已保存 PNG。</string>
     <string name="join_limit">请选择 2 至 10 张不同的图片。必要时请使用较小的图片。</string>
     <string name="join_error">无法读取或保存图片。请检查文件后重试。</string>
+    <string name="pw_title">密码生成器</string>
+    <string name="pw_hint">离线生成密码，不保存</string>
+    <string name="pw_details">使用大小写字母和数字，排除 0 和 O 等容易混淆的字符。</string>
+    <string name="pw_length">字符数</string>
+    <string name="pw_symbols">包含特殊符号</string>
+    <string name="pw_notice">60 秒后或离开应用时，密码会自动隐藏。XyperOTA 不会保存或复制密码。</string>
+    <string name="pw_generate">生成并显示</string>
+    <string name="pw_close">关闭并清除</string>
+    <string name="pw_error">无法生成密码，请重试。</string>
 </resources>

@@ -263,4 +263,13 @@
     <string name="join_saved">PNG saved.</string>
     <string name="join_limit">Choose 2–10 different images. Try smaller pictures if needed.</string>
     <string name="join_error">Could not read or save the image. Check the files and try again.</string>
+    <string name="pw_title">Password generator</string>
+    <string name="pw_hint">Make a password offline without saving it</string>
+    <string name="pw_details">Use a mix of uppercase letters, lowercase letters and numbers. Similar characters such as 0 and O are left out.</string>
+    <string name="pw_length">Number of characters</string>
+    <string name="pw_symbols">Include symbols</string>
+    <string name="pw_notice">The password closes after 60 seconds or when you leave the app. XyperOTA never saves or copies it.</string>
+    <string name="pw_generate">Generate and show</string>
+    <string name="pw_close">Close and clear</string>
+    <string name="pw_error">Could not generate a password. Try again.</string>
 </resources>

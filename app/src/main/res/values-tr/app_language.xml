@@ -263,4 +263,13 @@
     <string name="join_saved">PNG kaydedildi.</string>
     <string name="join_limit">2–10 farklı resim seçin. Gerekirse küçük resimler deneyin.</string>
     <string name="join_error">Resim okunamadı veya kaydedilemedi. Dosyaları kontrol edip tekrar deneyin.</string>
+    <string name="pw_title">Parola oluşturucu</string>
+    <string name="pw_hint">Kaydetmeden çevrimdışı parola oluşturun</string>
+    <string name="pw_details">Büyük ve küçük harfler ile rakamlar kullanılır. 0 ve O gibi benzer karakterler kullanılmaz.</string>
+    <string name="pw_length">Karakter sayısı</string>
+    <string name="pw_symbols">Simgeleri dahil et</string>
+    <string name="pw_notice">Parola 60 saniye sonra veya uygulamadan ayrıldığınızda gizlenir. XyperOTA parolayı kaydetmez veya kopyalamaz.</string>
+    <string name="pw_generate">Oluştur ve göster</string>
+    <string name="pw_close">Kapat ve temizle</string>
+    <string name="pw_error">Parola oluşturulamadı. Tekrar deneyin.</string>
 </resources>

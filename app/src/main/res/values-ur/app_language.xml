@@ -263,4 +263,13 @@
     <string name="join_saved">PNG محفوظ ہو گئی۔</string>
     <string name="join_limit">۲ سے ۱۰ مختلف تصاویر چنیں۔ ضرورت ہو تو چھوٹی تصاویر آزمائیں۔</string>
     <string name="join_error">تصویر پڑھی یا محفوظ نہیں ہو سکی۔ فائلیں جانچ کر دوبارہ کوشش کریں۔</string>
+    <string name="pw_title">پاس ورڈ جنریٹر</string>
+    <string name="pw_hint">بغیر محفوظ کیے آف لائن پاس ورڈ بنائیں</string>
+    <string name="pw_details">بڑے اور چھوٹے انگریزی حروف کے ساتھ اعداد بھی شامل ہوتے ہیں۔ 0 اور O جیسے ملتے جلتے حروف اور اعداد شامل نہیں ہوتے۔</string>
+    <string name="pw_length">حروف اور علامات کی تعداد</string>
+    <string name="pw_symbols">خصوصی علامات شامل کریں</string>
+    <string name="pw_notice">پاس ورڈ 60 سیکنڈ بعد یا ایپ چھوڑنے پر چھپ جائے گا۔ XyperOTA اسے محفوظ یا کاپی نہیں کرتی۔</string>
+    <string name="pw_generate">بنائیں اور دکھائیں</string>
+    <string name="pw_close">بند کر کے صاف کریں</string>
+    <string name="pw_error">پاس ورڈ نہیں بن سکا۔ دوبارہ کوشش کریں۔</string>
 </resources>

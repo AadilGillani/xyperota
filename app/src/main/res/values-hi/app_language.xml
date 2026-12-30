@@ -263,4 +263,13 @@
     <string name="join_saved">PNG सहेजी गई।</string>
     <string name="join_limit">२ से १० अलग तस्वीरें चुनें। ज़रूरत पड़ने पर छोटी तस्वीरें आज़माएँ।</string>
     <string name="join_error">तस्वीर पढ़ी या सहेजी नहीं जा सकी। फ़ाइलें जाँचें और फिर कोशिश करें।</string>
+    <string name="pw_title">पासवर्ड जनरेटर</string>
+    <string name="pw_hint">बिना सेव किए ऑफ़लाइन पासवर्ड बनाएँ</string>
+    <string name="pw_details">बड़े और छोटे अंग्रेज़ी अक्षर और अंक शामिल हैं। 0 और O जैसे एक समान दिखने वाले अक्षर और अंक शामिल नहीं हैं।</string>
+    <string name="pw_length">कुल अक्षर और चिह्न</string>
+    <string name="pw_symbols">विशेष चिह्न शामिल करें</string>
+    <string name="pw_notice">60 सेकंड बाद या ऐप छोड़ने पर पासवर्ड हट जाएगा। XyperOTA इसे सेव या कॉपी नहीं करता।</string>
+    <string name="pw_generate">बनाएँ और दिखाएँ</string>
+    <string name="pw_close">बंद करके हटाएँ</string>
+    <string name="pw_error">पासवर्ड नहीं बन पाया। फिर कोशिश करें।</string>
 </resources>

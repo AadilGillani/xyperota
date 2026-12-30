@@ -263,4 +263,13 @@
     <string name="join_saved">تم حفظ PNG.</string>
     <string name="join_limit">اختر من صورتين إلى عشر صور مختلفة. جرّب صورًا أصغر عند الحاجة.</string>
     <string name="join_error">تعذّرت قراءة الصورة أو حفظها. تحقّق من الملفات وحاول مجددًا.</string>
+    <string name="pw_title">مولّد كلمات المرور</string>
+    <string name="pw_hint">أنشئ كلمة مرور دون اتصال أو حفظ</string>
+    <string name="pw_details">تتضمن كلمة المرور أحرفًا كبيرة وصغيرة وأرقامًا، مع استبعاد الرموز المتشابهة مثل 0 وO.</string>
+    <string name="pw_length">عدد المحارف</string>
+    <string name="pw_symbols">إضافة رموز خاصة</string>
+    <string name="pw_notice">تختفي كلمة المرور بعد 60 ثانية أو عند مغادرة التطبيق. لا يحفظها XyperOTA ولا ينسخها.</string>
+    <string name="pw_generate">إنشاء وعرض</string>
+    <string name="pw_close">إغلاق ومسح</string>
+    <string name="pw_error">تعذّر إنشاء كلمة مرور. حاول مجددًا.</string>
 </resources>
