@@ -6,10 +6,11 @@ import org.junit.Test
 class RoomDraftTest {
     private val jpeg = byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte())
     @Test fun draftRoundTripsTextAndAttachment() {
-        val draft = RoomDraft("Test title", "Private body", listOf(jpeg))
+        val draft = RoomDraft("Test title", "Private body", listOf(jpeg), "Bug")
         val decoded = RoomDraftCodec.decode(RoomDraftCodec.encode(draft))
         assertEquals(draft.title, decoded.title)
         assertEquals(draft.body, decoded.body)
+        assertEquals("Bug", decoded.flair)
         assertArrayEquals(jpeg, decoded.images.single())
     }
     @Test fun rejectTooManyOrNonJpeg() {
@@ -22,6 +23,18 @@ class RoomDraftTest {
         assertTrue(key.matches(Regex("[0-9a-f]{64}")))
         assertNotEquals(key, RoomDraftCodec.key("other"))
         assertEquals(key, RoomDraftCodec.key("../local/room"))
+    }
+    @Test fun draftIndexRejectsCrossRoomOrMalformedMetadata() {
+        val summary = LocalDraftSummary("local/android-17", "Android 17", "Question", 2, 100)
+        val key = RoomDraftCodec.key(summary.roomId)
+        val text = LocalDraftIndex.encode(summary)
+        assertEquals(summary, LocalDraftIndex.decode(key, text))
+        assertNull(LocalDraftIndex.decode(RoomDraftCodec.key("local/other"), text))
+        assertNull(LocalDraftIndex.decode(key, "{}"))
+    }
+    @Test fun oldDraftWithoutFlairRemainsReadable() {
+        assertNull(RoomDraftCodec.decode("""{"title":"old","body":"body","images":[]}""".toByteArray()).flair)
+        assertFalse(RoomDraftCodec.valid(RoomDraft(flair="unverified")))
     }
     @Test fun limitsAndNoImplicitPublishing() {
         assertTrue(RoomDraftCodec.valid(RoomDraft()))
