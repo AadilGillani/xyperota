@@ -58,7 +58,7 @@ internal object CommunityCatalog {
     private fun android(version: Int) = make("android-$version", "Android $version", description = "Discuss Android $version features, compatibility, apps and security. Device-specific eligibility varies.")
     private fun hyper(version: Int) = make("hyperos-$version", if (version == 4) "HyperOS 4 · phased rollout / beta" else "HyperOS $version",
         description = "Discuss HyperOS $version builds and experiences. This topic is not an update eligibility promise.")
-    val curated: List<DirectoryGroup> = (
+    private val featured: List<DirectoryGroup> = (
         bundledGroups + listOf(
             device("Xiaomi 13T Pro"), device("Xiaomi 13T"), device("Xiaomi 17 Ultra"),
             device("Redmi Note 14 Pro"), device("Redmi Note 14 Pro 5G"), device("Redmi Note 14"),
@@ -80,16 +80,40 @@ internal object CommunityCatalog {
 
     private fun equivalent(a: DirectoryGroup, b: DirectoryGroup): Boolean {
         if (a.phone != b.phone) return false
-        if (normalize(a.slug) == normalize(b.slug)) return true
-        if (normalize(a.name) == normalize(b.name)) return true
-        return a.phone && !a.codename.isNullOrBlank() && !b.codename.isNullOrBlank() &&
-            a.codename.equals(b.codename, ignoreCase = true)
+        // Distinct known hardware codenames must never collapse because they share a marketed name.
+        if (a.phone && !a.codename.isNullOrBlank() && !b.codename.isNullOrBlank())
+            return a.codename.equals(b.codename, ignoreCase = true)
+        if (normalize(a.slug) == normalize(b.slug) || normalize(a.name) == normalize(b.name)) return true
+        return a.phone && (a.aliases.any { normalize(it) == normalize(b.name) } ||
+            b.aliases.any { normalize(it) == normalize(a.name) })
     }
-    /** Preserve verified server IDs. Add only unmatched local catalog entries, never synthesize a server ID. */
-    fun merge(live: List<DirectoryGroup>): List<DirectoryGroup> {
-        val base = live.distinctBy { it.id }.toMutableList()
-        for (candidate in curated) if (base.none { equivalent(it, candidate) }) base += candidate
-        return base
+    private fun combine(existing: List<DirectoryGroup>, additions: List<DirectoryGroup>): List<DirectoryGroup> {
+        val result = existing.distinctBy { it.id }.toMutableList()
+        for (candidate in additions) {
+            val index = result.indexOfFirst { equivalent(it, candidate) }
+            if (index < 0) result += candidate
+            else {
+                val old = result[index]
+                // Local hints enrich search but cannot replace a confirmed server's ID, slug or name.
+                result[index] = old.copy(
+                    codename = old.codename ?: candidate.codename,
+                    aliases = (old.aliases + candidate.aliases).distinctBy(::normalize)
+                )
+            }
+        }
+        return result
+    }
+    val curated: List<DirectoryGroup> = combine(featured, CommunityDeviceRegistry.groups)
+    /** Preserve verified server IDs. Add unmatched local catalog entries, never synthesize a server ID. */
+    fun merge(live: List<DirectoryGroup>): List<DirectoryGroup> = combine(live, curated)
+
+    fun brandMatches(group: DirectoryGroup, brand: String): Boolean {
+        if (brand == "All") return true
+        if (!group.phone) return false
+        val terms = (listOf(group.name) + group.aliases).map(::normalize)
+        val wanted = normalize(brand)
+        return terms.any { model -> model.startsWith("$wanted ") ||
+            (wanted == "xiaomi" && (model.startsWith("mi ") || model.startsWith("mix "))) }
     }
 
     fun section(group: DirectoryGroup, asOf: YearMonth = YearMonth.now()): HubSection {
