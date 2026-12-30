@@ -54,6 +54,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -372,15 +373,22 @@ fun PostList(
     val prefs = remember { context.applicationContext.getSharedPreferences("community_hidden_posts", Context.MODE_PRIVATE) }
     var hidden by remember(key) { mutableStateOf(HiddenPostPolicy.parse(prefs.getStringSet(key, emptySet()).orEmpty())) }
     var showHidden by remember(key) { mutableStateOf(false) }
+    DisposableEffect(prefs, key) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == key) hidden = HiddenPostPolicy.parse(prefs.getStringSet(key, emptySet()).orEmpty())
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     fun setHidden(next: Set<Long>) {
         hidden = next
         prefs.edit().putStringSet(key, next.map { it.toString() }.toSet()).apply()
     }
-    val posts = remember(feed, sort, flair, reloadKey) { mutableStateListOf<Post>() }
-    var loading by remember(feed, sort, flair, reloadKey) { mutableStateOf(false) }
-    var done by remember(feed, sort, flair, reloadKey) { mutableStateOf(false) }
-    var error by remember(feed, sort, flair, reloadKey) { mutableStateOf<String?>(null) }
-    var offset by remember(feed, sort, flair, reloadKey) { mutableStateOf(0) }
+    val posts = remember(feed, sort, flair, reloadKey, key) { mutableStateListOf<Post>() }
+    var loading by remember(feed, sort, flair, reloadKey, key) { mutableStateOf(false) }
+    var done by remember(feed, sort, flair, reloadKey, key) { mutableStateOf(false) }
+    var error by remember(feed, sort, flair, reloadKey, key) { mutableStateOf<String?>(null) }
+    var offset by remember(feed, sort, flair, reloadKey, key) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
     suspend fun load(reset: Boolean) {
@@ -404,7 +412,7 @@ fun PostList(
         }
     }
 
-    LaunchedEffect(feed, sort, flair, reloadKey) { load(reset = true) }
+    LaunchedEffect(feed, sort, flair, reloadKey, key) { load(reset = true) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp)) {
         item { header() }
