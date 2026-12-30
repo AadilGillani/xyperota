@@ -15,7 +15,8 @@
       "qa/v15-usable-install-check": false,
       "qa/v15-signer-evidence": false,
       "qa/v15-offline-password": false,
-      "qa/v15-application-check": false
+      "qa/v15-application-check": false,
+      "qa/v15-image-codes": false
     }
   }
 }

@@ -272,4 +272,13 @@
     <string name="pw_generate">Oluştur ve göster</string>
     <string name="pw_close">Kapat ve temizle</string>
     <string name="pw_error">Parola oluşturulamadı. Tekrar deneyin.</string>
+    <string name="scan_title">QR ve barkod okuyucu</string>
+    <string name="scan_hint">Görseldeki kodu çevrimdışı oku</string>
+    <string name="scan_help">Tek bir net kod içeren hareketsiz bir görsel seçin. Kod bu cihazda okunur.</string>
+    <string name="scan_choose">Görsel seç</string>
+    <string name="scan_keep">Bu araçtan çıkana kadar son %1$d sonucu sakla</string>
+    <string name="scan_clear">Geçmişi temizle</string>
+    <string name="scan_warning">Yalnızca metin gösterilir. Hiçbir şey otomatik olarak açılmaz.</string>
+    <string name="scan_missing">Okunabilir kod bulunamadı. Daha net bir görsel deneyin.</string>
+    <string name="scan_failed">Görsel okunamadı. Daha küçük bir PNG, JPEG veya WebP deneyin.</string>
 </resources>

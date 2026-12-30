@@ -272,4 +272,13 @@
     <string name="pw_generate">بنائیں اور دکھائیں</string>
     <string name="pw_close">بند کر کے صاف کریں</string>
     <string name="pw_error">پاس ورڈ نہیں بن سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="scan_title">کیو آر اور بارکوڈ ریڈر</string>
+    <string name="scan_hint">تصویر سے کوڈ آف لائن پڑھیں</string>
+    <string name="scan_help">ایسی ساکن تصویر چنیں جس میں ایک واضح کوڈ ہو۔ کوڈ اسی فون پر پڑھا جائے گا۔</string>
+    <string name="scan_choose">تصویر چنیں</string>
+    <string name="scan_keep">اس ٹول سے نکلنے تک آخری %1$d نتائج رکھیں</string>
+    <string name="scan_clear">سابقہ نتائج مٹائیں</string>
+    <string name="scan_warning">صرف متن دکھایا جاتا ہے۔ کچھ خود بخود نہیں کھلتا۔</string>
+    <string name="scan_missing">کوڈ نہیں پڑھا جا سکا۔ زیادہ واضح تصویر آزمائیں۔</string>
+    <string name="scan_failed">تصویر نہیں پڑھی جا سکی۔ چھوٹی PNG، JPEG یا WebP تصویر آزمائیں۔</string>
 </resources>

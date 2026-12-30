@@ -272,4 +272,13 @@
     <string name="pw_generate">Generate and show</string>
     <string name="pw_close">Close and clear</string>
     <string name="pw_error">Could not generate a password. Try again.</string>
+    <string name="scan_title">QR and barcode reader</string>
+    <string name="scan_hint">Read a code from an image offline</string>
+    <string name="scan_help">Choose a still image with one clear code. Decoding happens on this device.</string>
+    <string name="scan_choose">Choose image</string>
+    <string name="scan_keep">Keep the last %1$d results until you leave this tool</string>
+    <string name="scan_clear">Clear history</string>
+    <string name="scan_warning">Text only. Nothing opens automatically.</string>
+    <string name="scan_missing">No readable code found. Try a clearer image.</string>
+    <string name="scan_failed">Could not read the image. Try a smaller PNG, JPEG or WebP.</string>
 </resources>

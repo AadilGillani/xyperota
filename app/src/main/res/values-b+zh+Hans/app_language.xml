@@ -272,4 +272,13 @@
     <string name="pw_generate">生成并显示</string>
     <string name="pw_close">关闭并清除</string>
     <string name="pw_error">无法生成密码，请重试。</string>
+    <string name="scan_title">二维码和条形码识别</string>
+    <string name="scan_hint">离线识别图片中的码</string>
+    <string name="scan_help">请选择一张只含一个清晰二维码或条形码的静态图片。识别过程在本机完成。</string>
+    <string name="scan_choose">选择图片</string>
+    <string name="scan_keep">保留最近 %1$d 条结果，退出此工具后清空</string>
+    <string name="scan_clear">清空历史记录</string>
+    <string name="scan_warning">仅显示文本，不会自动打开任何内容。</string>
+    <string name="scan_missing">未识别到有效的码。请尝试更清晰的图片。</string>
+    <string name="scan_failed">无法读取图片。请尝试较小的 PNG、JPEG 或 WebP 图片。</string>
 </resources>

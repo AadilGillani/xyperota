@@ -272,4 +272,13 @@
     <string name="pw_generate">बनाएँ और दिखाएँ</string>
     <string name="pw_close">बंद करके हटाएँ</string>
     <string name="pw_error">पासवर्ड नहीं बन पाया। फिर कोशिश करें।</string>
+    <string name="scan_title">क्यूआर और बारकोड रीडर</string>
+    <string name="scan_hint">तस्वीर से ऑफ़लाइन कोड पढ़ें</string>
+    <string name="scan_help">एक साफ़ कोड वाली स्थिर तस्वीर चुनें। कोड इसी डिवाइस पर पढ़ा जाएगा।</string>
+    <string name="scan_choose">तस्वीर चुनें</string>
+    <string name="scan_keep">इस टूल से बाहर निकलने तक पिछले %1$d नतीजे रखें</string>
+    <string name="scan_clear">इतिहास मिटाएँ</string>
+    <string name="scan_warning">सिर्फ़ टेक्स्ट दिखेगा। कुछ भी अपने आप नहीं खुलेगा।</string>
+    <string name="scan_missing">कोड नहीं पढ़ा जा सका। ज़्यादा साफ़ तस्वीर आज़माएँ।</string>
+    <string name="scan_failed">तस्वीर नहीं पढ़ी जा सकी। छोटी PNG, JPEG या WebP तस्वीर आज़माएँ।</string>
 </resources>

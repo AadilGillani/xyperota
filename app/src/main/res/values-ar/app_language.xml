@@ -272,4 +272,13 @@
     <string name="pw_generate">إنشاء وعرض</string>
     <string name="pw_close">إغلاق ومسح</string>
     <string name="pw_error">تعذّر إنشاء كلمة مرور. حاول مجددًا.</string>
+    <string name="scan_title">قارئ رموز QR والرموز الشريطية</string>
+    <string name="scan_hint">اقرأ رمزًا من صورة دون اتصال</string>
+    <string name="scan_help">اختر صورة ثابتة فيها رمز واحد واضح. تتم قراءة الرمز على هذا الجهاز.</string>
+    <string name="scan_choose">اختيار صورة</string>
+    <string name="scan_keep">الاحتفاظ بآخر %1$d نتائج حتى مغادرة هذه الأداة</string>
+    <string name="scan_clear">مسح السجل</string>
+    <string name="scan_warning">نص فقط. لن يُفتح أي شيء تلقائيًا.</string>
+    <string name="scan_missing">لم يتم العثور على رمز مقروء. جرب صورة أوضح.</string>
+    <string name="scan_failed">تعذرت قراءة الصورة. جرب صورة أصغر بصيغة PNG أو JPEG أو WebP.</string>
 </resources>
