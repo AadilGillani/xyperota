@@ -49,14 +49,16 @@ internal fun HubDirectory(
     var saved by remember { mutableStateOf(prefs.getStringSet("saved", emptySet()).orEmpty().toSet()) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf(HubSection.ALL.name) }
+    var brand by rememberSaveable { mutableStateOf("All") }
     var compact by rememberSaveable { mutableStateOf(prefs.getBoolean("compact", false)) }
     var composing by rememberSaveable { mutableStateOf(false) }
     val profile by cvm.profile.collectAsState()
     val signedIn by cvm.signedIn.collectAsState()
     val section = HubSection.entries.firstOrNull { it.name == selected } ?: HubSection.ALL
     val groups = remember(rows) { CommunityCatalog.merge(rows) }
-    val visible = remember(groups, section, query, saved, cvm.codename) {
+    val visible = remember(groups, section, query, saved, cvm.codename, brand) {
         CommunityCatalog.filter(groups, section, query, saved, cvm.codename)
+            .filter { if (section in setOf(HubSection.ANDROID, HubSection.HYPEROS, HubSection.TOPICS)) true else CommunityCatalog.brandMatches(it, brand) }
     }
     val canSignIn = SignInOptions.google || SignInOptions.apple || SignInOptions.email || SignInOptions.phone || SignInOptions.usernameOnly
     fun open(group: DirectoryGroup, post: Boolean) {
@@ -116,6 +118,13 @@ internal fun HubDirectory(
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 HubSection.entries.forEach { s ->
                     FilterChip(selected = s == section, onClick = { selected = s.name }, label = { Text(if (s == HubSection.TOPICS) stringResource(R.string.topics) else s.label) })
+                }
+            }
+            if (section !in setOf(HubSection.ANDROID, HubSection.HYPEROS, HubSection.TOPICS)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("All", "Xiaomi", "Redmi", "POCO").forEach { b ->
+                        FilterChip(selected = brand == b, onClick = { brand = b }, label = { Text(if (b == "All") "All brands" else b) })
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
