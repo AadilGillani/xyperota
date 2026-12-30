@@ -56,34 +56,30 @@ jobs:
               except Exception:
                   print(f'{table} GET failed or schema differed; no response body recorded.')
                   raise SystemExit(1)
-          rooms = []
-          for offset in range(0, 2000, 200):
-              page = get('communities', {'select':'id,slug,kind,name,codename,description','order':'name.asc,id.asc','limit':'200','offset':str(offset)})
-              assert len(page) <= 200
-              rooms.extend(page)
-              if len(page) < 200: break
-          ids = [x.get('id') for x in rooms]
-          assert len(ids) == len(set(ids)), 'Duplicate directory IDs'
-          uuid = re.compile(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')
-          numeric = sum(isinstance(x,int) and not isinstance(x,bool) and x>0 for x in ids)
-          uuid_count = sum(isinstance(x,str) and bool(uuid.fullmatch(x)) for x in ids)
-          devices = sum(x.get('kind') == 'device' for x in rooms)
-          topics = sum(x.get('kind') == 'topic' for x in rooms)
-          print(f'Communities HTTP 200: rows={len(rooms)} (cap=2000), device={devices}, topic={topics}, numeric={numeric}, UUID={uuid_count}, other ID={len(ids)-numeric-uuid_count}.')
-          if not rooms:
-              print('No visible public rooms; no room GET attempted.')
-          else:
-              for kind in ('device','topic'):
-                  room = next((x for x in rooms if x.get('kind') == kind and (isinstance(x.get('id'),int) or isinstance(x.get('id'),str) and uuid.fullmatch(x['id']))), None)
-                  if room is None:
-                      print(f'{kind}: no compatible visible room.')
-                      continue
-                  room_id = room['id']
-                  if isinstance(room_id, str):
-                      rows = get('posts', {'select':'id,community_id,title,body,created_at','community_id':'eq.'+room_id,'removed':'eq.false','order':'created_at.desc,id.desc','limit':'30'})
-                  else:
-                      rows = get('post_feed', {'select':'id,community_id,title,body,created_at','community_id':'eq.'+str(room_id),'order':'created_at.desc,id.desc','limit':'30'})
-                  assert len(rows) <= 30 and all(str(r.get('community_id')) == str(room_id) for r in rows), 'Room scope mismatch'
-                  print(f'{kind} room GET HTTP 200: {len(rows)} visible rows (max 30); room scope matched. No contents recorded.')
-          print('Unauthenticated public GET only. No login, OAuth, media, posting, moderation or policy acceptance tested.')
+          # Metadata-only column validation. No posts are read (limit zero).
+          # Do not remove or invent moderation filters to make a feed appear functional.
+          allowed_fields = ('id','community_id','title','body','created_at','removed','is_removed','deleted_at','status','hidden','is_hidden','published','is_published','visibility','image_paths')
+          for field in allowed_fields:
+              request = urllib.request.Request(url + '/rest/v1/posts?' + urllib.parse.urlencode({'select':field,'limit':'0'}), headers=headers, method='GET')
+              try:
+                  with opener.open(request, timeout=15) as response:
+                      raw = response.read(10000)
+                      assert response.status == 200 and json.loads(raw) == []
+                  print(f'Column validation {field}: HTTP200 / zero rows')
+              except urllib.error.HTTPError as err:
+                  if err.code in (401,403):
+                      print(f'Column validation access denied HTTP {err.code}; stop.')
+                      raise SystemExit(1)
+                  code = ''
+                  try:
+                      value = json.loads(err.read(10000))
+                      candidate = value.get('code','')
+                      if isinstance(candidate,str) and re.fullmatch(r'[A-Z0-9]{3,10}', candidate): code = candidate
+                  except Exception: pass
+                  print(f'Column validation {field}: HTTP {err.code}, schema/error code={code or "unknown"}')
+                  if err.code != 400: raise SystemExit(1)
+              except Exception:
+                  print(f'Column validation {field}: unavailable; stop.')
+                  raise SystemExit(1)
+          print('No posts returned, no user data or auth token recorded. Column existence is not a moderation policy.')
           PY
