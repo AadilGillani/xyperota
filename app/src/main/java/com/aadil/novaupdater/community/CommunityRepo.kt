@@ -138,7 +138,13 @@ object CommunityRepo {
             val t = Supa.enc("*${search.trim().replace(",", " ")}*")
             q.append("&or=(name.ilike.$t,codename.ilike.$t,slug.ilike.$t)")
         }
-        return parseCommunities(Supa.select("communities", q.toString()))
+        val result = linkedMapOf<Long, Community>()
+        for (offset in 0 until 2000 step 200) {
+            val page = parseCommunities(Supa.select("communities", "$q&offset=$offset"))
+            page.forEach { result[it.id] = it }
+            if (page.size < 200) break
+        }
+        return result.values.toList()
     }
 
     suspend fun community(id: Long): Community? =
@@ -230,14 +236,29 @@ object CommunityRepo {
         onProgress: (String) -> Unit = {},
     ): Long {
         val s = Supa.session ?: throw Supa.ApiError(401, "Please sign in first")
+        require(communityId > 0 && kind in setOf("post", "question", "update_review"))
+        require(title.trim().length in 3..300 && body.trim().length <= 10000)
+        require(flair == null || flair in FLAIRS)
+        require(build.orEmpty().length <= 60 && images.size <= 4)
+        require(kind != "update_review" || rating in 1..5)
+        val current = myProfile()
+        require(current?.id == s.userId && current.acceptedRules) { "Sign in and accept the community rules first" }
+        fun sameAccount() = check(Supa.session?.userId == s.userId) { "Your account changed. Please reopen the composer." }
+        sameAccount()
+        // Validate and resize all selected attachments before any upload; no partially prepared image set.
+        val prepared = images.mapIndexed { i, uri ->
+            onProgress("Preparing picture ${i + 1} of ${images.size}")
+            prepareImage(context, uri).also { require(it.size in 1..4_500_000) { "A prepared image is too large." } }
+        }
         val paths = ArrayList<String>()
-        images.take(4).forEachIndexed { i, uri ->
-            onProgress("Uploading picture ${i + 1} of ${images.size.coerceAtMost(4)}")
-            val jpeg = prepareImage(context, uri)
+        prepared.forEachIndexed { i, jpeg ->
+            sameAccount()
+            onProgress("Uploading picture ${i + 1} of ${prepared.size}")
             val path = "${s.userId}/${UUID.randomUUID()}.jpg"
             Supa.upload(path, jpeg)
             paths += path
         }
+        sameAccount()
         onProgress("Posting")
         val row = JSONObject()
             .put("community_id", communityId).put("author_id", s.userId).put("kind", kind)
@@ -435,15 +456,18 @@ object CommunityRepo {
             decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        var quality = 85
-        var out: ByteArray
-        do {
-            val bos = ByteArrayOutputStream()
-            bmp.compress(Bitmap.CompressFormat.JPEG, quality, bos)
-            out = bos.toByteArray()
-            quality -= 10
-        } while (out.size > 4_500_000 && quality > 40)
-        out
+        try {
+            var quality = 85
+            var out: ByteArray
+            do {
+                val bos = ByteArrayOutputStream()
+                check(bmp.compress(Bitmap.CompressFormat.JPEG, quality, bos)) { "Couldn't prepare this image" }
+                out = bos.toByteArray()
+                quality -= 10
+            } while (out.size > 4_500_000 && quality > 40)
+            require(out.size in 1..4_500_000) { "Couldn't reduce the image to the upload size limit" }
+            out
+        } finally { bmp.recycle() }
     }
 
     fun decode(bytes: ByteArray): Bitmap? = runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
