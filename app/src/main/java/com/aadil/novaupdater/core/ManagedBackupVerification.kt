@@ -81,9 +81,36 @@ object BackupReadinessLogic {
         return result
     }
 
+    /** Prevent recursive JSON parser exhaustion before constructing untrusted objects. */
+    internal fun requireBoundedJson(text: String) {
+        require(text.length <= MAX_MANIFEST_BYTES)
+        val stack = CharArray(32)
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (ch in text) {
+            if (inString) {
+                if (escaped) escaped = false
+                else if (ch == '\\') escaped = true
+                else if (ch == '"') inString = false
+                else require(ch.code >= 32)
+            } else when (ch) {
+                '"' -> inString = true
+                '{', '[' -> {
+                    require(depth < stack.size) { "Backup manifest nested too deeply." }
+                    stack[depth++] = if (ch == '{') '}' else ']'
+                }
+                '}', ']' -> require(depth > 0 && stack[--depth] == ch)
+                '\'', '/' -> throw IllegalArgumentException("Backup manifest must contain standard JSON.")
+                else -> require(ch.code >= 32 || ch == '\n' || ch == '\r' || ch == '\t')
+            }
+        }
+        require(!inString && !escaped && depth == 0)
+    }
+
     /** Strictly validate the project's own exported backup schema. Ignore no unknown archive entry. */
     fun parseManifest(text: String): VerifiedBackupContent {
-        require(text.length <= MAX_MANIFEST_BYTES)
+        requireBoundedJson(text)
         val root = JSONObject(text)
         require(strictString(root, "format") == "xyperota-apk-backup-v1")
         val sdk = strictNonnegativeInt(root, "deviceSdk")
@@ -225,11 +252,13 @@ class ManagedBackupVerificationRepository(context: Context) {
     suspend fun verify(uri: Uri): BackupVerificationReport = withContext(Dispatchers.IO) {
         val job = currentCoroutineContext()
         val active = { job.ensureActive() }
+        val copyLimit = minOf(BackupReadinessLogic.MAX_ARCHIVE_BYTES, app.cacheDir.usableSpace - 32L * 1024 * 1024)
+        require(copyLimit > 0) { "Not enough temporary space to verify this archive." }
         val local = File.createTempFile("xy-verification-", ".zip", app.cacheDir)
         try {
             val digest = (app.contentResolver.openInputStream(uri) ?: throw IOException("Document is not readable.")).use { input ->
                 local.outputStream().buffered().use { out ->
-                    streamDigest(input, out, BackupReadinessLogic.MAX_ARCHIVE_BYTES, active)
+                    streamDigest(input, out, copyLimit, active)
                 }
             }
             val content = BackupReadinessLogic.verifyZip(local, active)

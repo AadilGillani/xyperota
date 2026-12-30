@@ -37,7 +37,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, xml.etree.ElementTree as ET
           for edition in ('Full', 'Play'):
-              for test, count in (('ManagedEvidenceTest', 19),('ManagedAppsTest',12)):
+              for test, count in (('ManagedEvidenceTest', 20),('ManagedAppsTest',12)):
                   f=pathlib.Path('app/build/test-results/test'+edition+'DebugUnitTest/TEST-com.aadil.novaupdater.core.'+test+'.xml')
                   assert f.is_file(), f
                   root=ET.parse(f).getroot()

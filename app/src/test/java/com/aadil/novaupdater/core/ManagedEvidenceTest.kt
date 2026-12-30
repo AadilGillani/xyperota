@@ -199,4 +199,18 @@ class ManagedEvidenceTest {
             assertThrows(IllegalArgumentException::class.java) { BackupReadinessLogic.trailerEntries(file) }
         } finally { file.delete() }
     }
+
+    @Test fun manifestDepthPreflightRejectsPathologicalNestingAndHandlesQuotedBraces() {
+        val normal = root(app().put("label","Brackets [ ] { } and escaped \" quote / apostrophe '"))
+        assertEquals("com.example", BackupReadinessLogic.parseManifest(normal.toString()).apps.single().pkg)
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupReadinessLogic.requireBoundedJson("[".repeat(33)+"0"+"]".repeat(33))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupReadinessLogic.requireBoundedJson("{\"a\":['bad']}")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BackupReadinessLogic.requireBoundedJson("{\"bad\":[1}")
+        }
+    }
 }
