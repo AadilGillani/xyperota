@@ -313,4 +313,8 @@
     <string name="pt_sialkot">سیالکوٹ</string>
     <string name="pt_sargodha">سرگودھا</string>
     <string name="pt_bannu">بنوں</string>
+    <string name="test_apk_match">فائل اور ورژن GitHub Actions کی ٹیسٹ بلڈ (%1$s) سے ملتے ہیں۔ اس سے فون پر نصب ایپ کے دستخط کی تصدیق نہیں ہوتی۔</string>
+    <string name="test_apk_log">فائل کا ہیش رن %1$s کے اپ لوڈ ریکارڈ سے ملتا ہے۔ اصل APK کا مینی فیسٹ دستیاب نہیں تھا۔ نصب ایپ برقرار رکھیں۔</string>
+    <string name="test_apk_conflict">ہیش ٹیسٹ فائل سے ملتا ہے مگر پیکیج، سائز یا ورژن ریکارڈ سے مختلف ہے۔ نصب ایپ برقرار رکھیں۔</string>
+    <string name="test_apk_unknown">فائل کا ہیش نامعلوم ہے۔ صرف نام یا سائز ملنے سے بلڈ کی شناخت نہیں ہوتی۔</string>
 </resources>

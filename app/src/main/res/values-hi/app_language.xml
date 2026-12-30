@@ -313,4 +313,8 @@
     <string name="pt_sialkot">सियालकोट</string>
     <string name="pt_sargodha">सरगोधा</string>
     <string name="pt_bannu">बन्नू</string>
+    <string name="test_apk_match">फ़ाइल और वर्शन GitHub Actions के टेस्ट बिल्ड (%1$s) से मेल खाते हैं। इससे फ़ोन पर इंस्टॉल ऐप के हस्ताक्षर की पुष्टि नहीं होती।</string>
+    <string name="test_apk_log">फ़ाइल का हैश रन %1$s के अपलोड रिकॉर्ड से मेल खाता है। मूल APK का मैनिफ़ेस्ट उपलब्ध नहीं था। इंस्टॉल किया हुआ ऐप रखें।</string>
+    <string name="test_apk_conflict">हैश टेस्ट फ़ाइल से मेल खाता है लेकिन पैकेज, आकार या वर्शन रिकॉर्ड से अलग है। इंस्टॉल किया हुआ ऐप रखें।</string>
+    <string name="test_apk_unknown">फ़ाइल का हैश अज्ञात है। मिलते हुए नाम या आकार से बिल्ड की पहचान नहीं हो सकती।</string>
 </resources>

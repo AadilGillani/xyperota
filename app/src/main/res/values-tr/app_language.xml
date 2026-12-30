@@ -313,4 +313,8 @@
     <string name="pt_sialkot">Siyalkot</string>
     <string name="pt_sargodha">Sargodha</string>
     <string name="pt_bannu">Bannu</string>
+    <string name="test_apk_match">Dosya ve sürüm GitHub Actions test derlemesiyle (%1$s) eşleşiyor. Bu, telefonda yüklü uygulamayı kimin imzaladığını doğrulamaz.</string>
+    <string name="test_apk_log">Dosya özeti %1$s numaralı çalıştırmanın yükleme kaydıyla eşleşiyor. Referans APK bildirim dosyasına erişilemedi. Yüklü kopyayı koruyun.</string>
+    <string name="test_apk_conflict">Özet bir test dosyasıyla eşleşiyor ancak paket, boyut veya sürüm kayıttan farklı. Yüklü kopyayı koruyun.</string>
+    <string name="test_apk_unknown">Dosya özeti bilinmiyor. Benzer bir ad veya boyut derlemeyi tanımlamaya yetmez.</string>
 </resources>

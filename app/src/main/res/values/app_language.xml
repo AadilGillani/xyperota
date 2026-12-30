@@ -313,4 +313,8 @@
     <string name="pt_sialkot">Sialkot</string>
     <string name="pt_sargodha">Sargodha</string>
     <string name="pt_bannu">Bannu</string>
+    <string name="test_apk_match">File and version match the test build from GitHub Actions (%1$s). This does not confirm the signer on your phone.</string>
+    <string name="test_apk_log">File hash matches the upload log for run %1$s. The reference APK manifest was unavailable. Keep the installed copy.</string>
+    <string name="test_apk_conflict">The hash matches a test file, but its package, size or version differs from the record. Keep the installed copy.</string>
+    <string name="test_apk_unknown">Unknown file hash. A similar name or size cannot identify this build.</string>
 </resources>

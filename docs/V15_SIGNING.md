@@ -6,6 +6,14 @@ Keep the installed app and its data. A generic Android installation error does n
 
 The candidate is built at its exact event commit on `feat/v15-release-candidate`. Do not rerun the old job pinned to Batch 1. Recheck the installed copies and approve only the intended revision. On a run with no phone settings, CI validates the unsigned packages and tests Gradle signing with a temporary fixture. It discards the fixtures. Neither is an owner-signed update.
 
+## Identify a picked test APK in the inspector
+
+On this review branch, choose **Tools → Inspect APK** and select a single XyperOTA APK. The inspector reuses the SHA-256 it already computed while reading the file. A match also requires the same package name, exact byte count, version code and version name. The displayed GitHub Actions run numbers identify the reference uploads. Some runs produced identical bytes. No network request, installation or new permission is involved.
+
+The Full download from run 52101149610 is labelled separately because only its upload log and source version were available for comparison. Unknown files stay unknown. A conflict means the available evidence disagrees. Keep the installed copy. Neither a matching hash nor a familiar filename establishes signing continuity. Check the current signing certificates and version order separately.
+
+The Android table in `TestApkIndex.kt` contains only the APK entries of `scripts/v15_downloads.json`. Update them together. `TestApkIndexTest` checks all records in the four unsigned unit suites, including ZIP exclusions and duplicate uploads.
+
 ## Identify a test download with Python only
 
 This offline check requires Python 3.9+ and the three files `identify_v15.py`, `v15_baseline.py` and `v15_downloads.json` together in `scripts/`. It reads one file or one full file hash. No SDK, phone connection, credentials or APK execution are required. Run from the checkout root.
@@ -15,7 +23,7 @@ python scripts/identify_v15.py "app-full-debug (1).apk"
 python scripts/identify_v15.py --sha256 "FULL_FILE_SHA256_HERE"
 ```
 
-The list covers 12 distinct APK hashes and two ZIPs from seven GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
+The list covers 14 distinct APK hashes and three ZIPs from eight GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
 
 [PR #30 at `258f55b`](https://github.com/AadilGillani/xyperota/actions/runs/52622123236) produced a debug preview. The two manifests identify code 18, with the Full and Play package IDs preserved. Both APKs use the public test certificate. A recognized file is not an upgrade approval. Keep the installed app and its data.
 
