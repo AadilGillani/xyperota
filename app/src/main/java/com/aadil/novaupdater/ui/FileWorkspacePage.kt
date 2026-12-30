@@ -40,6 +40,7 @@ internal data class WorkspaceEditor(
 internal data class WorkspaceZipSelection(val label: String, val uri: Uri, val snapshot: WorkspaceArchive)
 internal data class WorkspaceSearchState(val side: WorkspaceSide, val name: String, val snapshot: WorkspaceTreeSnapshot)
 internal data class WorkspaceCompareState(val leftName: String, val rightName: String, val partial: Boolean, val rows: List<WorkspaceDiffRow>)
+internal data class WorkspaceSqliteState(val name: String, val uri: Uri, val catalog: SqliteCatalog, val preview: SqlitePreview? = null)
 internal data class WorkspaceHexState(val name: String, val snapshot: HexSnapshot)
 internal data class WorkspaceDiffState(val left: String, val right: String, val result: WorkspaceTextDiff)
 internal data class WorkspaceHashComparison(val left: String, val right: String, val a: FileHashes, val b: FileHashes)
@@ -86,6 +87,8 @@ internal fun FileWorkspacePage() {
     var archive by remember { mutableStateOf<WorkspaceZipSelection?>(null) }
     var treeSearch by remember { mutableStateOf<WorkspaceSearchState?>(null) }
     var compare by remember { mutableStateOf<WorkspaceCompareState?>(null) }
+    var pendingSqlite by remember { mutableStateOf<AuditedDocument?>(null) }
+    var sqlite by remember { mutableStateOf<WorkspaceSqliteState?>(null) }
     var hexPreview by remember { mutableStateOf<WorkspaceHexState?>(null) }
     var textDiff by remember { mutableStateOf<WorkspaceDiffState?>(null) }
     var hashComparison by remember { mutableStateOf<WorkspaceHashComparison?>(null) }
@@ -355,6 +358,10 @@ internal fun FileWorkspacePage() {
                                 pending = PendingWrite(WriteKind.MOVE, selected, current, other, active.other(), selected.name)
                             }
                         }
+                        if (!selected.directory && (selected.name.endsWith(".db", true) || selected.name.endsWith(".sqlite", true) ||
+                            selected.name.endsWith(".sqlite3", true) || selected.mime?.contains("sqlite", true) == true)) {
+                            OutlineButton("Inspect standalone SQLite copy", Modifier.fillMaxWidth()) { pendingSqlite = selected }
+                        }
                         if (!selected.directory) OutlineButton("View first 64 KiB in hex", Modifier.fillMaxWidth()) {
                             start("Reading bounded hex preview") {
                                 val job = currentCoroutineContext()
@@ -497,9 +504,36 @@ internal fun FileWorkspacePage() {
         } }
         treeSearch?.let { s -> item { SectionHeader("Folder tree search", color = Nova.Accent); WorkspaceSearchCard(s) { treeSearch = null } } }
         compare?.let { c -> item { SectionHeader("Folder comparison", color = Nova.Accent); WorkspaceCompareCard(c) { compare = null } } }
+        sqlite?.let { state -> item {
+            SectionHeader("SQLite read-only browser", color = Nova.Accent)
+            WorkspaceSqliteCard(state, busy, onClose = { sqlite = null }, onTable = { table ->
+                start("Reading selected table preview") {
+                    val job = currentCoroutineContext()
+                    val result = withContext(Dispatchers.IO) {
+                        WorkspaceSqlite.preview(context, state.uri, state.catalog.bytes, state.catalog.sha256, table) { job.ensureActive() }
+                    }
+                    sqlite = state.copy(preview = result)
+                }
+            })
+        } }
         hexPreview?.let { h -> item { SectionHeader("Hex / ASCII viewer", color = Nova.Accent); WorkspaceHexCard(h) { hexPreview = null } } }
         textDiff?.let { d -> item { SectionHeader("Text comparison", color = Nova.Accent); WorkspaceDiffCard(d) { textDiff = null } } }
         hashComparison?.let { h -> item { SectionHeader("File hash comparison", color = Nova.Accent); WorkspaceHashComparisonCard(h) { hashComparison = null } } }
+    }
+    pendingSqlite?.let { document ->
+        AlertDialog(onDismissRequest = { pendingSqlite = null }, title = { Text("Read-only SQLite snapshot") },
+            text = { Text("Open ${document.name} only if it is your authorized, closed standalone database copy. Do not pick an active app database, a file requiring WAL/SHM sidecars, or a database from an untrusted source. A private temporary copy (max 32 MiB) is read using Android SQLite and removed after each request. No database writes, custom SQL, or uploads. Requires supported Android SQLite safety features.", color = Nova.Text) },
+            confirmButton = { TextButton(onClick = {
+                pendingSqlite = null
+                start("Reading standalone SQLite metadata") {
+                    val job = currentCoroutineContext()
+                    val result = withContext(Dispatchers.IO) {
+                        WorkspaceSqlite.inspect(context, document.uri, document.bytes) { job.ensureActive() }
+                    }
+                    sqlite = WorkspaceSqliteState(document.name, document.uri, result)
+                }
+            }) { Text("Inspect copy") } },
+            dismissButton = { TextButton(onClick = { pendingSqlite = null }) { Text("Cancel") } })
     }
     pendingBatch?.let { action ->
         WorkspaceBatchDialog(action, onCancel = { pendingBatch = null }, onConfirm = { plan -> executeBatch(action, plan) })
