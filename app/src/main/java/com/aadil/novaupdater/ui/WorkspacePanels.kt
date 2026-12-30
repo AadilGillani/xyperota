@@ -1,0 +1,267 @@
+package com.aadil.novaupdater.ui
+
+import android.provider.DocumentsContract
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aadil.novaupdater.core.*
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+internal fun WorkspacePaneCard(
+    modifier: Modifier,
+    side: WorkspaceSide,
+    pane: WorkspacePane,
+    active: WorkspaceSide,
+    busy: Boolean,
+    onActivate: () -> Unit,
+    onPick: () -> Unit,
+    onOpen: (WorkspaceFolder) -> Unit,
+    onUp: () -> Unit,
+    onRefresh: () -> Unit,
+    onSelect: (AuditedDocument?) -> Unit,
+    onBookmark: () -> Unit,
+) {
+    var query by remember(pane.current) { mutableStateOf("") }
+    var sort by remember { mutableStateOf(DocumentSort.NAME) }
+    var foldersOnly by remember { mutableStateOf(false) }
+    var limit by remember(pane.current, query, sort, foldersOnly) { mutableIntStateOf(15) }
+    val list = remember(pane.listing, query, sort, foldersOnly) {
+        DocumentAudit.filter(pane.listing?.files.orEmpty(), query, sort, foldersOnly)
+    }
+    GlassCard(modifier = modifier) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("${side.label} pane${if (side == active) " · Active" else ""}", color = Nova.Text, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            TextButton(onClick = onActivate, enabled = !busy && active != side) { Text("Activate") }
+        }
+        if (!busy) OutlineButton("Choose ${side.label.lowercase()} folder", Modifier.fillMaxWidth(), onClick = onPick)
+        val current = pane.current
+        if (current == null) {
+            Text("No folder selected.", color = Nova.TextDim, fontSize = 12.sp)
+        } else {
+            Text(pane.path.joinToString(" / ") { it.name }, color = Nova.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (WorkspaceDocuments.canCreate(pane.folderDetail)) "Provider reports create access" else "Create access unavailable",
+                color = Nova.TextDim, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onUp, enabled = !busy && pane.path.size > 1) { Text("Up") }
+                TextButton(onClick = onRefresh, enabled = !busy) { Text("Refresh") }
+                TextButton(onClick = onBookmark, enabled = !busy && pane.listing != null) { Text("Bookmark") }
+            }
+            if (pane.listing == null) Text("Listing unavailable. Refresh to continue.", color = Nova.TextDim, fontSize = 12.sp)
+            else {
+                OutlinedTextField(query, { query = it.take(200) }, singleLine = true, label = { Text("Search name / type") },
+                    modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    DocumentSort.entries.forEach { choice ->
+                        FilterChip(selected = sort == choice, onClick = { sort = choice }, label = { Text(choice.label) })
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Folders only", color = Nova.Text, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                    NovaSwitch(foldersOnly, { foldersOnly = it })
+                }
+                Text("${list.size} matching / ${pane.listing.files.size} entries${if (pane.listing.truncated) " · partial listing" else ""}",
+                    color = Nova.TextDim, fontSize = 11.sp)
+                list.take(limit).forEach { file ->
+                    val isSelected = file.id != null && file.id == pane.selected?.id
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).clickable(enabled = !busy) {
+                            if (file.directory) file.id?.let { onOpen(WorkspaceFolder(current.tree, it, file.name)) }
+                            else onSelect(file)
+                        }.padding(vertical = 6.dp)) {
+                            Text("${if (isSelected) "✓ " else ""}${if (file.directory) "Folder: " else ""}${file.name}", color = Nova.Text,
+                                fontSize = 13.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
+                            if (!file.directory) Text(listOfNotNull(file.mime, file.bytes?.let(InspectorLogic::formatBytes)).joinToString(" · ").ifBlank { "Unknown metadata" },
+                                color = Nova.TextDim, fontSize = 11.sp)
+                        }
+                        TextButton(enabled = !busy, onClick = { onSelect(if (isSelected) null else file) }) {
+                            Text(if (isSelected) "Clear" else "Select", fontSize = 11.sp)
+                        }
+                    }
+                    ThinDivider()
+                }
+                if (list.size > limit) OutlineButton("Show next 15", Modifier.fillMaxWidth()) { limit += 15 }
+                pane.selected?.let { file ->
+                    Spacer(Modifier.height(6.dp))
+                    Text("Selected: ${file.name}", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    InfoRow("Provider MIME", file.mime ?: "Unknown")
+                    InfoRow("Size", file.bytes?.let(InspectorLogic::formatBytes) ?: "Unknown")
+                    file.modifiedAt?.let { InfoRow("Modified", DateFormat.getDateTimeInstance().format(Date(it))) }
+                    InfoRow("Rename flag", if (file.flags == null) "Unknown" else if (WorkspaceDocuments.canRename(file)) "Yes" else "No")
+                    InfoRow("Delete flag", if (file.flags == null) "Unknown" else if (WorkspaceDocuments.canDelete(file)) "Yes" else "No")
+                    InfoRow("Write flag", if (file.flags == null) "Unknown" else if (WorkspaceDocuments.hasFlag(file, DocumentsContract.Document.FLAG_SUPPORTS_WRITE)) "Yes" else "No")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WorkspaceEditorCard(editor: WorkspaceEditor, busy: Boolean, destinationName: String?, canSave: Boolean,
+                                 onEdit: (String) -> Unit, onUndo: () -> Unit, onRevert: () -> Unit,
+                                 onClose: () -> Unit, onSave: () -> Unit) {
+    var query by remember(editor.sourceName) { mutableStateOf("") }
+    val byteCount = remember(editor.draft) { editor.draft.toByteArray(Charsets.UTF_8).size }
+    val valid = byteCount <= WorkspaceSafety.MAX_TEXT_BYTES && editor.draft.none { it == '\u0000' }
+    val matches = remember(editor.draft, query) { WorkspaceTextReview.search(editor.draft, query) }
+    GlassCard {
+        Text(editor.sourceName, color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("UTF-8 text working copy. No writes until you review and confirm a new filename. Original file remains unchanged.",
+            color = Nova.TextDim, fontSize = 12.sp)
+        OutlinedTextField(value = editor.draft, onValueChange = { onEdit(it.take(WorkspaceSafety.MAX_TEXT_BYTES)) },
+            modifier = Modifier.fillMaxWidth().height(220.dp), label = { Text("Edit copy") }, textStyle = LocalTextStyle.current.copy(fontFamily = Nova.Mono),
+            enabled = !busy)
+        Text("$byteCount / ${WorkspaceSafety.MAX_TEXT_BYTES} UTF-8 bytes${if (!valid) " · too large or binary" else ""}",
+            color = Nova.TextDim, fontSize = 12.sp)
+        OutlinedTextField(query, { query = it.take(200) }, label = { Text("Find text (case-insensitive)") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth())
+        if (query.isNotBlank()) {
+            Text("${matches.matches} matching lines · first ${matches.linesShown.size} shown", color = Nova.TextDim, fontSize = 12.sp)
+            SelectionContainer {
+                Column {
+                    matches.linesShown.forEach { (line, value) -> Text("$line: $value", color = Nova.Text, fontFamily = Nova.Mono, fontSize = 11.sp) }
+                }
+            }
+        }
+        if (!busy) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onUndo, enabled = editor.previous != null) { Text("Undo last edit") }
+                TextButton(onClick = onRevert, enabled = editor.draft != editor.original) { Text("Revert original") }
+            }
+            if (valid && canSave && destinationName != null) OutlineButton("Review changes and save new copy to $destinationName", Modifier.fillMaxWidth(), onClick = onSave)
+            else Text("Activate a writable folder to save a valid new text copy.", color = Nova.TextDim, fontSize = 12.sp)
+            OutlineButton("Close editor / discard draft", Modifier.fillMaxWidth(), onClick = onClose)
+        }
+    }
+}
+
+@Composable
+internal fun WorkspaceArchiveCard(archive: WorkspaceZipSelection, busy: Boolean, leftName: String?, rightName: String?,
+                                  leftWritable: Boolean, rightWritable: Boolean, onClose: () -> Unit,
+                                  onExtract: (ApkArchiveEntry, WorkspaceSide) -> Unit) {
+    var query by remember(archive) { mutableStateOf("") }
+    var limit by remember(archive, query) { mutableIntStateOf(15) }
+    var selected by remember(archive) { mutableStateOf<ApkArchiveEntry?>(null) }
+    val entries = remember(archive, query) { archive.snapshot.inventory.search(query) }
+    GlassCard {
+        Text(archive.label, color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("Archive SHA-256: ${archive.snapshot.sha256}", color = Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono)
+        Text("Browse metadata only. Selected extraction checks the archive again, verifies path and CRC, caps size and compression ratio, then verifies the new destination file. No overwrite or full-tree extraction.",
+            color = Nova.TextDim, fontSize = 12.sp)
+        Text("${archive.snapshot.inventory.entries.size} indexed entries${if (archive.snapshot.inventory.truncated) " · partial, extraction unavailable" else ""}", color = Nova.TextDim, fontSize = 12.sp)
+        OutlinedTextField(query, { query = it.take(200) }, label = { Text("Search archive path") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth())
+        entries.take(limit).forEach { entry ->
+            Column(Modifier.fillMaxWidth().clickable(enabled = !busy && !entry.directory) { selected = entry }.padding(vertical = 6.dp)) {
+                Text("${if (selected?.ordinal == entry.ordinal) "✓ " else ""}${entry.name}", color = Nova.Text, fontFamily = Nova.Mono, fontSize = 12.sp)
+                Text(if (entry.directory) "Folder" else "${entry.uncompressedBytes?.let(InspectorLogic::formatBytes) ?: "Unknown"} uncompressed",
+                    color = Nova.TextDim, fontSize = 11.sp)
+            }
+        }
+        if (entries.size > limit) OutlineButton("Show next 15", Modifier.fillMaxWidth()) { limit += 15 }
+        val entry = selected
+        if (!busy && !archive.snapshot.inventory.truncated && entry != null &&
+            (entry.uncompressedBytes ?: -1L) in 0L..WorkspaceArchives.MAX_EXTRACT_BYTES) {
+            if (leftWritable && leftName != null) OutlineButton("Review extraction to Left · $leftName", Modifier.fillMaxWidth()) { onExtract(entry, WorkspaceSide.LEFT) }
+            if (rightWritable && rightName != null) OutlineButton("Review extraction to Right · $rightName", Modifier.fillMaxWidth()) { onExtract(entry, WorkspaceSide.RIGHT) }
+        }
+        if (!busy) OutlineButton("Close archive", Modifier.fillMaxWidth(), onClick = onClose)
+    }
+}
+
+@Composable
+internal fun WorkspaceSearchCard(state: WorkspaceSearchState, onClose: () -> Unit) {
+    var query by remember(state) { mutableStateOf("") }
+    var mime by remember(state) { mutableStateOf("") }
+    var days by remember(state) { mutableIntStateOf(0) }
+    var limit by remember(state, query, mime, days) { mutableIntStateOf(30) }
+    val threshold = remember(days) { if (days <= 0) null else System.currentTimeMillis() - days * 86_400_000L }
+    val rows = remember(state, query, mime, days) { WorkspaceTreeScan.search(state.snapshot, query, mime, threshold) }
+    GlassCard {
+        Text("${state.side.label}: ${state.name}", color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("Bounded search of selected tree: max 4 nested folder levels, 40 folders and 3,000 entries. No device-wide indexing.",
+            color = Nova.TextDim, fontSize = 12.sp)
+        if (state.snapshot.partial) Text("Partial scan: some folders may be unavailable or beyond the limits.", color = Nova.Text, fontSize = 12.sp)
+        OutlinedTextField(query, { query = it.take(200) }, label = { Text("Name / relative path") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(mime, { mime = it.take(100) }, label = { Text("MIME type filter") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            listOf(0, 1, 7, 30).forEach { d ->
+                FilterChip(days == d, onClick = { days = d }, label = { Text(if (d == 0) "Any date" else "$d days") })
+            }
+        }
+        Text("${rows.size} matches from ${state.snapshot.entries.size} indexed entries", color = Nova.TextDim, fontSize = 12.sp)
+        SelectionContainer {
+            Column {
+                rows.take(limit).forEach { entry ->
+                    Text(entry.relativePath, color = Nova.Text, fontSize = 12.sp, fontFamily = Nova.Mono, modifier = Modifier.padding(vertical = 3.dp))
+                }
+            }
+        }
+        if (rows.size > limit) OutlineButton("Show next 30", Modifier.fillMaxWidth()) { limit += 30 }
+        OutlineButton("Close search results", Modifier.fillMaxWidth(), onClick = onClose)
+    }
+}
+
+@Composable
+internal fun WorkspaceCompareCard(state: WorkspaceCompareState, onClose: () -> Unit) {
+    var onlyDifferences by remember(state) { mutableStateOf(true) }
+    var limit by remember(state, onlyDifferences) { mutableIntStateOf(30) }
+    val rows = remember(state, onlyDifferences) {
+        if (onlyDifferences) state.rows.filter { it.status != WorkspaceDifference.METADATA_MATCH } else state.rows
+    }
+    GlassCard {
+        Text("Left: ${state.leftName} / Right: ${state.rightName}", color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("Exact relative display paths and provider size/modified metadata. A matching metadata row does not prove identical content; compare selected file hashes separately.",
+            color = Nova.TextDim, fontSize = 12.sp)
+        if (state.partial) Text("One or both scans were partial. Absence in a partial scan is unknown, not declared missing.", color = Nova.Text, fontSize = 12.sp)
+        state.rows.groupingBy { it.status }.eachCount().entries.sortedBy { it.key.ordinal }.forEach { (kind, count) ->
+            InfoRow(kind.label, count.toString())
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Differences and unknowns only", color = Nova.Text, modifier = Modifier.weight(1f))
+            NovaSwitch(onlyDifferences, { onlyDifferences = it })
+        }
+        SelectionContainer {
+            Column {
+                rows.take(limit).forEach { row ->
+                    Text(row.path, color = Nova.Text, fontFamily = Nova.Mono, fontSize = 12.sp)
+                    Text(row.status.label, color = Nova.TextDim, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
+                }
+            }
+        }
+        if (rows.size > limit) OutlineButton("Show next 30", Modifier.fillMaxWidth()) { limit += 30 }
+        OutlineButton("Close folder comparison", Modifier.fillMaxWidth(), onClick = onClose)
+    }
+}
+
+@Composable
+internal fun WorkspaceHashComparisonCard(state: WorkspaceHashComparison, onClose: () -> Unit) {
+    val match = state.a.bytes == state.b.bytes && state.a.sha256 == state.b.sha256 && state.a.sha512 == state.b.sha512
+    GlassCard {
+        Text(if (match) "Same size and cryptographic digests" else "Selected file bytes differ", color = Nova.Text, fontWeight = FontWeight.Bold)
+        SelectionContainer {
+            Column {
+                listOf(state.left to state.a, state.right to state.b).forEach { (name, hashes) ->
+                    Text(name, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text("${hashes.bytes} bytes", color = Nova.TextDim, fontSize = 12.sp)
+                    Text("SHA-256: ${hashes.sha256}", color = Nova.Text, fontFamily = Nova.Mono, fontSize = 12.sp)
+                    Text("SHA-512: ${hashes.sha512}", color = Nova.Text, fontFamily = Nova.Mono, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+        }
+        Text("A digest match compares the observed bytes, not safety or provenance.", color = Nova.TextDim, fontSize = 12.sp)
+        OutlineButton("Clear comparison", Modifier.fillMaxWidth(), onClick = onClose)
+    }
+}
