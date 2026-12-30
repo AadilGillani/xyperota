@@ -297,3 +297,64 @@ internal fun WorkspaceHashComparisonCard(state: WorkspaceHashComparison, onClose
         OutlineButton("Clear comparison", Modifier.fillMaxWidth(), onClick = onClose)
     }
 }
+
+@Composable
+internal fun WorkspaceHexCard(state: WorkspaceHexState, onClose: () -> Unit) {
+    var page by remember(state) { mutableIntStateOf(0) }
+    val totalPages = maxOf(1, (state.snapshot.bytes.size + WorkspaceReadOnly.HEX_PAGE_BYTES - 1) / WorkspaceReadOnly.HEX_PAGE_BYTES)
+    val rows = remember(state, page) { WorkspaceReadOnly.hexPage(state.snapshot, page) }
+    GlassCard {
+        Text(state.name, color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("${state.snapshot.bytes.size} bytes sampled · ${if (state.snapshot.truncated) "prefix only; document is larger" else "complete file"} · read-only.",
+            color = Nova.TextDim, fontSize = 12.sp)
+        Text("Page ${page + 1}/$totalPages", color = Nova.Text, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            TextButton(enabled = page > 0, onClick = { page = 0 }) { Text("First") }
+            TextButton(enabled = page > 0, onClick = { page-- }) { Text("Previous") }
+            TextButton(enabled = page + 1 < totalPages, onClick = { page++ }) { Text("Next") }
+            TextButton(enabled = page + 1 < totalPages, onClick = { page = totalPages - 1 }) { Text("Last") }
+        }
+        SelectionContainer {
+            Column(Modifier.horizontalScroll(rememberScrollState())) {
+                rows.forEach { row ->
+                    Text("%08X  %s  |%s|".format(row.offset, row.hex.padEnd(47), row.ascii), color = Nova.Text,
+                        fontSize = 11.sp, fontFamily = Nova.Mono)
+                }
+            }
+        }
+        OutlineButton("Close hex viewer", Modifier.fillMaxWidth(), onClick = onClose)
+    }
+}
+
+@Composable
+internal fun WorkspaceDiffCard(state: WorkspaceDiffState, onClose: () -> Unit) {
+    var page by remember(state) { mutableIntStateOf(0) }
+    val result = state.result
+    val pageSize = 20
+    val totalPages = maxOf(1, (result.rows.size + pageSize - 1) / pageSize)
+    GlassCard {
+        Text("Left: ${state.left} · ${result.leftBytes} bytes / ${result.leftLines} lines", color = Nova.Text, fontSize = 12.sp)
+        Text("Right: ${state.right} · ${result.rightBytes} bytes / ${result.rightLines} lines", color = Nova.Text, fontSize = 12.sp)
+        Text(if (result.sameBytes) "Identical complete SHA-256 and byte counts" else "Different complete SHA-256 or byte counts", color = Nova.Text, fontWeight = FontWeight.Bold)
+        Text("${result.removed} removed / ${result.added} added lines", color = Nova.Text, fontSize = 12.sp)
+        Text(if (result.exactLineAlignment) "Bounded line alignment; line endings are included in comparison."
+            else "Large text: only unchanged prefix/suffix aligned; middle displayed as replaced, not an exact edit distance.",
+            color = Nova.TextDim, fontSize = 11.sp)
+        if (result.rowsOmitted > 0) Text("${result.rowsOmitted} further changed rows omitted by preview limit.", color = Nova.TextDim, fontSize = 11.sp)
+        Text("Page ${page+1}/$totalPages · each excerpt limited to 400 characters. Files remain unchanged.", color = Nova.TextDim, fontSize = 11.sp)
+        Row {
+            TextButton(enabled = page > 0, onClick = { page-- }) { Text("Previous") }
+            TextButton(enabled = page + 1 < totalPages, onClick = { page++ }) { Text("Next") }
+        }
+        SelectionContainer {
+            Column {
+                result.rows.drop(page * pageSize).take(pageSize).forEach { row ->
+                    Text("${row.kind.mark} ${row.leftLine?.let { "L$it" } ?: row.rightLine?.let { "R$it" }} · ${row.ending}", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    Text(row.text, color = Nova.Text, fontSize = 11.sp, fontFamily = Nova.Mono)
+                    ThinDivider()
+                }
+            }
+        }
+        OutlineButton("Close text comparison", Modifier.fillMaxWidth(), onClick = onClose)
+    }
+}
