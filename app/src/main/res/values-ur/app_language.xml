@@ -236,4 +236,17 @@
     <string name="cv_forget">محفوظ شرح %1$s / %2$s حذف کریں</string>
     <string name="cv_invalid">مقدار اور اکائی کی حد جانچیں۔</string>
     <string name="cv_result">نتیجہ · %1$s %2$s</string>
+    <string name="cl_title">قطب نما اور لیول</string>
+    <string name="cl_hint">مقناطیسی سمت اور سطح کا جھکاؤ</string>
+    <string name="cl_tip">اسکرین اوپر رکھیں۔ نقطہ اونچے کنارے کی طرف جاتا ہے۔ فون سیدھا کرنے کے لیے اسے درمیان میں لائیں۔</string>
+    <string name="cl_paused">پیمائش رکی ہوئی ہے</string>
+    <string name="cl_missing_level">اس فون پر ایکسلرومیٹر دستیاب نہیں۔</string>
+    <string name="cl_wait">فون کو اسکرین اوپر رکھ کر ساکن رکھیں۔</string>
+    <string name="cl_tilt">جھکاؤ · %1$s°</string>
+    <string name="cl_missing_compass">صرف لیول دستیاب ہے۔ مقناطیسی سینسر موجود نہیں۔</string>
+    <string name="cl_weak">سمت واضح نہیں۔ فون ہموار رکھیں اور دھات یا مقناطیس سے دور کریں۔</string>
+    <string name="cl_heading">مقناطیسی سمت · %1$d°</string>
+    <string name="cl_pause">سینسر روکیں</string>
+    <string name="cl_resume">سینسر دوبارہ چلائیں</string>
+    <string name="cl_note">تیر مقناطیسی شمال دکھاتا ہے۔ پیمائش تخمینی ہے۔ مقام کی معلومات استعمال نہیں ہوتیں۔</string>
 </resources>

@@ -236,4 +236,17 @@
     <string name="cv_forget">删除已保存的 %1$s / %2$s 汇率</string>
     <string name="cv_invalid">请检查数值和单位范围。</string>
     <string name="cv_result">结果 · %1$s %2$s</string>
+    <string name="cl_title">指南针与水平仪</string>
+    <string name="cl_hint">磁方位角和表面倾角</string>
+    <string name="cl_tip">屏幕朝上。圆点会移向较高的一侧。让圆点居中即可调平手机。</string>
+    <string name="cl_paused">已暂停测量</string>
+    <string name="cl_missing_level">此设备的加速度计不可用。</string>
+    <string name="cl_wait">请将手机屏幕朝上并保持静止。</string>
+    <string name="cl_tilt">倾角 · %1$s°</string>
+    <string name="cl_missing_compass">仅水平仪可用，磁场传感器不可用。</string>
+    <string name="cl_weak">方位不可靠。请平放手机并远离金属和磁铁。</string>
+    <string name="cl_heading">磁方位角 · %1$d°</string>
+    <string name="cl_pause">暂停传感器</string>
+    <string name="cl_resume">恢复传感器</string>
+    <string name="cl_note">箭头指向磁北。读数仅供参考，不使用位置信息。</string>
 </resources>

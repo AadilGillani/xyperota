@@ -236,4 +236,17 @@
     <string name="cv_forget">Kayıtlı %1$s / %2$s kurunu sil</string>
     <string name="cv_invalid">Değeri ve birim aralığını kontrol edin.</string>
     <string name="cv_result">Sonuç · %1$s %2$s</string>
+    <string name="cl_title">Pusula ve su terazisi</string>
+    <string name="cl_hint">Manyetik yön ve yüzey eğimi</string>
+    <string name="cl_tip">Ekran yukarı baksın. Nokta yüksek kenara kayar. Telefonu düz tutmak için noktayı ortalayın.</string>
+    <string name="cl_paused">Ölçüm duraklatıldı</string>
+    <string name="cl_missing_level">Bu cihazda ivmeölçer kullanılamıyor.</string>
+    <string name="cl_wait">Telefonu ekran yukarı bakacak şekilde sabit tutun.</string>
+    <string name="cl_tilt">Eğim · %1$s°</string>
+    <string name="cl_missing_compass">Yalnız terazi. Manyetik sensör kullanılamıyor.</string>
+    <string name="cl_weak">Yön güvenilir değil. Telefonu düz tutun ve metal ya da mıknatıslardan uzaklaştırın.</string>
+    <string name="cl_heading">Manyetik yön · %1$d°</string>
+    <string name="cl_pause">Sensörleri duraklat</string>
+    <string name="cl_resume">Sensörleri sürdür</string>
+    <string name="cl_note">Ok manyetik kuzeyi gösterir. Ölçümler yaklaşık değerlerdir. Konum bilgisi kullanılmaz.</string>
 </resources>

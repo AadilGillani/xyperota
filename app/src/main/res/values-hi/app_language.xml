@@ -236,4 +236,17 @@
     <string name="cv_forget">सहेजी गई %1$s / %2$s दर हटाएँ</string>
     <string name="cv_invalid">मान और इकाई की सीमा जाँचें।</string>
     <string name="cv_result">परिणाम · %1$s %2$s</string>
+    <string name="cl_title">कंपास और लेवल</string>
+    <string name="cl_hint">चुंबकीय दिशा और सतह का झुकाव</string>
+    <string name="cl_tip">स्क्रीन ऊपर रखें। बिंदु ऊँचे किनारे की ओर जाता है। फ़ोन समतल करने के लिए उसे बीच में लाएँ।</string>
+    <string name="cl_paused">माप रुका है</string>
+    <string name="cl_missing_level">इस डिवाइस पर एक्सेलरोमीटर उपलब्ध नहीं है।</string>
+    <string name="cl_wait">फ़ोन स्थिर रखें और स्क्रीन ऊपर की ओर रखें।</string>
+    <string name="cl_tilt">झुकाव · %1$s°</string>
+    <string name="cl_missing_compass">केवल लेवल। चुंबकीय सेंसर उपलब्ध नहीं है।</string>
+    <string name="cl_weak">दिशा भरोसेमंद नहीं है। फ़ोन समतल रखें और धातु या चुंबक से दूर जाएँ।</string>
+    <string name="cl_heading">चुंबकीय दिशा · %1$d°</string>
+    <string name="cl_pause">सेंसर रोकें</string>
+    <string name="cl_resume">सेंसर फिर चलाएँ</string>
+    <string name="cl_note">तीर चुंबकीय उत्तर दर्शाता है। माप अनुमानित हैं। स्थान की जानकारी इस्तेमाल नहीं होती।</string>
 </resources>

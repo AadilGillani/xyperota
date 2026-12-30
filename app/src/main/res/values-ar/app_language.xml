@@ -236,4 +236,17 @@
     <string name="cv_forget">حذف سعر %1$s / %2$s المحفوظ</string>
     <string name="cv_invalid">تحقّق من القيمة ونطاق الوحدة.</string>
     <string name="cv_result">النتيجة · %1$s %2$s</string>
+    <string name="cl_title">البوصلة وميزان التسوية</string>
+    <string name="cl_hint">الاتجاه المغناطيسي وميل السطح</string>
+    <string name="cl_tip">اجعل الشاشة لأعلى. تتحرك النقطة نحو الحافة الأعلى. ضعها في المنتصف لتسوية الهاتف.</string>
+    <string name="cl_paused">القياس متوقف مؤقتًا</string>
+    <string name="cl_missing_level">مقياس التسارع غير متاح على هذا الجهاز.</string>
+    <string name="cl_wait">ثبّت الهاتف مع توجيه الشاشة لأعلى.</string>
+    <string name="cl_tilt">الميل · %1$s°</string>
+    <string name="cl_missing_compass">الميزان فقط. المستشعر المغناطيسي غير متاح.</string>
+    <string name="cl_weak">الاتجاه غير موثوق. ضع الهاتف أفقيًا وبعيدًا عن المعادن والمغناطيس.</string>
+    <string name="cl_heading">الاتجاه المغناطيسي · %1$d°</string>
+    <string name="cl_pause">إيقاف القياس مؤقتًا</string>
+    <string name="cl_resume">استئناف القياس</string>
+    <string name="cl_note">يشير السهم إلى الشمال المغناطيسي. القياسات تقريبية ولا تُستخدم بيانات الموقع.</string>
 </resources>
