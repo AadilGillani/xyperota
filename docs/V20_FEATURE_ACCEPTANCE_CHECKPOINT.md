@@ -1,9 +1,9 @@
 # 2.0 alpha feature acceptance checkpoint (combined alpha.6 candidate)
 
-The source-backed research registries contain **200 ideas; 100 selected** (50 Communities, 50 Tools). Figures below are ID-level code/acceptance mapping, not total UI capabilities, not 100 completed features and not on-device acceptance. A registry ID is counted once even when multiple implementations touch it. Baseline feature preservation is not counted as delivery. The exact alpha.5 checkpoint at `666b3345` passed both sandbox variants; combined alpha.6 at `e9f01a24` is queued and must pass independently before this becomes a tested candidate.
+The source-backed research registries contain **200 ideas; 100 selected** (50 Communities, 50 Tools). Figures below are ID-level code/acceptance mapping, not total UI capabilities, not 100 completed features and not on-device acceptance. A registry ID is counted once even when multiple implementations touch it. Baseline feature preservation is not counted as delivery. The exact alpha.5 checkpoint at `666b3345` passed both sandbox variants; combined alpha.6 at `e9f01a24` independently **passed** [sandbox CI 52858913037](https://github.com/AadilGillani/xyperota/actions/runs/52858913037), 427/428 JVM cases in each edition, one deliberate live-source skip plus manifest/identity/signature checks.
 
 ## Selected Tools (T001–T050)
-- Core source implementation coverage: **21** — T002, T003, T005, T017, T018, T019, T020, T022, T023, T024, T031, T036, T038, T039, T041, T043, T046, T047, T048, T049, T050. T050 deliberately saves a reviewed new copy rather than overwriting the input. T039/T041/T043/T046/T048/T049/T050 depend on alpha.6 CI, not alpha.5.
+- Core source implementation coverage: **21** — T002, T003, T005, T017, T018, T019, T020, T022, T023, T024, T031, T036, T038, T039, T041, T043, T046, T047, T048, T049, T050. T050 deliberately saves a reviewed new copy rather than overwriting the input. T039/T041/T043/T046/T048/T049/T050 were added to combined alpha.6, now independently built and offline-tested.
 - Partial source coverage: **14** — T001, T004, T006, T010, T016, T021, T027, T029, T030, T033, T034, T035, T040, T042. T027/T029/T030 use actual Android public settings/launcher, not shortcut or hostname enumeration. T033 is verified original split-APK backup and readiness metadata, not restore/install eligibility. T042 single-file copy/move only (batch pending). 
 - Remaining selected Tools: **15** pending.
 - See [tool matrix](V20_TOOLS_IMPLEMENTATION_MATRIX.md), [managed apps](V20_MANAGED_APPS.md) for limitations, and T067 reserve selected package metadata JSON (not counted among selected 50).
@@ -16,3 +16,5 @@ The source-backed research registries contain **200 ideas; 100 selected** (50 Co
 
 ## Combined count
 29 registry IDs have core source implementations, 30 have partial/gated source coverage, 41 remain pending or baseline only. Thus **59/100 selected IDs materially addressed in source**, not 59 fully accepted or 100 shipped. For exact verified artifact release and tests see [AI_HANDOFF](AI_HANDOFF.md). Actual Android device, storage provider, account/server/auth, UI/accessibility and production signer acceptance remain outstanding.
+
+Alpha.7 candidate `1d2d056a` additionally integrates reviewed multi-selection/batch copy/move and dry-run rename (T042/T044/T045), 7 tests; **pending independent CI**. Counts above apply to verified alpha.6 only.
