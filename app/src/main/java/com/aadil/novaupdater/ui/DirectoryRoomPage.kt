@@ -1,5 +1,6 @@
 package com.aadil.novaupdater.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -108,7 +109,7 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             post.imagePaths.take(4).forEach { path ->
                                 val url = Supa.publicImage(path)
-                                RemoteImage(url, { CommunityImages.load(context, it) }, Modifier.weight(1f).height(88.dp), onClick = { nav.open(CPage.Image(url)) })
+                                RemoteImage(url, { CommunityImages.load(context, it) }, Modifier.weight(1f).height(88.dp).clickable { nav.open(CPage.Image(url)) })
                             }
                         }
                     }
