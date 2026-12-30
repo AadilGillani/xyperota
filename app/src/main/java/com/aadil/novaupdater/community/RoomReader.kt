@@ -3,7 +3,8 @@ package com.aadil.novaupdater.community
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 
-internal data class RoomPost(val id: String, val title: String, val body: String, val date: String)
+internal data class RoomPost(val id: String, val title: String, val body: String, val date: String,
+                             val imagePaths: List<String> = emptyList())
 
 internal sealed interface RoomRead {
     data object Loading : RoomRead
@@ -19,12 +20,14 @@ private val uuid = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 internal suspend fun loadRoom(
     directory: Directory.Browse,
     id: String,
+    verifiedMedia: Boolean = false,
     read: suspend (String) -> JSONArray = { Supa.select("posts", it) },
 ): RoomRead {
     if (directory.failure != null || id.startsWith("local/")) return RoomRead.Local
     if (!uuid.matches(id) || directory.rows.singleOrNull { it.id == id } == null) return RoomRead.Unavailable
     return try {
-        val json = read("select=id,community_id,title,body,created_at&community_id=eq.$id" +
+        val extra = if (verifiedMedia) ",image_paths" else ""
+        val json = read("select=id,community_id,title,body,created_at$extra&community_id=eq.$id" +
             "&removed=eq.false&order=created_at.desc,id.desc&limit=30")
         require(json.length() <= 30)
         val posts = List(json.length()) { index ->
@@ -37,7 +40,18 @@ internal suspend fun loadRoom(
             val date = item.get("created_at") as String
             val body = if (item.isNull("body")) "" else item.get("body") as String
             require(title.isNotBlank() && title.length <= 600 && body.length <= 20000 && date.length <= 64)
-            RoomPost(postId.toString(), title, body, date.take(10))
+            val imagePaths = if (verifiedMedia) {
+                val paths = item.getJSONArray("image_paths")
+                require(paths.length() <= 4)
+                List(paths.length()) { i ->
+                    val path = paths.getString(i)
+                    val parts = path.split('/')
+                    require(parts.size == 2 && uuid.matches(parts[0]) && parts[1].endsWith(".jpg") &&
+                        uuid.matches(parts[1].removeSuffix(".jpg")))
+                    path
+                }.also { require(it.distinct().size == it.size) }
+            } else emptyList()
+            RoomPost(postId.toString(), title, body, date.take(10), imagePaths)
         }
         require(posts.distinctBy { it.id }.size == posts.size)
         RoomRead.Ready(posts)
