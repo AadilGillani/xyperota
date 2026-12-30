@@ -28,12 +28,25 @@ internal suspend fun loadRoom(
     if (!uuid.matches(id) || directory.rows.singleOrNull { it.id == id } == null) return RoomRead.Unavailable
     return try {
         val extra = if (verifiedMedia) ",image_paths" else ""
-        val json = read("select=id,community_id,title,body,created_at$extra&community_id=eq.$id" +
-            "&removed=eq.false&order=created_at.desc,id.desc&limit=30")
+        // Numeric/legacy removed flag and the observed UUID is_deleted flag are distinct
+        // contracts. Only retry the known undefined-column error, never an auth/policy failure.
+        var deletionSchema = false
+        val scope = "&community_id=eq.$id"
+        val order = "&order=created_at.desc,id.desc&limit=30"
+        val json = try {
+            read("select=id,community_id,title,body,created_at$extra" + scope + "&removed=eq.false" + order)
+        } catch (e: Supa.ApiError) {
+            if (e.status != 400 || e.authCode != "42703" || e.endsSession()) throw e
+            deletionSchema = true
+            read("select=id,community_id,title,body,created_at,is_deleted$extra" + scope + "&is_deleted=eq.false" + order)
+        }
         require(json.length() <= 30)
         val posts = List(json.length()) { index ->
             val item = json.getJSONObject(index)
             require(item.get("community_id") == id)
+            // Explicit boolean false is required for the alternate schema; never display a
+            // returned deleted/unknown row even if a server ignored the requested filter.
+            if (deletionSchema) require(item.opt("is_deleted") == false)
             val postId = item.get("id")
             require(postId is String || postId is Int || postId is Long)
             require(postId.toString().isNotBlank())
