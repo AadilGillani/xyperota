@@ -1,0 +1,50 @@
+# XyperOTA 2.0 tooling implementation matrix
+
+Source registry: [V20_TOOLS_RESEARCH_100.md (research commit)](https://github.com/AadilGillani/xyperota/blob/24097243ef36f69791f778ea37fa88b6399553ce/docs/V20_TOOLS_RESEARCH_100.md). This matrix distinguishes implemented demonstrations from complete acceptance. **Alpha.2 CI** at `3cff13c` passed both sandbox builds, including 23 new tool cases in each variant ([run 52856090551](https://github.com/AadilGillani/xyperota/actions/runs/52856090551)). Phase 2 changes below require their own integrated CI and phone verification.
+
+| T-ID | Status | Evidence / remaining acceptance gap |
+|---|---|---|
+| T001 | Partial alpha.2 | Live voltage, instantaneous/average current, remaining charge/energy; units and source/unsupported label. Explicit sample timestamp not shown yet. |
+| T002 | Implemented alpha.2 | Android plug source AC/USB/wireless/dock/unplugged/unknown; no cable-protocol inference. |
+| T003 | Implemented alpha.2 | Android charging-only time-to-full, unknown for unsupported/negative values. |
+| T004 | Partial alpha.2 | Capacity-driver SOH/full-design vs Android condition labelled; no side-by-side conflicting source/timestamp comparison yet. |
+| T005 | Implemented alpha.2 | User-picked report TXT/ZIP local bounded stream; no extraction/upload. |
+| T006 | Partial alpha.2 | Numeric allowlist from recognized Battery Service and explicit driver paths; units and snapshot source, ambiguous fields ignored. Detailed field-specific raw context intentionally omitted for privacy. |
+| T007–T009 | Pending | Sanitized battery export, cross-source comparison and charging-session detail still planned. |
+| T010 | Partial alpha.2 | Local history recording toggle, count/temperature summary and delete; missing-interval/retention controls incomplete. |
+| T011–T015 | Pending | Evidence trend, charger sessions, thermal headroom, capability matrix and battery CSV. |
+| T016 | Partial alpha.2 | Read-only Android PackageManager manifest metadata; no independent binary XML intent-filter parser. |
+| T017 | Phase 2 implemented | Component type/name, export/enabled flags, process, provider/permission, direct boot and split name; no launch. |
+| T018 | Phase 2 implemented | Filter by export, declared permission, type and text; no vulnerability inference. |
+| T019 | Implemented alpha.2 | Provider authority, read/write protection and URI flags; no content access. |
+| T020 | Phase 2 implemented | Required vs optional feature + Android reported support; named required version and reported GL ES; unknown distinct. |
+| T021 | Phase 2 partial | Resolved framework shared-library filenames when Android exposes them; not a full required/optional declaration parser. |
+| T022 | Phase 2 implemented | Debug, backup, test-only, has-code, cleartext, RTL and extract-native-libs flags; no change to flags. |
+| T023 | Phase 2 implemented | Android installer/initiator/originating package/source enum and update owner when supported; null/unspecified not evidence of risk. |
+| T024 | Implemented alpha.2 | First installation and last update reported by Android; no invented history. |
+| T025–T029 | Pending | Global component finder, intent filters, links/default handler/shortcut features not completed. |
+| T030 | Partial alpha.2 | Opens official App info for a selected installed app. Other settings routes pending. |
+| T031 | Phase 2 implemented | Base and split revision evidence; mismatched arrays yield unknown revisions, not guessed associations. |
+| T032–T033 | Pending | Inventory tags and actual backup/restore readiness. |
+| T034 | Partial alpha.2 | Bounded picked APK central-directory browser; split configuration details not complete. |
+| T035 | Phase 2 partial | One selected entry exact digests + same path in second chosen APK/ZIP, first APK revalidated SHA-256; no exhaustive archive diff. |
+| T036 | Phase 2 implemented | Android-exposed public X.509 subject/issuer, dates, key and cert algorithms, SHA-256, user-picked local PEM bundle and JSON evidence. No private keys or CA-trust claim. |
+| T037 | Pending | Cryptographic v1/v2/v3 signature-scheme verifier not added. |
+| T038 | Phase 2 implemented | Indexed code/resources/assets/libs/manifest/metadata category counts and compressed/uncompressed sizes, unknown/overflow explicit; not installed footprint. |
+| T039–T040 | Pending | Two-folder workspace/bookmarks planned. |
+| T041 | Partial alpha.2 | User-selected document name/MIME/size/modified; provider flags not surfaced yet. |
+| T042–T045 | Pending | Copy/move/create/rename/multiselect/batch rename not added. |
+| T046 | Partial alpha.2 | Current-folder name/MIME search only; recursive bounded selected-tree search and date filtering pending. |
+| T047 | Implemented alpha.2 | Bounded exact SHA-256/SHA-512/MD5 (legacy) byte hashes and expected digest match. |
+| T048 | Pending | Folder metadata comparison not yet added. |
+| T049 | Partial alpha.2 | APK archive preview only; no extraction operation. |
+| T050 | Partial alpha.2 | Bounded UTF-8 preview; no document editing or writeback. |
+
+Reserve T051–T100 are research candidates unless subsequently documented here. **No claim that all 50 selected or 100 total tools are implemented.** All measurements and declarations remain Android/driver/provider evidence; no database, production-signing, OAuth registration, broad package visibility, root or unsafe write access added.
+
+## Source credit / license integrity
+
+App Manager by MuntashirAkon: https://github.com/MuntashirAkon/AppManager (GPL; independently implemented feature ideas only).
+MT Manager: https://mt.cc/releases/ (proprietary; independently implemented file/archive/inspection concepts only).
+MemeOS Enhancer: https://play.google.com/store/apps/details?id=en.hyperosdownloader (battery diagnostics inspiration; no proprietary health algorithm copied).
+Primary APIs: Android [BatteryManager](https://developer.android.com/reference/android/os/BatteryManager), [Bugreport](https://developer.android.com/studio/debug/bug-report), [PackageInfo](https://developer.android.com/reference/android/content/pm/PackageInfo), [ApplicationInfo](https://developer.android.com/reference/android/content/pm/ApplicationInfo), [InstallSourceInfo](https://developer.android.com/reference/android/content/pm/InstallSourceInfo), [ComponentInfo](https://developer.android.com/reference/android/content/pm/ComponentInfo), [PackageManager](https://developer.android.com/reference/android/content/pm/PackageManager), [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files). No source, resources, private keys, VIP rights bypass or proprietary assets copied. The only certificate test fixture is a locally generated public self-signed certificate.
