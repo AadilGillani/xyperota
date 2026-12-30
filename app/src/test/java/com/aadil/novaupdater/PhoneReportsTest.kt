@@ -57,6 +57,19 @@ class PhoneReportsTest {
         assertFalse(candidate.copy(error = "offline").hasUpdate)
         assertFalse(candidate.copy(app = status.app.copy(versionName = "unknown")).hasUpdate)
     }
+    @Test fun userLinksAcceptOnlyRealAppPages() {
+        assertEquals("/apk/acme/test/", AppCoverage.userLink("https://www.apkmirror.com/apk/acme/test"))
+        assertEquals("/apk/acme/test/", AppCoverage.userLink("https://apkmirror.com/apk/acme/test/?ref=copy"))
+        for (value in listOf(
+            "https://fake-apkmirror.com/apk/acme/test/",
+            "https://evil.test/apkmirror.com/apk/acme/test/",
+            "https://www.apkmirror.com@evil.test/apk/acme/test/",
+            "https://www.apkmirror.com:444/apk/acme/test/",
+            "http://www.apkmirror.com/apk/acme/test/",
+            "https://www.apkmirror.com/apk/acme/test/release/",
+            "https://www.apkmirror.com/apk/acme/%2e%2e/"
+        )) assertNull(value, AppCoverage.userLink(value))
+    }
     @Test fun linksStayWithinFeed() {
         val p = "/apk/acme/test/"
         assertTrue(AppCoverage.feedLink(p, "https://www.apkmirror.com${p}release/"))
