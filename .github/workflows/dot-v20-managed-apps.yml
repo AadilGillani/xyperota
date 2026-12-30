@@ -1,0 +1,39 @@
+name: Managed app workspace isolated sandbox checks
+on:
+  push:
+    branches: [dot/v20-managed-apps]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LIVE: '0'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          cache-read-only: true
+      - name: Build and run sandbox tests (Full and Play)
+        run: |
+          set -euo pipefail
+          bash gradlew --no-daemon -PxyVersionCode=21 -PxyAlphaPreview=true -PxyDebugSandbox=true -PxyReleaseSigning=false :app:testFullDebugUnitTest :app:testPlayDebugUnitTest
+      - name: Confirm all managed-app fixtures executed
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          for edition in ('Full', 'Play'):
+              f=pathlib.Path('app/build/test-results/test'+edition+'DebugUnitTest/TEST-com.aadil.novaupdater.core.ManagedAppsTest.xml')
+              assert f.is_file(), f
+              root=ET.parse(f).getroot()
+              assert int(root.get('tests', '0')) == 12, f
+              assert int(root.get('failures', '0')) == int(root.get('errors', '0')) == int(root.get('skipped', '0')) == 0, f
+              print(edition, '12 managed app fixtures passed')
+          PY
