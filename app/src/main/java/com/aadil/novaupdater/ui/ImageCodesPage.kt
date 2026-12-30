@@ -110,7 +110,7 @@ internal fun ImageCodesPage() {
     }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.scan_help))
+        Text(stringResource(R.string.scan_help), color = Nova.Text)
         Button(enabled = task == null, onClick = {
             try {
                 choose.launch(arrayOf("image/png", "image/jpeg", "image/webp"))
@@ -122,14 +122,15 @@ internal fun ImageCodesPage() {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             TextButton(onClick = { task?.cancel() }) { Text(stringResource(android.R.string.cancel)) }
         }
-        message?.let { Text(stringResource(it)) }
+        message?.let { Text(stringResource(it), color = Nova.Text) }
         Row(Modifier.fillMaxWidth().toggleable(value = keep, role = Role.Switch, onValueChange = {
             keep = it
             if (!it) history = emptyList()
         }).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = keep, onCheckedChange = null)
+            NovaSwitch(checked = keep, onCheckedChange = null)
             Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.scan_keep, ImageCodes.HISTORY_LIMIT))
+            Text(stringResource(R.string.scan_keep, ImageCodes.HISTORY_LIMIT), color = Nova.Text,
+                modifier = Modifier.weight(1f))
         }
         if (history.isNotEmpty()) {
             TextButton(onClick = { history = emptyList() }) { Text(stringResource(R.string.scan_clear)) }
