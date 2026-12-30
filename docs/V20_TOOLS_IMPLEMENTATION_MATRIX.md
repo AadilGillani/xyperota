@@ -44,6 +44,9 @@ Source registry: [V20_TOOLS_RESEARCH_100.md (research commit)](https://github.co
 | T049 | Phase 2 implemented | ZIP/APK inventory from selected file, verify source SHA again, user-reviewed single regular entry extraction to selected destination; reject traversal, duplicate name, CRC/size/ratio failures; verified readback, no overwrite or bulk extraction. |
 | T050 | Phase 2 implemented (new-copy only) | Strict bounded UTF-8 text editing, find within lines, undo last/revert, bounded change preview, explicitly save a NEW verified copy; existing document is never overwritten. |
 
+| T071 | Phase 4 implemented | Read-only first 64 KiB hex + ASCII view with byte offsets, 256-byte paged navigation, explicit complete/prefix status. No binary writes. |
+| Extra MT-style text diff | Phase 4 implemented | Independently read two chosen UTF-8 files up to 64 KiB each, compare full byte SHA-256 and bounded changed line alignment including line-ending evidence. Fallback explicitly marks replaced middle; no writes. |
+
 Reserve T051–T100 are research candidates unless subsequently documented here. **No claim that all 50 selected or 100 total tools are implemented.** All measurements and declarations remain Android/driver/provider evidence; no database, production-signing, OAuth registration, broad package visibility, root or unrestricted write access added. Scoped file workspace write actions always require the user's selected folder and an explicit in-app confirmation.
 
 ## Source credit / license integrity

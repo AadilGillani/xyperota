@@ -287,6 +287,13 @@ object WorkspaceDocuments {
             ?: throw IllegalArgumentException("Cannot open document")
     }
 
+    fun readHex(resolver: ContentResolver, document: AuditedDocument, checkpoint: () -> Unit): HexSnapshot {
+        val source = fresh(resolver, document)
+        require(!source.directory) { "Select a regular document" }
+        return resolver.openInputStream(source.uri)?.use { WorkspaceReadOnly.hexPreview(it, checkpoint) }
+            ?: throw IllegalArgumentException("Cannot read document")
+    }
+
     /** Save a reviewed new copy. Never truncate, overwrite or rename the original document. */
     fun saveTextCopy(resolver: ContentResolver, destination: WorkspaceFolder, name: String, text: String,
                      checkpoint: () -> Unit): WorkspaceCopyResult {
