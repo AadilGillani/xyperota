@@ -47,6 +47,12 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
     var busy by remember { mutableStateOf(true) }
     var status by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var confirmPublish by remember { mutableStateOf(false) }
+    val directory by cvm.directory.collectAsState()
+    val active by cvm.signedIn.collectAsState()
+    val user = if (active) Supa.session?.userId else null
+    var liveAllowed by remember(id, directory, user) { mutableStateOf(false) }
+    LaunchedEffect(id, directory, user) { liveAllowed = UuidRoomPublisher.available(directory, id) }
     var loaded by rememberSaveable(id) { mutableStateOf(false) }
     LaunchedEffect(id) {
         try {
@@ -75,13 +81,16 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
             }
         }
     }
-    FullPage("New post · private draft", { nav.back() }) {
+    FullPage(if (liveAllowed) "New post" else "New post · private draft", { nav.back() }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassCard {
                 Text(roomName, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text("Local draft only · not submitted", color = Nova.Amber, fontWeight = FontWeight.SemiBold)
-                Text("The current room or account does not have a verified publishing path. Text and pictures saved here stay in this app's private storage; they are not visible to other members.", color = Nova.TextDim, fontSize = 13.sp)
+                Text(if (liveAllowed) "Live publishing available · draft not submitted" else "Local draft only · not submitted",
+                    color = if (liveAllowed) Nova.Green else Nova.Amber, fontWeight = FontWeight.SemiBold)
+                Text(if (liveAllowed) "Save a local draft, or explicitly publish to this verified live room. Published text and pictures are visible under its server rules."
+                     else "The current room or account does not have a verified publishing path. Text and pictures saved here stay in this app's private storage; they are not visible to other members.",
+                     color = Nova.TextDim, fontSize = 13.sp)
             }
             OutlinedTextField(title, { title = it.take(300) }, label = { Text("Post title") }, modifier = Modifier.fillMaxWidth(), enabled = !busy,
                 supportingText = { Text("${title.length}/300") })
@@ -128,6 +137,29 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
                     finally { busy = false }
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Working…" else "Save private draft") }
+            if (liveAllowed) {
+                Button(enabled = !busy && UuidRoomPublisher.validPublish(RoomDraft(title, body, images.toList())),
+                    onClick = { confirmPublish = true }, modifier = Modifier.fillMaxWidth()) { Text("Publish to live community") }
+            }
+            if (confirmPublish) AlertDialog(onDismissRequest = { confirmPublish = false },
+                title = { Text("Publish to $roomName?") },
+                text = { Text("The title, text and ${images.size} prepared pictures will be submitted to the live community under your signed-in account.") },
+                confirmButton = { TextButton(onClick = {
+                    confirmPublish = false; busy = true; status = "Checking account and room"
+                    scope.launch {
+                        val draft = RoomDraft(title, body, images.toList())
+                        try {
+                            store.save(id, draft)
+                            val post = UuidRoomPublisher.publish(directory, id, draft) { status = it }
+                            // Receipt already confirmed. Cleanup failure must never invite another publish.
+                            try { store.delete(id) } catch (_: Exception) { }
+                            cvm.say("Published to this room · $post. Refresh to see your post.")
+                            nav.back()
+                        } catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { status = "The server did not confirm publication. Draft kept; check the room before retrying. " + (e.message?.take(140) ?: "") }
+                        finally { busy = false }
+                    }
+                }) { Text("Publish") } }, dismissButton = { TextButton(onClick = { confirmPublish = false }) { Text("Cancel") } })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = !busy && (title.isNotBlank() || body.isNotBlank()), onClick = {
                     context.getSystemService(ClipboardManager::class.java)
