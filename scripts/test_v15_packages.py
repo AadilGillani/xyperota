@@ -74,6 +74,48 @@ class ManifestPair(unittest.TestCase):
         self.both(lambda r: r.find("uses-permission").set(A + "maxSdkVersion", "29"),
                   sdk=True, permitted=True)
 
+    def test_full_installer_and_inventory_cannot_be_capped(self):
+        for debug in (False, True):
+            for name in packages.FULL_ONLY:
+                for cap in ("27", "34", "35"):
+                    with self.subTest(debug=debug, name=name, cap=cap):
+                        full = fixture(True, debug)
+                        node = next(n for n in full.findall("uses-permission") if n.get(A + "name") == name)
+                        node.set(A + "maxSdkVersion", cap)
+                        with self.assertRaises(ValueError):
+                            packages.check_pair(full, fixture(False, debug), debug)
+
+    def test_full_permissions_cannot_repeat_between_sdk_tags(self):
+        for tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
+            for name in packages.FULL_ONLY:
+                with self.subTest(tag=tag, name=name):
+                    full = fixture(True, False)
+                    ET.SubElement(full, tag, {A + "name": name})
+                    with self.assertRaises(ValueError):
+                        packages.check_pair(full, fixture(False, False), False)
+
+    def test_play_rejects_even_a_capped_full_permission(self):
+        for tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
+            play = fixture(False, False)
+            ET.SubElement(play, tag, {A + "name": "android.permission.REQUEST_INSTALL_PACKAGES",
+                                     A + "maxSdkVersion": "27"})
+            with self.assertRaises(ValueError):
+                packages.check_pair(fixture(True, False), play, False)
+
+    def test_enabled_application_required(self):
+        self.both(lambda r: r.find("application").set(A + "enabled", "false"))
+        self.both(lambda r: r.find("application").set(A + "enabled", "true"), permitted=True)
+
+    def test_install_receiver_must_be_enabled(self):
+        for debug in (False, True):
+            full, play = fixture(True, debug), fixture(False, debug)
+            receiver = full.find("application/receiver")
+            receiver.set(A + "enabled", "false")
+            with self.assertRaises(ValueError):
+                packages.check_pair(full, play, debug)
+            receiver.set(A + "enabled", "true")
+            packages.check_pair(full, play, debug)
+
     def test_missing_or_changed_range(self):
         self.both(lambda r: r.remove(r.find("uses-sdk")), sdk=True)
         for field in ("minSdkVersion", "targetSdkVersion"):

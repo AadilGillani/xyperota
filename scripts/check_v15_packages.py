@@ -43,12 +43,20 @@ def check_edition(root, full, debug):
     require(app.get(ANDROID + "debuggable", "false") == str(debug).lower(), f"{pkg} debug flag")
     for flag in ("isSplitRequired", "testOnly"):
         require(app.get(ANDROID + flag, "false") == "false", f"{pkg} {flag}")
-    requested = {node.get(ANDROID + "name") for node in root
-                 if node.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")}
-    require(requested & FULL_ONLY == (FULL_ONLY if full else set()), f"{pkg} installer or inventory permission")
+    require(app.get(ANDROID + "enabled", "true") == "true", f"{pkg} application disabled")
+    # Full needs both capabilities across its entire supported range. A set of names
+    # alone would hide a duplicate or a permission that expires before minSdk.
+    capabilities = [node for node in root
+                    if node.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")
+                    and node.get(ANDROID + "name") in FULL_ONLY]
+    require(len(capabilities) == (len(FULL_ONLY) if full else 0)
+            and {n.get(ANDROID + "name") for n in capabilities} == (FULL_ONLY if full else set())
+            and all(ANDROID + "maxSdkVersion" not in n.attrib for n in capabilities),
+            f"{pkg} installer or inventory permission")
     receivers = [r for r in app.findall("receiver") if r.get(ANDROID + "name") == RECEIVER]
-    require(len(receivers) == int(full) and all(r.get(ANDROID + "exported") == "false" for r in receivers),
-            f"{pkg} installer receiver")
+    require(len(receivers) == int(full) and all(
+        r.get(ANDROID + "exported") == "false" and r.get(ANDROID + "enabled", "true") == "true"
+        for r in receivers), f"{pkg} installer receiver")
     return names(app.findall("provider"), "authorities"), names(root.findall("permission"), "name")
 
 
