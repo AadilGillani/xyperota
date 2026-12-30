@@ -38,7 +38,7 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = updateCode
-        versionName = if (alphaPreview) "2.0.0-alpha.5" else "1.5.0-test.3"
+        versionName = if (alphaPreview) "2.0.0-alpha.6" else "1.5.0-test.3"
         manifestPlaceholders["xyAppLabel"] = "@string/app_name"
         buildConfigField("boolean", "DEBUG_SANDBOX", "false")
 
