@@ -241,7 +241,9 @@ fun PostPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
                         maxLines = 5,
                     )
                     IconButton(enabled = draft.isNotBlank() && !sending, onClick = {
-                        if (profile == null) { nav.open(CPage.SignIn); return@IconButton }
+                        if (initialAccount != null && profile?.id != initialAccount) {
+                GlassCard { Text("Account changed. Reopen the composer before publishing; your prior saved draft remains private.", color = Nova.Amber) }
+            } else if (profile == null) { nav.open(CPage.SignIn); return@IconButton }
                         if (profile?.acceptedRules != true) { nav.open(CPage.Rules); return@IconButton }
                         sending = true
                         scope.launch {
@@ -375,7 +377,9 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
     val savedPictures = remember { mutableStateListOf<ByteArray>() }
     val localStore = remember { com.aadil.novaupdater.community.RoomDraftStore(context) }
     val draftKey = if (editing == null) profile?.id?.let { user -> communityId?.let { "legacy/$user/$it" } } else null
-    var restoredKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var restoredKey by remember { mutableStateOf<String?>(null) }
+    var initialAccount by rememberSaveable { mutableStateOf(profile?.id) }
+    LaunchedEffect(profile?.id) { if (initialAccount == null) initialAccount = profile?.id }
     var autoStatus by remember { mutableStateOf<String?>(null) }
     var published by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
@@ -407,14 +411,13 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
     val chosen = communities.firstOrNull { it.id == communityId } ?: chosenCommunity?.takeIf { it.id == communityId }
     LaunchedEffect(draftKey) {
         val key = draftKey ?: return@LaunchedEffect
-        if (restoredKey != key) {
+        if (restoredKey != key && initialAccount == profile?.id) {
             try {
                 val draft = localStore.load(key)
-                if (title.isBlank() && body.isBlank() && images.isEmpty() && savedPictures.isEmpty()) {
-                    title = draft.title; body = draft.body
-                    if (draft.flair != null) flair = draft.flair
-                    savedPictures.addAll(draft.images)
-                }
+                if (title.isBlank()) title = draft.title
+                if (body.isBlank()) body = draft.body
+                if (draft.flair != null && flair == null) flair = draft.flair
+                if (images.isEmpty() && savedPictures.isEmpty()) savedPictures.addAll(draft.images)
                 restoredKey = key
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { restoredKey = key; autoStatus = "Could not restore a local draft." }
@@ -423,7 +426,7 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
     val savedSnapshot = savedPictures.toList()
     LaunchedEffect(draftKey, restoredKey, title, body, flair, savedSnapshot, busy, published) {
         val key = draftKey
-        if (key != null && restoredKey == key && !published && busy == null &&
+        if (key != null && restoredKey == key && initialAccount == profile?.id && !published && busy == null &&
             (title.isNotBlank() || body.isNotBlank() || savedSnapshot.isNotEmpty())) {
             kotlinx.coroutines.delay(650)
             try {
@@ -433,7 +436,7 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
             catch (_: Exception) { autoStatus = "Automatic draft save unavailable." }
         }
     }
-    val allowed = profile?.acceptedRules == true && profile?.id == Supa.session?.userId
+    val allowed = profile?.acceptedRules == true && profile?.id == Supa.session?.userId && initialAccount == profile?.id
     val ok = allowed && communityId != null && chosen != null && title.trim().length >= 3 && (!isReview || rating in 1..5) && busy == null
 
     FullPage(if (editing != null) "Edit post" else if (isReview) "Review an update" else "New post", { nav.back() }, actions = {
@@ -563,7 +566,7 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
                         finally { busy = null }
                     }
                 }) { Text("Load private room draft (optional)") }
-                TextButton(enabled = draftKey != null && busy == null, onClick = {
+                TextButton(enabled = draftKey != null && initialAccount == profile?.id && busy == null, onClick = {
                     val key = draftKey ?: return@TextButton
                     busy = "Saving draft"
                     scope.launch {
