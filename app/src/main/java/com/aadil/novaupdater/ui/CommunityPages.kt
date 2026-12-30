@@ -241,9 +241,7 @@ fun PostPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
                         maxLines = 5,
                     )
                     IconButton(enabled = draft.isNotBlank() && !sending, onClick = {
-                        if (initialAccount != null && profile?.id != initialAccount) {
-                GlassCard { Text("Account changed. Reopen the composer before publishing; your prior saved draft remains private.", color = Nova.Amber) }
-            } else if (profile == null) { nav.open(CPage.SignIn); return@IconButton }
+                        if (profile == null) { nav.open(CPage.SignIn); return@IconButton }
                         if (profile?.acceptedRules != true) { nav.open(CPage.Rules); return@IconButton }
                         sending = true
                         scope.launch {
@@ -468,7 +466,9 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
         }) { Text(busy ?: if (editing != null) "Save" else "Post", color = if (ok) Nova.Accent else Nova.TextFaint, fontWeight = FontWeight.Bold) }
     }) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().padding(16.dp)) {
-            if (profile == null) {
+            if (initialAccount != null && profile?.id != initialAccount) {
+                GlassCard { Text("Account changed. Reopen the composer before publishing; your prior saved draft remains private.", color = Nova.Amber) }
+            } else if (profile == null) {
                 GlassCard {
                     Text("Sign in to publish", color = Nova.Amber, fontWeight = FontWeight.Bold)
                     Text("Your current account cannot publish this post.", color = Nova.TextDim)
