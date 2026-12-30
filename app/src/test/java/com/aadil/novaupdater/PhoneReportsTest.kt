@@ -101,6 +101,19 @@ class PhoneReportsTest {
         assertEquals(RoomRead.Denied, loadRoom(directory, id) { throw Supa.ApiError(403, "denied") })
         assertEquals(RoomRead.Unavailable, loadRoom(directory, id) { throw Supa.ApiError(400, "schema") })
     }
+    @Test fun verifiedRoomMediaRequiresBoundedOwnerPath() = runBlocking {
+        val path = "$id/$id.jpg"
+        val result = loadRoom(directory, id, verifiedMedia = true) { query ->
+            assertTrue(query.contains(",image_paths"))
+            JSONArray().put(row(id).put("image_paths", JSONArray().put(path)))
+        }
+        assertEquals(listOf(path), (result as RoomRead.Ready).posts.single().imagePaths)
+        assertEquals(RoomRead.Unavailable, loadRoom(directory, id, verifiedMedia = true) {
+            JSONArray().put(row(id).put("image_paths", JSONArray().put("../private.jpg")))
+        })
+        val basic = loadRoom(directory, id) { JSONArray().put(row(id)) } as RoomRead.Ready
+        assertTrue(basic.posts.single().imagePaths.isEmpty())
+    }
     @Test fun wrongRoomOrDuplicateCannotRender() = runBlocking {
         assertEquals(RoomRead.Unavailable, loadRoom(directory, id) { JSONArray().put(row("other")) })
         assertEquals(RoomRead.Unavailable, loadRoom(directory, id) { JSONArray().put(row(id)).put(row(id)) })
