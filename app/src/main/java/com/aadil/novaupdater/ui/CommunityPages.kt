@@ -372,13 +372,19 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
     var build by rememberSaveable { mutableStateOf(editing?.build ?: cvm.build) }
     var rating by rememberSaveable { mutableStateOf(editing?.rating ?: 0) }
     val images = remember { mutableStateListOf<Uri>() }
+    val savedPictures = remember { mutableStateListOf<ByteArray>() }
+    val localStore = remember { com.aadil.novaupdater.community.RoomDraftStore(context) }
+    val draftKey = if (editing == null) profile?.id?.let { user -> communityId?.let { "legacy/$user/$it" } } else null
+    var restoredKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var autoStatus by remember { mutableStateOf<String?>(null) }
+    var published by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
     var postError by rememberSaveable { mutableStateOf<String?>(null) }
     var pickCommunity by remember { mutableStateOf(false) }
     var pickFlair by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { uris ->
-        uris.forEach { if (images.size < 4 && it !in images) images.add(it) }
+        uris.forEach { if (images.size + savedPictures.size < 4 && it !in images) images.add(it) }
     }
 
     LaunchedEffect(retry, communitySearch) {
@@ -399,6 +405,34 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
             catch (_: Exception) { null }
     }
     val chosen = communities.firstOrNull { it.id == communityId } ?: chosenCommunity?.takeIf { it.id == communityId }
+    LaunchedEffect(draftKey) {
+        val key = draftKey ?: return@LaunchedEffect
+        if (restoredKey != key) {
+            try {
+                val draft = localStore.load(key)
+                if (title.isBlank() && body.isBlank() && images.isEmpty() && savedPictures.isEmpty()) {
+                    title = draft.title; body = draft.body
+                    if (draft.flair != null) flair = draft.flair
+                    savedPictures.addAll(draft.images)
+                }
+                restoredKey = key
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { restoredKey = key; autoStatus = "Could not restore a local draft." }
+        }
+    }
+    val savedSnapshot = savedPictures.toList()
+    LaunchedEffect(draftKey, restoredKey, title, body, flair, savedSnapshot, busy, published) {
+        val key = draftKey
+        if (key != null && restoredKey == key && !published && busy == null &&
+            (title.isNotBlank() || body.isNotBlank() || savedSnapshot.isNotEmpty())) {
+            kotlinx.coroutines.delay(650)
+            try {
+                localStore.save(key, com.aadil.novaupdater.community.RoomDraft(title, body, savedSnapshot, flair), chosen?.name ?: "Community ${communityId}")
+                autoStatus = "Private draft saved. New picker images require Save with pictures."
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { autoStatus = "Automatic draft save unavailable." }
+        }
+    }
     val allowed = profile?.acceptedRules == true && profile?.id == Supa.session?.userId
     val ok = allowed && communityId != null && chosen != null && title.trim().length >= 3 && (!isReview || rating in 1..5) && busy == null
 
@@ -415,7 +449,10 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
                         nav.back()
                     } else {
                         val newId = CommunityRepo.createPost(context, communityId!!, if (isReview) "update_review" else "post", flair,
-                            title, body, build.ifBlank { null }, if (isReview) rating else null, images.toList()) { busy = it }
+                            title, body, build.ifBlank { null }, if (isReview) rating else null, images.toList(),
+                            preparedImages = savedPictures.toList()) { busy = it }
+                        published = true
+                        draftKey?.let { key -> try { localStore.delete(key) } catch (_: Exception) { } }
                         nav.replaceTop(CPage.OfPost(newId))
                     }
                 } catch (e: CancellationException) { throw e }
@@ -515,19 +552,53 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
                     busy = "Reading draft"
                     scope.launch {
                         try {
-                            val draft = com.aadil.novaupdater.community.RoomDraftStore(context).load(id.toString())
+                            val draft = localStore.load(id.toString())
                             if (title.isBlank()) title = draft.title
                             if (body.isBlank()) body = draft.body
-                            postError = if (draft.images.isNotEmpty()) "Draft text loaded. Reattach pictures from the picker; private draft images are not uploaded automatically." else "Draft text loaded."
+                            if (flair == null) flair = draft.flair
+                            savedPictures.addAll(draft.images.take((4 - images.size - savedPictures.size).coerceAtLeast(0)))
+                            postError = "Private draft loaded. Pictures will only be uploaded if you explicitly Post."
                         } catch (e: CancellationException) { throw e }
                         catch (_: Exception) { postError = "Could not read local draft." }
                         finally { busy = null }
                     }
-                }) { Text("Load saved draft text (optional)") }
+                }) { Text("Load private room draft (optional)") }
+                TextButton(enabled = draftKey != null && busy == null, onClick = {
+                    val key = draftKey ?: return@TextButton
+                    busy = "Saving draft"
+                    scope.launch {
+                        try {
+                            val prepared = savedPictures.toList() + images.map { uri -> CommunityRepo.prepareImage(context, uri) }
+                            val draft = com.aadil.novaupdater.community.RoomDraft(title, body, prepared, flair)
+                            require(com.aadil.novaupdater.community.RoomDraftCodec.valid(draft)) { "A prepared picture exceeds the 2 MB local draft limit." }
+                            localStore.save(key, draft, chosen?.name ?: "Community ${communityId}")
+                            savedPictures.clear(); savedPictures.addAll(prepared); images.clear()
+                            autoStatus = "Private draft and pictures saved locally."
+                        } catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { postError = e.message ?: "Could not save pictures locally." }
+                        finally { busy = null }
+                    }
+                }) { Text("Save private draft with pictures") }
+                autoStatus?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
                 OutlinedTextField(build, { build = it.take(60) }, label = { Text("Build number") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     supportingText = { Text("Filled in from this phone. Clear it if your post isn't about this build.") })
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    savedPictures.forEachIndexed { i, bytes ->
+                        Box(Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Nova.CardHigh)) {
+                            val bmp by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, bytes) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                    runCatching { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                                        android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }.getOrNull()
+                                }
+                            }
+                            bmp?.let { androidx.compose.foundation.Image(it, "Saved draft picture", Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+                            IconButton(onClick = { if (busy == null && i in savedPictures.indices) savedPictures.removeAt(i) },
+                                modifier = Modifier.align(Alignment.TopEnd).size(28.dp)) {
+                                Icon(Icons.Rounded.Close, "Remove saved picture", tint = Color.White)
+                            }
+                        }
+                    }
                     images.forEach { uri ->
                         Box(Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Nova.CardHigh)) {
                             UriThumb(uri)
@@ -536,15 +607,15 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
                             }
                         }
                     }
-                    if (images.size < 4) {
+                    if (images.size + savedPictures.size < 4) {
                         Box(
                             Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Nova.Card)
-                                .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                .clickable { if (busy == null) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.AddPhotoAlternate, "Add pictures", tint = Nova.TextDim) }
                     }
                 }
-                Text("Up to 4 pictures. Their location data is removed before upload.", color = Nova.TextFaint, fontSize = 12.sp)
+                Text("Up to 4 pictures. Crop or remove names, account IDs, serials and private notices before posting. Original EXIF is removed during preparation.", color = Nova.TextDim, fontSize = 12.sp)
             }
         }
     }
