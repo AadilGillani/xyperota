@@ -47,6 +47,16 @@ internal object AppCoverage {
         !result.notFound && result.error == null && versionNumbers(result.app.versionName).isNotEmpty() &&
             result.latestVersion?.let { versionNumbers(it).isNotEmpty() } == true
 
+    /** Accept only a real APKMirror app page, not release URLs, spoofed hosts or path traversal. */
+    fun userLink(url: String): String? = runCatching {
+        val uri = java.net.URI(url.trim())
+        if (uri.scheme != "https" || uri.host?.lowercase() !in setOf("www.apkmirror.com", "apkmirror.com") ||
+            uri.userInfo != null || uri.port != -1) return@runCatching null
+        val path = uri.rawPath ?: return@runCatching null
+        if (!Regex("/apk/[a-z0-9-]+/[a-z0-9-]+/?").matches(path)) return@runCatching null
+        path.trimEnd('/') + "/"
+    }.getOrNull()
+
     fun feedLink(path: String, link: String): Boolean = runCatching {
         val uri = java.net.URI(link)
         uri.scheme == "https" && uri.host in setOf("www.apkmirror.com", "apkmirror.com") &&
