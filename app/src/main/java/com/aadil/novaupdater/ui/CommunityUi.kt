@@ -80,6 +80,7 @@ import kotlinx.coroutines.CancellationException
 import com.aadil.novaupdater.community.CommunityRepo
 import com.aadil.novaupdater.community.CommunityViewModel
 import com.aadil.novaupdater.community.FLAIRS
+import com.aadil.novaupdater.community.HiddenPostPolicy
 import com.aadil.novaupdater.community.Feed
 import com.aadil.novaupdater.community.Post
 import com.aadil.novaupdater.community.Sort
@@ -365,6 +366,16 @@ fun PostList(
     header: @Composable () -> Unit = {},
 ) {
     val members by cvm.members.collectAsState()
+    val profile by cvm.profile.collectAsState()
+    val context = LocalContext.current
+    val key = HiddenPostPolicy.key(profile?.id)
+    val prefs = remember { context.applicationContext.getSharedPreferences("community_hidden_posts", Context.MODE_PRIVATE) }
+    var hidden by remember(key) { mutableStateOf(HiddenPostPolicy.parse(prefs.getStringSet(key, emptySet()).orEmpty())) }
+    var showHidden by remember(key) { mutableStateOf(false) }
+    fun setHidden(next: Set<Long>) {
+        hidden = next
+        prefs.edit().putStringSet(key, next.map { it.toString() }.toSet()).apply()
+    }
     val posts = remember(feed, sort, flair, reloadKey) { mutableStateListOf<Post>() }
     var loading by remember(feed, sort, flair, reloadKey) { mutableStateOf(false) }
     var done by remember(feed, sort, flair, reloadKey) { mutableStateOf(false) }
@@ -397,9 +408,26 @@ fun PostList(
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp)) {
         item { header() }
-        item { Spacer(Modifier.height(8.dp)) }
-        items(posts, key = { it.id }) { p ->
-            PostCard(p, cvm, nav, compact = compact, onChanged = { updated ->
+        item {
+            if (hidden.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallChip(if (showHidden) "Hide hidden posts" else "Manage hidden posts (${hidden.size})") { showHidden = !showHidden }
+                    if (showHidden) SmallChip("Unhide all") { setHidden(emptySet()); showHidden = false }
+                }
+                Text("Hidden only on this device and account. No moderation action.", color = Nova.TextDim, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        items(posts.filter { it.id !in hidden || showHidden }, key = { it.id }) { p ->
+            if (p.id in hidden) {
+                GlassCard {
+                    Text("A post is hidden from your local feed", color = Nova.TextDim)
+                    TextButton(onClick = { setHidden(HiddenPostPolicy.restore(hidden, p.id)) }) { Text("Unhide") }
+                }
+            } else PostCard(p, cvm, nav, compact = compact, onHide = {
+                val next = HiddenPostPolicy.hide(hidden, p.id)
+                if (next != null) setHidden(next) else cvm.say("Hidden list full. Restore a post first.")
+            }, onChanged = { updated ->
                 val i = posts.indexOfFirst { it.id == p.id }
                 if (i >= 0) { if (updated == null) posts.removeAt(i) else posts[i] = updated }
             })
@@ -411,6 +439,7 @@ fun PostList(
                     CircularProgressIndicator(color = Nova.Accent, modifier = Modifier.size(28.dp))
                 }
                 error != null -> Text(error ?: "", color = Nova.Red, fontSize = 14.sp, modifier = Modifier.padding(12.dp).clickable { scope.launch { load(true) } })
+                posts.isNotEmpty() && posts.all { it.id in hidden } && !showHidden && done -> Text("All loaded posts are hidden locally. Use Manage hidden posts to restore them.", color = Nova.TextDim, modifier = Modifier.padding(12.dp))
                 posts.isEmpty() && done -> Text(if (flair != null) "No posts with ‘$flair’. Try All flairs." else emptyText, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.padding(vertical = 24.dp, horizontal = 8.dp))
                 !done -> TextButton(onClick = { scope.launch { load(false) } }, modifier = Modifier.fillMaxWidth()) { Text("Load more", color = Nova.Accent) }
             }
@@ -420,7 +449,7 @@ fun PostList(
 
 /** One post in a list. */
 @Composable
-fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, compact: Boolean = false, onChanged: (Post?) -> Unit) {
+fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, compact: Boolean = false, onHide: (() -> Unit)? = null, onChanged: (Post?) -> Unit) {
     val context = LocalContext.current
     GlassCard(padding = PaddingValues(if (compact) 10.dp else 14.dp), onClick = { nav.open(CPage.OfPost(p.id)) }) {
         PostMeta(p, nav, showCommunity)
@@ -444,7 +473,7 @@ fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean
             }
         }
         Spacer(Modifier.height(8.dp))
-        PostActions(p, cvm, nav, onChanged)
+        PostActions(p, cvm, nav, onHide, onChanged)
     }
 }
 
@@ -488,7 +517,7 @@ fun Stars(n: Int, size: Int = 14) {
 
 /** Vote, comments, save and the ⋮ menu (report, block, edit, delete, moderate). */
 @Composable
-fun PostActions(p: Post, cvm: CommunityViewModel, nav: CNav, onChanged: (Post?) -> Unit) {
+fun PostActions(p: Post, cvm: CommunityViewModel, nav: CNav, onHide: (() -> Unit)? = null, onChanged: (Post?) -> Unit) {
     val profile by cvm.profile.collectAsState()
     val members by cvm.members.collectAsState()
     val isMine = profile?.id == p.authorId
@@ -541,6 +570,7 @@ fun PostActions(p: Post, cvm: CommunityViewModel, nav: CNav, onChanged: (Post?) 
                     menu = false
                     sharePostLink(nav, p)
                 })
+                if (onHide != null) DropdownMenuItem(text = { Text("Hide from my local feed") }, onClick = { menu = false; onHide() })
                 if (isMine) {
                     DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; nav.open(CPage.EditPost(p)) })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; confirmDelete = true })
