@@ -217,11 +217,11 @@ object CommunityRepo {
         }
         val pinnedFirst = feed is Feed.InCommunity
         when (sort) {
-            Sort.HOT -> q.append(if (pinnedFirst) "&order=pinned.desc,hot.desc" else "&order=hot.desc")
-            Sort.NEW -> q.append(if (pinnedFirst) "&order=pinned.desc,created_at.desc" else "&order=created_at.desc")
+            Sort.HOT -> q.append(if (pinnedFirst) "&order=pinned.desc,hot.desc,id.desc" else "&order=hot.desc,id.desc")
+            Sort.NEW -> q.append(if (pinnedFirst) "&order=pinned.desc,created_at.desc,id.desc" else "&order=created_at.desc,id.desc")
             Sort.TOP_WEEK -> {
                 val since = java.time.OffsetDateTime.now().minusDays(7).toString()
-                q.append("&created_at=gte.${Supa.enc(since)}&order=score.desc")
+                q.append("&created_at=gte.${Supa.enc(since)}&order=score.desc,id.desc")
             }
             Sort.TOP_ALL -> q.append("&order=score.desc")
         }
