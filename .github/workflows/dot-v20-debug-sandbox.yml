@@ -109,7 +109,7 @@ jobs:
               cases = [(c.get("classname"), c.get("name")) for s in suites for c in s.findall("testcase")]
               assert total >= 341 and len(cases) == len(set(cases)) == total
               assert omitted == [("com.aadil.novaupdater.LiveSourcesTest", "liveCheck")]
-              for name, count in (("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 4), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5)):
+              for name, count in (("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 6), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5)):
                   test = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
                   assert len(test) == 1 and int(test[0].get("tests")) >= count and int(test[0].get("skipped", 0)) == 0
                   print(f"{edition}: {name} passed {test[0].get('tests')} cases")
