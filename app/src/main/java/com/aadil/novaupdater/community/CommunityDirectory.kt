@@ -17,9 +17,10 @@ internal data class DirectoryGroup(
     val phone: Boolean,
     val codename: String?,
     val description: String?,
+    val aliases: List<String> = emptyList(),
 ) {
     fun matches(text: String): Boolean = text.trim().split(Regex("\\s+")).all { term ->
-        listOfNotNull(name, codename, slug).any { it.contains(term, ignoreCase = true) }
+        (listOfNotNull(name, codename, slug) + aliases).any { it.contains(term, ignoreCase = true) }
     }
 }
 
