@@ -30,8 +30,10 @@ internal fun WorkspacePaneCard(
     onUp: () -> Unit,
     onRefresh: () -> Unit,
     onSelect: (AuditedDocument?) -> Unit,
+    onBatch: (Set<String>) -> Unit,
     onBookmark: () -> Unit,
 ) {
+    var batchMode by remember(pane.current) { mutableStateOf(false) }
     var query by remember(pane.current) { mutableStateOf("") }
     var sort by remember { mutableStateOf(DocumentSort.NAME) }
     var foldersOnly by remember { mutableStateOf(false) }
@@ -73,19 +75,49 @@ internal fun WorkspacePaneCard(
                 }
                 Text("${list.size} matching / ${pane.listing.files.size} entries${if (pane.listing.truncated) " · partial listing" else ""}",
                     color = Nova.TextDim, fontSize = 11.sp)
+                val visible = list.take(limit).filter { !it.directory }
+                val visibleIds = visible.mapNotNull { it.id }
+                val sameExt = pane.selected?.takeUnless { it.directory }?.let { WorkspaceBatch.extension(it.name) }
+                    ?: visible.firstOrNull { it.id?.let { id -> id in pane.batchSelected } == true }?.let { WorkspaceBatch.extension(it.name) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${pane.batchSelected.size}/${WorkspaceBatch.MAX_FILES} queued", color = Nova.Text, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                    TextButton(enabled = !busy, onClick = { batchMode = !batchMode }) { Text(if (batchMode) "Exit batch selection" else "Batch select") }
+                }
+                if (batchMode) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                        TextButton(enabled = !busy && visibleIds.isNotEmpty(), onClick = { onBatch(WorkspaceBatch.selectVisible(pane.batchSelected, visibleIds, false)) }) { Text("Select shown") }
+                        TextButton(enabled = !busy && visibleIds.isNotEmpty(), onClick = { onBatch(WorkspaceBatch.selectVisible(pane.batchSelected, visibleIds, true)) }) { Text("Invert shown") }
+                        TextButton(enabled = !busy && sameExt != null, onClick = {
+                            onBatch(WorkspaceBatch.selectVisible(pane.batchSelected, visible.filter { WorkspaceBatch.extension(it.name) == sameExt }.mapNotNull { it.id }, false))
+                        }) { Text("Same extension") }
+                        TextButton(enabled = !busy && pane.batchSelected.isNotEmpty(), onClick = { onBatch(emptySet()) }) { Text("Clear batch") }
+                    }
+                    Text("Bulk selection replaces the queue using currently shown regular files only. Maximum 20.", color = Nova.TextDim, fontSize = 11.sp)
+                }
                 list.take(limit).forEach { file ->
                     val isSelected = file.id != null && file.id == pane.selected?.id
+                    val isBatch = file.id?.let { it in pane.batchSelected } == true
+                    val toggleBatch: () -> Unit = {
+                        file.id?.let { id ->
+                            if (isBatch) onBatch(pane.batchSelected - id)
+                            else if (pane.batchSelected.size < WorkspaceBatch.MAX_FILES) onBatch(pane.batchSelected + id)
+                        }
+                    }
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).clickable(enabled = !busy) {
                             if (file.directory) file.id?.let { onOpen(WorkspaceFolder(current.tree, it, file.name)) }
-                            else onSelect(file)
+                            else if (batchMode) toggleBatch() else onSelect(file)
                         }.padding(vertical = 6.dp)) {
-                            Text("${if (isSelected) "✓ " else ""}${if (file.directory) "Folder: " else ""}${file.name}", color = Nova.Text,
+                            Text("${if (isBatch) "☑ " else if (isSelected) "✓ " else ""}${if (file.directory) "Folder: " else ""}${file.name}", color = Nova.Text,
                                 fontSize = 13.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
                             if (!file.directory) Text(listOfNotNull(file.mime, file.bytes?.let(InspectorLogic::formatBytes)).joinToString(" · ").ifBlank { "Unknown metadata" },
                                 color = Nova.TextDim, fontSize = 11.sp)
                         }
-                        TextButton(enabled = !busy, onClick = { onSelect(if (isSelected) null else file) }) {
+                        if (batchMode && !file.directory) {
+                            TextButton(enabled = !busy && file.id != null && (isBatch || pane.batchSelected.size < WorkspaceBatch.MAX_FILES), onClick = toggleBatch) {
+                                Text(if (isBatch) "Remove" else "Add", fontSize = 11.sp)
+                            }
+                        } else TextButton(enabled = !busy, onClick = { onSelect(if (isSelected) null else file) }) {
                             Text(if (isSelected) "Clear" else "Select", fontSize = 11.sp)
                         }
                     }
