@@ -1,8 +1,8 @@
-name: Unsigned Full and Play inspector consistency checks
+name: Unsigned Full and Play installer preview consistency checks
 
 on:
   push:
-    branches: [qa/v15-stable-inspection]
+    branches: [qa/v15-installer-snapshot]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Check inspector-only changes against the rehearsal commit
+      - name: Check installer preview changes against the inspector commit
         shell: bash
         run: |
           set -euo pipefail
@@ -28,18 +28,17 @@ jobs:
           python3 -B - <<'PY'
           import os
           from qa.check_v15_inputs import read
-          before = read("0909b57f328beb5bb06584672422b522abdcc26f")
+          before = read("18e6c94b918ad262dc052d8e7c432fa5ad10404f")
           after = read(os.environ["GITHUB_SHA"])
           allowed = {
               b"app/src/main/java/com/aadil/novaupdater/core/ApkInstaller.kt",
-              b"app/src/main/java/com/aadil/novaupdater/core/AppAnalyzer.kt",
               b"app/src/main/java/com/aadil/novaupdater/core/ApkInspector.kt",
               b"app/src/test/java/com/aadil/novaupdater/InspectionStateTest.kt",
           }
           changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
           if changed != allowed or any(after.get(p, (None,))[0] != b"100644" for p in allowed):
-              raise SystemExit("Unexpected inspector input changes")
-          print(f"Confirmed {len(changed)} inspector inputs changed, {len(after) - len(changed)} unchanged")
+              raise SystemExit("Unexpected installer preview input changes")
+          print(f"Confirmed {len(changed)} installer preview inputs changed, {len(after) - len(changed)} unchanged")
           PY
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -102,7 +101,7 @@ jobs:
                   reference = set(cases)
               if set(cases) != reference:
                   raise SystemExit(f"Test list differs for {edition} {mode}")
-              for name, minimum in (("InspectionStateTest", 11), ("TestApkIndexTest", 10), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
+              for name, minimum in (("InspectionStateTest", 16), ("TestApkIndexTest", 10), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
                   tests = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
                   if len(tests) != 1 or int(tests[0].get("tests")) < minimum or int(tests[0].get("skipped", 0)):
                       raise SystemExit(f"Missing {name} coverage in {edition}")

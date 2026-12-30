@@ -247,10 +247,6 @@ class ApkInspectorRepository(private val context: Context) {
         }
     }
 
-    private fun inspectionState(pi: PackageInfo) = InspectionState(
-        requireNotNull(installedIdentity(pi)), pi.versionName, grantedMap(pi),
-    )
-
     /** Visible installed apps for the picker list. Play visibility limits are preserved. */
     suspend fun visibleApps(includeSystem: Boolean): List<InstalledApp> = withContext(Dispatchers.IO) {
         AppScanner.allApps(pm, includeSystem, context.packageName)
@@ -284,27 +280,10 @@ class ApkInspectorRepository(private val context: Context) {
         )
     }
 
-    private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {
-        val requested = pi?.requestedPermissions ?: return null
-        val flags = pi.requestedPermissionsFlags ?: return null
-        if (flags.size != requested.size) return null
-        return requested.indices.associate { i ->
-            requested[i] to ((flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0)
-        }
-    }
-
-    private fun packageInfo(pkg: String): PackageInfo? {
-        val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES
-        return try {
-            if (Build.VERSION.SDK_INT >= 33) {
-                pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags.toLong()))
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(pkg, flags)
-            }
-        } catch (_: Exception) {
-            null
-        }
+    private fun packageInfo(pkg: String): PackageInfo? = try {
+        readInspectionPackage(pm, pkg)
+    } catch (_: Exception) {
+        null
     }
 
     private fun packageArchiveInfo(file: File): PackageInfo? {
@@ -319,6 +298,33 @@ class ApkInspectorRepository(private val context: Context) {
         } catch (_: Exception) {
             null
         }
+    }
+}
+
+internal fun inspectionState(pi: PackageInfo) = InspectionState(
+    requireNotNull(installedIdentity(pi)), pi.versionName, grantedMap(pi),
+)
+
+private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {
+    val requested = pi?.requestedPermissions ?: return null
+    val flags = pi.requestedPermissionsFlags ?: return null
+    if (flags.size != requested.size) return null
+    return requested.indices.associate { i ->
+        requested[i] to ((flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0)
+    }
+}
+
+internal fun readInspectionPackage(pm: PackageManager, pkg: String): PackageInfo? {
+    val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES
+    return try {
+        if (Build.VERSION.SDK_INT >= 33) {
+            pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(pkg, flags)
+        }
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
     }
 }
 
@@ -341,20 +347,32 @@ internal suspend fun <T : Any, R> stableInspection(
     snapshot: (T) -> InspectionState,
     inspect: suspend (T?) -> R,
 ): R {
-    val changed = "The installed app changed during inspection. Check it again."
     val context = currentCoroutineContext()
-    context.ensureActive()
+    return checkedInspection(packageName, required, read, snapshot, { context.ensureActive() }) { inspect(it) }
+}
+
+/** Both the synchronous installer preview and suspend inspector must discard stale results. */
+internal inline fun <T : Any, R> checkedInspection(
+    packageName: String,
+    required: Boolean,
+    read: () -> T?,
+    snapshot: (T) -> InspectionState,
+    checkpoint: () -> Unit = {},
+    inspect: (T?) -> R,
+): R {
+    val changed = "The installed app changed during inspection. Check it again."
+    checkpoint()
     val first = read()
-    context.ensureActive()
+    checkpoint()
     if (required && first == null) {
         throw IllegalArgumentException("That app is not visible to XyperOTA on this phone.")
     }
-    val before = first?.let(snapshot)
+    val before = first?.let { snapshot(it) }
     check(before == null || before.identity.pkg == packageName) { changed }
     val report = inspect(first)
-    context.ensureActive()
-    val after = read()?.let(snapshot)
-    context.ensureActive()
+    checkpoint()
+    val after = read()?.let { snapshot(it) }
+    checkpoint()
     check(before == after) { changed }
     return report
 }

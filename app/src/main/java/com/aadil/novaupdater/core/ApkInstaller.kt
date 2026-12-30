@@ -121,6 +121,19 @@ object ApkInstaller {
             ?: apks.firstOrNull { !it.name.startsWith("split_") && !it.name.contains("config.") }
             ?: apks.first()
         val info = archiveInfo(pm, base) ?: throw IllegalArgumentException("Android couldn't read this APK.")
+        return checkedInspection(info.packageName, required = false,
+            read = { readInspectionPackage(pm, info.packageName) },
+            snapshot = ::inspectionState,
+        ) { installed ->
+            preview(pm, apks, base, info, installed, expectedPackage)
+        }
+    }
+
+    /** Build version, signer and component comparisons from the same installed package. */
+    private fun preview(
+        pm: PackageManager, apks: List<File>, base: File, info: PackageInfo,
+        installed: PackageInfo?, expectedPackage: String?,
+    ): ApkCheck {
         val pkg = info.packageName
         val problems = mutableListOf<String>()
         val warnings = mutableListOf<String>()
@@ -129,7 +142,6 @@ object ApkInstaller {
             problems += "This file is for $pkg, not $expectedPackage."
         }
 
-        val installed = AppScanner.installed(pm, pkg, withSignatures = true)
         val newDigests = AppScanner.signerDigests(info)
         val oldDigests = installed?.let { AppScanner.signerDigests(it) } ?: emptySet()
         val certMatch = installed != null && (
@@ -169,7 +181,7 @@ object ApkInstaller {
         } ?: pkg
 
         val newAnalysis = runCatching { AppAnalyzer.analyzeArchive(pm, apks, base) }.getOrNull()
-        val oldAnalysis = if (installed != null) runCatching { AppAnalyzer.analyzeInstalled(pm, pkg) }.getOrNull() else null
+        val oldAnalysis = if (installed != null) runCatching { AppAnalyzer.analyzeInstalled(installed) }.getOrNull() else null
         val diff = if (newAnalysis != null && oldAnalysis != null) AppAnalyzer.diff(oldAnalysis, newAnalysis) else null
         diff?.addedTrackers?.takeIf { it.isNotEmpty() }?.let {
             warnings += "This update adds tracker SDKs: ${it.joinToString()}."

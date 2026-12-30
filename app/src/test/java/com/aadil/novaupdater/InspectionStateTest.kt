@@ -100,6 +100,65 @@ class InspectionStateTest {
         reject(original.copy(identity = identity.copy(layout = layout(code = 2))))
     }
 
+    /** Exercise the synchronous path used by the installer with actual review capture. */
+    private fun preview(first: InspectionState?, next: () -> InspectionState?): UpdateReview? {
+        val file = Files.createTempFile("review", ".apk").toFile()
+        try {
+            file.writeBytes(byteArrayOf(4, 5, 6))
+            var reads = 0
+            val review = checkedInspection(pkg, false,
+                read = { if (++reads == 1) first else next() },
+                snapshot = { it },
+            ) { record ->
+                assertSame(first, record)
+                assertEquals(1, reads)
+                record?.let { UpdateReview.capture(pkg, it.identity, listOf(file)) }
+            }
+            assertEquals(2, reads)
+            return review
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun consistentPreviewReturnsTheReviewAfterRechecking() {
+        assertNotNull(preview(original) { original.copy(identity = identity.copy(layout = layout())) })
+        assertNull(preview(null) { null })
+    }
+
+    @Test fun rotationDuringReviewCannotDeliverAStalePreview() {
+        val changes = listOf(
+            identity.copy(current = setOf(three), history = listOf(one, two, three)),
+            identity.copy(history = listOf(two)),
+            identity.copy(current = setOf(one, two), history = emptyList()),
+        )
+        for (change in changes) {
+            assertThrows(IllegalStateException::class.java) {
+                preview(original) { original.copy(identity = change) }
+            }
+        }
+    }
+
+    @Test fun versionOrSplitChangeDuringCaptureDropsTheReview() {
+        for (change in listOf(identity.copy(code = 19), identity.copy(layout = layout(code = 9)))) {
+            assertThrows(IllegalStateException::class.java) {
+                preview(original) { original.copy(identity = change) }
+            }
+        }
+    }
+
+    @Test fun previewCannotOutliveVisibilityOrGrantChanges() {
+        assertThrows(IllegalStateException::class.java) { preview(null) { original } }
+        assertThrows(IllegalStateException::class.java) { preview(original) { null } }
+        assertThrows(IllegalStateException::class.java) {
+            preview(original) { original.copy(grants = mapOf("demo" to false)) }
+        }
+    }
+
+    @Test fun failedRecheckCannotDeliverAReview() {
+        assertThrows(SecurityException::class.java) { preview(original) { throw SecurityException() } }
+    }
+
     @Test fun cancellationDuringScanSkipsTheSecondLookup() = runBlocking {
         var calls = 0
         var delivered = false
