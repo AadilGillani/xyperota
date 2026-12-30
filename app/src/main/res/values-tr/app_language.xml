@@ -249,4 +249,18 @@
     <string name="cl_pause">Sensörleri duraklat</string>
     <string name="cl_resume">Sensörleri sürdür</string>
     <string name="cl_note">Ok manyetik kuzeyi gösterir. Ölçümler yaklaşık değerlerdir. Konum bilgisi kullanılmaz.</string>
+    <string name="join_title">Ekran görüntülerini birleştir</string>
+    <string name="join_hint">Resimleri tek bir PNG içinde dikey birleştirin</string>
+    <string name="join_instructions">2–10 resim seçip yukarıdan aşağıya sıralayın. Büyük resimler küçültülür. Yeni PNG dosyasını kaydetmeden önce önizlemeyi kontrol edin.</string>
+    <string name="join_choose">Resimleri seç</string>
+    <string name="join_number">Resim %1$d</string>
+    <string name="join_up">Yukarı</string>
+    <string name="join_down">Aşağı</string>
+    <string name="join_preview">Önizleme %1$d × %2$d</string>
+    <string name="join_export">PNG kaydet</string>
+    <string name="join_edit">Sırayı değiştir</string>
+    <string name="join_clear">Seçimi temizle</string>
+    <string name="join_saved">PNG kaydedildi.</string>
+    <string name="join_limit">2–10 farklı resim seçin. Gerekirse küçük resimler deneyin.</string>
+    <string name="join_error">Resim okunamadı veya kaydedilemedi. Dosyaları kontrol edip tekrar deneyin.</string>
 </resources>

@@ -249,4 +249,18 @@
     <string name="cl_pause">سینسر روکیں</string>
     <string name="cl_resume">سینسر دوبارہ چلائیں</string>
     <string name="cl_note">تیر مقناطیسی شمال دکھاتا ہے۔ پیمائش تخمینی ہے۔ مقام کی معلومات استعمال نہیں ہوتیں۔</string>
+    <string name="join_title">اسکرین شاٹس جوڑیں</string>
+    <string name="join_hint">تصاویر کو عمودی طور پر ایک PNG میں جوڑیں</string>
+    <string name="join_instructions">۲ سے ۱۰ تصاویر چنیں اور اوپر سے نیچے ترتیب دیں۔ بڑی تصاویر چھوٹی ہو جائیں گی۔ نئی PNG محفوظ کرنے سے پہلے پیش منظر دیکھیں۔</string>
+    <string name="join_choose">تصاویر چنیں</string>
+    <string name="join_number">تصویر %1$d</string>
+    <string name="join_up">اوپر</string>
+    <string name="join_down">نیچے</string>
+    <string name="join_preview">پیش منظر %1$d × %2$d</string>
+    <string name="join_export">PNG محفوظ کریں</string>
+    <string name="join_edit">ترتیب بدلیں</string>
+    <string name="join_clear">انتخاب ہٹائیں</string>
+    <string name="join_saved">PNG محفوظ ہو گئی۔</string>
+    <string name="join_limit">۲ سے ۱۰ مختلف تصاویر چنیں۔ ضرورت ہو تو چھوٹی تصاویر آزمائیں۔</string>
+    <string name="join_error">تصویر پڑھی یا محفوظ نہیں ہو سکی۔ فائلیں جانچ کر دوبارہ کوشش کریں۔</string>
 </resources>

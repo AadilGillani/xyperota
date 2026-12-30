@@ -249,4 +249,18 @@
     <string name="cl_pause">Pause sensors</string>
     <string name="cl_resume">Resume sensors</string>
     <string name="cl_note">The arrow points to magnetic north. Estimates only. No location data is used.</string>
+    <string name="join_title">Screenshot stitcher</string>
+    <string name="join_hint">Join pictures vertically into one PNG</string>
+    <string name="join_instructions">Choose 2–10 images. Arrange them from top to bottom. Large images are scaled down. Check the preview before saving a new PNG.</string>
+    <string name="join_choose">Choose images</string>
+    <string name="join_number">Image %1$d</string>
+    <string name="join_up">Up</string>
+    <string name="join_down">Down</string>
+    <string name="join_preview">Preview %1$d × %2$d</string>
+    <string name="join_export">Save PNG</string>
+    <string name="join_edit">Change order</string>
+    <string name="join_clear">Clear selection</string>
+    <string name="join_saved">PNG saved.</string>
+    <string name="join_limit">Choose 2–10 different images. Try smaller pictures if needed.</string>
+    <string name="join_error">Could not read or save the image. Check the files and try again.</string>
 </resources>

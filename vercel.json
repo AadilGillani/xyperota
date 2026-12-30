@@ -9,7 +9,8 @@
       "qa/v15-offline-converter": false,
       "qa/v15-phone-content": false,
       "qa/v15-compass-level": false,
-      "qa/v15-sdk-parity": false
+      "qa/v15-sdk-parity": false,
+      "qa/v15-stitch-and-variants": false
     }
   }
 }

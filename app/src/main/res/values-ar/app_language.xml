@@ -249,4 +249,18 @@
     <string name="cl_pause">إيقاف القياس مؤقتًا</string>
     <string name="cl_resume">استئناف القياس</string>
     <string name="cl_note">يشير السهم إلى الشمال المغناطيسي. القياسات تقريبية ولا تُستخدم بيانات الموقع.</string>
+    <string name="join_title">دمج لقطات الشاشة</string>
+    <string name="join_hint">دمج الصور عموديًا في ملف PNG واحد</string>
+    <string name="join_instructions">اختر من صورتين إلى عشر صور ورتبها من الأعلى إلى الأسفل. تُصغّر الصور الكبيرة. راجع المعاينة قبل حفظ ملف PNG جديد.</string>
+    <string name="join_choose">اختر الصور</string>
+    <string name="join_number">الصورة %1$d</string>
+    <string name="join_up">أعلى</string>
+    <string name="join_down">أسفل</string>
+    <string name="join_preview">معاينة %1$d × %2$d</string>
+    <string name="join_export">حفظ PNG</string>
+    <string name="join_edit">تغيير الترتيب</string>
+    <string name="join_clear">مسح التحديد</string>
+    <string name="join_saved">تم حفظ PNG.</string>
+    <string name="join_limit">اختر من صورتين إلى عشر صور مختلفة. جرّب صورًا أصغر عند الحاجة.</string>
+    <string name="join_error">تعذّرت قراءة الصورة أو حفظها. تحقّق من الملفات وحاول مجددًا.</string>
 </resources>

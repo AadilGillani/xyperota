@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.ViewStream
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -135,7 +136,7 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 
 /** Every tool page. Tool pages open over the current screen, so the list underneath keeps its place. */
-enum class ToolPage { INSPECT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE, CONVERTER, COMPASS_LEVEL }
+enum class ToolPage { INSPECT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE, CONVERTER, COMPASS_LEVEL, JOIN_SCREENSHOTS }
 
 /** One line in the Tools list and its search. */
 data class ToolEntry(val page: ToolPage, val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val keywords: String = "")
@@ -195,6 +196,8 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.GCAM, "GCam finder", "Camera2 support and where to find GCam", Icons.Rounded.PhotoCamera, grey, "camera google"),
         )),
         ToolGroup(stringResource(R.string.txt_group), listOf(
+            ToolEntry(ToolPage.JOIN_SCREENSHOTS, stringResource(R.string.join_title), stringResource(R.string.join_hint),
+                Icons.Rounded.ViewStream, teal, "join long screenshot stitch images png"),
             ToolEntry(ToolPage.COMPASS_LEVEL, stringResource(R.string.cl_title), stringResource(R.string.cl_hint),
                 Icons.Rounded.Explore, teal, "compass level magnetic north spirit bubble sensor tilt angle"),
             ToolEntry(ToolPage.CONVERTER, stringResource(R.string.cv_title), stringResource(R.string.cv_hint),
@@ -240,6 +243,7 @@ fun ToolHost(vm: MainViewModel, page: ToolPage, onBack: () -> Unit) {
             ToolPage.SCREEN_MEASURE -> ScreenMeasurePage()
             ToolPage.CONVERTER -> OfflineConverterPage()
             ToolPage.COMPASS_LEVEL -> CompassLevelPage()
+            ToolPage.JOIN_SCREENSHOTS -> ScreenshotJoinPage()
             ToolPage.CHECK -> DeviceCheckPage(vm)
             ToolPage.HIDDEN -> HiddenPage(vm)
             ToolPage.UPCOMING -> UpcomingPage(vm)
