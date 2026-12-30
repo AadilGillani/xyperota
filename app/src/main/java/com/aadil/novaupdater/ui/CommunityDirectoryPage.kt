@@ -109,6 +109,7 @@ internal fun HubDirectory(
                     Text("Create group", maxLines = 1)
                 }
             }
+            TextButton(onClick = { nav.open(CPage.Drafts) }) { Text("My private drafts") }
             if (composing) Text("Choose a room below. Without a verified posting account, this opens a private draft rather than publishing.",
                 color = Nova.Accent, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(8.dp))
