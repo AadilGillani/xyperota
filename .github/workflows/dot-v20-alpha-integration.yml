@@ -82,7 +82,7 @@ jobs:
                   reference = set(cases)
               if set(cases) != reference:
                   raise SystemExit(f"Test list differs for {edition} {mode}")
-              for name, minimum in (("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 6), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5), ("TextComparisonTest", 10), ("InspectionStateTest", 16), ("TestApkIndexTest", 10), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
+              for name, minimum in (("community.FeedFlairTest", 4), ("InspectorPhase2Test", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 6), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5), ("TextComparisonTest", 10), ("InspectionStateTest", 16), ("TestApkIndexTest", 10), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
                   tests = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
                   if len(tests) != 1 or int(tests[0].get("tests")) < minimum or int(tests[0].get("skipped", 0)):
                       raise SystemExit(f"Missing {name} coverage in {edition}")
@@ -109,36 +109,36 @@ jobs:
           done
           python3 -B qa/rehearse_v15_manifests.py "$ANDROID_HOME/build-tools/35.0.0/aapt" app/build/outputs/apk "$CODE"
 
-      - name: Package unsigned 2.0.0-alpha.3 Full and Play previews
+      - name: Package unsigned 2.0.0-alpha.4 Full and Play previews
         shell: bash
         run: |
           set -euo pipefail
-          bash gradlew --no-daemon -PxyVersionCode=22 -PxyAlphaPreview=true -PxyReleaseSigning=false --init-script "$RUNNER_TEMP/unsigned.gradle" :app:assembleFullRelease :app:assemblePlayRelease
+          bash gradlew --no-daemon -PxyVersionCode=23 -PxyAlphaPreview=true -PxyReleaseSigning=false --init-script "$RUNNER_TEMP/unsigned.gradle" :app:assembleFullRelease :app:assemblePlayRelease
           bt="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p alpha
           for edition in full play; do
             apk="app/build/outputs/apk/$edition/release/app-$edition-release-unsigned.apk"
             test -s "$apk"
             pkg=com.aadil.turboenhancer
-            ver=2.0.0-alpha.3
+            ver=2.0.0-alpha.4
             if [[ "$edition" == full ]]; then pkg+=.full; else ver+=-play; fi
             "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
-            grep -F "package: name='$pkg' versionCode='22' versionName='$ver'" "$RUNNER_TEMP/badging"
+            grep -F "package: name='$pkg' versionCode='23' versionName='$ver'" "$RUNNER_TEMP/badging"
             "$bt/zipalign" -c -P 16 4 "$apk"
             unzip -tq "$apk"
             if "$bt/apksigner" verify "$apk" >/dev/null 2>&1; then
               echo "Alpha review package unexpectedly signed" >&2
               exit 1
             fi
-            cp "$apk" "alpha/XyperOTA-$edition-2.0.0-alpha.3-UNSIGNED.apk"
+            cp "$apk" "alpha/XyperOTA-$edition-2.0.0-alpha.4-UNSIGNED.apk"
           done
-          printf '%s\n' 'UNSIGNED QA ONLY. Do not install. Code 22 synthetic; release requires verified installed signer/versionCode and owner-approved signing workflow.' > alpha/README.txt
+          printf '%s\n' 'UNSIGNED QA ONLY. Do not install. Code 23 synthetic; release requires verified installed signer/versionCode and owner-approved signing workflow.' > alpha/README.txt
           (cd alpha && sha256sum *.apk > SHA256SUMS)
           cat alpha/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the verified unsigned pair
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: XyperOTA-2.0.0-alpha.3-UNSIGNED-NOT-INSTALLABLE
+          name: XyperOTA-2.0.0-alpha.4-UNSIGNED-NOT-INSTALLABLE
           path: alpha/
           retention-days: 7
           if-no-files-found: error
