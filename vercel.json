@@ -17,7 +17,8 @@
       "qa/v15-offline-password": false,
       "qa/v15-application-check": false,
       "qa/v15-image-codes": false,
-      "qa/v15-edition-permissions": false
+      "qa/v15-edition-permissions": false,
+      "qa/v15-installer-receiver": false
     }
   }
 }

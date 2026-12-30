@@ -36,6 +36,31 @@ def variants():
     node.set(pair.ANDROID + "maxSdkVersion", "32")
     yield "unrelated limited permission", limited, True
 
+    for change in ("missing", "exported", "implicit", "disabled", "duplicate", "in-play", "enabled"):
+        root = deepcopy(full)
+        app = root.find("application")
+        receiver = app.find("receiver")
+        if change == "missing":
+            app.remove(receiver)
+        elif change == "exported":
+            receiver.set(pair.ANDROID + "exported", "true")
+        elif change == "implicit":
+            del receiver.attrib[pair.ANDROID + "exported"]
+        elif change == "duplicate":
+            app.append(deepcopy(receiver))
+        elif change == "in-play":
+            root = deepcopy(play)
+            root.find("application").append(deepcopy(receiver))
+        else:
+            receiver.set(pair.ANDROID + "enabled", str(change == "enabled").lower())
+        yield "receiver " + change, root, change == "enabled"
+    for root in (deepcopy(full), deepcopy(play)):
+        ET.SubElement(root.find("application"), "receiver", {
+            pair.ANDROID + "name": "demo.OtherReceiver",
+            pair.ANDROID + "enabled": "false", pair.ANDROID + "exported": "false",
+        })
+        yield "unrelated receiver for " + root.get("package"), root, True
+
 
 def main():
     sdk = Path(os.environ["ANDROID_HOME"])
@@ -66,13 +91,15 @@ def main():
             phone.require_release_contract(tree)
             try:
                 phone.require_edition_permissions(tree, package)
+                phone.require_installer_receiver(tree, package)
             except SystemExit as error:
-                if expected or "permission" not in str(error):
+                reason = "receiver" if label.startswith("receiver ") else "permission"
+                if expected or reason not in str(error):
                     raise
             else:
                 if not expected:
                     raise SystemExit(f"Phone check unexpectedly allowed {label}")
-            print(f"Compiled permission check passed for {label}")
+            print(f"Compiled manifest check passed for {label}")
 
 
 if __name__ == "__main__":

@@ -148,6 +148,15 @@ def require_release_contract(tree):
         raise SystemExit("STOP. Release test SDK range changed. Check both APKs.")
 
 
+def literal_name(block, kind):
+    rows = re.findall(r"^[ \t]*A: android:name\b(.*)$", block, re.M)
+    match = re.fullmatch(r'(?:\(0x[\da-fA-F]+\))?="([^"]+)"(?:[ \t]+\(Raw: "\1"\))?',
+                         rows[0].strip()) if len(rows) == 1 else None
+    if not match:
+        raise SystemExit(f"STOP. Cannot confirm a literal {kind} name.")
+    return match[1]
+
+
 def require_edition_permissions(tree, package):
     """Mirror the paired APK check using aapt's literal permission names, not source files."""
     required = {"android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.QUERY_ALL_PACKAGES"}
@@ -155,12 +164,7 @@ def require_edition_permissions(tree, package):
     for block in re.split(r"(?m)^[ \t]*E: ", tree)[1:]:
         if not re.match(r"uses-permission(?:-sdk-23|-sdk-m)?(?:\s|$)", block):
             continue
-        rows = re.findall(r"^[ \t]*A: android:name\b(.*)$", block, re.M)
-        match = re.fullmatch(r'(?:\(0x[\da-fA-F]+\))?="([^"]+)"(?:[ \t]+\(Raw: "\1"\))?',
-                             rows[0].strip()) if len(rows) == 1 else None
-        if not match:
-            raise SystemExit("STOP. Cannot confirm a literal permission name.")
-        name = match[1]
+        name = literal_name(block, "permission")
         if name not in required:
             continue
         if name in seen or re.search(r"^[ \t]*A: android:maxSdkVersion\b", block, re.M):
@@ -168,6 +172,30 @@ def require_edition_permissions(tree, package):
         seen.add(name)
     if seen != (required if package == PACKAGES["FULL"] else set()):
         raise SystemExit("STOP. Installer or inventory permission does not match this edition.")
+
+
+def require_installer_receiver(tree, package):
+    """Check the install callback on the release pair. Other components have their own flags."""
+    receiver = "com.aadil.novaupdater.core.InstallResultReceiver"
+    elements = list(re.finditer(r"(?m)^([ \t]*)E: ([^\s(]+)", tree))
+    parents = []
+    found = 0
+    for i, element in enumerate(elements):
+        indent = len(element[1].expandtabs())
+        while parents and parents[-1][0] >= indent:
+            parents.pop()
+        if element[2] == "receiver":
+            end = elements[i + 1].start() if i + 1 < len(elements) else len(tree)
+            block = tree[element.end():end]
+            if literal_name(block, "receiver") == receiver:
+                found += 1
+                if ([tag for _, tag in parents] != ["manifest", "application"]
+                        or manifest_number(block, "exported", (0x12,), default=1) != 0
+                        or manifest_number(block, "enabled", (0x12,), default=1) not in (1, 0xffffffff)):
+                    raise SystemExit("STOP. Full requires a private, enabled installer receiver.")
+        parents.append((indent, element[2]))
+    if found != int(package == PACKAGES["FULL"]):
+        raise SystemExit("STOP. Installer receiver does not match this edition.")
 
 
 def manifest_version(tree, header, package, code, release):
@@ -181,6 +209,7 @@ def manifest_version(tree, header, package, code, release):
     if release:
         require_release_contract(tree)
         require_edition_permissions(tree, package)
+        require_installer_receiver(tree, package)
         expected = RELEASE_VERSIONS[package]
         if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
             raise SystemExit(f"STOP. Expected release test version {expected}.")

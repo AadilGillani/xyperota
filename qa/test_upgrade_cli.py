@@ -110,7 +110,15 @@ def tool():
             if code != installed[edition] and case == "no-code-" + edition:
                 print("    A: android:hasCode(0x0101000c)=(type 0x12)0x0")
             if case == "disabled-component":
-                print("    E: receiver\n      A: android:enabled=(type 0x12)0x0")
+                print('    E: receiver\n      A: android:name="demo.Other"\n      A: android:enabled=(type 0x12)0x0')
+            candidate = code != installed[edition]
+            if (edition == "full" and not (candidate and case == "missing-receiver")) or (
+                    edition == "play" and candidate and case == "play-receiver"):
+                print('    E: receiver\n      A: android:name="com.aadil.novaupdater.core.InstallResultReceiver"')
+                exported = "0xffffffff" if candidate and case == "exported-receiver" else "0x0"
+                print(f"      A: android:exported=(type 0x12){exported}")
+                if candidate and case == "disabled-receiver":
+                    print("      A: android:enabled=(type 0x12)0x0")
         else:
             raise SystemExit("Unexpected manifest command")
         return
@@ -231,6 +239,11 @@ class UpgradeProcess(unittest.TestCase):
 
     def test_installer_in_play_stops_pair_even_with_correct_hashes(self):
         self.pair("play-installer", "permission")
+
+    def test_receiver_restrictions_apply_even_when_both_hashes_match(self):
+        for case in ("missing-receiver", "disabled-receiver", "exported-receiver", "play-receiver"):
+            with self.subTest(case=case):
+                self.pair(case, "receiver")
 
     def test_disabled_application_stops_approval_for_either_edition(self):
         for name in ("full", "play"):

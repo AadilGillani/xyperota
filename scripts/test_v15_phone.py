@@ -85,7 +85,9 @@ class PhoneSignerTest(unittest.TestCase):
                         + ('  E: uses-permission\n    A: android:name="android.permission.REQUEST_INSTALL_PACKAGES"\n'
                            '  E: uses-permission\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
                            if package == FULL else "")
-                        + "  E: application")
+                        + "  E: application\n"
+                        + ('    E: receiver\n      A: android:name="com.aadil.novaupdater.core.InstallResultReceiver"\n'
+                           '      A: android:exported=(type 0x12)0x0\n' if package == FULL else ""))
         if executable == self.sdk.java:
             self.assertEqual(args[:4], ("-jar", self.sdk.signer, "verify", "--print-certs"))
             api = self.sdk.phone_api if args[4:-1] else None

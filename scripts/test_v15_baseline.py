@@ -24,7 +24,11 @@ TREE = """E: manifest (line=1)
 INSTALL = '  E: uses-permission (line=3)\n    A: android:name(0x01010003)="android.permission.REQUEST_INSTALL_PACKAGES" (Raw: "android.permission.REQUEST_INSTALL_PACKAGES")\n'
 QUERY = '  E: uses-permission-sdk-23\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
 PLAY_TREE = TREE
-TREE = PLAY_TREE.replace("  E: application", INSTALL + QUERY + "  E: application")
+RECEIVER = """    E: receiver (line=4)
+      A: android:name(0x01010003)="com.aadil.novaupdater.core.InstallResultReceiver" (Raw: "com.aadil.novaupdater.core.InstallResultReceiver")
+      A: android:exported(0x01010010)=(type 0x12)0x0
+"""
+TREE = PLAY_TREE.replace("  E: application", INSTALL + QUERY + "  E: application") + RECEIVER
 
 
 class UpgradeCheckTest(unittest.TestCase):
@@ -157,14 +161,15 @@ class UpgradeCheckTest(unittest.TestCase):
     def test_release_flags_are_checked_without_blocking_debug_diagnostics(self):
         header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
         for flag in ["debuggable", "testOnly", "isSplitRequired"]:
-            tree = TREE + f"    A: android:{flag}(0x0101000f)=(type 0x12)0xffffffff\n"
+            attr = f"    A: android:{flag}(0x0101000f)=(type 0x12)0xffffffff\n"
+            tree = TREE.replace(RECEIVER, attr + RECEIVER)
             with self.subTest(flag=flag):
                 self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
                 with self.assertRaisesRegex(SystemExit, flag):
                     check.manifest_version(tree, header, FULL, 16, True)
                 self.assertEqual(check.manifest_version(tree.replace("0xffffffff", "0x0"), header, FULL, 16, True), 16)
                 with self.assertRaisesRegex(SystemExit, flag):
-                    check.manifest_version(tree.replace("0x12", "0x1"), header, FULL, 16, True)
+                    check.manifest_version(tree.replace(attr, attr.replace("0x12", "0x1")), header, FULL, 16, True)
 
     def test_release_sdk_matches_the_pair_workflow(self):
         for pkg, name in check.RELEASE_VERSIONS.items():
@@ -239,6 +244,35 @@ class UpgradeCheckTest(unittest.TestCase):
             tree = TREE.replace("  E: application", bad + "  E: application")
             with self.subTest(bad=bad), self.assertRaisesRegex(SystemExit, "permission"):
                 check.manifest_version(tree, header, FULL, 16, True)
+
+    def test_full_needs_one_private_enabled_installer_receiver(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for bad in ("", RECEIVER * 2, RECEIVER.replace("InstallResultReceiver", "Other"),
+                    RECEIVER.replace("0x12)0x0", "0x12)0xffffffff"),
+                    RECEIVER.split("      A: android:exported")[0],
+                    RECEIVER.replace("=(type 0x12)0x0", "=@0x7f010002"),
+                    RECEIVER + "      A: android:enabled=(type 0x12)0x0\n",
+                    RECEIVER + "      A: android:exported=(type 0x12)0x0\n",
+                    RECEIVER.replace('Raw: "com.', 'Raw: "other.'),
+                    "    E: activity\n" + "\n".join("  " + line for line in RECEIVER.splitlines())):
+            tree = TREE.replace(RECEIVER, bad)
+            with self.subTest(bad=bad), self.assertRaises(SystemExit):
+                check.manifest_version(tree, header, FULL, 16, True)
+            self.assertEqual(check.manifest_version(tree, "", FULL, 16, False), 16)
+
+    def test_play_must_omit_install_result_receiver_even_when_disabled(self):
+        header = f"package: name='{PLAY}' versionCode='16' versionName='1.5.0-test.3-play'"
+        for extra in ("", "      A: android:enabled=(type 0x12)0x0\n"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(SystemExit, "receiver"):
+                check.manifest_version(PLAY_TREE + RECEIVER + extra, header, PLAY, 16, True)
+
+    def test_scoped_receiver_flags_and_unrelated_components(self):
+        other = RECEIVER.replace("InstallResultReceiver", "Alarms") + "      A: android:enabled=(type 0x12)0x0\n"
+        nested = '      E: meta-data\n        A: android:name="other"\n'
+        for flag in ("", "      A: android:enabled=(type 0x12)0x1\n", "      A: android:enabled=(type 0x12)0xffffffff\n"):
+            for pkg, tree in ((FULL, TREE + flag + nested + other), (PLAY, PLAY_TREE + other)):
+                header = f"package: name='{pkg}' versionCode='16' versionName='{check.RELEASE_VERSIONS[pkg]}'"
+                self.assertEqual(check.manifest_version(tree, header, pkg, 16, True), 16)
 
     def test_workflow_unsupported_codes_stop_before_printing_baselines(self):
         for code in (0, 2_100_000_000, (1 << 32) + 15):
