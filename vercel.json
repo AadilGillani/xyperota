@@ -22,7 +22,8 @@
       "qa/v15-pakistan-prayers": false,
       "qa/v15-edition-namespaces": false,
       "qa/v15-inspector-downloads": false,
-      "qa/v15-upgrade-rehearsal": false
+      "qa/v15-upgrade-rehearsal": false,
+      "qa/v15-stable-inspection": false
     }
   }
 }

@@ -61,7 +61,7 @@ sealed interface InstallState {
     }
 }
 
-private fun installedIdentity(info: PackageInfo?): UpdateReview.Installed? = info?.let {
+internal fun installedIdentity(info: PackageInfo?): UpdateReview.Installed? = info?.let {
     val certs = certificateReport(it)
     val layout = if (XyperUpgrade.isEdition(it.packageName)) {
         val app = it.applicationInfo
