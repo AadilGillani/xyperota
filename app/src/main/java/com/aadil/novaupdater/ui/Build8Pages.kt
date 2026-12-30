@@ -134,6 +134,14 @@ fun AppUpdateCard(vm: MainViewModel, installEnabled: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val local = com.aadil.novaupdater.BuildConfig.VERSION_NAME
+    if (com.aadil.novaupdater.BuildConfig.DEBUG_SANDBOX) {
+        GlassCard(padding = PaddingValues(16.dp)) {
+            Text("Debug sandbox", color = Nova.Amber, fontWeight = FontWeight.SemiBold)
+            Text(local, color = Nova.TextDim)
+            Text("Production self-updates are disabled. Install a newer matching DEBUG APK from the test build instead. Google/Apple sign-in is disabled until these test package IDs are registered.", color = Nova.TextDim, fontSize = 13.sp)
+        }
+        return
+    }
     val play = com.aadil.novaupdater.BuildConfig.FLAVOR == "play"
     var state by remember { mutableStateOf<String?>(null) }
     var found by remember { mutableStateOf<AppRelease?>(null) }
