@@ -34,9 +34,10 @@ Source registry: [V20_TOOLS_RESEARCH_100.md (research commit)](https://github.co
 | T039 | Phase 2 implemented | Independent selected left/right SAF trees, path histories, navigation, filtering and actions; panes side-by-side on wide screens, stacked on narrow. |
 | T040 | Phase 2 partial | Session bookmarks with add/open/remove/clear and bounded navigation; no persistable permission or permanent bookmark grant. |
 | T041 | Phase 2 implemented | Selected file name/MIME/size/modified and provider rename/delete/write flags; unknown explicit. |
-| T042 | Phase 2 partial | User-confirmed single-file copy/move between selected panes; conflict refusal, cap/cancel, close and readback SHA-256, second source hash and known unchanged metadata before any move deletion. No batch queue or percentage progress. |
+| T042 | Phase 3 implementation | Single and confirmed batch copy/move (up to 20 known-size files and 512 MiB reviewed total), per-file progress and results, cancellation and verification; no overwrite or recursive moves. Source deletion requires verified digest and unchanged known metadata. |
 | T043 | Phase 2 implemented | New folder and selected file/folder rename using provider capabilities, validated single names/no overwrite. Regular-file delete separately confirmed; folder delete refused to avoid provider recursive deletion. |
-| T044–T045 | Pending | Multi-selection and batch rename not added. |
+| T044 | Phase 3 implementation | Select/deselect regular files manually, select shown, invert shown, same extension, clear queue; cap 20 and no unseen bulk selection. |
+| T045 | Phase 3 partial | Literal replacement and numbered batch rename preserving extensions; dry-run conflict/invalid/duplicate detection and explicit confirmation. No regex, chained overwrite, or folder batch rename. |
 | T046 | Phase 2 implemented | Bounded selected-tree recursive name/path, MIME and optional recent-date search; no device-wide index. |
 | T047 | Implemented alpha.2 + Phase 2 | Bounded exact SHA-256/SHA-512/MD5 (legacy), expected digest and both selected-file cryptographic hash comparison from independent panes. |
 | T048 | Phase 2 implemented | Compare bounded selected trees by exact relative display path and provider size/modified metadata; partial/unknown/duplicate paths differentiated, equal metadata is not claimed to prove identical content. |

@@ -241,22 +241,22 @@ object WorkspaceDocuments {
 
     /** Cross-provider file copy; MOVE deletes source only after verified destination and a second source hash. */
     fun copyFile(resolver: ContentResolver, sourceParent: WorkspaceFolder, source: AuditedDocument, destination: WorkspaceFolder, name: String,
-                 move: Boolean, checkpoint: () -> Unit): WorkspaceCopyResult {
+                 move: Boolean, maxBytes: Long = WorkspaceSafety.MAX_COPY_BYTES, checkpoint: () -> Unit): WorkspaceCopyResult {
         val current = fresh(resolver, source)
         require(!current.directory && WorkspaceSafety.validName(current.name)) { "Select a regular file" }
         requireChild(resolver, sourceParent, current, checkpoint)
-        require(current.bytes == null || current.bytes <= WorkspaceSafety.MAX_COPY_BYTES)
+        require(maxBytes in 1..WorkspaceSafety.MAX_COPY_BYTES && (current.bytes == null || current.bytes <= maxBytes))
         if (move) require(canDelete(current)) { "Provider does not allow removing this source" }
         val (target, evidence) = copyFromStream(resolver, destination, name,
             current.mime ?: "application/octet-stream", { resolver.openInputStream(current.uri) },
-            WorkspaceSafety.MAX_COPY_BYTES, current.bytes, protectedSource = current, checkpoint = checkpoint)
+            maxBytes, current.bytes, protectedSource = current, checkpoint = checkpoint)
         if (!move) return WorkspaceCopyResult(evidence.bytes, evidence.sha256, target.name, false, "Copy saved and verified.")
         // If a source changed during transfer or could not be re-read, keep BOTH files.
         val removed = try {
             checkpoint()
             val unchanged = fresh(resolver, current)
             require(unchanged.bytes != null && unchanged.modifiedAt != null) { "Source metadata is insufficient to safely remove it" }
-            val secondRead = resolver.openInputStream(unchanged.uri)?.use { FileAuditLogic.hash(it, WorkspaceSafety.MAX_COPY_BYTES, checkpoint) }
+            val secondRead = resolver.openInputStream(unchanged.uri)?.use { FileAuditLogic.hash(it, maxBytes, checkpoint) }
             if (secondRead == null || !WorkspaceSafety.sameEvidence(evidence, secondRead)) false
             else {
                 fresh(resolver, current)

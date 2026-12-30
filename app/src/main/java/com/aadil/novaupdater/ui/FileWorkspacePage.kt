@@ -28,6 +28,7 @@ internal data class WorkspacePane(
     val listing: DirectoryAudit? = null,
     val folderDetail: AuditedDocument? = null,
     val selected: AuditedDocument? = null,
+    val batchSelected: Set<String> = emptySet(),
 ) {
     val current get() = path.lastOrNull()
 }
@@ -40,6 +41,18 @@ internal data class WorkspaceZipSelection(val label: String, val uri: Uri, val s
 internal data class WorkspaceSearchState(val side: WorkspaceSide, val name: String, val snapshot: WorkspaceTreeSnapshot)
 internal data class WorkspaceCompareState(val leftName: String, val rightName: String, val partial: Boolean, val rows: List<WorkspaceDiffRow>)
 internal data class WorkspaceHashComparison(val left: String, val right: String, val a: FileHashes, val b: FileHashes)
+
+private enum class BatchKind(val title: String) { COPY("Batch copy"), MOVE("Batch move"), RENAME("Batch rename") }
+private data class PendingBatch(
+    val kind: BatchKind,
+    val sourceSide: WorkspaceSide,
+    val sourceParent: WorkspaceFolder,
+    val items: List<AuditedDocument>,
+    val siblings: List<AuditedDocument>,
+    val destination: WorkspaceFolder? = null,
+    val destinationSide: WorkspaceSide? = null,
+    val destinationFiles: List<AuditedDocument> = emptyList(),
+)
 
 private enum class WriteKind(val title: String) {
     COPY("Copy file"), MOVE("Move file"), RENAME("Rename document"), DELETE("Delete document"),
@@ -73,6 +86,8 @@ internal fun FileWorkspacePage() {
     var compare by remember { mutableStateOf<WorkspaceCompareState?>(null) }
     var hashComparison by remember { mutableStateOf<WorkspaceHashComparison?>(null) }
     var pending by remember { mutableStateOf<PendingWrite?>(null) }
+    var pendingBatch by remember { mutableStateOf<PendingBatch?>(null) }
+    var batchResults by remember { mutableStateOf<List<BatchResult>>(emptyList()) }
     var task by remember { mutableStateOf<Job?>(null) }
     var operation by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
@@ -161,7 +176,7 @@ internal fun FileWorkspacePage() {
             message = when (action.kind) {
                 WriteKind.COPY, WriteKind.MOVE -> withContext(Dispatchers.IO) {
                     val r = WorkspaceDocuments.copyFile(resolver, requireNotNull(action.sourceParent), requireNotNull(action.source),
-                        action.destination, name, action.kind == WriteKind.MOVE, check)
+                        action.destination, name, action.kind == WriteKind.MOVE, checkpoint = check)
                     "${r.note} ${r.bytes} bytes · SHA-256 ${r.sha256}"
                 }
                 WriteKind.RENAME -> withContext(Dispatchers.IO) {
@@ -189,6 +204,41 @@ internal fun FileWorkspacePage() {
             refreshPanes()
         }
     }
+    fun executeBatch(action: PendingBatch, plan: List<BatchNameRow>) {
+        pendingBatch = null
+        batchResults = emptyList()
+        start(action.kind.title) {
+            val job = currentCoroutineContext()
+            var reservedBytes = 0L
+            val items = action.items.associateBy { it.id }
+            WorkspaceBatch.runQueue(plan, checkpoint = { job.ensureActive() },
+                progress = { i, total, name -> operation = "${action.kind.title} $i/$total · $name" },
+                completed = { result -> batchResults = batchResults + result }) { row ->
+                val source = requireNotNull(items[row.id])
+                withContext(Dispatchers.IO) {
+                    if (action.kind == BatchKind.RENAME) {
+                        val renamed = WorkspaceDocuments.rename(resolver, action.sourceParent, source, row.newName) { job.ensureActive() }
+                        BatchResult(row.oldName, renamed.name == row.newName,
+                            if (renamed.name == row.newName) "Renamed to ${renamed.name}."
+                            else "Provider returned a different name; refresh and review.")
+                    } else {
+                        val size = requireNotNull(source.bytes)
+                        require(size in 0..WorkspaceSafety.MAX_COPY_BYTES && size <= WorkspaceBatch.MAX_TOTAL_COPY_BYTES - reservedBytes)
+                        // Charge the queue even if this transfer fails; never exceed the reviewed total.
+                        reservedBytes += size
+                        val copied = WorkspaceDocuments.copyFile(resolver, action.sourceParent, source,
+                            requireNotNull(action.destination), row.newName, action.kind == BatchKind.MOVE,
+                            maxBytes = maxOf(1L, size), checkpoint = { job.ensureActive() })
+                        val fullyDone = action.kind == BatchKind.COPY || copied.sourceRemoved
+                        BatchResult(row.oldName, fullyDone, "${copied.note} ${copied.bytes} bytes · SHA-256 ${copied.sha256}")
+                    }
+                }
+            }
+            message = "${action.kind.title}: ${batchResults.count { it.success }} of ${batchResults.size} operations fully completed. Review detailed results."
+            refreshPanes()
+        }
+    }
+
     val currentPane = pane(active)
     val otherPane = pane(active.other())
     val current = currentPane.current
@@ -196,6 +246,7 @@ internal fun FileWorkspacePage() {
     val selected = currentPane.selected
     val writable = WorkspaceDocuments.canCreate(currentPane.folderDetail)
     val otherWritable = WorkspaceDocuments.canCreate(otherPane.folderDetail)
+    val batchFiles = currentPane.listing?.files.orEmpty().filter { !it.directory && it.id?.let { id -> id in currentPane.batchSelected } == true }
 
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
         item {
@@ -227,6 +278,7 @@ internal fun FileWorkspacePage() {
                             onUp = { if (left.path.size > 1) browse(WorkspaceSide.LEFT, left.path.dropLast(1)) },
                             onRefresh = { browse(WorkspaceSide.LEFT, left.path) },
                             onSelect = { active = WorkspaceSide.LEFT; left = left.copy(selected = it) },
+                            onBatch = { active = WorkspaceSide.LEFT; left = left.copy(batchSelected = it) },
                             onBookmark = { addBookmark(WorkspaceSide.LEFT) })
                         WorkspacePaneCard(Modifier.weight(1f), WorkspaceSide.RIGHT, right, active, busy,
                             onActivate = { active = WorkspaceSide.RIGHT }, onPick = { pick(WorkspaceSide.RIGHT) },
@@ -234,6 +286,7 @@ internal fun FileWorkspacePage() {
                             onUp = { if (right.path.size > 1) browse(WorkspaceSide.RIGHT, right.path.dropLast(1)) },
                             onRefresh = { browse(WorkspaceSide.RIGHT, right.path) },
                             onSelect = { active = WorkspaceSide.RIGHT; right = right.copy(selected = it) },
+                            onBatch = { active = WorkspaceSide.RIGHT; right = right.copy(batchSelected = it) },
                             onBookmark = { addBookmark(WorkspaceSide.RIGHT) })
                     }
                 } else {
@@ -244,6 +297,7 @@ internal fun FileWorkspacePage() {
                             onUp = { if (left.path.size > 1) browse(WorkspaceSide.LEFT, left.path.dropLast(1)) },
                             onRefresh = { browse(WorkspaceSide.LEFT, left.path) },
                             onSelect = { active = WorkspaceSide.LEFT; left = left.copy(selected = it) },
+                            onBatch = { active = WorkspaceSide.LEFT; left = left.copy(batchSelected = it) },
                             onBookmark = { addBookmark(WorkspaceSide.LEFT) })
                         WorkspacePaneCard(Modifier.fillMaxWidth(), WorkspaceSide.RIGHT, right, active, busy,
                             onActivate = { active = WorkspaceSide.RIGHT }, onPick = { pick(WorkspaceSide.RIGHT) },
@@ -251,6 +305,7 @@ internal fun FileWorkspacePage() {
                             onUp = { if (right.path.size > 1) browse(WorkspaceSide.RIGHT, right.path.dropLast(1)) },
                             onRefresh = { browse(WorkspaceSide.RIGHT, right.path) },
                             onSelect = { active = WorkspaceSide.RIGHT; right = right.copy(selected = it) },
+                            onBatch = { active = WorkspaceSide.RIGHT; right = right.copy(batchSelected = it) },
                             onBookmark = { addBookmark(WorkspaceSide.RIGHT) })
                     }
                 }
@@ -315,6 +370,32 @@ internal fun FileWorkspacePage() {
                             }
                         }
                     }
+                    if (batchFiles.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Batch selection · ${batchFiles.size} files", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                        Text(batchFiles.take(4).joinToString(" · ") { it.name } +
+                            if (batchFiles.size > 4) " · +${batchFiles.size - 4} more" else "", color = Nova.TextDim, fontSize = 12.sp)
+                        val listing = currentPane.listing
+                        if (listing != null && !listing.truncated) {
+                            if (batchFiles.all { WorkspaceDocuments.canRename(it) }) OutlineButton("Preview batch rename", Modifier.fillMaxWidth()) {
+                                pendingBatch = PendingBatch(BatchKind.RENAME, active, current, batchFiles, listing.files)
+                            }
+                            val destList = otherPane.listing
+                            if (other != null && otherWritable && destList != null && !destList.truncated) {
+                                OutlineButton("Review batch copy to ${active.other().label}", Modifier.fillMaxWidth()) {
+                                    pendingBatch = PendingBatch(BatchKind.COPY, active, current, batchFiles, listing.files,
+                                        other, active.other(), destList.files)
+                                }
+                                if (batchFiles.all { WorkspaceDocuments.canDelete(it) }) OutlineButton("Review batch move to ${active.other().label}", Modifier.fillMaxWidth()) {
+                                    pendingBatch = PendingBatch(BatchKind.MOVE, active, current, batchFiles, listing.files,
+                                        other, active.other(), destList.files)
+                                }
+                            }
+                        } else Text("Batch writes require a complete folder listing for conflict checks.", color = Nova.TextDim, fontSize = 12.sp)
+                        OutlineButton("Clear batch selection", Modifier.fillMaxWidth()) {
+                            setPane(active, currentPane.copy(batchSelected = emptySet()))
+                        }
+                    }
                     OutlineButton("Search within selected folder tree", Modifier.fillMaxWidth()) {
                         start("Scanning selected folder tree") {
                             val job = currentCoroutineContext()
@@ -351,6 +432,19 @@ internal fun FileWorkspacePage() {
                 }
             }
         }
+        if (batchResults.isNotEmpty()) item {
+            SectionHeader("Batch operation results", color = Nova.Accent)
+            GlassCard {
+                Text("${batchResults.count { it.success }} of ${batchResults.size} fully completed", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                batchResults.forEach { result ->
+                    Spacer(Modifier.height(6.dp))
+                    Text("${if (result.success) "Completed" else "Not fully completed"} · ${result.name}",
+                        color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    SelectionContainer { Text(result.detail, color = Nova.TextDim, fontSize = 11.sp) }
+                }
+                if (!busy) OutlineButton("Clear batch results", Modifier.fillMaxWidth()) { batchResults = emptyList() }
+            }
+        }
         editor?.let { edit -> item {
             SectionHeader("Local text editor", color = Nova.Accent)
             WorkspaceEditorCard(edit, busy, current?.name, writable,
@@ -380,6 +474,9 @@ internal fun FileWorkspacePage() {
         treeSearch?.let { s -> item { SectionHeader("Folder tree search", color = Nova.Accent); WorkspaceSearchCard(s) { treeSearch = null } } }
         compare?.let { c -> item { SectionHeader("Folder comparison", color = Nova.Accent); WorkspaceCompareCard(c) { compare = null } } }
         hashComparison?.let { h -> item { SectionHeader("File hash comparison", color = Nova.Accent); WorkspaceHashComparisonCard(h) { hashComparison = null } } }
+    }
+    pendingBatch?.let { action ->
+        WorkspaceBatchDialog(action, onCancel = { pendingBatch = null }, onConfirm = { plan -> executeBatch(action, plan) })
     }
     pending?.let { action ->
         WorkspaceConfirmDialog(action, onCancel = { pending = null }, onConfirm = { name -> execute(action, name) })
@@ -430,6 +527,57 @@ private fun WorkspaceConfirmDialog(action: PendingWrite, onCancel: () -> Unit, o
         confirmButton = { TextButton(onClick = { onConfirm(name) }, enabled = valid) {
             Text(when (action.kind) { WriteKind.DELETE -> "Delete"; WriteKind.MOVE -> "Verify copy, then move"; else -> "Confirm" })
         } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun WorkspaceBatchDialog(action: PendingBatch, onCancel: () -> Unit, onConfirm: (List<BatchNameRow>) -> Unit) {
+    var mode by remember(action) { mutableStateOf(BatchRenameMode.LITERAL) }
+    var find by remember(action) { mutableStateOf("") }
+    var replacement by remember(action) { mutableStateOf("") }
+    var prefix by remember(action) { mutableStateOf("file_") }
+    var start by remember(action) { mutableStateOf("1") }
+    val selected = action.items.mapNotNull { file -> file.id?.let { BatchName(it, file.name, file.bytes) } }
+    val siblings = action.siblings.mapNotNull { file -> file.id?.let { BatchName(it, file.name, file.bytes) } }
+    val plan = if (action.kind == BatchKind.RENAME) WorkspaceBatch.renamePlan(selected, siblings, mode,
+        find, replacement, prefix, start.toIntOrNull() ?: -1)
+        else WorkspaceBatch.transferPlan(selected, action.destinationFiles.map { it.name })
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(action.kind.title + " review") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Source: ${action.sourceSide.label} · ${action.sourceParent.name}", color = Nova.Text, fontSize = 13.sp)
+                action.destination?.let { Text("Destination: ${action.destinationSide?.label} · ${it.name}", color = Nova.Text, fontSize = 13.sp) }
+                Text("Maximum 20 regular files. No overwrite or recursive operations.", color = Nova.TextDim, fontSize = 12.sp)
+                if (action.kind == BatchKind.RENAME) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(mode == BatchRenameMode.LITERAL, { mode = BatchRenameMode.LITERAL }, label = { Text("Literal replace") })
+                        FilterChip(mode == BatchRenameMode.NUMBERED, { mode = BatchRenameMode.NUMBERED }, label = { Text("Numbered") })
+                    }
+                    if (mode == BatchRenameMode.LITERAL) {
+                        OutlinedTextField(find, { find = it.take(200) }, label = { Text("Find (case-sensitive)") }, singleLine = true)
+                        OutlinedTextField(replacement, { replacement = it.take(200) }, label = { Text("Replace with") }, singleLine = true)
+                    } else {
+                        OutlinedTextField(prefix, { prefix = it.take(200) }, label = { Text("Prefix") }, singleLine = true)
+                        OutlinedTextField(start, { start = it.take(6) }, label = { Text("Starting number") }, singleLine = true)
+                        Text("Original filename extensions are preserved.", color = Nova.TextDim, fontSize = 11.sp)
+                    }
+                    Text("Existing names, duplicate targets and chained renames are refused. Unchanged items are skipped.", color = Nova.TextDim, fontSize = 11.sp)
+                } else {
+                    Text("Known source sizes required, total transfer cap: 512 MiB. Each destination is independently SHA-256 verified.", color = Nova.TextDim, fontSize = 12.sp)
+                    if (action.kind == BatchKind.MOVE) Text("A source is deleted only after verified copy, repeated source digest and matching known metadata. If verification fails, it stays.", color = Nova.TextDim, fontSize = 12.sp)
+                    else Text("Original files remain.", color = Nova.TextDim, fontSize = 12.sp)
+                }
+                plan.forEach { row ->
+                    Text(if (action.kind == BatchKind.RENAME) "${row.oldName} → ${row.newName}" else row.oldName, color = Nova.Text, fontSize = 12.sp)
+                    Text(row.status.label, color = Nova.TextDim, fontSize = 11.sp)
+                }
+                Text("Cancel stops the remaining queue. Already completed items stay completed; refresh any in-progress item after cancellation.", color = Nova.TextDim, fontSize = 11.sp)
+            }
+        },
+        confirmButton = { TextButton(enabled = selected.size == action.items.size && WorkspaceBatch.canExecute(plan), onClick = { onConfirm(plan) }) { Text("Confirm") } },
         dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
     )
 }
