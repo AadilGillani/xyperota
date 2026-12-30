@@ -841,7 +841,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun grantWriteSecure(done: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "pm grant com.aadil.turboenhancer.full android.permission.WRITE_SECURE_SETTINGS")
+            val app = getApplication<Application>()
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(app, "pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS")
             _message.value = r.fold({ "Done. XyperOTA can now turn Wireless debugging on after a restart." }, { "Couldn't grant it: ${it.message}" })
             done(r.isSuccess)
         }
@@ -852,6 +853,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Downloads a newer XyperOTA from the release and hands it to the installer, which checks the signature. */
     fun selfUpdate(rel: com.aadil.novaupdater.tools.AppRelease, done: () -> Unit) {
+        if (com.aadil.novaupdater.BuildConfig.DEBUG_SANDBOX) {
+            _message.value = "Debug sandbox: install only a newer debug APK with the same test package ID."
+            done()
+            return
+        }
         viewModelScope.launch {
             val app = getApplication<Application>()
             val dest = java.io.File(app.cacheDir, "dl/self-${rel.sha256}.apk")
