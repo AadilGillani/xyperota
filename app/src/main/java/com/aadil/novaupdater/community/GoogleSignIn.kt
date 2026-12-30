@@ -16,8 +16,8 @@ import java.security.SecureRandom
 
 /** Which ways to sign in are switched on in this build (set in gradle.properties, see docs/COMMUNITIES_SETUP.md). */
 object SignInOptions {
-    val google: Boolean get() = BuildConfig.COMMUNITY_GOOGLE_CLIENT_ID.isNotBlank()
-    val apple: Boolean get() = BuildConfig.COMMUNITY_APPLE
+    val google: Boolean get() = !BuildConfig.DEBUG_SANDBOX && BuildConfig.COMMUNITY_GOOGLE_CLIENT_ID.isNotBlank()
+    val apple: Boolean get() = !BuildConfig.DEBUG_SANDBOX && BuildConfig.COMMUNITY_APPLE
     val phone: Boolean get() = BuildConfig.COMMUNITY_PHONE
     val email: Boolean get() = BuildConfig.COMMUNITY_EMAIL
     val usernameOnly: Boolean get() = BuildConfig.COMMUNITY_ANONYMOUS
