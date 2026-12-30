@@ -3,6 +3,9 @@ package com.aadil.novaupdater.community
 import java.time.YearMonth
 import org.junit.Assert.*
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 
 class CommunityCatalogTest {
     private val now = YearMonth.of(2026, 12)
@@ -37,6 +40,19 @@ class CommunityCatalogTest {
         val saved = setOf("local/android-17")
         assertEquals(saved, CommunityCatalog.filter(rows, HubSection.SAVED, "", saved, "", now).map { it.id }.toSet())
         assertTrue(CommunityCatalog.filter(rows, HubSection.ANDROID, "Android 17", emptySet(), "", now).size == 1)
+    }
+    @Test fun pagingKeepsMoreThanFirstTwoHundredRows() = runBlocking {
+        val calls = mutableListOf<Int>()
+        val data = readDirectoryPages { offset ->
+            calls += offset
+            JSONArray().apply {
+                val count = if (offset == 0) 200 else 1
+                repeat(count) { put(JSONObject().put("id", offset + it + 1)) }
+            }
+        }
+        assertEquals(listOf(0, 200), calls)
+        assertEquals(201, data.length())
+        assertEquals(201, data.getJSONObject(200).getInt("id"))
     }
     @Test fun proposalNamespacesReserved() {
         assertTrue(CommunityCatalog.validateProposal("camera-talk", "Camera talk", "A topic"))
