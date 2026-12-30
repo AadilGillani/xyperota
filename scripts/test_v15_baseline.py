@@ -345,6 +345,9 @@ class PhoneInventoryTest(unittest.TestCase):
             return "\n".join("package:" + name for name in [*self.paths, PLAY + ".other"])
         if args[:-1] == ("shell", "pm", "path", "--user", "10"):
             return "package:" + self.paths[args[-1]] + "\npackage:/data/app/split_config.apk"
+        if args[:3] == ("shell", "toybox", "sha256sum"):
+            self.assertIn(args[3], [*self.paths.values(), "/data/app/split_config.apk"])
+            return sha256(b"fixture").hexdigest() + "  " + args[3]
         if args[0] == "pull":
             self.assertIn(args[1], self.paths.values())
             self.pulls.append(args[2])
@@ -364,6 +367,36 @@ class PhoneInventoryTest(unittest.TestCase):
 
     def tearDown(self):
         self.assertFalse(any(p.exists() for p in self.pulls))
+
+    def test_device_digest_binds_the_exact_path_and_digest(self):
+        path = "/data/app/~~demo-9==/com.example-a_b==/base.apk"
+        value = "AB" * 32
+        for reply in ("", value, value + "  /data/app/other/base.apk",
+                      value[1:] + "  " + path, "g" * 64 + "  " + path,
+                      value + "\n" + path, (value + "  " + path + "\n") * 2):
+            with self.subTest(reply=reply), self.assertRaisesRegex(SystemExit, "Cannot verify"):
+                check.device_digest(lambda *args: reply, path)
+        self.assertEqual(value.lower(), check.device_digest(lambda *args: value + "  " + path, path))
+
+    def test_reject_nonliteral_paths_before_shell(self):
+        for path in ("base.apk", "/a/../base.apk", "/a/./base.apk", "/a//base.apk", "/a/base.jar",
+                     "/a/part 2.apk", "/a/part*.apk", "/a/$part.apk", "/a/part;name.apk",
+                     "/a/a\nb.apk", "/a/'b'.apk", "/" + "x" * 4096 + ".apk"):
+            with self.subTest(path=path), self.assertRaises(SystemExit):
+                check.device_digest(lambda *args: self.fail("No command expected"), path)
+
+    def test_changed_profile_during_last_device_digest_blocks_baseline(self):
+        original = self.adb
+
+        def changed(executable, *args):
+            result = original(executable, *args)
+            if len(self.pulls) == 2 and "sha256sum" in args:
+                self.user = "11"
+            return result
+
+        self.adb = changed
+        with self.assertRaisesRegex(SystemExit, "profile changed"):
+            self.read()
 
     def test_stable_inventory_pulls_only_bases_and_ignores_similar_package_names(self):
         self.assertEqual(self.read(), {"FULL": (16, SIGNER), "PLAY": (16, SIGNER)})

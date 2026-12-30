@@ -64,9 +64,25 @@ def tool():
                     parts.reverse()
             for part in parts:
                 print(f"package:/data/app/{folder}/{part}.apk")
+        elif cmd[:3] == ["shell", "toybox", "sha256sum"] and len(cmd) == 4:
+            part = Path(cmd[3])
+            edition = part.parent.name
+            if edition not in installed or part.name not in ("base.apk", "split_config.apk"):
+                raise SystemExit("Unexpected APK path")
+            data = edition + " " + installed[edition] if part.name == "base.apk" else "split"
+            if case == "changed-base" and edition == "full" and part.name == "base.apk" and Path("copied").exists():
+                data += " changed"
+            if case == "changed-split" and edition == "play" and part.name == "split_config.apk" and Path("pair").exists():
+                data += " changed"
+            if case == "hash-absent":
+                raise SystemExit("Command unavailable")
+            print(sha256(data.encode()).hexdigest(), " " + str(part))
         elif len(cmd) == 3 and cmd[0] == "pull" and cmd[1] in ("/data/app/full/base.apk", "/data/app/play/base.apk"):
             edition = Path(cmd[1]).parent.name
-            Path(cmd[2]).write_text(edition + " " + installed[edition])
+            payload = edition + " " + installed[edition]
+            if case == "bad-copy" and edition == "play":
+                payload += " "
+            Path(cmd[2]).write_text(payload)
             Path("copied").touch()
         else:
             raise SystemExit("Unexpected device request")
@@ -91,6 +107,8 @@ def tool():
         cert = PUBLIC_TEST if case == "public" else "ab" * 32
         # Vary only the API-specific report. The bytes and their hashes stay identical.
         role = "installed" if code == installed[edition] else "candidate"
+        if role == "candidate" and edition == "play":
+            Path("pair").touch()
         if case == f"rotate-{role}-{edition}" and args[4:-1]:
             cert = "bc" * 32
         print("Signer #1 certificate SHA-256 digest: " + cert)
@@ -145,7 +163,8 @@ class UpgradeProcess(unittest.TestCase):
         output, calls = self.pair("ok")
         self.assertIn("Both files verified", output)
         self.assertEqual(2, sum(line.startswith("adb -t 7 pull ") for line in calls))
-        self.assertFalse(any("split_config.apk" in line for line in calls))
+        self.assertFalse(any(" pull " in line and "split_config.apk" in line for line in calls))
+        self.assertTrue(any("sha256sum /data/app/play/split_config.apk" in line for line in calls))
 
     def test_split_added_blocks_setup(self):
         self.compare("split-added", stop="APK paths changed")
@@ -164,7 +183,21 @@ class UpgradeProcess(unittest.TestCase):
         output, calls = self.pair("split-reordered")
         self.assertIn("Both files verified", output)
         self.assertEqual(2, sum(" pull " in line for line in calls))
-        self.assertFalse(any("split_config.apk" in line for line in calls))
+        self.assertFalse(any(" pull " in line and "split_config.apk" in line for line in calls))
+        self.assertTrue(any("sha256sum /data/app/play/split_config.apk" in line for line in calls))
+
+    def test_base_changed_at_the_same_path_blocks_setup(self):
+        self.compare("changed-base", stop="Installed APK content changed")
+
+    def test_split_changed_during_pair_blocks_even_when_path_is_identical(self):
+        self.pair("changed-split", "Installed APK content changed")
+
+    def test_wrong_copy_with_same_metadata_blocks_diagnosis(self):
+        self.compare("bad-copy", "--diagnose", self.files[0], stop="Base copy differs")
+
+    def test_unavailable_device_digest_never_falls_back_to_path_only(self):
+        _, calls = self.compare("hash-absent", stop="Cannot verify installed APK content")
+        self.assertFalse(any(" pull " in line for line in calls))
 
     def test_two_devices_stop_before_a_pull(self):
         _, calls = self.pair("two", "exactly one")

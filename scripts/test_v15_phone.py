@@ -64,6 +64,9 @@ class PhoneSignerTest(unittest.TestCase):
                 return "\n".join("package:" + package for package in self.paths)
             if args[:-1] == ("shell", "pm", "path", "--user", "10"):
                 return "package:" + self.paths[args[-1]]
+            if args[:3] == ("shell", "toybox", "sha256sum"):
+                self.assertIn(args[3], self.paths.values())
+                return sha256(b"copied fixture").hexdigest() + "  " + args[3]
             if args[0] == "pull":
                 self.assertIn(args[1], self.paths.values())
                 self.copies.append(args[2])
@@ -306,7 +309,7 @@ class PhoneSignerTest(unittest.TestCase):
 
                     def read(path, output=None):
                         value = digest(path, output)
-                        if output is None and (not pair or path.name == "app-play-release-test.apk"):
+                        if output is None and path.name == ("app-play-release-test.apk" if pair else "app-full-release-test.apk"):
                             if change == "profile":
                                 self.user = "11"
                             elif change == "moved":

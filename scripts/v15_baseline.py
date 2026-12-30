@@ -230,15 +230,39 @@ def installed_paths(adb, user):
     return editions
 
 
-class PhoneInventory(NamedTuple):
-    user: str
-    editions: dict
+def device_digest(adb, path):
+    """Only accept a single absolute APK path with literal shell-safe components."""
+    error = "STOP. Cannot verify installed APK content. Keep the installed copy."
+    if (len(path) > 4096 or not re.fullmatch(r"(?:/[A-Za-z0-9_.=~+-]+)+\.apk", path)
+            or any(part in (".", "..") for part in path.split("/"))):
+        raise SystemExit(error)
+    try:
+        report = adb("shell", "toybox", "sha256sum", path)
+    except (OSError, SystemExit):
+        raise SystemExit(error) from None
+    fields = report.split()
+    if (len(fields) != 2 or fields[1] != path or "\n" in report or "\r" in report
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", fields[0])):
+        raise SystemExit(error)
+    return fields[0].lower()
+
+
+def installed_digests(adb, editions):
+    return {path: device_digest(adb, path)
+            for paths in editions.values() for path in (paths.base, *paths.splits)}
+
+
+@dataclass(frozen=True)
+class PhoneInventory:
+    user: str = field(repr=False)
+    editions: dict = field(repr=False)
+    digests: dict = field(repr=False)
 
     def require_same_profile(self, adb):
         if active_user(adb) != self.user:
             raise SystemExit("STOP. Active Android profile changed. Repeat the check.")
 
-    def require_unchanged(self, sdk):
+    def require_same_layout(self, sdk):
         adb = sdk.adb
         self.require_same_profile(adb)
         if installed_paths(adb, self.user) != self.editions:
@@ -248,6 +272,13 @@ class PhoneInventory(NamedTuple):
             raise SystemExit("STOP. Android API changed. Repeat the check.")
         adb.require_same()
 
+    def require_unchanged(self, sdk):
+        # Bracket the slower reads with phone, profile and package checks.
+        self.require_same_layout(sdk)
+        if installed_digests(sdk.adb, self.editions) != self.digests:
+            raise SystemExit("STOP. Installed APK content changed. Repeat the check.")
+        self.require_same_layout(sdk)
+
 
 def phone_inventory(sdk):
     if sdk.phone_api is None or sdk.adb is None:
@@ -256,7 +287,7 @@ def phone_inventory(sdk):
     editions = installed_paths(sdk.adb, user)
     if not editions:
         raise SystemExit("Neither edition found. Check the active phone profile.")
-    return PhoneInventory(user, editions)
+    return PhoneInventory(user, editions, installed_digests(sdk.adb, editions))
 
 
 def baseline(sdk, *, inventory=None):
@@ -269,6 +300,12 @@ def baseline(sdk, *, inventory=None):
             inventory.require_same_profile(sdk.adb)
             apk = Path(temp) / (edition + ".apk")
             sdk.adb("pull", paths.base, apk)
+            try:
+                copied = file_digest(apk)
+            except OSError:
+                raise SystemExit("STOP. Cannot read the copied base APK.") from None
+            if copied != inventory.digests[paths.base]:
+                raise SystemExit("STOP. Base copy differs from installed APK content. Repeat the check.")
             result[edition] = inspect(apk, PACKAGES[edition], sdk)
     inventory.require_unchanged(sdk)
     return result

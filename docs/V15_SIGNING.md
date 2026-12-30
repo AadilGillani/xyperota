@@ -94,7 +94,9 @@ Use a trusted computer with Python 3, JDK 17, Android SDK Platform Tools and Bui
 python v15_baseline.py
 ```
 
-The helper compares the list of installed APK paths for each edition and copies only the base APKs to a temporary local directory. It stops on duplicate paths and on added, removed or replaced split paths. The order of the paths can change. It does not check the contents of installed splits or detect changes made in place at the same path. It verifies their signatures and removes the temporary copies. It does not upload anything or touch your app data. Disconnect USB debugging when finished.
+The helper reads the installed APK paths for both editions in the active profile. It checks SHA-256 for each base and split on the phone with `toybox sha256sum` and compares the results again before reporting success. It copies only the bases to a temporary directory, checks each copy against its phone hash, verifies its signing certificate and removes the temporary files. Splits stay on the phone. Their hashes check continuity only. The helper does not verify individual split signatures.
+
+A reordered path list is allowed. Missing, duplicate or changed paths, changed file content, a mismatched transfer or unavailable checksum evidence stop the check. Keep the installed app. Do not bypass the stop. These are snapshots. Changes after the last read, or changes reverted between reads, can go undetected. No uploads, app data changes or installs. Disconnect USB debugging when finished.
 
 Connect just one authorized phone and keep the profile active. Use current Platform Tools with [ADB transport selection](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/user/adb.1.md). All phone reads use the same transport. The device identifier is compared in memory only. If selection is ambiguous, the phone reconnects or a different device is selected, stop and repeat the check. Do not share ADB device listings.
 

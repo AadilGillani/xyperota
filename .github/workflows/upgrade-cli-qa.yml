@@ -1,7 +1,7 @@
 name: Offline upgrade CLI checks
 on:
   push:
-    branches: [qa/v15-upgrade-contract]
+    branches: [qa/v15-phone-content]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover("qa", pattern="test_upgrade_cli.py")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.testsRun < 16 or result.skipped:
+          if not result.wasSuccessful() or result.testsRun < 20 or result.skipped:
               raise SystemExit("Incomplete upgrade CLI checks")
           PY
       - name: Run offline helper, signer and language regression tests
