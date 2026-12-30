@@ -1,8 +1,8 @@
-name: Unsigned Full and Play test download identification and upgrade checks
+name: Unsigned Full and Play upgrade rehearsal
 
 on:
   push:
-    branches: [qa/v15-inspector-downloads]
+    branches: [qa/v15-upgrade-rehearsal]
 
 permissions:
   contents: read
@@ -13,10 +13,19 @@ jobs:
     timeout-minutes: 20
     env:
       LIVE: '0'
+      CODE: '19'  # Synthetic installed codes 18 and 15. Never used for a release.
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Match the reviewed Android inputs and test the comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B -m unittest discover -s qa -p 'test_v15_inputs.py'
+          python3 -B qa/check_v15_inputs.py f4d995feb38f2ac4c21a191c3178f381d5f8c065 "$GITHUB_SHA"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -44,7 +53,7 @@ jobs:
               }
           }
           END
-          bash gradlew --no-daemon -PxyReleaseSigning=false --init-script "$RUNNER_TEMP/unsigned.gradle" \
+          bash gradlew --no-daemon -PxyVersionCode="$CODE" -PxyReleaseSigning=false --init-script "$RUNNER_TEMP/unsigned.gradle" \
             :app:assembleFullDebug :app:assemblePlayDebug \
             :app:assembleFullRelease :app:assemblePlayRelease \
             :app:testFullDebugUnitTest :app:testPlayDebugUnitTest \
@@ -103,3 +112,4 @@ jobs:
             done
             python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
           done
+          python3 -B qa/rehearse_v15_manifests.py "$ANDROID_HOME/build-tools/35.0.0/aapt" app/build/outputs/apk "$CODE"
