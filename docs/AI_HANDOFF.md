@@ -531,3 +531,16 @@ Exact `666b3345b220f1311a0ae4b7dc236f32e687c849`, code 24, [DEBUG CI succeeded](
 Legacy draft title/body/photo metadata is now guarded by owning account including list/open/delete and malformed keys; signed-out device-local drafts remain usable. Added templates and local hide/unhide without server moderation. Managed Apps exposes scoped package inventory/sort/filter/multi-select, component/runtime grant summaries, Android launch/settings, JSON metadata export and **Full only** verified original base/split APK backup to user-selected file. No private app data/restore/silent install, package visibility unchanged. 
 
 Combined alpha.6 code25 `e9f01a24c0fc354531e6bfe892db9bec87185d86` [sandbox CI queued](https://github.com/AadilGillani/xyperota/actions/runs/52858913037), integrates MT-style dual-pane SAF workspace and 9 safety tests; don't present as installable until successful. [Selected-ID checkpoint](V20_FEATURE_ACCEPTANCE_CHECKPOINT.md) is explicit: 29 IDs core source implementations + 30 partial/gated + 41 pending/baseline. 59/100 selected addressed in source, not 59 formally accepted, 100 selected of 200 researched. No changes to owner production signing/OAuth/database.
+
+
+### 2026-12-31 04:11 PKT • Dot • Combined alpha.6 DEBUG ready for owner smoke test
+
+Exact `e9f01a24c0fc354531e6bfe892db9bec87185d86`, code25, [CI 52858913037](https://github.com/AadilGillani/xyperota/actions/runs/52858913037) **SUCCESS**, both Full and Play 427/428 JVM cases executed, one deliberate live-source skip; WorkspaceSafetyTest 9, ManagedAppsTest 12, RoomDraftTest 8, all other required suites passed. APK public test certificate, distinct package IDs, manifest/launcher/edition checks passed. No release-signer assertion.
+
+- **Full/GitHub** [raw APK 82,380,459 B](https://github.com/AadilGillani/xyperota/actions/runs/52858913037/artifacts/18285163059), `35dff5767c9dda8b6ed5201aff5e50eea85c27b187aed6b3a024db8f2e5b45f0`
+- **Play** [raw APK 65,985,097 B](https://github.com/AadilGillani/xyperota/actions/runs/52858913037/artifacts/18286450571), `89b4d59ced58d6118004bbac1dfa2027bfb7fa238de3d9406d2c2c8861696293`
+- [Verification archive](https://github.com/AadilGillani/xyperota/actions/runs/52858913037/artifacts/18284439858)
+
+Tools → App manager and Tools → Dual-pane file workspace: public Android inventory and component inspection, metadata export, Full-only original split APK backup, independent selected folder panes, scoped confirmed single-file copy/move, create/rename, regular-file delete only, safe ZIP/APK entry extraction, strict reviewed text Save NEW copy, bounded recursive search/metadata comparison/hash verification. Existing documents never silently overwritten. No root, unrestricted access, silent app install or competitor license bypass. [Exact selected-ID acceptance](V20_FEATURE_ACCEPTANCE_CHECKPOINT.md) (59/100 source IDs addressed including partials), [phone smoke checklist](V20_PHONE_SMOKE_CHECKLIST.md). Alpha.6 is a verified **test build**, not a production release or phone/backend acceptance. 
+
+Next alpha.7 code26 `1d2d056a811dc31d048e30098248bbaa6239fbbc` includes reviewed batch selection, bounded copy/move/review rename. Pending separate CI. Do not substitute for alpha.6 without observed success.
