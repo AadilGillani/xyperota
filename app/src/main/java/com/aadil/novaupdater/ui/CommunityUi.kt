@@ -92,6 +92,7 @@ import java.io.File
 
 /** Pages that open over the Communities tab. */
 sealed class CPage {
+    data class DirectoryRoom(val id: String) : CPage()
     data class OfCommunity(val id: Long) : CPage()
     data class OfPost(val id: Long) : CPage()
     data class Compose(val communityId: Long?, val review: Boolean = false) : CPage()
@@ -568,6 +569,7 @@ fun ShareHost() {
 @Composable
 private fun CommunityPageHost(page: CPage, cvm: CommunityViewModel, nav: CNav) {
     when (page) {
+        is CPage.DirectoryRoom -> DirectoryRoomPage(page.id, cvm, nav)
         is CPage.OfCommunity -> CommunityPage(page.id, cvm, nav)
         is CPage.OfPost -> PostPage(page.id, cvm, nav)
         is CPage.Compose -> ComposePage(page.communityId, page.review, null, cvm, nav)

@@ -38,7 +38,7 @@ object AppScanner {
             if (XIAOMI_PREFIXES.none { pi.packageName.startsWith(it) }) return@mapNotNull null
             InstalledApp(
                 packageName = pi.packageName,
-                label = ai.loadLabel(pm).toString(),
+                label = runCatching { ai.loadLabel(pm).toString() }.getOrDefault(pi.packageName),
                 versionName = pi.versionName ?: "",
                 versionCode = longVersionCode(pi),
                 isSystem = isSystem,
@@ -60,11 +60,10 @@ object AppScanner {
             if (pi.packageName == selfPackage) return@mapNotNull null
             val isSystem = ai.flags and ApplicationInfo.FLAG_SYSTEM != 0
             val updated = ai.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
-            if (isSystem && !updated && !includeSystem) return@mapNotNull null
-            if (isSystem && pm.getLaunchIntentForPackage(pi.packageName) == null && !updated) return@mapNotNull null
+            if (!includeSystem && (isSystem || updated)) return@mapNotNull null
             InstalledApp(
                 packageName = pi.packageName,
-                label = ai.loadLabel(pm).toString(),
+                label = runCatching { ai.loadLabel(pm).toString() }.getOrDefault(pi.packageName),
                 versionName = pi.versionName ?: "",
                 versionCode = longVersionCode(pi),
                 isSystem = isSystem,

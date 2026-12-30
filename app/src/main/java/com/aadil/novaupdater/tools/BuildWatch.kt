@@ -51,7 +51,7 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
     companion object {
         private const val NAME = "build_watch"
-        private const val CHANNEL = "builds"
+        internal const val CHANNEL = "builds"
 
         fun enable(context: Context) {
             val req = PeriodicWorkRequestBuilder<BuildWatchWorker>(30, TimeUnit.MINUTES)
@@ -64,10 +64,20 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
             WorkManager.getInstance(context).cancelUniqueWork(NAME)
         }
 
-        fun notify(context: Context, text: String, url: String? = null) {
+        fun enabled(context: Context): Boolean {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            return RegionHistory.mayPost(
+                Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                    PackageManager.PERMISSION_GRANTED,
+                nm.areNotificationsEnabled(),
+                nm.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE,
+            )
+        }
+
+        fun notify(context: Context, text: String, url: String? = null, notificationId: Int = 1001): Boolean {
             if (Build.VERSION.SDK_INT >= 33 &&
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) return
+            ) return false
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Tracker alerts", NotificationManager.IMPORTANCE_DEFAULT))
             val target = if (url != null) Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
@@ -80,7 +90,8 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
-            runCatching { NotificationManagerCompat.from(context).notify(1001, n) }
+            if (!enabled(context)) return false
+            return runCatching { NotificationManagerCompat.from(context).notify(notificationId, n) }.isSuccess
         }
     }
 }

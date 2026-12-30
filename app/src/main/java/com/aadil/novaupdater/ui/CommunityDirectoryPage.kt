@@ -25,7 +25,6 @@ import com.aadil.novaupdater.community.SignInOptions
 internal fun BrowseGroups(data: Directory.Browse, cvm: CommunityViewModel, nav: CNav) {
     var query by rememberSaveable { mutableStateOf("") }
     var tab by rememberSaveable { mutableStateOf(0) }
-    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     val signedIn by cvm.signedIn.collectAsState()
     val loading by cvm.loading.collectAsState()
     val rows = remember(data.rows, query, tab, cvm.codename) {
@@ -71,17 +70,10 @@ internal fun BrowseGroups(data: Directory.Browse, cvm: CommunityViewModel, nav: 
                 color = Nova.TextDim)
         }
         items(rows, key = { it.id }) { group ->
-            val detail = group.description
-            val toggle: (() -> Unit)? = if (detail == null) null else {
-                { expanded = if (expanded == group.id) null else group.id }
-            }
-            GlassCard(padding = PaddingValues(15.dp), onClick = toggle) {
+            GlassCard(padding = PaddingValues(15.dp), onClick = { nav.open(CPage.DirectoryRoom(group.id)) }) {
                 Text(group.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
                 Text(group.codename ?: group.slug, color = Nova.Accent, fontFamily = Nova.Mono, fontSize = 13.sp)
-                if (detail != null && expanded == group.id) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(detail, color = Nova.TextDim, fontSize = 14.sp)
-                }
+                Text(stringResource(R.string.room_open), color = Nova.TextDim, fontSize = 13.sp)
             }
         }
     }
