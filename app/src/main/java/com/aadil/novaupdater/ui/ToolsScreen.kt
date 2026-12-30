@@ -138,7 +138,7 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 
 /** Every tool page. Tool pages open over the current screen, so the list underneath keeps its place. */
-enum class ToolPage { INSPECT, FILE_AUDIT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE, CONVERTER, COMPASS_LEVEL, JOIN_SCREENSHOTS, PASSWORD_GENERATOR, IMAGE_CODES, PAKISTAN_PRAYERS }
+enum class ToolPage { INSPECT, FILE_AUDIT, FILE_WORKSPACE, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE, CONVERTER, COMPASS_LEVEL, JOIN_SCREENSHOTS, PASSWORD_GENERATOR, IMAGE_CODES, PAKISTAN_PRAYERS }
 
 /** One line in the Tools list and its search. */
 data class ToolEntry(val page: ToolPage, val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val keywords: String = "")
@@ -188,6 +188,7 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.INSPECT, stringResource(R.string.inspect), stringResource(R.string.inspect_hint), Icons.Rounded.Search, blue, "apk analyzer tracker certificate permission risk inspect app manager"),
             ToolEntry(ToolPage.APP_EXPORT, stringResource(R.string.export_title), stringResource(R.string.export_hint), Icons.Rounded.Save, blue, "app manager export backup json list"),
             ToolEntry(ToolPage.FILE_AUDIT, "File & folder inspector", "Browse selected folders, file details, hashes and text preview", Icons.Rounded.Storage, teal, "file manager mt archive checksum sha256 md5 documents"),
+            ToolEntry(ToolPage.FILE_WORKSPACE, "Dual-pane file workspace", "Scoped file operations, text editing and safe archive extraction", Icons.Rounded.Storage, purple, "mt manager vip file manager two panes copy move rename zip extract editor diff bookmarks"),
         )),
         ToolGroup(stringResource(R.string.library), listOf(
             ToolEntry(ToolPage.PHONES, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison", Icons.Rounded.PhoneAndroid, blue, "compare"),
@@ -248,6 +249,7 @@ fun ToolHost(vm: MainViewModel, page: ToolPage, onBack: () -> Unit) {
         when (page) {
             ToolPage.INSPECT -> InspectApkPage()
             ToolPage.FILE_AUDIT -> FileAuditPage()
+            ToolPage.FILE_WORKSPACE -> FileWorkspacePage()
             ToolPage.APP_EXPORT -> AppListExportPage()
             ToolPage.TEXT_TOOLS -> TextToolsPage()
             ToolPage.SCREEN_MEASURE -> ScreenMeasurePage()

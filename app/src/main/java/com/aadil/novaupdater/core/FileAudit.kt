@@ -16,6 +16,7 @@ data class AuditedDocument(
     val mime: String?,
     val bytes: Long?,
     val modifiedAt: Long?,
+    val flags: Int? = null,
 ) {
     val directory: Boolean get() = mime == DocumentsContract.Document.MIME_TYPE_DIR
 }
@@ -33,6 +34,7 @@ object DocumentAudit {
         DocumentsContract.Document.COLUMN_MIME_TYPE,
         DocumentsContract.Document.COLUMN_SIZE,
         DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+        DocumentsContract.Document.COLUMN_FLAGS,
     )
 
     fun list(resolver: ContentResolver, tree: Uri, parentId: String, checkpoint: () -> Unit): DirectoryAudit {
@@ -45,6 +47,7 @@ object DocumentAudit {
             val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
             val sizeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
             val modifiedCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            val flagsCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
             while (cursor.moveToNext()) {
                 checkpoint()
                 if (rows.size >= MAX_CHILDREN) return DirectoryAudit(rows, true)
@@ -54,8 +57,9 @@ object DocumentAudit {
                 val mime = if (mimeCol >= 0 && !cursor.isNull(mimeCol)) cursor.getString(mimeCol) else null
                 val bytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol).takeIf { it >= 0 } else null
                 val modified = if (modifiedCol >= 0 && !cursor.isNull(modifiedCol)) cursor.getLong(modifiedCol).takeIf { it > 0 } else null
+                val flags = if (flagsCol >= 0 && !cursor.isNull(flagsCol)) cursor.getInt(flagsCol) else null
                 rows += AuditedDocument(DocumentsContract.buildDocumentUriUsingTree(tree, id), id,
-                    cleanName(name ?: "Unnamed document"), mime?.take(200), bytes, modified)
+                    cleanName(name ?: "Unnamed document"), mime?.take(200), bytes, modified, flags)
             }
             return DirectoryAudit(rows, false)
         } ?: throw IllegalArgumentException("Folder provider did not return a list")
