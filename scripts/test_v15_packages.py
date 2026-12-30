@@ -29,7 +29,7 @@ def fixture(full, debug, code="18"):
 
 
 def sdk_tree(root):
-    """Render only the SDK-related facts in the phone helper's aapt input format."""
+    """Render the SDK and application facts in the phone helper's aapt input format."""
     elements = ["E: manifest"]
     for node in root:
         if node.tag in ("uses-sdk", "uses-permission"):
@@ -37,7 +37,14 @@ def sdk_tree(root):
             for field in ("minSdkVersion", "targetSdkVersion", "maxSdkVersion"):
                 if A + field in node.attrib:
                     elements.append(f"    A: android:{field}=(type 0x10){int(node.get(A + field)):#x}")
-    return "\n".join(elements + ["  E: application"])
+    for app in root.findall("application"):
+        elements.append("  E: application (line=10)")
+        for field in ("enabled", "hasCode"):
+            if A + field in app.attrib:
+                flag = app.get(A + field)
+                literal = {"true": "(type 0x12)0xffffffff", "false": "(type 0x12)0x0"}.get(flag, "@0x7f010000")
+                elements.append(f"    A: android:{field}={literal}")
+    return "\n".join(elements)
 
 
 @patch.dict(environ, {"CODE": "18"})
@@ -105,6 +112,34 @@ class ManifestPair(unittest.TestCase):
     def test_enabled_application_required(self):
         self.both(lambda r: r.find("application").set(A + "enabled", "false"))
         self.both(lambda r: r.find("application").set(A + "enabled", "true"), permitted=True)
+
+    def test_application_flags_agree_with_phone_check(self):
+        for field in ("enabled", "hasCode"):
+            for value in ("true", "false", "@bool/unknown"):
+                self.both(lambda r: r.find("application").set(A + field, value),
+                          permitted=value == "true", sdk=True)
+
+    def test_both_checks_require_exactly_one_application(self):
+        self.both(lambda r: r.remove(r.find("application")), sdk=True)
+        self.both(lambda r: r.append(copy.deepcopy(r.find("application"))), sdk=True)
+
+    def test_phone_does_not_apply_component_flags_to_application(self):
+        for full in (True, False):
+            tree = sdk_tree(fixture(full, False))
+            nested = "\n    E: receiver\n      A: android:enabled(0x0101000e)=(type 0x12)0x0"
+            phone.require_release_contract(tree + nested)
+            with self.assertRaises(SystemExit):
+                phone.require_release_contract(tree + "\n    A: android:enabled=(type 0x12)0x0" + nested)
+
+    def test_phone_rejects_ambiguous_application_boolean(self):
+        tree = sdk_tree(fixture(True, False))
+        for field in ("enabled", "hasCode"):
+            label = f"\n    A: android:{field}="
+            ok = label + "(type 0x12)0x1"
+            phone.require_release_contract(tree + ok)
+            for bad in (ok + ok, label + "(type 0x10)0x1", label + "(type 0x12)0x2"):
+                with self.assertRaises(SystemExit):
+                    phone.require_release_contract(tree + bad)
 
     def test_install_receiver_must_be_enabled(self):
         for debug in (False, True):

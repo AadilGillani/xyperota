@@ -97,6 +97,12 @@ def tool():
             print(f"E: manifest\n  A: android:versionCode(0x0101021b)=(type 0x10){int(code):#x}")
             print(f"  E: uses-sdk\n    A: android:minSdkVersion=(type 0x10){minimum:#x}")
             print("    A: android:targetSdkVersion=(type 0x10)0x23\n  E: application")
+            if code != installed[edition] and case == "disabled-" + edition:
+                print("    A: android:enabled(0x0101000e)=(type 0x12)0x0")
+            if code != installed[edition] and case == "no-code-" + edition:
+                print("    A: android:hasCode(0x0101000c)=(type 0x12)0x0")
+            if case == "disabled-component":
+                print("    E: receiver\n      A: android:enabled=(type 0x12)0x0")
         else:
             raise SystemExit("Unexpected manifest command")
         return
@@ -209,6 +215,20 @@ class UpgradeProcess(unittest.TestCase):
 
     def test_api_specific_change_on_second_apk(self):
         self.pair("rotate-candidate-play", "key rotation")
+
+    def test_disabled_application_stops_approval_for_either_edition(self):
+        for name in ("full", "play"):
+            with self.subTest(edition=name):
+                self.pair("disabled-" + name, "enabled")
+
+    def test_no_application_code_stops_approval_for_either_edition(self):
+        for name in ("full", "play"):
+            with self.subTest(edition=name):
+                self.pair("no-code-" + name, "hasCode")
+
+    def test_disabled_component_does_not_disable_the_application(self):
+        output, _ = self.pair("disabled-component")
+        self.assertIn("Both files verified", output)
 
     def test_changed_play_sdk_stops_even_if_both_file_hashes_match(self):
         self.pair("sdk-drift", "SDK range")

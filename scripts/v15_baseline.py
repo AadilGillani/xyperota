@@ -133,6 +133,14 @@ def require_release_contract(tree):
     sdks = [block for block in elements if re.match(r"uses-sdk(?:\s|$)", block)]
     if len(sdks) != 1:
         raise SystemExit("STOP. Cannot confirm a single manifest SDK range.")
+    apps = [block for block in elements if re.match(r"application(?:\s|$)", block)]
+    if len(apps) != 1:
+        raise SystemExit("STOP. Cannot confirm a single application in this APK.")
+    # An individual component may be disabled by design. Read only application attributes.
+    # Both flags default to true. AAPT typically prints a literal true as all bits set.
+    for field in ("enabled", "hasCode"):
+        if manifest_number(apps[0], field, (0x12,), default=1) not in (1, 0xffffffff):
+            raise SystemExit(f"STOP. Release test application must have {field} enabled.")
     sdk = sdks[0]
     if (manifest_number(sdk, "minSdkVersion", (0x10, 0x11)) != 28
             or manifest_number(sdk, "targetSdkVersion", (0x10, 0x11)) != 35

@@ -43,7 +43,8 @@ def check_edition(root, full, debug):
     require(app.get(ANDROID + "debuggable", "false") == str(debug).lower(), f"{pkg} debug flag")
     for flag in ("isSplitRequired", "testOnly"):
         require(app.get(ANDROID + flag, "false") == "false", f"{pkg} {flag}")
-    require(app.get(ANDROID + "enabled", "true") == "true", f"{pkg} application disabled")
+    for flag in ("enabled", "hasCode"):
+        require(app.get(ANDROID + flag, "true") == "true", f"{pkg} application needs {flag}")
     # Full needs both capabilities across its entire supported range. A set of names
     # alone would hide a duplicate or a permission that expires before minSdk.
     capabilities = [node for node in root
