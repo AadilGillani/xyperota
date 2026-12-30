@@ -93,6 +93,8 @@ import java.io.File
 /** Pages that open over the Communities tab. */
 sealed class CPage {
     data class DirectoryRoom(val id: String) : CPage()
+    data class DirectoryDraft(val id: String, val name: String) : CPage()
+    data class CreateGroup(val section: String) : CPage()
     data class OfCommunity(val id: Long) : CPage()
     data class OfPost(val id: Long) : CPage()
     data class Compose(val communityId: Long?, val review: Boolean = false) : CPage()
@@ -144,7 +146,7 @@ fun CommunityScreen(cvm: CommunityViewModel = viewModel()) {
 
     Box(Modifier.fillMaxSize()) {
         val directory by cvm.directory.collectAsState()
-        if (!Supa.configured) NotSetUp() else when (val data = directory) {
+        if (!Supa.configured) BrowseGroups(Directory.Browse(emptyList(), Directory.Failure.UNAVAILABLE), cvm, nav) else when (val data = directory) {
             Directory.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Accent)
             Directory.Standard -> CommunityHome(cvm, nav)
             is Directory.Browse -> BrowseGroups(data, cvm, nav)
@@ -267,8 +269,11 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
                 .clip(RoundedCornerShape(20.dp))
                 .background(Nova.accentGradient)
                 .clickable {
-                    if (profile == null) nav.open(CPage.SignIn)
-                    else nav.open(CPage.Compose(if (scope == Scope.MY_PHONE) myPhone?.id else null))
+                    if (profile == null) {
+                        val phone = myPhone
+                        if (phone != null) nav.open(CPage.DirectoryDraft(phone.id.toString(), phone.name))
+                        else nav.open(CPage.Directory)
+                    } else nav.open(CPage.Compose(if (scope == Scope.MY_PHONE) myPhone?.id else null))
                 },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Add, "New post", tint = Color.White, modifier = Modifier.size(28.dp)) }
@@ -570,6 +575,8 @@ fun ShareHost() {
 private fun CommunityPageHost(page: CPage, cvm: CommunityViewModel, nav: CNav) {
     when (page) {
         is CPage.DirectoryRoom -> DirectoryRoomPage(page.id, cvm, nav)
+        is CPage.DirectoryDraft -> DirectoryDraftPage(page.id, page.name, cvm, nav)
+        is CPage.CreateGroup -> CreateGroupPage(page.section, cvm, nav)
         is CPage.OfCommunity -> CommunityPage(page.id, cvm, nav)
         is CPage.OfPost -> PostPage(page.id, cvm, nav)
         is CPage.Compose -> ComposePage(page.communityId, page.review, null, cvm, nav)
@@ -672,6 +679,11 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                GradientButton(if (profile == null) "New post · private draft" else "New post", Modifier.fillMaxWidth()) {
+                    if (profile == null) nav.open(CPage.DirectoryDraft(cc.id.toString(), cc.name))
+                    else nav.open(CPage.Compose(cc.id))
+                }
+                Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SortMenu(sort) { sort = it }
                     if (cc.isDevice) SmallChip("Review an update", Icons.Rounded.Star) {
@@ -681,7 +693,7 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
             })
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(18.dp).size(58.dp).clip(RoundedCornerShape(20.dp)).background(Nova.accentGradient)
-                    .clickable { if (profile == null) nav.open(CPage.SignIn) else nav.open(CPage.Compose(cc.id)) },
+                    .clickable { if (profile == null) nav.open(CPage.DirectoryDraft(cc.id.toString(), cc.name)) else nav.open(CPage.Compose(cc.id)) },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Add, "New post", tint = Color.White, modifier = Modifier.size(28.dp)) }
         }
@@ -714,68 +726,26 @@ private fun EditCommunityDialog(c: Community, cvm: CommunityViewModel, onDone: (
     )
 }
 
-/** Every community, with search. */
+/** Every live numeric community plus an explicitly local categorized catalog. */
 @Composable
 fun DirectoryPage(cvm: CommunityViewModel, nav: CNav) {
-    val members by cvm.members.collectAsState()
-    var query by remember { mutableStateOf("") }
-    var list by remember { mutableStateOf<List<Community>>(emptyList()) }
-    var tab by remember { mutableStateOf("Phones") }
+    var list by remember { mutableStateOf<List<com.aadil.novaupdater.community.DirectoryGroup>>(emptyList()) }
     var retry by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(query, retry) {
+    LaunchedEffect(retry) {
         loading = true
         error = null
-        list = emptyList()
-        kotlinx.coroutines.delay(250)
         try {
-            list = CommunityRepo.communities(query)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = if (e is Supa.ApiError && e.status in listOf(401, 403)) "Directory access is restricted."
-                else "Could not load the directory."
-        } finally { loading = false }
+            list = CommunityRepo.communities().map {
+                com.aadil.novaupdater.community.DirectoryGroup(it.id.toString(), it.slug, it.name, it.isDevice, it.codename, it.description)
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { list = emptyList(); error = "Live directory unavailable · catalog preview only" }
+        finally { loading = false }
     }
     FullPage("All communities", { nav.back() }) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            OutlinedTextField(query, { query = it }, placeholder = { Text("Phone name or codename") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
-            SegmentedToggle(listOf("Phones", "Topics", "Joined"), tab, { it }) { tab = it }
-            Spacer(Modifier.height(8.dp))
-        }
-        val shown = when (tab) {
-            "Phones" -> list.filter { it.isDevice }
-            "Topics" -> list.filter { !it.isDevice }
-            else -> list.filter { it.id in members }
-        }
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
-            items(shown, key = { it.id }) { c ->
-                GlassCard(padding = PaddingValues(14.dp), onClick = { nav.open(CPage.OfCommunity(c.id)) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (c.isDevice) Icons.Rounded.PhoneAndroid else Icons.Rounded.Groups, null, tint = Nova.Accent)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(c.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                            Text(c.codename ?: c.slug, color = Nova.TextDim, fontSize = 12.sp)
-                        }
-                        if (c.id in members) Text("Joined", color = Nova.Green, fontSize = 12.sp)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            if (loading) item { CircularProgressIndicator(color = Nova.Accent) }
-            else if (error != null) item {
-                TextButton(onClick = { retry++ }) { Text("$error Retry") }
-            } else if (shown.isEmpty()) item {
-                Text(
-                    if (tab == "Phones") "No community for that phone yet. It starts when an owner of the phone signs in."
-                    else "Nothing here yet.",
-                    color = Nova.TextDim, fontSize = 14.sp,
-                )
-            }
-        }
+        HubDirectory(list, cvm, nav, error ?: "Live communities and offline catalog suggestions", loading, { retry++ }, standard = true)
     }
 }
 
