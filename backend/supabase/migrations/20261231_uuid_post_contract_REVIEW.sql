@@ -21,7 +21,7 @@ begin
 end $$;
 
 -- Read-only capability for an actual authenticated account and live server room.
-create or replace function public.xyper_uuid_room_capability(p_room uuid)
+create function public.xyper_uuid_room_capability(p_room uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
     select jsonb_build_object(
         'version', 1,
@@ -36,7 +36,7 @@ revoke all on function public.xyper_uuid_room_capability(uuid) from public, anon
 grant execute on function public.xyper_uuid_room_capability(uuid) to authenticated;
 
 -- Text and optional user-owned JPEG paths; RLS still applies to every row and object.
-create or replace function public.xyper_uuid_publish_post(p_room uuid, p_title text, p_body text, p_paths text[])
+create function public.xyper_uuid_publish_post(p_room uuid, p_title text, p_body text, p_paths text[])
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
     actor uuid := auth.uid();
@@ -57,7 +57,7 @@ begin
            not exists(select 1 from storage.objects where bucket_id='community' and name=item)
         then raise exception 'Image must belong to the posting account and exist' using errcode='42501'; end if;
     end loop;
-    if (select count(distinct path) from unnest(p_paths) as path) <> cardinality(p_paths)
+    if (select count(distinct paths.path) from unnest(p_paths) as paths(path)) <> cardinality(p_paths)
     then raise exception 'Duplicate image attachment'; end if;
     -- Serialize submissions through this RPC for each user; do not replace existing server rate-limit triggers.
     perform pg_advisory_xact_lock(hashtextextended(actor::text,0));
