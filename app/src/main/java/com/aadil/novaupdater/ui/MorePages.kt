@@ -53,6 +53,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +65,14 @@ import com.aadil.novaupdater.data.MainViewModel
 import com.aadil.novaupdater.tools.BatteryEntry
 import com.aadil.novaupdater.tools.BatteryLogWorker
 import com.aadil.novaupdater.tools.BatteryStats
+import com.aadil.novaupdater.tools.BatteryDiagnostics
+import com.aadil.novaupdater.tools.BatteryLog
+import com.aadil.novaupdater.tools.LiveBattery
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.rememberCoroutineScope
 import com.aadil.novaupdater.tools.PhoneSpec
 import com.aadil.novaupdater.tools.Phones
 import com.aadil.novaupdater.tools.SecretCode
@@ -343,52 +355,98 @@ fun GcamPage(vm: MainViewModel) {
 @Composable
 fun BatteryPage2(vm: MainViewModel) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var refresh by remember { mutableStateOf(0) }
-    val entries by produceState<List<BatteryEntry>>(emptyList(), refresh) { value = vm.batteryLog() }
+    val entries by produceState<List<BatteryEntry>>(emptyList(), refresh) {
+        value = withContext(Dispatchers.IO) { vm.batteryLog() }
+    }
+    val lifecycle = LocalView.current.findViewTreeLifecycleOwner()?.lifecycle
+    val live by produceState<LiveBattery?>(null, refresh, lifecycle) {
+        suspend fun update() {
+            value = withContext(Dispatchers.IO) { BatteryDiagnostics.read(context) }
+        }
+        if (lifecycle == null) update() else lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                update()
+                delay(5000)
+            }
+        }
+    }
     val prefs = remember { context.getSharedPreferences("tools", Context.MODE_PRIVATE) }
     var logging by remember { mutableStateOf(prefs.getBoolean("battery_log", false)) }
+    var confirmClear by remember { mutableStateOf(false) }
     val shizuku by vm.shizuku.collectAsState()
     val pm = remember { context.getSystemService(PowerManager::class.java) }
     var saver by remember { mutableStateOf(pm?.isPowerSaveMode == true) }
     LaunchedEffect(Unit) { vm.recordBattery(); refresh++; vm.refreshShizuku() }
-    val last = entries.lastOrNull()
-    val direct = remember { BatteryStats.healthPercent() }
-    val viaShell by produceState<Pair<Int, String>?>(null, shizuku) { value = if (direct == null) BatteryStats.healthViaShell(context) else null }
-    val health = direct ?: viaShell?.first
+    val health by produceState<Pair<Int, String>?>(null, shizuku, refresh) {
+        value = withContext(Dispatchers.IO) { BatteryStats.healthPercent() }
+            ?.let { it to "Full-charge capacity / design capacity from battery driver" }
+            ?: BatteryStats.healthViaShell(context)
+    }
+    val n = "Not reported"
+    val recent = entries.filter { it.time > System.currentTimeMillis() - 36 * 3600 * 1000L }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             GlassCard {
-                Text("Battery info", color = Nova.TextDim, fontSize = 12.sp)
-                InfoRow("Battery health", health?.let { "$it%" } ?: if (ShellBridge.SUPPORTED) "Allow Shizuku below to read it" else "Not shared with apps")
-                viaShell?.let { Text("Read through Shizuku from " + it.second + ". Xiaomi's own figure in Settings may differ slightly.", color = Nova.TextFaint, fontSize = 11.sp) }
-                InfoRow("Temperature", last?.let { "%.1f °C".format(it.tempC) + if (it.tempC < 40) " · Normal" else " · Hot" } ?: "…",
-                    if ((last?.tempC ?: 0f) >= 40) Nova.Amber else Nova.Text)
-                InfoRow("Number of charges today", "${BatteryStats.chargesToday(entries)} times")
-                InfoRow("Charge cycles", entries.lastOrNull { it.cycles != null }?.cycles?.toString() ?: "Not shared by this phone")
-                InfoRow("Level", last?.let { "${it.level}%" + if (it.charging) " · Charging" else "" } ?: "…")
-                if (health == null) Text("Xiaomi shows health % in Settings > Battery > Battery protection; it doesn't share it with other apps.",
-                    color = Nova.TextFaint, fontSize = 11.sp)
+                Text("Battery now", color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(live?.level?.let { "$it%" } ?: "—", color = Nova.Text, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                Text(live?.status ?: "Reading Android battery state…", color = Nova.TextDim, fontSize = 14.sp)
+                Spacer(Modifier.height(8.dp))
+                InfoRow("Capacity health", health?.first?.let { "$it%" } ?: n)
+                health?.let {
+                    Text(it.second + ". OEM Settings may report a different value.", color = Nova.TextDim, fontSize = 12.sp)
+                }
+                if (health == null) {
+                    Text(if (ShellBridge.SUPPORTED) "Capacity health is not shared by Android's ordinary battery API. Connect Shizuku / wireless ADB below to try a read-only driver measurement." else
+                        "Capacity health is not shared by Android's ordinary battery API. If your phone supports it, check Settings > Battery > Battery protection.",
+                        color = Nova.TextDim, fontSize = 12.sp)
+                }
+                InfoRow("Battery condition", live?.condition ?: n)
+                Text("Battery condition (e.g. Good or Overheating) is an Android status, not a capacity-health percentage.",
+                    color = Nova.TextDim, fontSize = 11.sp)
+                InfoRow("Temperature", live?.temperatureC?.let { "%.1f °C".format(it) } ?: n,
+                    if ((live?.temperatureC ?: 0f) >= 40) Nova.Amber else Nova.Text)
+                InfoRow("Cycle count", live?.cycleCount?.toString() ?: n)
+                InfoRow("Observed charge starts today", if (entries.isEmpty()) "No history" else BatteryStats.chargesToday(entries).toString())
+                Text("The count is based on recordings, not every physical charging session. Missing samples can miss charge starts.",
+                    color = Nova.TextDim, fontSize = 11.sp)
+                Spacer(Modifier.height(8.dp))
+                OutlineButton("Refresh health and record sample", Modifier.fillMaxWidth()) {
+                    scope.launch { vm.recordBattery(); vm.refreshShizuku(); refresh++ }
+                }
             }
-            SectionHeader("Battery level", color = Nova.Green)
+            if (ShellBridge.SUPPORTED && shizuku != 2) { Spacer(Modifier.height(10.dp)); ConnectionCard(vm) }
+            BatteryLiveCard(live)
+            SectionHeader("Battery level · recorded history", color = Nova.Green)
             GlassCard {
-                BatteryChart(entries.filter { it.time > System.currentTimeMillis() - 36 * 3600 * 1000L })
+                BatteryChart(recent)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 6.dp)) {
                     Text("● Battery use", color = Nova.Accent, fontSize = 12.sp)
-                    Text("● Charging", color = Nova.Green, fontSize = 12.sp)
+                    Text("● Charging / full", color = Nova.Green, fontSize = 12.sp)
                 }
-                if (entries.size < 3) Text("The graph fills in as XyperOTA records your battery. Turn on recording below.", color = Nova.TextDim, fontSize = 12.sp)
+                InfoRow("Samples in last 36 h", recent.size.toString())
+                if (recent.isNotEmpty()) {
+                    InfoRow("Lowest recorded level", "${recent.minOf { it.level }}%")
+                    InfoRow("Highest recorded temperature", "%.1f °C".format(recent.maxOf { it.tempC }))
+                    InfoRow("Temperature average", "%.1f °C".format(recent.map { it.tempC }.average()))
+                }
+                if (recent.size < 3) Text("The graph fills in as XyperOTA records your battery. Turn on recording below.", color = Nova.TextDim, fontSize = 12.sp)
             }
             Spacer(Modifier.height(10.dp))
             GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Record in the background", color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                        Text("Every 15 minutes, for the graph and charge count. Stays on your phone.", color = Nova.TextDim, fontSize = 12.sp)
+                        Text("About every 15 minutes (Android may delay it). Local history only.", color = Nova.TextDim, fontSize = 12.sp)
                     }
                     NovaSwitch(logging, { on -> logging = on; prefs.edit().putBoolean("battery_log", on).apply(); BatteryLogWorker.set(context, on) },
                         colors = SwitchDefaults.colors(checkedTrackColor = Nova.Green))
                 }
+                Spacer(Modifier.height(8.dp))
+                OutlineButton("Clear local battery history", Modifier.fillMaxWidth()) { confirmClear = true }
             }
+            BatteryBugreportCard()
             SectionHeader("Battery saver", color = Nova.Amber)
             GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -407,11 +465,24 @@ fun BatteryPage2(vm: MainViewModel) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
                 Text("Ultra battery saver is Xiaomi's own mode; other apps can't switch it, so this opens Battery settings.",
-                    color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                    color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             }
-            if (ShellBridge.SUPPORTED && shizuku != 2) { Spacer(Modifier.height(10.dp)); ConnectionCard(vm) }
         }
     }
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text("Clear local battery history?") },
+        text = { Text("Deletes XyperOTA's recorded battery samples only. Android's own battery stats are unchanged. New samples may be recorded if logging is on.") },
+        confirmButton = { TextButton(onClick = {
+            confirmClear = false
+            scope.launch {
+                val cleared = withContext(Dispatchers.IO) { BatteryLog.clear(context) }
+                vm.toast(if (cleared) "Local history cleared." else "Could not clear local history.")
+                refresh++
+            }
+        }) { Text("Clear") } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -420,8 +491,9 @@ private fun BatteryChart(entries: List<BatteryEntry>) {
     Canvas(Modifier.fillMaxWidth().height(170.dp)) {
         for (i in 0..4) { val y = size.height * i / 4; drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f) }
         if (entries.size < 2) return@Canvas
-        val t0 = entries.first().time.toFloat(); val t1 = entries.last().time.toFloat().coerceAtLeast(t0 + 1)
-        fun pt(e: BatteryEntry) = Offset((e.time - t0) / (t1 - t0) * size.width, size.height * (1 - e.level / 100f))
+        val t0 = entries.first().time; val duration = (entries.last().time - t0).coerceAtLeast(1L)
+        fun pt(e: BatteryEntry) = Offset(((e.time - t0).toDouble() / duration).toFloat().coerceIn(0f, 1f) * size.width,
+            size.height * (1 - e.level.coerceIn(0, 100) / 100f))
         for (i in 1 until entries.size) {
             val a = entries[i - 1]; val b = entries[i]
             drawLine(if (b.charging) chg else use, pt(a), pt(b), 5f)
