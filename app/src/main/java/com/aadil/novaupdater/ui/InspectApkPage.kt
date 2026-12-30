@@ -36,6 +36,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aadil.novaupdater.core.ApkInspectorRepository
+import com.aadil.novaupdater.core.ArchiveEntryHash
 import com.aadil.novaupdater.core.InstalledApp
 import com.aadil.novaupdater.core.InspectorReport
 import kotlinx.coroutines.CancellationException
@@ -61,6 +62,8 @@ class InspectorViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repository = ApkInspectorRepository(app)
     private var job: Job? = null
+    // Session-only URI from Android's document picker; never persisted or sent in exports.
+    private var pickedUri: Uri? = null
 
     private val _state = MutableStateFlow<InspectorUiState>(InspectorUiState.Idle)
     val state: StateFlow<InspectorUiState> = _state.asStateFlow()
@@ -70,6 +73,7 @@ class InspectorViewModel(app: Application) : AndroidViewModel(app) {
 
     fun inspectPicked(uri: Uri, displayName: String) {
         job?.cancel()
+        pickedUri = uri
         _state.value = InspectorUiState.Working(displayName)
         job = viewModelScope.launch {
             _state.value = try {
@@ -84,6 +88,7 @@ class InspectorViewModel(app: Application) : AndroidViewModel(app) {
 
     fun inspectInstalled(app: InstalledApp) {
         job?.cancel()
+        pickedUri = null
         _state.value = InspectorUiState.Working(app.label)
         job = viewModelScope.launch {
             _state.value = try {
@@ -102,13 +107,26 @@ class InspectorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    suspend fun hashEntry(report: InspectorReport, ordinal: Int): ArchiveEntryHash {
+        require((_state.value as? InspectorUiState.Done)?.report === report)
+        val uri = requireNotNull(pickedUri)
+        val sha = requireNotNull(report.picked?.fileSha256)
+        val result = repository.hashPickedEntry(uri, sha, ordinal)
+        require((_state.value as? InspectorUiState.Done)?.report === report)
+        return result
+    }
+
+    suspend fun compareEntry(uri: Uri, path: String): ArchiveEntryHash = repository.hashComparisonEntry(uri, path)
+
     fun cancel() {
         job?.cancel()
+        pickedUri = null
         _state.value = InspectorUiState.Idle
     }
 
     fun reset() {
         job?.cancel()
+        pickedUri = null
         _state.value = InspectorUiState.Idle
     }
 }
@@ -212,6 +230,10 @@ fun InspectApkPage(vm: InspectorViewModel = viewModel()) {
                 }
                 is InspectorUiState.Done -> {
                     InspectorReportView(s.report)
+                    Spacer(Modifier.height(10.dp))
+                    InspectorEvidencePanels(s.report,
+                        hashEntry = { ordinal -> vm.hashEntry(s.report, ordinal) },
+                        compareEntry = { uri, path -> vm.compareEntry(uri, path) })
                     if (s.report.picked == null) {
                         Spacer(Modifier.height(8.dp))
                         OutlineButton("Open Android app settings", Modifier.fillMaxWidth()) {

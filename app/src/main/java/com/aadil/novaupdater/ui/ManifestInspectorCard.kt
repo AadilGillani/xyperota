@@ -22,9 +22,10 @@ internal fun ManifestInspectorCard(report: InspectorReport) {
     val data = report.manifestDetails ?: return
     var kind by remember(data) { mutableStateOf<ManifestComponentKind?>(null) }
     var exportedOnly by remember(data) { mutableStateOf(false) }
+    var requiresPermissionOnly by remember(data) { mutableStateOf(false) }
     var query by remember(data) { mutableStateOf("") }
     var showComponents by remember(data) { mutableStateOf(false) }
-    var limit by remember(data, kind, exportedOnly, query) { mutableIntStateOf(30) }
+    var limit by remember(data, kind, exportedOnly, requiresPermissionOnly, query) { mutableIntStateOf(30) }
     GlassCard {
         Text("Manifest details · read-only", color = Nova.Text, fontWeight = FontWeight.Bold)
         Text("Metadata reported by Android. Exported means potentially accessible subject to permissions and Android rules, not proof of a vulnerability.",
@@ -35,10 +36,17 @@ internal fun ManifestInspectorCard(report: InspectorReport) {
         Text("Flags do not establish actual backup eligibility, network policy or runtime component state.", color = Nova.TextDim, fontSize = 11.sp)
         if (report.picked == null) {
             InfoRow("Installer package", data.installer ?: "Not reported / no visible installer")
+            InfoRow("Initiating package", data.sourceEvidence?.initiator ?: "Not reported")
+            InfoRow("Originating package", data.sourceEvidence?.originating ?: "Not reported")
+            InfoRow("Reported package source", data.sourceEvidence?.source ?: "Not reported")
+            InfoRow("Update owner", data.sourceEvidence?.updateOwner ?: "Not reported")
+            Text("Installer-provided provenance may be unavailable or unverified. Null values are not evidence of malicious installation.",
+                color = Nova.TextDim, fontSize = 12.sp)
             data.firstInstalledAt?.let { InfoRow("First installed", DateFormat.getDateTimeInstance().format(Date(it))) }
             data.updatedAt?.let { InfoRow("Last updated", DateFormat.getDateTimeInstance().format(Date(it))) }
         }
         Spacer(Modifier.height(6.dp))
+        InfoRow("Base revision code", data.baseRevisionCode?.toString() ?: "Unknown")
         InfoRow("Manifest components available", "${data.components.size} of ${data.componentTotal}")
         InfoRow("Exported in available list", data.components.count { it.exported }.toString())
         OutlineButton(if (showComponents) "Hide component details" else "Inspect declared components", Modifier.fillMaxWidth()) {
@@ -58,7 +66,13 @@ internal fun ManifestInspectorCard(report: InspectorReport) {
                 Text("Show exported only", color = Nova.Text, modifier = Modifier.weight(1f))
                 NovaSwitch(exportedOnly, { exportedOnly = it })
             }
-            val matches = remember(data, kind, exportedOnly, query) { ManifestInspector.filter(data.components, kind, exportedOnly, query) }
+            Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Declared permission only", color = Nova.Text, modifier = Modifier.weight(1f))
+                NovaSwitch(requiresPermissionOnly, { requiresPermissionOnly = it })
+            }
+            val matches = remember(data, kind, exportedOnly, requiresPermissionOnly, query) {
+                ManifestInspector.filter(data.components, kind, exportedOnly, query, requiresPermissionOnly)
+            }
             Text("${matches.size} matching · showing ${minOf(limit, matches.size)}", color = Nova.TextDim, fontSize = 12.sp)
             matches.take(limit).forEach { component ->
                 Spacer(Modifier.height(8.dp))
@@ -73,16 +87,29 @@ internal fun ManifestInspectorCard(report: InspectorReport) {
                         component.readPermission?.let { Text("Read permission: $it", color = Nova.TextDim, fontSize = 12.sp) }
                         component.writePermission?.let { Text("Write permission: $it", color = Nova.TextDim, fontSize = 12.sp) }
                         component.grantsUris?.let { Text("URI grant flag: ${if (it) "Yes" else "No"}", color = Nova.TextDim, fontSize = 12.sp) }
+                        component.directBootAware?.let { Text("Direct boot aware: ${if (it) "Yes" else "No"}", color = Nova.TextDim, fontSize = 12.sp) }
+                        Text("Declared in: ${component.splitName ?: "Base APK"}", color = Nova.TextDim, fontSize = 12.sp)
                     }
                 }
             }
             if (matches.size > limit) OutlineButton("Show next 30", Modifier.fillMaxWidth()) { limit += 30 }
             if (data.components.size < data.componentTotal) Text("The component index is bounded; some entries were unavailable or omitted.", color = Nova.TextDim, fontSize = 12.sp)
         }
-        ManifestDetailList("Requested hardware features", data.features.map { "${it.name} · ${if (it.required) "Required" else "Optional"}" })
+        val requiredMissing = data.features.count { it.required && it.deviceSupport == DeviceFeatureSupport.NOT_REPORTED }
+        val requiredUnknown = data.features.count { it.required && it.deviceSupport == DeviceFeatureSupport.UNKNOWN }
+        if (data.features.isNotEmpty()) {
+            InfoRow("Required features not reported", requiredMissing.toString())
+            InfoRow("Required features unknown", requiredUnknown.toString())
+            Text("Compares declarations to Android's reported feature set; this is not a guarantee that an APK installs or runs.", color = Nova.TextDim, fontSize = 12.sp)
+        }
+        ManifestDetailList("Requested features vs device", data.features.map {
+            "${it.name}${it.requiredVersion?.let { v -> " (version $v)" } ?: ""} · ${if (it.required) "Required" else "Optional"} · ${it.deviceSupport.label}"
+        })
         ManifestDetailList("Declared custom permissions", data.declaredPermissions.map { "${it.name} · ${it.protection}" })
         ManifestDetailList("Application metadata keys (values withheld)", data.metadataKeys)
-        ManifestDetailList("Declared split names", data.splitNames)
+        ManifestDetailList("Split revision codes", data.splitRevisions.map { "${it.name} · revision ${it.revision ?: "Unknown"}" })
+        ManifestDetailList("Resolved shared library filenames", data.resolvedSharedLibraryNames)
+        Text("Resolved filenames are not a complete required/optional manifest library declaration.", color = Nova.TextDim, fontSize = 11.sp)
     }
 }
 
@@ -118,7 +145,13 @@ internal fun ApkArchiveInventoryCard(report: InspectorReport) {
             var limit by remember(data, query) { mutableIntStateOf(30) }
             Spacer(Modifier.height(8.dp))
             InfoRow("Indexed entries", "${data.entries.size}${if (data.truncated) " (partial)" else ""}")
-            data.categoryCounts().toList().sortedBy { it.first }.forEach { (label, count) -> InfoRow(label, count.toString()) }
+            data.categorySizes().toList().sortedBy { it.first }.forEach { (label, size) ->
+                Text("$label · ${size.count} files", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text("Uncompressed: ${size.uncompressedBytes?.let(InspectorLogic::formatBytes) ?: "Unknown"} · compressed: ${size.compressedBytes?.let(InspectorLogic::formatBytes) ?: "Unknown"}",
+                    color = Nova.TextDim, fontSize = 12.sp)
+            }
+            Text("Indexed central-directory totals, not installed size or overall APK size. Unknown sizes or partial indexes are not estimates.",
+                color = Nova.TextDim, fontSize = 11.sp)
             OutlineButton(if (open) "Hide archive entries" else "Browse archive entries", Modifier.fillMaxWidth()) { open = !open }
             if (open) {
                 Spacer(Modifier.height(6.dp))
