@@ -31,20 +31,23 @@ Source registry: [V20_TOOLS_RESEARCH_100.md (research commit)](https://github.co
 | T036 | Phase 2 implemented | Android-exposed public X.509 subject/issuer, dates, key and cert algorithms, SHA-256, user-picked local PEM bundle and JSON evidence. No private keys or CA-trust claim. |
 | T037 | Pending | Cryptographic v1/v2/v3 signature-scheme verifier not added. |
 | T038 | Phase 2 implemented | Indexed code/resources/assets/libs/manifest/metadata category counts and compressed/uncompressed sizes, unknown/overflow explicit; not installed footprint. |
-| T039–T040 | Pending | Two-folder workspace/bookmarks planned. |
-| T041 | Partial alpha.2 | User-selected document name/MIME/size/modified; provider flags not surfaced yet. |
-| T042–T045 | Pending | Copy/move/create/rename/multiselect/batch rename not added. |
-| T046 | Partial alpha.2 | Current-folder name/MIME search only; recursive bounded selected-tree search and date filtering pending. |
-| T047 | Implemented alpha.2 | Bounded exact SHA-256/SHA-512/MD5 (legacy) byte hashes and expected digest match. |
-| T048 | Pending | Folder metadata comparison not yet added. |
-| T049 | Partial alpha.2 | APK archive preview only; no extraction operation. |
-| T050 | Partial alpha.2 | Bounded UTF-8 preview; no document editing or writeback. |
+| T039 | Phase 2 implemented | Independent selected left/right SAF trees, path histories, navigation, filtering and actions; panes side-by-side on wide screens, stacked on narrow. |
+| T040 | Phase 2 partial | Session bookmarks with add/open/remove/clear and bounded navigation; no persistable permission or permanent bookmark grant. |
+| T041 | Phase 2 implemented | Selected file name/MIME/size/modified and provider rename/delete/write flags; unknown explicit. |
+| T042 | Phase 2 partial | User-confirmed single-file copy/move between selected panes; conflict refusal, cap/cancel, close and readback SHA-256, second source hash and known unchanged metadata before any move deletion. No batch queue or percentage progress. |
+| T043 | Phase 2 implemented | New folder and selected file/folder rename using provider capabilities, validated single names/no overwrite. Regular-file delete separately confirmed; folder delete refused to avoid provider recursive deletion. |
+| T044–T045 | Pending | Multi-selection and batch rename not added. |
+| T046 | Phase 2 implemented | Bounded selected-tree recursive name/path, MIME and optional recent-date search; no device-wide index. |
+| T047 | Implemented alpha.2 + Phase 2 | Bounded exact SHA-256/SHA-512/MD5 (legacy), expected digest and both selected-file cryptographic hash comparison from independent panes. |
+| T048 | Phase 2 implemented | Compare bounded selected trees by exact relative display path and provider size/modified metadata; partial/unknown/duplicate paths differentiated, equal metadata is not claimed to prove identical content. |
+| T049 | Phase 2 implemented | ZIP/APK inventory from selected file, verify source SHA again, user-reviewed single regular entry extraction to selected destination; reject traversal, duplicate name, CRC/size/ratio failures; verified readback, no overwrite or bulk extraction. |
+| T050 | Phase 2 implemented (new-copy only) | Strict bounded UTF-8 text editing, find within lines, undo last/revert, bounded change preview, explicitly save a NEW verified copy; existing document is never overwritten. |
 
-Reserve T051–T100 are research candidates unless subsequently documented here. **No claim that all 50 selected or 100 total tools are implemented.** All measurements and declarations remain Android/driver/provider evidence; no database, production-signing, OAuth registration, broad package visibility, root or unsafe write access added.
+Reserve T051–T100 are research candidates unless subsequently documented here. **No claim that all 50 selected or 100 total tools are implemented.** All measurements and declarations remain Android/driver/provider evidence; no database, production-signing, OAuth registration, broad package visibility, root or unrestricted write access added. Scoped file workspace write actions always require the user's selected folder and an explicit in-app confirmation.
 
 ## Source credit / license integrity
 
 App Manager by MuntashirAkon: https://github.com/MuntashirAkon/AppManager (GPL; independently implemented feature ideas only).
-MT Manager: https://mt.cc/releases/ (proprietary; independently implemented file/archive/inspection concepts only).
+MT Manager: https://mt.cc/guide/ · https://mt.cc/vip/ · https://mt.cc/releases/ (proprietary; independently implemented file/archive/inspection concepts only).
 MemeOS Enhancer: https://play.google.com/store/apps/details?id=en.hyperosdownloader (battery diagnostics inspiration; no proprietary health algorithm copied).
 Primary APIs: Android [BatteryManager](https://developer.android.com/reference/android/os/BatteryManager), [Bugreport](https://developer.android.com/studio/debug/bug-report), [PackageInfo](https://developer.android.com/reference/android/content/pm/PackageInfo), [ApplicationInfo](https://developer.android.com/reference/android/content/pm/ApplicationInfo), [InstallSourceInfo](https://developer.android.com/reference/android/content/pm/InstallSourceInfo), [ComponentInfo](https://developer.android.com/reference/android/content/pm/ComponentInfo), [PackageManager](https://developer.android.com/reference/android/content/pm/PackageManager), [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files). No source, resources, private keys, VIP rights bypass or proprietary assets copied. The only certificate test fixture is a locally generated public self-signed certificate.
