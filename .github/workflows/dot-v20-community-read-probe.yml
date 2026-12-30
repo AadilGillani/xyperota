@@ -56,38 +56,19 @@ jobs:
               except Exception:
                   print(f'{table} GET failed or schema differed; no response body recorded.')
                   raise SystemExit(1)
-          # Metadata-only column validation. No posts are read (limit zero).
-          # Do not remove or invent moderation filters to make a feed appear functional.
-          allowed_fields = ('removed_at','deleted','is_deleted','moderation_status','moderation_state','approved','is_approved','state')
-          for field in allowed_fields:
-              request = urllib.request.Request(url + '/rest/v1/posts?' + urllib.parse.urlencode({'select':field,'limit':'0'}), headers=headers, method='GET')
-              try:
-                  with opener.open(request, timeout=15) as response:
-                      raw = response.read(10000)
-                      assert response.status == 200 and json.loads(raw) == []
-                  print(f'Column validation {field}: HTTP200 / zero rows')
-              except urllib.error.HTTPError as err:
-                  if err.code in (401,403):
-                      print(f'Column validation access denied HTTP {err.code}; stop.')
-                      raise SystemExit(1)
-                  code = ''
-                  try:
-                      value = json.loads(err.read(10000))
-                      candidate = value.get('code','')
-                      if isinstance(candidate,str) and re.fullmatch(r'[A-Z0-9]{3,10}', candidate): code = candidate
-                  except Exception: pass
-                  print(f'Column validation {field}: HTTP {err.code}, schema/error code={code or "unknown"}')
-                  if err.code != 400: raise SystemExit(1)
-              except Exception:
-                  print(f'Column validation {field}: unavailable; stop.')
-                  raise SystemExit(1)
-          request = urllib.request.Request(url + '/rest/v1/post_feed?' + urllib.parse.urlencode({'select':'id,community_id,title,body,created_at,removed','limit':'0'}), headers=headers, method='GET')
-          try:
-              with opener.open(request, timeout=15) as response:
-                  assert response.status == 200 and json.loads(response.read(10000)) == []
-              print('Known repo post_feed view and required fields: HTTP200 / zero rows. Policy verification still required.')
-          except urllib.error.HTTPError as err:
-              print(f'Known repo post_feed view HTTP {err.code}; no response content recorded.')
-              if err.code in (401,403): raise SystemExit(1)
-          print('No posts returned, no user data or auth token recorded. Column existence is not a moderation policy.')
+          rooms = get('communities', {'select':'id,kind','order':'id.asc','limit':'200','offset':'0'})
+          uuid = re.compile(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')
+          assert all(isinstance(x.get('id'),str) and uuid.fullmatch(x['id']) for x in rooms), 'UUID compatibility expected'
+          print(f'Communities HTTP200: {len(rooms)} visible UUID groups, {sum(x.get("kind") == "topic" for x in rooms)} topics, {sum(x.get("kind") != "topic" for x in rooms)} non-topic groups.')
+          for topic in (False,True):
+              group = next((x for x in rooms if (x.get('kind') == 'topic') == topic), None)
+              if group is None:
+                  print('One category has no visible group; no room query.')
+                  continue
+              room_id = group['id']
+              rows = get('posts', {'select':'id,community_id,is_deleted','community_id':'eq.'+room_id,'is_deleted':'eq.false','order':'created_at.desc,id.desc','limit':'30'})
+              assert len(rows) <= 30
+              assert all(r.get('community_id') == room_id and r.get('is_deleted') is False for r in rows), 'Room scope or deletion flag mismatch'
+              print(f'{"Topic" if topic else "Device-like"} UUID room HTTP200: {len(rows)} visible non-deleted rows (max 30); room scope + non-deleted flag checked. No contents or IDs logged.')
+          print('Auth/RLS remained authoritative; no deleted rows requested, no credentials or user/post contents logged, no posting/media/moderation or authentication tested.')
           PY
