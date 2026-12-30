@@ -58,7 +58,7 @@ jobs:
                   raise SystemExit(1)
           # Metadata-only column validation. No posts are read (limit zero).
           # Do not remove or invent moderation filters to make a feed appear functional.
-          allowed_fields = ('id','community_id','title','body','created_at','removed','is_removed','deleted_at','status','hidden','is_hidden','published','is_published','visibility','image_paths')
+          allowed_fields = ('removed_at','deleted','is_deleted','moderation_status','moderation_state','approved','is_approved','state')
           for field in allowed_fields:
               request = urllib.request.Request(url + '/rest/v1/posts?' + urllib.parse.urlencode({'select':field,'limit':'0'}), headers=headers, method='GET')
               try:
@@ -81,5 +81,13 @@ jobs:
               except Exception:
                   print(f'Column validation {field}: unavailable; stop.')
                   raise SystemExit(1)
+          request = urllib.request.Request(url + '/rest/v1/post_feed?' + urllib.parse.urlencode({'select':'id,community_id,title,body,created_at,removed','limit':'0'}), headers=headers, method='GET')
+          try:
+              with opener.open(request, timeout=15) as response:
+                  assert response.status == 200 and json.loads(response.read(10000)) == []
+              print('Known repo post_feed view and required fields: HTTP200 / zero rows. Policy verification still required.')
+          except urllib.error.HTTPError as err:
+              print(f'Known repo post_feed view HTTP {err.code}; no response content recorded.')
+              if err.code in (401,403): raise SystemExit(1)
           print('No posts returned, no user data or auth token recorded. Column existence is not a moderation policy.')
           PY
