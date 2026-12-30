@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,9 +32,9 @@ import com.aadil.novaupdater.community.*
 internal fun BrowseGroups(data: Directory.Browse, cvm: CommunityViewModel, nav: CNav) {
     val loading by cvm.loading.collectAsState()
     val status = when (data.failure) {
-        Directory.Failure.ACCESS -> "Server access restricted · offline catalog available"
-        Directory.Failure.UNAVAILABLE -> "Server unavailable · offline catalog available"
-        null -> "Live directory · rooms with confirmed server IDs"
+        Directory.Failure.ACCESS -> stringResource(R.string.access)
+        Directory.Failure.UNAVAILABLE -> stringResource(R.string.offline)
+        null -> if (data.rows.isEmpty()) stringResource(R.string.no_groups) else stringResource(R.string.directory_live)
     }
     HubDirectory(data.rows, cvm, nav, status, loading, { cvm.refresh() }, standard = false)
 }
@@ -72,18 +74,18 @@ internal fun HubDirectory(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Communities", color = Nova.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = refresh, enabled = !loading) { Icon(Icons.Rounded.Refresh, "Refresh communities", tint = Nova.Accent) }
+                IconButton(onClick = refresh, enabled = !loading) { Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh), tint = Nova.Accent) }
                 IconButton(onClick = {
                     if (signedIn && standard) nav.open(CPage.MyAccount)
                     else if (signedIn) cvm.signOut()
                     else nav.open(if (canSignIn) CPage.SignIn else CPage.Rules)
-                }) { Icon(Icons.Rounded.Person, if (signedIn) "Account" else "Account and rules", tint = Nova.Text) }
+                }) { Icon(Icons.Rounded.Person, if (signedIn && !standard) stringResource(R.string.sign_out) else if (signedIn) "Account" else "Account and rules", tint = Nova.Text) }
             }
             GlassCard(brush = Nova.heroGradient, padding = PaddingValues(18.dp)) {
                 Text("Find your people", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text("Devices • OS versions • help • ideas", color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                Text(stringResource(R.string.explore), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
                 Spacer(Modifier.height(10.dp))
-                Text("${rows.count { !it.id.startsWith("local/") }} server rooms · ${groups.count { it.id.startsWith("local/") }} catalog entries",
+                Text("${rows.count { !it.id.startsWith("local/") }} server rooms · ${groups.count { it.id.startsWith("local/") }} catalog entries · ${stringResource(R.string.phones)} ${groups.count { it.phone }}",
                     color = Color.White, fontSize = 12.sp)
             }
             Spacer(Modifier.height(8.dp))
@@ -108,12 +110,12 @@ internal fun HubDirectory(
             if (composing) Text("Choose a room below. Without a verified posting account, this opens a private draft rather than publishing.",
                 color = Nova.Accent, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(query, { query = it.take(100) }, label = { Text("Search name, codename or topic") },
+            OutlinedTextField(query, { query = it.take(100) }, label = { Text(stringResource(R.string.phone_search) + " / " + stringResource(R.string.topics)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 HubSection.entries.forEach { s ->
-                    FilterChip(selected = s == section, onClick = { selected = s.name }, label = { Text(s.label) })
+                    FilterChip(selected = s == section, onClick = { selected = s.name }, label = { Text(if (s == HubSection.TOPICS) stringResource(R.string.topics) else s.label) })
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +134,7 @@ internal fun HubDirectory(
         }
         if (visible.isEmpty()) item {
             GlassCard {
-                Text(if (loading) "Loading communities…" else "No matching communities", fontWeight = FontWeight.SemiBold, color = Nova.Text)
+                Text(if (loading) "Loading communities…" else stringResource(R.string.no_matching), fontWeight = FontWeight.SemiBold, color = Nova.Text)
                 Text("Try a different name or filter. You can save a new group proposal.", color = Nova.TextDim, fontSize = 13.sp)
                 TextButton(onClick = { nav.open(CPage.CreateGroup(section.name)) }) { Text("Propose a community") }
             }
@@ -170,7 +172,7 @@ internal fun HubDirectory(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (isLocal) "Catalog preview" else "Server room", color = if (isLocal) Nova.TextDim else Nova.Green, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = { open(group, composing) }) {
-                            Text(if (composing) "Compose" else "Open room")
+                            Text(if (composing) "Compose" else stringResource(R.string.room_open))
                             Icon(Icons.Rounded.ArrowForward, null, modifier = Modifier.size(16.dp))
                         }
                     }
