@@ -1,0 +1,76 @@
+"""Exercise the phone helper against Build Tools output from manifest-only unsigned fixtures."""
+from copy import deepcopy
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from xml.etree import ElementTree as ET
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import check_v15_packages as pair
+import v15_baseline as phone
+from test_v15_packages import fixture
+
+
+def variants():
+    full, play = fixture(True, False), fixture(False, False)
+    yield "Full unchanged", full, True
+    yield "Play unchanged", play, True
+    for name in sorted(pair.FULL_ONLY):
+        for mutation in ("missing", "capped", "duplicate", "in-play"):
+            root = deepcopy(full)
+            node = next(n for n in root.findall("uses-permission") if n.get(pair.ANDROID + "name") == name)
+            if mutation == "missing":
+                root.remove(node)
+            elif mutation == "capped":
+                node.set(pair.ANDROID + "maxSdkVersion", "34")
+            elif mutation == "duplicate":
+                ET.SubElement(root, "uses-permission-sdk-23", {pair.ANDROID + "name": name})
+            else:
+                root = deepcopy(play)
+                root.append(deepcopy(node))
+            yield name + " " + mutation, root, False
+    limited = deepcopy(full)
+    node = ET.SubElement(limited, "uses-permission", {pair.ANDROID + "name": "android.permission.READ_EXTERNAL_STORAGE"})
+    node.set(pair.ANDROID + "maxSdkVersion", "32")
+    yield "unrelated limited permission", limited, True
+
+
+def main():
+    sdk = Path(os.environ["ANDROID_HOME"])
+    tools = sdk / "build-tools/35.0.0"
+    platform = sdk / "platforms/android-35/android.jar"
+    ET.register_namespace("android", pair.ANDROID[1:-1])
+    with tempfile.TemporaryDirectory() as work:
+        manifest = Path(work) / "AndroidManifest.xml"
+        for number, (label, root, expected) in enumerate(variants(), 1):
+            package = root.get("package")
+            full = package == phone.PACKAGES["FULL"]
+            # Compile the same manifest that the paired XML check examines.
+            try:
+                pair.check_edition(root, full, False)
+            except ValueError:
+                if expected:
+                    raise
+            else:
+                if not expected:
+                    raise SystemExit(f"Paired check unexpectedly allowed {label}")
+            ET.ElementTree(root).write(manifest, encoding="utf-8", xml_declaration=True)
+            apk = Path(work) / f"manifest-{number}.apk"
+            subprocess.run([tools / "aapt2", "link", "-I", platform, "--manifest", manifest, "-o", apk], check=True)
+            tree = phone.run(tools / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml")
+            phone.require_release_contract(tree)
+            try:
+                phone.require_edition_permissions(tree, package)
+            except SystemExit as error:
+                if expected or "permission" not in str(error):
+                    raise
+            else:
+                if not expected:
+                    raise SystemExit(f"Phone check unexpectedly allowed {label}")
+            print(f"Compiled permission check passed for {label}")
+
+
+if __name__ == "__main__":
+    main()

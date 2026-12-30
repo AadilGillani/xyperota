@@ -148,6 +148,28 @@ def require_release_contract(tree):
         raise SystemExit("STOP. Release test SDK range changed. Check both APKs.")
 
 
+def require_edition_permissions(tree, package):
+    """Mirror the paired APK check using aapt's literal permission names, not source files."""
+    required = {"android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.QUERY_ALL_PACKAGES"}
+    seen = set()
+    for block in re.split(r"(?m)^[ \t]*E: ", tree)[1:]:
+        if not re.match(r"uses-permission(?:-sdk-23|-sdk-m)?(?:\s|$)", block):
+            continue
+        rows = re.findall(r"^[ \t]*A: android:name\b(.*)$", block, re.M)
+        match = re.fullmatch(r'(?:\(0x[\da-fA-F]+\))?="([^"]+)"(?:[ \t]+\(Raw: "\1"\))?',
+                             rows[0].strip()) if len(rows) == 1 else None
+        if not match:
+            raise SystemExit("STOP. Cannot confirm a literal permission name.")
+        name = match[1]
+        if name not in required:
+            continue
+        if name in seen or re.search(r"^[ \t]*A: android:maxSdkVersion\b", block, re.M):
+            raise SystemExit("STOP. Duplicate or capped installer or inventory permission.")
+        seen.add(name)
+    if seen != (required if package == PACKAGES["FULL"] else set()):
+        raise SystemExit("STOP. Installer or inventory permission does not match this edition.")
+
+
 def manifest_version(tree, header, package, code, release):
     if not all(re.search(rf"^[ \t]*E: {element}\b", tree, re.M) for element in ("manifest", "application")):
         raise SystemExit("STOP. Incomplete APK manifest.")
@@ -158,6 +180,7 @@ def manifest_version(tree, header, package, code, release):
         raise SystemExit("STOP. Inconsistent or unsupported APK version code.")
     if release:
         require_release_contract(tree)
+        require_edition_permissions(tree, package)
         expected = RELEASE_VERSIONS[package]
         if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
             raise SystemExit(f"STOP. Expected release test version {expected}.")

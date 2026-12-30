@@ -96,7 +96,15 @@ def tool():
             minimum = 34 if case == "sdk-drift" and edition == "play" and code != installed[edition] else 28
             print(f"E: manifest\n  A: android:versionCode(0x0101021b)=(type 0x10){int(code):#x}")
             print(f"  E: uses-sdk\n    A: android:minSdkVersion=(type 0x10){minimum:#x}")
-            print("    A: android:targetSdkVersion=(type 0x10)0x23\n  E: application")
+            print("    A: android:targetSdkVersion=(type 0x10)0x23")
+            if edition == "full":
+                for name in ("REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES"):
+                    print(f'  E: uses-permission\n    A: android:name(0x01010003)="android.permission.{name}"')
+                    if case == "capped-" + name and code != installed[edition]:
+                        print("    A: android:maxSdkVersion=(type 0x10)0x22")
+            elif case == "play-installer" and code != installed[edition]:
+                print('  E: uses-permission-sdk-m\n    A: android:name="android.permission.REQUEST_INSTALL_PACKAGES"')
+            print("  E: application")
             if code != installed[edition] and case == "disabled-" + edition:
                 print("    A: android:enabled(0x0101000e)=(type 0x12)0x0")
             if code != installed[edition] and case == "no-code-" + edition:
@@ -215,6 +223,14 @@ class UpgradeProcess(unittest.TestCase):
 
     def test_api_specific_change_on_second_apk(self):
         self.pair("rotate-candidate-play", "key rotation")
+
+    def test_expiring_full_permissions_stop_pair_even_with_correct_hashes(self):
+        for name in ("REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES"):
+            with self.subTest(name=name):
+                self.pair("capped-" + name, "permission")
+
+    def test_installer_in_play_stops_pair_even_with_correct_hashes(self):
+        self.pair("play-installer", "permission")
 
     def test_disabled_application_stops_approval_for_either_edition(self):
         for name in ("full", "play"):

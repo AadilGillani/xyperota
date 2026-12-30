@@ -21,6 +21,10 @@ TREE = """E: manifest (line=1)
     A: android:targetSdkVersion(0x01010270)=(type 0x10)0x23
   E: application (line=3)
 """
+INSTALL = '  E: uses-permission (line=3)\n    A: android:name(0x01010003)="android.permission.REQUEST_INSTALL_PACKAGES" (Raw: "android.permission.REQUEST_INSTALL_PACKAGES")\n'
+QUERY = '  E: uses-permission-sdk-23\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
+PLAY_TREE = TREE
+TREE = PLAY_TREE.replace("  E: application", INSTALL + QUERY + "  E: application")
 
 
 class UpgradeCheckTest(unittest.TestCase):
@@ -174,7 +178,7 @@ class UpgradeCheckTest(unittest.TestCase):
                     check.manifest_version(tree, header, pkg, 16, True)
 
     def test_release_sdk_ignores_permission_scoped_max_and_allows_old_diagnostics(self):
-        tree = TREE.replace("  E: application", "  E: uses-permission\n    A: android:maxSdkVersion=(type 0x10)0x20\n  E: application")
+        tree = TREE.replace("  E: application", '  E: uses-permission\n    A: android:name="android.permission.READ_EXTERNAL_STORAGE"\n    A: android:maxSdkVersion=(type 0x10)0x20\n  E: application')
         header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
         self.assertEqual(check.manifest_version(tree, header, FULL, 16, True), 16)
         self.assertEqual(check.manifest_version(tree.replace("0x23", "0x20"), "", FULL, 16, False), 16)
@@ -204,9 +208,37 @@ class UpgradeCheckTest(unittest.TestCase):
     def test_check_pins_version_name_per_edition(self):
         for pkg, name in [(FULL, "1.5.0-test.3"), (PLAY, "1.5.0-test.3-play")]:
             header = f"package: name='{pkg}' versionCode='16' versionName='{name}'"
-            self.assertEqual(check.manifest_version(TREE, header, pkg, 16, True), 16)
+            tree = TREE if pkg == FULL else PLAY_TREE
+            self.assertEqual(check.manifest_version(tree, header, pkg, 16, True), 16)
             with self.assertRaisesRegex(SystemExit, "Expected release test"):
-                check.manifest_version(TREE, header.replace(name, "0.9.1"), pkg, 16, True)
+                check.manifest_version(tree, header.replace(name, "0.9.1"), pkg, 16, True)
+
+    def test_full_requires_uncapped_unique_installer_and_inventory(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for permission in (INSTALL, QUERY):
+            for replacement in ("", permission * 2, permission + "    A: android:maxSdkVersion(0x01010271)=(type 0x10)0x23\n"):
+                tree = TREE.replace(permission, replacement)
+                with self.subTest(replacement=replacement), self.assertRaisesRegex(SystemExit, "permission"):
+                    check.manifest_version(tree, header, FULL, 16, True)
+                self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
+
+    def test_play_rejects_both_full_permissions_across_sdk_forms(self):
+        header = f"package: name='{PLAY}' versionCode='16' versionName='1.5.0-test.3-play'"
+        for tag in ("uses-permission", "uses-permission-sdk-m", "uses-permission-sdk-23"):
+            for name in ("QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES"):
+                permission = f'  E: {tag}\n    A: android:name="android.permission.{name}"\n'
+                tree = PLAY_TREE.replace("  E: application", permission + "  E: application")
+                with self.subTest(tag=tag, name=name), self.assertRaisesRegex(SystemExit, "permission"):
+                    check.manifest_version(tree, header, PLAY, 16, True)
+
+    def test_permission_evidence_must_be_unambiguous(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for bad in ('  E: uses-permission\n', '  E: uses-permission\n    A: android:name=@0x7f010000\n',
+                    INSTALL.replace('(Raw: "android.permission.', '(Raw: "other.permission.'),
+                    QUERY + '    A: android:name="android.permission.INTERNET"\n'):
+            tree = TREE.replace("  E: application", bad + "  E: application")
+            with self.subTest(bad=bad), self.assertRaisesRegex(SystemExit, "permission"):
+                check.manifest_version(tree, header, FULL, 16, True)
 
     def test_workflow_unsupported_codes_stop_before_printing_baselines(self):
         for code in (0, 2_100_000_000, (1 << 32) + 15):

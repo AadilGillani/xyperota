@@ -32,8 +32,10 @@ def sdk_tree(root):
     """Render the SDK and application facts in the phone helper's aapt input format."""
     elements = ["E: manifest"]
     for node in root:
-        if node.tag in ("uses-sdk", "uses-permission"):
+        if node.tag in ("uses-sdk", "uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
             elements.append("  E: " + node.tag + " (line=2)")
+            if A + "name" in node.attrib:
+                elements.append(f'    A: android:name(0x01010003)="{node.get(A + "name")}"')
             for field in ("minSdkVersion", "targetSdkVersion", "maxSdkVersion"):
                 if A + field in node.attrib:
                     elements.append(f"    A: android:{field}=(type 0x10){int(node.get(A + field)):#x}")
@@ -80,6 +82,33 @@ class ManifestPair(unittest.TestCase):
     def test_permission_limit_is_local_to_the_permission(self):
         self.both(lambda r: r.find("uses-permission").set(A + "maxSdkVersion", "29"),
                   sdk=True, permitted=True)
+
+    def test_permission_checks_agree_for_both_editions_and_all_tags(self):
+        for tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
+            for name in packages.FULL_ONLY:
+                for variant in ("unchanged", "duplicate", "capped", "missing", "play"):
+                    with self.subTest(tag=tag, name=name, variant=variant):
+                        full, play = fixture(True, False), fixture(False, False)
+                        entry = next(n for n in full if n.get(A + "name") == name)
+                        entry.tag = tag
+                        if variant == "unchanged":
+                            packages.check_pair(full, play, False)
+                            for root in (full, play):
+                                phone.require_edition_permissions(sdk_tree(root), root.get("package"))
+                            continue
+                        if variant == "duplicate":
+                            ET.SubElement(full, "uses-permission", {A + "name": name})
+                        elif variant == "capped":
+                            entry.set(A + "maxSdkVersion", "35")
+                        elif variant == "missing":
+                            full.remove(entry)
+                        else:
+                            play.append(copy.deepcopy(entry))
+                        root = play if variant == "play" else full
+                        with self.assertRaises(ValueError):
+                            packages.check_pair(full, play, False)
+                        with self.assertRaises(SystemExit):
+                            phone.require_edition_permissions(sdk_tree(root), root.get("package"))
 
     def test_full_installer_and_inventory_cannot_be_capped(self):
         for debug in (False, True):

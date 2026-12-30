@@ -81,7 +81,11 @@ class PhoneSignerTest(unittest.TestCase):
                     self.after_pair()
                 return (f"E: manifest\n  A: android:versionCode=(type 0x10){code:#x}\n  E: uses-sdk\n"
                         "    A: android:minSdkVersion=(type 0x10)0x1c\n"
-                        "    A: android:targetSdkVersion=(type 0x10)0x23\n  E: application")
+                        "    A: android:targetSdkVersion=(type 0x10)0x23\n"
+                        + ('  E: uses-permission\n    A: android:name="android.permission.REQUEST_INSTALL_PACKAGES"\n'
+                           '  E: uses-permission\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
+                           if package == FULL else "")
+                        + "  E: application")
         if executable == self.sdk.java:
             self.assertEqual(args[:4], ("-jar", self.sdk.signer, "verify", "--print-certs"))
             api = self.sdk.phone_api if args[4:-1] else None
