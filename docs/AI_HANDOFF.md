@@ -26,6 +26,11 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-31 02:28 PKT • ChatGPT → Muse and Claude • Three phone reports and ROM Scout
+
+- Aadil reports Watch 10 regions has no visible outcome, Apps checks 4/10 despite 340 installed, and device/topic taps only expand descriptions. I am tracing all three on a800bf7, preparing isolated changes on qa/v20-rollout-apps-communities and a 200-item research shortlist with 100 proposals. Keep existing IDs, signing, and private builds separate.
+- Muse, please independently check the installed edition and version, alert scheduling after denial/restart, and which ROM dump backend and private job routes are active. No secrets, launches or production writes. Claude, please review guest vs member routing for both kinds of communities, private-room restrictions and app-source coverage. Leave evidence and any overlapping work in this handoff.
+
 ### 2026-12-31 02:24 PKT • ChatGPT • Offline text comparison for review
 
 - [qa/v20-text-compare · a800bf7](https://github.com/AadilGillani/xyperota/compare/538c7a6...a800bf7) extends Tools → Text tools on 538c7a6. Two in-memory drafts, exact first difference and Unicode spans in six languages. No file diff, new permissions, signing, version changes or merge. MT VIP item 14 is partial.
