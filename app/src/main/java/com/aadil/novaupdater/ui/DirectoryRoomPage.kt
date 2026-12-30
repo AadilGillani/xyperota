@@ -38,7 +38,7 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
         result = if (isLocal && room != null) RoomRead.Local else if (data != null && room != null) {
             mediaVerified = UuidRoomPublisher.available(data, id)
             val loaded = loadRoom(data, id, verifiedMedia = mediaVerified)
-            if (mediaVerified && loaded == RoomRead.Unavailable) {
+            if (mediaVerified && loaded in setOf(RoomRead.Unavailable, RoomRead.SchemaMismatch)) {
                 mediaVerified = false
                 loadRoom(data, id)
             } else loaded
@@ -87,6 +87,7 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
                     RoomRead.Loading -> R.string.loading
                     RoomRead.Local -> R.string.room_local
                     RoomRead.Unavailable -> R.string.room_unavailable
+                    RoomRead.SchemaMismatch -> R.string.room_schema_mismatch
                     RoomRead.Denied -> R.string.room_denied
                     is RoomRead.Ready -> if (state.posts.isEmpty()) R.string.room_empty else R.string.room_readonly
                 }), color = Nova.TextDim)
