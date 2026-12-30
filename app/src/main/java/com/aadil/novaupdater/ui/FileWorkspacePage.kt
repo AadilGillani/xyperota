@@ -40,6 +40,8 @@ internal data class WorkspaceEditor(
 internal data class WorkspaceZipSelection(val label: String, val uri: Uri, val snapshot: WorkspaceArchive)
 internal data class WorkspaceSearchState(val side: WorkspaceSide, val name: String, val snapshot: WorkspaceTreeSnapshot)
 internal data class WorkspaceCompareState(val leftName: String, val rightName: String, val partial: Boolean, val rows: List<WorkspaceDiffRow>)
+internal data class WorkspaceHexState(val name: String, val snapshot: HexSnapshot)
+internal data class WorkspaceDiffState(val left: String, val right: String, val result: WorkspaceTextDiff)
 internal data class WorkspaceHashComparison(val left: String, val right: String, val a: FileHashes, val b: FileHashes)
 
 private enum class BatchKind(val title: String) { COPY("Batch copy"), MOVE("Batch move"), RENAME("Batch rename") }
@@ -84,6 +86,8 @@ internal fun FileWorkspacePage() {
     var archive by remember { mutableStateOf<WorkspaceZipSelection?>(null) }
     var treeSearch by remember { mutableStateOf<WorkspaceSearchState?>(null) }
     var compare by remember { mutableStateOf<WorkspaceCompareState?>(null) }
+    var hexPreview by remember { mutableStateOf<WorkspaceHexState?>(null) }
+    var textDiff by remember { mutableStateOf<WorkspaceDiffState?>(null) }
     var hashComparison by remember { mutableStateOf<WorkspaceHashComparison?>(null) }
     var pending by remember { mutableStateOf<PendingWrite?>(null) }
     var pendingBatch by remember { mutableStateOf<PendingBatch?>(null) }
@@ -351,6 +355,13 @@ internal fun FileWorkspacePage() {
                                 pending = PendingWrite(WriteKind.MOVE, selected, current, other, active.other(), selected.name)
                             }
                         }
+                        if (!selected.directory) OutlineButton("View first 64 KiB in hex", Modifier.fillMaxWidth()) {
+                            start("Reading bounded hex preview") {
+                                val job = currentCoroutineContext()
+                                val snapshot = withContext(Dispatchers.IO) { WorkspaceDocuments.readHex(resolver, selected) { job.ensureActive() } }
+                                hexPreview = WorkspaceHexState(selected.name, snapshot)
+                            }
+                        }
                         if (editor == null && !selected.directory && FileAuditLogic.allowsTextPreview(selected.mime, selected.name)) {
                             OutlineButton("Open text editor", Modifier.fillMaxWidth()) {
                                 start("Reading text document") {
@@ -419,6 +430,19 @@ internal fun FileWorkspacePage() {
                     }
                     val l = left.selected
                     val r = right.selected
+                    if (l != null && r != null && !l.directory && !r.directory &&
+                        FileAuditLogic.allowsTextPreview(l.mime, l.name) && FileAuditLogic.allowsTextPreview(r.mime, r.name)) {
+                        OutlineButton("Compare selected UTF-8 text files", Modifier.fillMaxWidth()) {
+                            start("Comparing selected UTF-8 files") {
+                                val job = currentCoroutineContext()
+                                textDiff = withContext(Dispatchers.IO) {
+                                    val a = WorkspaceDocuments.readEditor(resolver, l) { job.ensureActive() }
+                                    val b = WorkspaceDocuments.readEditor(resolver, r) { job.ensureActive() }
+                                    WorkspaceDiffState(l.name, r.name, WorkspaceReadOnly.diff(a, b) { job.ensureActive() })
+                                }
+                            }
+                        }
+                    }
                     if (l != null && r != null && !l.directory && !r.directory) OutlineButton("Compare the two selected files by hash", Modifier.fillMaxWidth()) {
                         start("Hashing both selected files") {
                             val job = currentCoroutineContext()
@@ -473,6 +497,8 @@ internal fun FileWorkspacePage() {
         } }
         treeSearch?.let { s -> item { SectionHeader("Folder tree search", color = Nova.Accent); WorkspaceSearchCard(s) { treeSearch = null } } }
         compare?.let { c -> item { SectionHeader("Folder comparison", color = Nova.Accent); WorkspaceCompareCard(c) { compare = null } } }
+        hexPreview?.let { h -> item { SectionHeader("Hex / ASCII viewer", color = Nova.Accent); WorkspaceHexCard(h) { hexPreview = null } } }
+        textDiff?.let { d -> item { SectionHeader("Text comparison", color = Nova.Accent); WorkspaceDiffCard(d) { textDiff = null } } }
         hashComparison?.let { h -> item { SectionHeader("File hash comparison", color = Nova.Accent); WorkspaceHashComparisonCard(h) { hashComparison = null } } }
     }
     pendingBatch?.let { action ->
