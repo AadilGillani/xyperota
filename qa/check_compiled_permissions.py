@@ -61,6 +61,33 @@ def variants():
         })
         yield "unrelated receiver for " + root.get("package"), root, True
 
+    for template, other in ((full, play), (play, full)):
+        pkg, peer = template.get("package"), other.get("package")
+        for change in ("shared-provider", "missing-provider", "extra-provider",
+                       "shared-permission", "missing-permission", "extra-permission"):
+            root = deepcopy(template)
+            app = root.find("application")
+            if change == "shared-provider":
+                app.find("provider").set(pair.ANDROID + "authorities", peer + ".androidx-startup")
+            elif change == "missing-provider":
+                app.remove(app.find("provider"))
+            elif change == "extra-provider":
+                ET.SubElement(app, "provider", {pair.ANDROID + "authorities": pkg + ".extra"})
+            elif change == "shared-permission":
+                root.find("permission").set(pair.ANDROID + "name", peer + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+            elif change == "missing-permission":
+                root.remove(root.find("permission"))
+            else:
+                ET.SubElement(root, "permission", {pair.ANDROID + "name": pkg + ".extra"})
+            yield change + " " + pkg, root, False
+    combined = deepcopy(full)
+    app = combined.find("application")
+    first, second = app.findall("provider")
+    key = pair.ANDROID + "authorities"
+    first.set(key, first.get(key) + ";" + second.get(key))
+    app.remove(second)
+    yield "combined Full authorities", combined, True
+
 
 def main():
     sdk = Path(os.environ["ANDROID_HOME"])
@@ -77,7 +104,9 @@ def main():
                 provider.set(pair.ANDROID + "name", f"{package}.FixtureProvider{index}")
             # Compile the same manifest that the paired XML check examines.
             try:
-                pair.check_edition(root, full, False)
+                other = fixture(not full, False)
+                left, right = (root, other) if full else (other, root)
+                pair.check_pair(left, right, False)
             except ValueError:
                 if expected:
                     raise
@@ -92,8 +121,11 @@ def main():
             try:
                 phone.require_edition_permissions(tree, package)
                 phone.require_installer_receiver(tree, package)
+                phone.require_package_namespaces(tree, package)
             except SystemExit as error:
                 reason = "receiver" if label.startswith("receiver ") else "permission"
+                if "-provider " in label:
+                    reason = "provider"
                 if expected or reason not in str(error):
                     raise
             else:

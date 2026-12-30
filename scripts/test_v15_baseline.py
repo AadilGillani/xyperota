@@ -14,7 +14,7 @@ import v15_baseline as check
 
 FULL, PLAY = check.PACKAGES["FULL"], check.PACKAGES["PLAY"]
 SIGNER = "ab" * 32
-TREE = """E: manifest (line=1)
+TREE_TEMPLATE = """E: manifest (line=1)
   A: android:versionCode(0x0101021b)=(type 0x10)0x10
   E: uses-sdk (line=2)
     A: android:minSdkVersion(0x0101020c)=(type 0x10)0x1c
@@ -23,12 +23,21 @@ TREE = """E: manifest (line=1)
 """
 INSTALL = '  E: uses-permission (line=3)\n    A: android:name(0x01010003)="android.permission.REQUEST_INSTALL_PACKAGES" (Raw: "android.permission.REQUEST_INSTALL_PACKAGES")\n'
 QUERY = '  E: uses-permission-sdk-23\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
-PLAY_TREE = TREE
+
+def package_tree(pkg):
+    declaration = f'  E: permission\n    A: android:name="{pkg}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
+    providers = f'    E: provider\n      A: android:authorities(0x01010018)="{pkg}.androidx-startup" (Raw: "{pkg}.androidx-startup")\n'
+    if pkg == FULL:
+        providers += f'    E: provider\n      A: android:authorities="{pkg}.shizuku"\n'
+    return TREE_TEMPLATE.replace("  E: application", declaration + "  E: application") + providers
+
+
+PLAY_TREE = package_tree(PLAY)
 RECEIVER = """    E: receiver (line=4)
       A: android:name(0x01010003)="com.aadil.novaupdater.core.InstallResultReceiver" (Raw: "com.aadil.novaupdater.core.InstallResultReceiver")
       A: android:exported(0x01010010)=(type 0x12)0x0
 """
-TREE = PLAY_TREE.replace("  E: application", INSTALL + QUERY + "  E: application") + RECEIVER
+TREE = package_tree(FULL).replace("  E: application", INSTALL + QUERY + "  E: application") + RECEIVER
 
 
 class UpgradeCheckTest(unittest.TestCase):
@@ -273,6 +282,41 @@ class UpgradeCheckTest(unittest.TestCase):
             for pkg, tree in ((FULL, TREE + flag + nested + other), (PLAY, PLAY_TREE + other)):
                 header = f"package: name='{pkg}' versionCode='16' versionName='{check.RELEASE_VERSIONS[pkg]}'"
                 self.assertEqual(check.manifest_version(tree, header, pkg, 16, True), 16)
+
+    def test_release_blocks_shared_or_substituted_names_without_blocking_diagnosis(self):
+        for pkg, other, tree in ((FULL, PLAY, TREE), (PLAY, FULL, PLAY_TREE)):
+            header = f"package: name='{pkg}' versionCode='16' versionName='{check.RELEASE_VERSIONS[pkg]}'"
+            for suffix in (".androidx-startup", ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"):
+                for replacement in (other + suffix, "unrelated.other"):
+                    changed = tree.replace(pkg + suffix, replacement)
+                    with self.subTest(pkg=pkg, name=replacement), self.assertRaises(SystemExit):
+                        check.manifest_version(changed, header, pkg, 16, True)
+                    self.assertEqual(check.manifest_version(changed, header, pkg, 16, False), 16)
+
+    def test_missing_extra_and_ambiguous_declarations_stop(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        shizuku = f'    E: provider\n      A: android:authorities="{FULL}.shizuku"\n'
+        declared = f'  E: permission\n    A: android:name="{FULL}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
+        for bad in (TREE.replace(shizuku, ""), TREE + shizuku, TREE + shizuku.replace(FULL, PLAY),
+                    TREE.replace(declared, ""), TREE.replace(declared, declared * 2),
+                    TREE.replace(declared, declared + declared.replace(FULL, PLAY)),
+                    TREE.replace('Raw: "com.', 'Raw: "bad.', 1),
+                    TREE.replace(shizuku, '    E: provider\n      A: android:authorities=@0x7f010002\n'),
+                    TREE.replace(shizuku, shizuku.replace(".shizuku", ".shizuku;")),
+                    TREE.replace(shizuku, shizuku.replace(".shizuku", ".shizuku;" + FULL + ".androidx-startup")),
+                    TREE.replace(declared, "").replace("  E: application", "  E: application\n    " + declared),
+                    TREE.replace(shizuku, '    E: activity\n      E: provider\n        A: android:authorities="' + FULL + '.shizuku"\n')):
+            self.assertNotEqual(TREE, bad)
+            with self.subTest(tree=bad), self.assertRaises(SystemExit):
+                check.manifest_version(bad, header, FULL, 16, True)
+
+    def test_semicolon_authorities_and_unrelated_metadata(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        start = TREE.index("    E: provider")
+        end = TREE.index("    E: receiver")
+        tree = TREE[:start] + (f'    E: provider\n      A: android:authorities="{FULL}.shizuku;{FULL}.androidx-startup"\n'
+                               '      E: meta-data\n        A: android:name="unrelated"\n') + TREE[end:]
+        self.assertEqual(check.manifest_version(tree, header, FULL, 16, True), 16)
 
     def test_workflow_unsupported_codes_stop_before_printing_baselines(self):
         for code in (0, 2_100_000_000, (1 << 32) + 15):

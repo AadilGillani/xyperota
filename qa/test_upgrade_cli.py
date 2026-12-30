@@ -104,11 +104,18 @@ def tool():
                         print("    A: android:maxSdkVersion=(type 0x10)0x22")
             elif case == "play-installer" and code != installed[edition]:
                 print('  E: uses-permission-sdk-m\n    A: android:name="android.permission.REQUEST_INSTALL_PACKAGES"')
+            updating = code != installed[edition]
+            authority = PLAY if updating and case == "shared-provider" else package
+            owner = FULL if updating and case == "shared-permission" else package
+            print(f'  E: permission\n    A: android:name="{owner}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"')
             print("  E: application")
             if code != installed[edition] and case == "disabled-" + edition:
                 print("    A: android:enabled(0x0101000e)=(type 0x12)0x0")
             if code != installed[edition] and case == "no-code-" + edition:
                 print("    A: android:hasCode(0x0101000c)=(type 0x12)0x0")
+            print(f'    E: provider\n      A: android:authorities="{authority}.androidx-startup"')
+            if edition == "full":
+                print(f'    E: provider\n      A: android:authorities="{package}.shizuku"')
             if case == "disabled-component":
                 print('    E: receiver\n      A: android:name="demo.Other"\n      A: android:enabled=(type 0x12)0x0')
             candidate = code != installed[edition]
@@ -239,6 +246,12 @@ class UpgradeProcess(unittest.TestCase):
 
     def test_installer_in_play_stops_pair_even_with_correct_hashes(self):
         self.pair("play-installer", "permission")
+
+    def test_shared_provider_stops_even_when_both_hashes_match(self):
+        self.pair("shared-provider", "provider")
+
+    def test_shared_custom_permission_stops_even_when_both_hashes_match(self):
+        self.pair("shared-permission", "custom permission")
 
     def test_receiver_restrictions_apply_even_when_both_hashes_match(self):
         for case in ("missing-receiver", "disabled-receiver", "exported-receiver", "play-receiver"):

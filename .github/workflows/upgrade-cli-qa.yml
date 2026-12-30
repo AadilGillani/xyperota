@@ -1,7 +1,7 @@
 name: Offline upgrade CLI checks
 on:
   push:
-    branches: [qa/v15-installer-receiver]
+    branches: [qa/v15-edition-namespaces]
 
 permissions:
   contents: read
@@ -9,12 +9,12 @@ permissions:
 jobs:
   cli:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Read permissions and receivers compiled by Android Build Tools
+      - name: Read permissions, receivers and provider authorities compiled by Android Build Tools
         run: python3 -B qa/check_compiled_permissions.py
       - name: Run the upgrade CLI with synthetic SDK commands and local fixtures only
         run: |
@@ -22,7 +22,7 @@ jobs:
           import unittest
           suite = unittest.defaultTestLoader.discover("qa", pattern="test_upgrade_cli.py")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
-          if not result.wasSuccessful() or result.testsRun < 26 or result.skipped:
+          if not result.wasSuccessful() or result.testsRun < 28 or result.skipped:
               raise SystemExit("Incomplete upgrade CLI checks")
           PY
       - name: Run offline helper, signer and language regression tests

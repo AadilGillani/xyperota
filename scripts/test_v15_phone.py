@@ -85,7 +85,10 @@ class PhoneSignerTest(unittest.TestCase):
                         + ('  E: uses-permission\n    A: android:name="android.permission.REQUEST_INSTALL_PACKAGES"\n'
                            '  E: uses-permission\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
                            if package == FULL else "")
+                        + f'  E: permission\n    A: android:name="{package}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
                         + "  E: application\n"
+                        + f'    E: provider\n      A: android:authorities="{package}.androidx-startup"\n'
+                        + (f'    E: provider\n      A: android:authorities="{package}.shizuku"\n' if package == FULL else "")
                         + ('    E: receiver\n      A: android:name="com.aadil.novaupdater.core.InstallResultReceiver"\n'
                            '      A: android:exported=(type 0x12)0x0\n' if package == FULL else ""))
         if executable == self.sdk.java:

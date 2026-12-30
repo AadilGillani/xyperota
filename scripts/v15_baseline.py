@@ -148,8 +148,8 @@ def require_release_contract(tree):
         raise SystemExit("STOP. Release test SDK range changed. Check both APKs.")
 
 
-def literal_name(block, kind):
-    rows = re.findall(r"^[ \t]*A: android:name\b(.*)$", block, re.M)
+def literal_name(block, kind, attribute="name"):
+    rows = re.findall(rf"^[ \t]*A: android:{attribute}\b(.*)$", block, re.M)
     match = re.fullmatch(r'(?:\(0x[\da-fA-F]+\))?="([^"]+)"(?:[ \t]+\(Raw: "\1"\))?',
                          rows[0].strip()) if len(rows) == 1 else None
     if not match:
@@ -174,26 +174,52 @@ def require_edition_permissions(tree, package):
         raise SystemExit("STOP. Installer or inventory permission does not match this edition.")
 
 
-def require_installer_receiver(tree, package):
-    """Check the install callback on the release pair. Other components have their own flags."""
-    receiver = "com.aadil.novaupdater.core.InstallResultReceiver"
+def manifest_elements(tree):
+    """Yield the parent tags, tag and immediate attributes of each aapt XML element."""
     elements = list(re.finditer(r"(?m)^([ \t]*)E: ([^\s(]+)", tree))
     parents = []
-    found = 0
     for i, element in enumerate(elements):
         indent = len(element[1].expandtabs())
         while parents and parents[-1][0] >= indent:
             parents.pop()
-        if element[2] == "receiver":
-            end = elements[i + 1].start() if i + 1 < len(elements) else len(tree)
-            block = tree[element.end():end]
-            if literal_name(block, "receiver") == receiver:
-                found += 1
-                if ([tag for _, tag in parents] != ["manifest", "application"]
-                        or manifest_number(block, "exported", (0x12,), default=1) != 0
-                        or manifest_number(block, "enabled", (0x12,), default=1) not in (1, 0xffffffff)):
-                    raise SystemExit("STOP. Full requires a private, enabled installer receiver.")
+        end = elements[i + 1].start() if i + 1 < len(elements) else len(tree)
+        yield tuple(tag for _, tag in parents), element[2], tree[element.end():end]
         parents.append((indent, element[2]))
+
+
+def require_package_namespaces(tree, package):
+    """Mirror the reviewed Full and Play provider authorities and declared permissions."""
+    expected = {package + ".androidx-startup"}
+    if package == PACKAGES["FULL"]:
+        expected.add(package + ".shizuku")
+    authorities, permissions = [], []
+    for parents, tag, block in manifest_elements(tree):
+        if tag == "provider":
+            if parents != ("manifest", "application"):
+                raise SystemExit("STOP. Unexpected provider location.")
+            value = literal_name(block, "provider", "authorities")
+            authorities.extend(name.strip() for name in value.split(";"))
+        elif tag == "permission":
+            if parents != ("manifest",):
+                raise SystemExit("STOP. Unexpected custom permission location.")
+            permissions.append(literal_name(block, "custom permission"))
+    if len(authorities) != len(expected) or set(authorities) != expected:
+        raise SystemExit("STOP. Missing, repeated or unexpected provider authority for this edition.")
+    if permissions != [package + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"]:
+        raise SystemExit("STOP. Unexpected custom permission declarations for this edition.")
+
+
+def require_installer_receiver(tree, package):
+    """Check the install callback on the release pair. Other components have their own flags."""
+    receiver = "com.aadil.novaupdater.core.InstallResultReceiver"
+    found = 0
+    for parents, tag, block in manifest_elements(tree):
+        if tag == "receiver" and literal_name(block, "receiver") == receiver:
+            found += 1
+            if (parents != ("manifest", "application")
+                    or manifest_number(block, "exported", (0x12,), default=1) != 0
+                    or manifest_number(block, "enabled", (0x12,), default=1) not in (1, 0xffffffff)):
+                raise SystemExit("STOP. Full requires a private, enabled installer receiver.")
     if found != int(package == PACKAGES["FULL"]):
         raise SystemExit("STOP. Installer receiver does not match this edition.")
 
@@ -210,6 +236,7 @@ def manifest_version(tree, header, package, code, release):
         require_release_contract(tree)
         require_edition_permissions(tree, package)
         require_installer_receiver(tree, package)
+        require_package_namespaces(tree, package)
         expected = RELEASE_VERSIONS[package]
         if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
             raise SystemExit(f"STOP. Expected release test version {expected}.")
