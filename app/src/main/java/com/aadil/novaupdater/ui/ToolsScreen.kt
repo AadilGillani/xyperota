@@ -138,7 +138,7 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 
 /** Every tool page. Tool pages open over the current screen, so the list underneath keeps its place. */
-enum class ToolPage { INSPECT, FILE_AUDIT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE, CONVERTER, COMPASS_LEVEL, JOIN_SCREENSHOTS, PASSWORD_GENERATOR, IMAGE_CODES, PAKISTAN_PRAYERS }
+enum class ToolPage { APP_MANAGER, INSPECT, FILE_AUDIT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE, CONVERTER, COMPASS_LEVEL, JOIN_SCREENSHOTS, PASSWORD_GENERATOR, IMAGE_CODES, PAKISTAN_PRAYERS }
 
 /** One line in the Tools list and its search. */
 data class ToolEntry(val page: ToolPage, val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val keywords: String = "")
@@ -185,6 +185,7 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.HARDWARE, "Screen and hardware tests", "Dead pixels, touch, speaker, vibration and sensors", Icons.Rounded.TouchApp, blue, "pixel touch speaker sensor"),
             ToolEntry(ToolPage.HEAT, "Heat and throttling test", "How much your phone slows down when hot", Icons.Rounded.Thermostat, red, "throttle temperature"),
             ToolEntry(ToolPage.PERMISSIONS, "Permission audit", "Which apps can use the camera, mic and location", Icons.Rounded.PrivacyTip, purple, "privacy"),
+            ToolEntry(ToolPage.APP_MANAGER, "App manager", "Local app inventory, selection, metadata and verified APK backups", Icons.Rounded.Inventory, blue, "app manager installed packages app backup permissions components apk export"),
             ToolEntry(ToolPage.INSPECT, stringResource(R.string.inspect), stringResource(R.string.inspect_hint), Icons.Rounded.Search, blue, "apk analyzer tracker certificate permission risk inspect app manager"),
             ToolEntry(ToolPage.APP_EXPORT, stringResource(R.string.export_title), stringResource(R.string.export_hint), Icons.Rounded.Save, blue, "app manager export backup json list"),
             ToolEntry(ToolPage.FILE_AUDIT, "File & folder inspector", "Browse selected folders, file details, hashes and text preview", Icons.Rounded.Storage, teal, "file manager mt archive checksum sha256 md5 documents"),
@@ -246,6 +247,7 @@ fun ToolHost(vm: MainViewModel, page: ToolPage, onBack: () -> Unit) {
     }
     FullPage(toolTitle(page), onBack) {
         when (page) {
+            ToolPage.APP_MANAGER -> ManagedAppsPage()
             ToolPage.INSPECT -> InspectApkPage()
             ToolPage.FILE_AUDIT -> FileAuditPage()
             ToolPage.APP_EXPORT -> AppListExportPage()
