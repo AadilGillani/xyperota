@@ -31,9 +31,13 @@ def check_edition(root, full, debug):
             root.get(ANDROID + "versionCodeMajor", "0") == "0", f"{pkg} version code")
     require("split" not in root.attrib and ANDROID + "sharedUserId" not in root.attrib,
             f"{pkg} unexpected split or shared UID")
-    sdk = root.find("uses-sdk")
-    require(sdk is not None and sdk.get(ANDROID + "minSdkVersion") == "28" and
-            sdk.get(ANDROID + "targetSdkVersion") == "35", f"{pkg} SDK range changed")
+    # Match v15_baseline.require_release_contract without rejecting limits on permissions.
+    sdk_nodes = root.findall("uses-sdk")
+    require(len(sdk_nodes) == 1, f"{pkg} expected one SDK declaration")
+    sdk = sdk_nodes[0]
+    require(sdk.get(ANDROID + "minSdkVersion") == "28" and
+            sdk.get(ANDROID + "targetSdkVersion") == "35" and
+            ANDROID + "maxSdkVersion" not in sdk.attrib, f"{pkg} SDK range changed")
     require(len(root.findall("application")) == 1, f"{pkg} application element")
     app = root.find("application")
     require(app.get(ANDROID + "debuggable", "false") == str(debug).lower(), f"{pkg} debug flag")

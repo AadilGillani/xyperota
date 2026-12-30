@@ -8,7 +8,8 @@
       "qa/v15-upgrade-contract": false,
       "qa/v15-offline-converter": false,
       "qa/v15-phone-content": false,
-      "qa/v15-compass-level": false
+      "qa/v15-compass-level": false,
+      "qa/v15-sdk-parity": false
     }
   }
 }

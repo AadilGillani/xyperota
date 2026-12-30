@@ -1,8 +1,8 @@
-name: Unsigned Full and Play compass and level checks
+name: Unsigned Full and Play paired SDK checks
 
 on:
   push:
-    branches: [qa/v15-compass-level]
+    branches: [qa/v15-sdk-parity]
 
 permissions:
   contents: read
