@@ -319,8 +319,7 @@ class Repository(context: Context) {
 
     /** Saves the APKMirror app page you linked for a package. Returns the saved path, or null if the link isn't an APKMirror app link. */
     fun linkApkMirror(pkg: String, url: String): String? {
-        val m = Regex("""apkmirror\.com(/apk/[a-z0-9-]+/[a-z0-9-]+/)""").find(url.trim().lowercase()) ?: return null
-        val path = m.groupValues[1]
+        val path = AppCoverage.userLink(url) ?: return null
         map.setProperty(pkg, path + "|" + System.currentTimeMillis())
         saveMap()
         return path
