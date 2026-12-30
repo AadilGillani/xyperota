@@ -65,6 +65,15 @@ class FileReview(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit(self.data, dict(items=[dict(self.item, **{field: value})]))
 
+    def test_stale_feed_metadata_is_not_validated_by_a_correct_url(self):
+        for name, value in (("region", "China"), ("size_mb", 42), ("date", "2026-12-20")):
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    audit(self.data, dict(items=[dict(self.item, **{name: value})]))
+        self.row["region"] = "China"
+        with self.assertRaises(ValueError):
+            audit(self.data, self.feed)
+
     def test_duplicate_rows_do_not_overwrite_others(self):
         for rows in (self.app["versions"], self.data["apps"], self.feed["items"]):
             rows.append(rows[0])

@@ -36,7 +36,8 @@ count.textContent=rows.length+" system apps"+(filter!=="all"?" with "+(filter===
 // Never use a planned path or an upstream source URL as the download.
 function ready(a,v){
   if(!v||v.download_status!=="verified"||typeof v.sha256!=="string"||
-     !/^[0-9a-f]{64}$/i.test(v.sha256)||/^0+$/.test(v.sha256))return false;
+     !/^[0-9a-f]{64}$/i.test(v.sha256)||/^0+$/.test(v.sha256)||
+     v.sha256.toLowerCase()==="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")return false;
   if(typeof a.package!=="string"||!/^[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)+$/.test(a.package)||
      typeof v.version!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._+-]*$/.test(v.version))return false;
   const expected="https://xyperota.app/system-apps/download/"+encodeURIComponent(a.package)+"/"+

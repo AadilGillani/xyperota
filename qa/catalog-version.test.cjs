@@ -150,6 +150,7 @@ test("The planned path alone, wrong path, foreign source or incomplete evidence 
   const changes = [
     {download_url:null}, {own_download_url:null}, {download_status:null},
     {download_status:"pending_own_server"}, {sha256:null}, {sha256:"ab"}, {sha256:"0".repeat(64)},
+    {sha256:require("node:crypto").createHash("sha256").digest("hex").toUpperCase()},
     {sha256:"z".repeat(64)}, {own_download_url:own+"?mirror"},
     ...["https://example.invalid/app.apk",own+"?other",own+"#anchor",own.replace("1.0","1.1"),
         own.replace("https:", "http:"),own.replace(pkg,"example.other")].map(url=>({download_url:url,own_download_url:url})),

@@ -11,7 +11,7 @@ from pathlib import Path
 import stat
 from urllib.parse import urlencode
 
-from update_system_apps import BASE, DATA, FEED_OUT, PACKAGE, identity, own_path, reviewed_url
+from update_system_apps import BASE, DATA, FEED_FIELDS, FEED_OUT, PACKAGE, identity, own_path, reviewed_url
 
 
 def local_digest(root, pkg, version):
@@ -61,6 +61,8 @@ def audit(catalogue, feed, root=None):
         key = identity(item["package"], item["version"])
         if item.get("kind") != "system_app" or key in selected or key not in versions:
             raise ValueError("Unknown or duplicate feed identity")
+        if any(item.get(field) != versions[key].get(field) for field in FEED_FIELDS):
+            raise ValueError("Feed metadata disagrees with catalogue")
         selected.add(key)
         url = BASE + "version.html?" + urlencode({"package": key[0], "version": key[1]})
         if item.get("page_url") != url or item.get("download_url") != reviewed_url(key[0], versions[key]):

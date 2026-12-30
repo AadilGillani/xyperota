@@ -5,6 +5,7 @@ New entries are pending. An upstream link or digest never enables downloads.
 Only separately reviewed catalogue rows can supply a first-party link.
 The generator does not authenticate, download, serve or publish APK files.
 """
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "system-apps.json"
 FEED_OUT = ROOT / "system-apps" / "feed.json"
 BASE = "https://xyperota.app/system-apps/"
+EMPTY_DIGEST = sha256(b"").hexdigest()
+FEED_FIELDS = ("region", "size_mb", "date")
 PACKAGE = re.compile(r"[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)+")
 VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 
@@ -47,7 +50,8 @@ def reviewed_url(pkg, row):
     digest = row.get("sha256")
     if (row.get("download_status") == "verified" and row.get("download_url") == expected
             and row.get("own_download_url") == expected and isinstance(digest, str)
-            and re.fullmatch(r"[a-fA-F0-9]{64}", digest) and digest != "0" * 64):
+            and re.fullmatch(r"[a-fA-F0-9]{64}", digest)
+            and digest.lower() not in ("0" * 64, EMPTY_DIGEST)):
         return expected
     return None
 
@@ -106,6 +110,9 @@ def merge(data, feed, updates):
     # Recheck previously included links as well, including on an empty import.
     for item in feed["items"]:
         pkg, ver = item["package"], item["version"]
+        # Keep the selected rows and order, but take details from the exact version page.
+        for field in FEED_FIELDS:
+            item[field] = versions[pkg, ver].get(field)
         item["page_url"] = BASE + "version.html?" + urlencode({"package": pkg, "version": ver})
         item["download_url"] = reviewed_url(pkg, versions[pkg, ver])
     return len(additions)

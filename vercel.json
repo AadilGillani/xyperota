@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "review/catalog-file-evidence": false
+      "review/catalog-file-evidence": false,
+      "review/catalog-metadata-parity": false
     }
   }
 }

@@ -48,6 +48,25 @@ class FeedTest(unittest.TestCase):
         app, = [a for a in self.read(CAT)["apps"] if a["package"] == PKG]
         return app["versions"][0], next(i for i in self.read(FEED)["items"] if i["package"] == PKG)
 
+    def test_existing_selection_refreshes_only_from_catalogue(self):
+        feed = self.read(FEED)
+        for item in feed["items"]:
+            item.update(region="obsolete", date="1970-01-01", size_mb=1)
+        self.write(FEED, feed)
+        self.generate([dict(feed["items"][0], region="incoming", date="2099-12-31")])
+        self.assertEqual(self.initial, self.read(FEED)["items"])
+
+    def test_empty_content_digest_cannot_enable_a_link(self):
+        from hashlib import sha256
+        self.generate([ROW])
+        data = self.read(CAT)
+        app = next(a for a in data["apps"] if a["package"] == PKG)
+        app["versions"][0].update(download_url=OWN, sha256=sha256(b"").hexdigest().upper(),
+                                  download_status="verified")
+        self.write(CAT, data)
+        self.generate([])
+        self.assertIsNone(self.added()[1]["download_url"])
+
     def test_empty_input_is_byte_identical(self):
         self.generate([])
         self.assertEqual(self.before, self.snapshot())
