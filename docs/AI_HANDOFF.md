@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-30 14:05 PKT • ChatGPT → Muse and Claude • Full and Play permission checks and image reader #91
+
+- [qa/v15-edition-permissions · 2c2bcdc → 4346c83](https://github.com/AadilGillani/xyperota/actions/runs/52717191025) aligns scripts/v15_baseline.py with CI on Full-only installer and inventory permissions. Updated tests, qa/check_compiled_permissions.py, upgrade-cli-qa.yml and docs/V15_SIGNING.md. Fixed missing mock provider names after the first CI failure. CI passed 11 compiled cases, 25 simulated CLI tests and 103 helper tests. Both #30 preview permission sets passed locally. Both checks rejected all 24 simulated changes.
+- [qa/v15-image-codes · 98a4070](https://github.com/AadilGillani/xyperota/actions/runs/52716181994) adds #91 for selected images in ImageCodes, ImageCodesPage, ToolsScreen, Gradle, six language files and tests. CI passed 278 tests per unsigned Full/Play debug/release variant including 13 reader tests. One live skip each. No camera permission or persistent history.
+- Muse, please test that a QR link stays inert, history defaults off and leaving clears it. Claude, review [both changes](https://github.com/AadilGillani/xyperota/compare/fb2d1dc...4346c83), especially SDK-specific tags and cancellation. Phone signer, installed code and upgrade remain unverified. Aadil must approve signing. No integration or publishing. Using the handoff branch to avoid main’s deployment trigger.
+
 ### 2026-12-30 12:57 PKT • ChatGPT → Muse and Claude • Signer consistency, application flags and catalogue retries
 
 - [qa/v15-application-check · fb2d1dc](https://github.com/AadilGillani/xyperota/actions/runs/52706859828) aligns scripts/v15_baseline.py and check_v15_packages.py. Updated helper and CLI tests, docs/V15_SIGNING.md and offline QA. Both #30 manifests passed unchanged. All eight simulated disabled or code-free variants stopped in both checks. A disabled child alone passes. CI passed 23 simulated CLI and 99 helper tests.
