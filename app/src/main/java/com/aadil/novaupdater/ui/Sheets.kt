@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Language
@@ -52,10 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aadil.novaupdater.R
 import com.aadil.novaupdater.core.ApkCheck
 import com.aadil.novaupdater.core.AppAnalysis
 import com.aadil.novaupdater.core.AppDiff
@@ -63,7 +64,10 @@ import com.aadil.novaupdater.core.InstallState
 import com.aadil.novaupdater.core.InspectorLogic
 import com.aadil.novaupdater.core.InspectorReport
 import com.aadil.novaupdater.core.SignerReference
+import com.aadil.novaupdater.core.TestApkIndex
 import com.aadil.novaupdater.core.VersionComparison
+import com.aadil.novaupdater.core.XyperUpgrade
+import com.aadil.novaupdater.core.xyperUpgrade
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
 import com.aadil.novaupdater.data.ReportKind
@@ -161,6 +165,8 @@ fun AppDetailSheet(
                 Text("What's new: Xiaomi doesn't publish notes for most system app updates. After you download an update, XyperOTA shows exactly what changed inside it.",
                     color = Nova.TextFaint, fontSize = 12.sp)
             }
+
+            PermissionHistoryCard(d.app.packageName)
 
             // Screenshots
             if (d.screenshots.isNotEmpty()) {
@@ -411,6 +417,7 @@ fun InspectorReportView(report: InspectorReport) {
             InfoRow("Exact bytes", report.totalBytes.toString())
             Text("APK file SHA-256", color = Nova.TextDim, fontSize = 12.sp)
             Fingerprint(picked.fileSha256)
+            TestApkIndex.identify(report)?.let { TestDownloadNote(it) }
             Spacer(Modifier.height(10.dp))
             Text("Installed copy", color = Nova.Text, fontWeight = FontWeight.SemiBold)
             picked.installed?.let { installed ->
@@ -423,10 +430,42 @@ fun InspectorReportView(report: InspectorReport) {
                 color = if (comparison == VersionComparison.OLDER) Nova.Amber else Nova.TextDim,
                 fontSize = 13.sp,
             )
+            report.xyperUpgrade?.let { UpgradeNote(it) }
         }
     }
     Spacer(Modifier.height(10.dp))
     AnalysisView(a, report)
+}
+
+@Composable
+private fun TestDownloadNote(result: TestApkIndex.Result) {
+    // Keep GitHub run numbers in source order when the surrounding text is RTL.
+    val runs = "\u2066${result.runs}\u2069"
+    Spacer(Modifier.height(6.dp))
+    when (result.evidence) {
+        TestApkIndex.Evidence.MANIFEST -> NoteBox(stringResource(R.string.test_apk_match, runs), Nova.Amber)
+        TestApkIndex.Evidence.UPLOAD_ONLY -> NoteBox(stringResource(R.string.test_apk_log, runs), Nova.Amber)
+        TestApkIndex.Evidence.CONFLICT -> WarningBox(stringResource(R.string.test_apk_conflict), Nova.Red)
+        TestApkIndex.Evidence.UNLISTED -> NoteBox(stringResource(R.string.test_apk_unknown), Nova.TextDim)
+    }
+}
+
+@Composable
+private fun UpgradeNote(result: XyperUpgrade) {
+    val message = when (result) {
+        XyperUpgrade.NO_BASELINE -> R.string.local_upgrade_baseline
+        XyperUpgrade.NEED_SINGLE_APK -> R.string.local_upgrade_single
+        XyperUpgrade.UNKNOWN_SIGNER -> R.string.local_upgrade_unknown
+        XyperUpgrade.CHANGED_SIGNER -> R.string.local_upgrade_changed
+        XyperUpgrade.NOT_NEWER -> R.string.local_upgrade_code
+        XyperUpgrade.MATCH -> R.string.local_upgrade_match
+    }
+    Spacer(Modifier.height(6.dp))
+    if (result == XyperUpgrade.MATCH) {
+        NoteBox(stringResource(message), Nova.TextDim)
+    } else {
+        WarningBox(stringResource(message), Nova.Red)
+    }
 }
 
 @Composable
@@ -438,22 +477,25 @@ private fun Fingerprint(value: String) {
 
 @Composable
 private fun InspectorExtrasView(report: InspectorReport) {
+    PrivacyReviewCard(report)
+    Spacer(Modifier.height(10.dp))
     // Permission Risk Report
     GlassCard {
         Text("Permission risk", color = Nova.Text, fontWeight = FontWeight.Bold)
         if (report.permissionRisks.isEmpty()) {
-            Text("No sensitive permissions requested.", color = Nova.Green, fontSize = 13.sp)
+            Text(stringResource(R.string.pr_empty), color = Nova.TextDim, fontSize = 13.sp)
         } else {
             report.permissionRisks.forEach { risk ->
                 Spacer(Modifier.height(8.dp))
                 Text(risk.title, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(risk.explanation, color = Nova.TextDim, fontSize = 12.sp)
                 Text(
-                    when (risk.granted) {
-                        true -> "Requested and granted now."
-                        false -> "Requested, but not granted now."
-                        null -> "Requested in the file. Grants only exist after install, so grant state is unknown here."
-                    },
+                    stringResource(when {
+                        report.picked != null -> R.string.pr_declared
+                        risk.granted == null -> R.string.pr_unavailable
+                        risk.granted -> R.string.pr_flag_yes
+                        else -> R.string.pr_flag_no
+                    }),
                     color = Nova.TextFaint, fontSize = 11.sp,
                 )
                 Text(risk.permission, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
@@ -586,19 +628,21 @@ fun ApkCheckDialog(
     onInstall: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var confirmedWarning by remember { mutableStateOf(false) }
-    val needsExtraConfirm = reports?.shouldWarn == true || check.diff?.addedTrackers?.isNotEmpty() == true
+    var confirmedWarning by remember(check.review, reports?.shouldWarn) { mutableStateOf(false) }
+    val needsExtraConfirm = check.publicTestSigner || reports?.shouldWarn == true || check.diff?.addedTrackers?.isNotEmpty() == true
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Nova.BgBottom,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    if (check.canInstall) Icons.Filled.CheckCircle else Icons.Filled.Error, null,
-                    tint = if (check.canInstall) Nova.Green else Nova.Red,
-                )
+                val (icon, tint, title) = when (check.prompt) {
+                    ApkCheck.Prompt.BLOCKED -> Triple(Icons.Filled.Error, Nova.Red, R.string.apk_blocked)
+                    ApkCheck.Prompt.CHECK_SIGNERS -> Triple(Icons.Filled.Warning, Nova.Amber, R.string.apk_check_signers)
+                    ApkCheck.Prompt.REVIEW -> Triple(Icons.Rounded.Info, Nova.Accent, R.string.apk_review)
+                }
+                Icon(icon, contentDescription = null, tint = tint)
                 Spacer(Modifier.width(10.dp))
-                Text(if (check.canInstall) "Ready to install" else "Can't install this file", color = Nova.Text)
+                Text(stringResource(title), color = Nova.Text)
             }
         },
         text = {
@@ -612,9 +656,18 @@ fun ApkCheckDialog(
                 Spacer(Modifier.height(10.dp))
                 InfoRow("Installed", check.installedVersionName?.let { "$it (${check.installedVersionCode})" } ?: "Not installed")
                 InfoRow("This file", "${check.newVersionName} (${check.newVersionCode})", Nova.Accent)
-                Text(check.signerComparison, color = Nova.TextDim, fontSize = 13.sp)
+                Text(
+                    check.signerRelation.message,
+                    color = if (check.prompt == ApkCheck.Prompt.CHECK_SIGNERS) Nova.Amber else Nova.TextDim,
+                    fontSize = 13.sp,
+                )
+                check.xyperUpgrade?.let { UpgradeNote(it) }
+                if (check.publicTestSigner) {
+                    Spacer(Modifier.height(6.dp))
+                    WarningBox(stringResource(R.string.apk_public_test), Nova.Amber)
+                }
                 InfoRow("Installs with", if (viaFileManager) "File Manager (HyperOS system app)" else "Android package installer")
-                if (viaFileManager && check.canInstall) {
+                if (viaFileManager && check.prompt == ApkCheck.Prompt.REVIEW) {
                     Spacer(Modifier.height(6.dp))
                     NoteBox(
                         "On HyperOS, system apps update through File Manager. Tap Open in File Manager, then Install.",
@@ -634,8 +687,7 @@ fun ApkCheckDialog(
                 DiffView(check.diff)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "A matching signing key means the same developer made it. It doesn't prove an update is bug-free, " +
-                        "so read what changes above. You confirm the install in the next step.",
+                    stringResource(R.string.apk_review_note),
                     color = Nova.TextFaint, fontSize = 11.sp,
                 )
                 if (check.canInstall && needsExtraConfirm) {

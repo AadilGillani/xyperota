@@ -46,6 +46,44 @@ class DirectoryTest {
         }
     }
 
+    @Test fun restrictedGuestsKeepAnExplicitRouteToSignInWithoutMembershipActions() = runBlocking {
+        for (status in listOf(401, 403)) {
+            var reads = 0
+            val result = loadDirectory {
+                reads++
+                throw Supa.ApiError(status, "restricted")
+            } as Directory.Browse
+            assertEquals(Directory.Failure.ACCESS, result.failure)
+            assertEquals(bundledGroups, result.rows)
+            assertTrue(result.rows.all { it.id.startsWith("local/") })
+            assertEquals(Directory.AccountAction.SIGN_IN, result.accountAction(false, true))
+            assertEquals(Directory.AccountAction.NONE, result.accountAction(false, false))
+            assertEquals(Directory.AccountAction.SIGN_OUT, result.accountAction(true, true))
+            assertEquals(1, reads)
+        }
+    }
+
+    @Test fun unavailableDirectoryKeepsRetryAndNeverSuggestsLogin() = runBlocking {
+        for (error in listOf(Supa.ApiError(500, "unavailable"), java.io.IOException(), IllegalArgumentException())) {
+            val result = loadDirectory { throw error } as Directory.Browse
+            assertEquals(Directory.Failure.UNAVAILABLE, result.failure)
+            assertEquals(Directory.AccountAction.NONE, result.accountAction(false, true))
+            assertEquals(Directory.AccountAction.SIGN_OUT, result.accountAction(true, false))
+        }
+    }
+
+    @Test fun accountChoiceTracksSessionChangesOnEmptyAndReadOnlyDirectories() {
+        val phone = item("00000000-0000-4000-8000-000000000001", "phone")
+        for (rows in listOf(JSONArray(), JSONArray().put(phone))) {
+            val result = parseDirectory(rows) as Directory.Browse
+            assertNull(result.failure)
+            assertEquals(Directory.AccountAction.SIGN_OUT, result.accountAction(true, true))
+            assertEquals(Directory.AccountAction.SIGN_IN, result.accountAction(false, true))
+            assertEquals(Directory.AccountAction.NONE, result.accountAction(false, false))
+            assertEquals(rows.length(), result.rows.size)
+        }
+    }
+
     @Test fun cancellationNeverSubstitutesTheOfflineList() {
         assertThrows(CancellationException::class.java) {
             runBlocking { loadDirectory { throw CancellationException() } }

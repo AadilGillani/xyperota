@@ -1,0 +1,131 @@
+name: Unsigned Full and Play candidate parity
+
+on:
+  push:
+    branches: [qa/v15-candidate-parity]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIVE: '0'
+      CODE: '19'  # Synthetic installed codes 18 and 15. Never used for a release.
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify the parent and every selected input against the tested revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "22acb296025658261c223bed211642d673e98cb6"
+          python3 -B -m unittest discover -s qa -p 'test_v15_inputs.py'
+          python3 -B - <<'PY'
+          import hashlib, os
+          from qa.check_v15_inputs import read, compare
+          before = read("22acb296025658261c223bed211642d673e98cb6")
+          after = read(os.environ["GITHUB_SHA"])
+          expected = "41205c15d36b3f4812b801295ea47b8da66baedca1f59080b5815789d6995742"
+          data = b"".join(mode + b" " + blob + b"\t" + path + b"\0"
+                          for path, (mode, blob) in sorted(after.items()))
+          if len(after) != 176 or hashlib.sha256(data).hexdigest() != expected:
+              raise SystemExit("Inputs differ from f57a78643cf02ab49a9592168c4b9227f618e346")
+          if compare(before, after) != {"main sources": 55, "app tests": 24, "other app inputs": 1, "scripts": 9}:
+              raise SystemExit("Unexpected change set")
+          print("Matched 176 tracked inputs to f57a78643cf02ab49a9592168c4b9227f618e346")
+          PY
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Check helper and language resources offline
+        run: python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
+      - name: Check compiled launcher and edition-specific browser callbacks
+        run: python3 -B qa/check_compiled_permissions.py
+      - name: Build unsigned Full and Play debug and release APKs and run all four unit suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/unsigned.gradle" <<'END'
+          beforeProject { p ->
+              p.pluginManager.withPlugin("com.android.application") {
+                  p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
+                      dsl.buildTypes.each { it.signingConfig = null }
+                  }
+              }
+          }
+          gradle.taskGraph.whenReady { graph ->
+              if (graph.allTasks.any { it.name.startsWith("validateSigning") || it.name.startsWith("sign") }) {
+                  throw new GradleException("This check must not run signing tasks")
+              }
+          }
+          END
+          bash gradlew --no-daemon -PxyVersionCode="$CODE" -PxyReleaseSigning=false --init-script "$RUNNER_TEMP/unsigned.gradle" \
+            :app:assembleFullDebug :app:assemblePlayDebug \
+            :app:assembleFullRelease :app:assemblePlayRelease \
+            :app:testFullDebugUnitTest :app:testPlayDebugUnitTest \
+            :app:testFullReleaseUnitTest :app:testPlayReleaseUnitTest
+      - name: Verify unsigned output and count executed tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          from itertools import product
+          reference = None
+          for edition, mode in product(("Full", "Play"), ("Debug", "Release")):
+              flavor = edition.lower()
+              apk = Path(f"app/build/outputs/apk/{flavor}/{mode.lower()}/app-{flavor}-{mode.lower()}-unsigned.apk")
+              if not apk.is_file() or not apk.stat().st_size:
+                  raise SystemExit(f"Missing unsigned {edition} {mode} package")
+              path = Path(f"app/build/test-results/test{edition}{mode}UnitTest")
+              suites = [ET.parse(f).getroot() for f in path.glob("TEST-*.xml")]
+              total = sum(int(s.get("tests")) for s in suites)
+              skipped = sum(int(s.get("skipped", 0)) for s in suites)
+              cases = [(c.get("classname"), c.get("name")) for s in suites for c in s.findall("testcase")]
+              omitted = [(c.get("classname"), c.get("name")) for s in suites
+                         for c in s.findall("testcase") if c.find("skipped") is not None]
+              if (skipped != 1 or omitted != [("com.aadil.novaupdater.LiveSourcesTest", "liveCheck")]
+                      or len(set(cases)) != total or len(cases) != total):
+                  raise SystemExit(f"Unexpected omission or duplicate in {edition} {mode}")
+              if reference is None:
+                  reference = set(cases)
+              if set(cases) != reference:
+                  raise SystemExit(f"Test list differs for {edition} {mode}")
+              for name, minimum in (("InspectionStateTest", 16), ("TestApkIndexTest", 10), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
+                  tests = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
+                  if len(tests) != 1 or int(tests[0].get("tests")) < minimum or int(tests[0].get("skipped", 0)):
+                      raise SystemExit(f"Missing {name} coverage in {edition}")
+                  print(f"{edition} {mode} {name} passed {tests[0].get('tests')} tests")
+              print(f"{edition} unsigned {mode} {apk.stat().st_size} bytes, {total-skipped}/{total} executed, "
+                    f"{skipped} skipped")
+          PY
+
+      - name: Check alignment and compare packaged manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          align="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          for mode in debug release; do
+            for edition in full play; do
+              apk="app/build/outputs/apk/$edition/$mode/app-$edition-$mode-unsigned.apk"
+              test -s "$apk"
+              "$align" -c -P 16 4 "$apk"
+              "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/$edition.xml"
+              echo "$edition $mode unsigned package passed zipalign"
+            done
+            python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+          done
+          python3 -B qa/rehearse_v15_manifests.py "$ANDROID_HOME/build-tools/35.0.0/aapt" app/build/outputs/apk "$CODE"

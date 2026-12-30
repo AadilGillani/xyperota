@@ -4,6 +4,7 @@ from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 import sys
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -13,10 +14,52 @@ import v15_baseline as check
 
 FULL, PLAY = check.PACKAGES["FULL"], check.PACKAGES["PLAY"]
 SIGNER = "ab" * 32
-TREE = """E: manifest (line=1)
+TREE_TEMPLATE = """E: manifest (line=1)
   A: android:versionCode(0x0101021b)=(type 0x10)0x10
-  E: application (line=2)
+  E: uses-sdk (line=2)
+    A: android:minSdkVersion(0x0101020c)=(type 0x10)0x1c
+    A: android:targetSdkVersion(0x01010270)=(type 0x10)0x23
+  E: application (line=3)
 """
+INSTALL = '  E: uses-permission (line=3)\n    A: android:name(0x01010003)="android.permission.REQUEST_INSTALL_PACKAGES" (Raw: "android.permission.REQUEST_INSTALL_PACKAGES")\n'
+QUERY = '  E: uses-permission-sdk-23\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
+
+def activity_tree(pkg):
+    return f"""    E: activity
+      A: android:name="com.aadil.novaupdater.MainActivity"
+      A: android:exported=(type 0x12)0x1
+      E: intent-filter
+        E: action
+          A: android:name="android.intent.action.MAIN"
+        E: category
+          A: android:name="android.intent.category.LAUNCHER"
+      E: intent-filter
+        E: action
+          A: android:name="android.intent.action.VIEW"
+        E: category
+          A: android:name="android.intent.category.DEFAULT"
+        E: category
+          A: android:name="android.intent.category.BROWSABLE"
+        E: data
+          A: android:scheme="{pkg}"
+          A: android:host="auth"
+"""
+
+
+def package_tree(pkg):
+    declaration = f'  E: permission\n    A: android:name="{pkg}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
+    providers = f'    E: provider\n      A: android:authorities(0x01010018)="{pkg}.androidx-startup" (Raw: "{pkg}.androidx-startup")\n'
+    if pkg == FULL:
+        providers += f'    E: provider\n      A: android:authorities="{pkg}.shizuku"\n'
+    return TREE_TEMPLATE.replace("  E: application", declaration + "  E: application") + activity_tree(pkg) + providers
+
+
+PLAY_TREE = package_tree(PLAY)
+RECEIVER = """    E: receiver (line=4)
+      A: android:name(0x01010003)="com.aadil.novaupdater.core.InstallResultReceiver" (Raw: "com.aadil.novaupdater.core.InstallResultReceiver")
+      A: android:exported(0x01010010)=(type 0x12)0x0
+"""
+TREE = package_tree(FULL).replace("  E: application", INSTALL + QUERY + "  E: application") + RECEIVER
 
 
 class UpgradeCheckTest(unittest.TestCase):
@@ -61,7 +104,8 @@ class UpgradeCheckTest(unittest.TestCase):
                 redirect_stdout(self.output), self.assertRaisesRegex(SystemExit, "Different editions"):
             check.diagnose(self.apk, self.reference, self.sdk)
 
-    def test_phone_diagnostics_stop_on_each_blocker(self):
+    @patch.object(check, "phone_inventory")
+    def test_phone_diagnostics_stop_on_each_blocker(self, inventory):
         for installed, message in [
             ({"PLAY": (15, SIGNER)}, "absent"),
             ({"FULL": (16, SIGNER)}, "Same version"),
@@ -112,8 +156,9 @@ class UpgradeCheckTest(unittest.TestCase):
         self.assertFalse(copies[0].exists())
         self.assertEqual(self.apk.read_bytes(), b"new download")
 
-    def test_phone_diagnosis_stops_if_download_changes_during_baseline(self):
-        def phone(sdk):
+    @patch.object(check, "phone_inventory")
+    def test_phone_diagnosis_stops_if_download_changes_during_baseline(self, inventory):
+        def phone(sdk, *, inventory):
             self.apk.unlink()
             return {"FULL": (16, SIGNER)}
 
@@ -147,21 +192,170 @@ class UpgradeCheckTest(unittest.TestCase):
     def test_release_flags_are_checked_without_blocking_debug_diagnostics(self):
         header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
         for flag in ["debuggable", "testOnly", "isSplitRequired"]:
-            tree = TREE + f"    A: android:{flag}(0x0101000f)=(type 0x12)0xffffffff\n"
+            attr = f"    A: android:{flag}(0x0101000f)=(type 0x12)0xffffffff\n"
+            tree = TREE.replace("  E: application (line=3)\n", "  E: application (line=3)\n" + attr)
             with self.subTest(flag=flag):
                 self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
                 with self.assertRaisesRegex(SystemExit, flag):
                     check.manifest_version(tree, header, FULL, 16, True)
                 self.assertEqual(check.manifest_version(tree.replace("0xffffffff", "0x0"), header, FULL, 16, True), 16)
                 with self.assertRaisesRegex(SystemExit, flag):
-                    check.manifest_version(tree.replace("0x12", "0x1"), header, FULL, 16, True)
+                    check.manifest_version(tree.replace(attr, attr.replace("0x12", "0x1")), header, FULL, 16, True)
+
+    def test_release_sdk_matches_the_pair_workflow(self):
+        for pkg, name in check.RELEASE_VERSIONS.items():
+            header = f"package: name='{pkg}' versionCode='16' versionName='{name}'"
+            for tree in (TREE.replace("0x1c", "0x21"), TREE.replace("0x23", "0x22"),
+                         TREE.replace("E: uses-sdk", "E: uses-feature"),
+                         TREE.replace("  E: application", "  E: uses-sdk\n  E: application"),
+                         TREE.replace("A: android:targetSdkVersion", "A: android:other"),
+                         TREE.replace("  E: application", "    A: android:maxSdkVersion=(type 0x10)0x20\n  E: application")):
+                with self.subTest(pkg=pkg, tree=tree), self.assertRaises(SystemExit):
+                    check.manifest_version(tree, header, pkg, 16, True)
+
+    def test_release_sdk_ignores_permission_scoped_max_and_allows_old_diagnostics(self):
+        tree = TREE.replace("  E: application", '  E: uses-permission\n    A: android:name="android.permission.READ_EXTERNAL_STORAGE"\n    A: android:maxSdkVersion=(type 0x10)0x20\n  E: application')
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        self.assertEqual(check.manifest_version(tree, header, FULL, 16, True), 16)
+        self.assertEqual(check.manifest_version(tree.replace("0x23", "0x20"), "", FULL, 16, False), 16)
+
+    def test_release_rejects_shared_uid_and_split_evidence_in_manifest(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for attr in ("android:sharedUserId(0x0101000b)", "split"):
+            tree = TREE.replace("  E: uses-sdk", f'  A: {attr}="fixture"\n  E: uses-sdk')
+            with self.subTest(attr=attr), self.assertRaises(SystemExit):
+                check.manifest_version(tree, header, FULL, 16, True)
+
+    def test_partial_extra_or_misnumbered_signer_evidence_stops(self):
+        valid = "Signer #1 certificate SHA-256 digest: " + SIGNER
+        for report in (valid.replace("#1", "#2"), valid + "\nSigner #2 certificate DN: incomplete",
+                       valid + "\nSigner #2 certificate SHA-256 digest: unreadable",
+                       valid + "\nSigner #1 certificate SHA-256 digest: incomplete",
+                       valid + "\nSigner #1 certificate SHA-256 digest: " + SIGNER):
+            with self.subTest(report=report), patch.object(check, "run", return_value=report), self.assertRaises(SystemExit):
+                check.certificate(self.apk, self.sdk, 35)
+
+    def test_one_signer_with_other_metadata_is_accepted(self):
+        report = ("Signer #1 certificate DN: fixture\nSigner #1 certificate SHA-256 digest: " + SIGNER +
+                  "\nSigner #1 public key SHA-256 digest: " + "12" * 32)
+        with patch.object(check, "run", return_value=report):
+            self.assertEqual(check.certificate(self.apk, self.sdk), SIGNER)
+
+    def test_release_requires_edition_specific_entry_points(self):
+        for pkg, other, tree in ((FULL, PLAY, TREE), (PLAY, FULL, PLAY_TREE)):
+            header = f"package: name='{pkg}' versionCode='16' versionName='{check.RELEASE_VERSIONS[pkg]}'"
+            original = activity_tree(pkg)
+            for bad in ("", original * 2, activity_tree(other),
+                        original.replace("0x12)0x1", "0x12)0x0"),
+                        original.replace("action.MAIN", "action.VIEW"),
+                        original.replace("category.LAUNCHER", "category.DEFAULT"),
+                        original.replace("category.BROWSABLE", "category.DEFAULT"),
+                        original.replace('host="auth"', 'host="other"'),
+                        original.replace('host="auth"', 'host="auth"\n          A: android:port="1234"'),
+                        original.replace('host="auth"', 'host="auth" (Raw: "elsewhere")')):
+                changed = tree.replace(original, bad)
+                with self.subTest(pkg=pkg, bad=bad), self.assertRaises(SystemExit):
+                    check.manifest_version(changed, header, pkg, 16, True)
+                self.assertEqual(16, check.manifest_version(changed, "", pkg, 16, False))
 
     def test_check_pins_version_name_per_edition(self):
         for pkg, name in [(FULL, "1.5.0-test.3"), (PLAY, "1.5.0-test.3-play")]:
             header = f"package: name='{pkg}' versionCode='16' versionName='{name}'"
-            self.assertEqual(check.manifest_version(TREE, header, pkg, 16, True), 16)
+            tree = TREE if pkg == FULL else PLAY_TREE
+            self.assertEqual(check.manifest_version(tree, header, pkg, 16, True), 16)
             with self.assertRaisesRegex(SystemExit, "Expected release test"):
-                check.manifest_version(TREE, header.replace(name, "0.9.1"), pkg, 16, True)
+                check.manifest_version(tree, header.replace(name, "0.9.1"), pkg, 16, True)
+
+    def test_full_requires_uncapped_unique_installer_and_inventory(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for permission in (INSTALL, QUERY):
+            for replacement in ("", permission * 2, permission + "    A: android:maxSdkVersion(0x01010271)=(type 0x10)0x23\n"):
+                tree = TREE.replace(permission, replacement)
+                with self.subTest(replacement=replacement), self.assertRaisesRegex(SystemExit, "permission"):
+                    check.manifest_version(tree, header, FULL, 16, True)
+                self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
+
+    def test_play_rejects_both_full_permissions_across_sdk_forms(self):
+        header = f"package: name='{PLAY}' versionCode='16' versionName='1.5.0-test.3-play'"
+        for tag in ("uses-permission", "uses-permission-sdk-m", "uses-permission-sdk-23"):
+            for name in ("QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES"):
+                permission = f'  E: {tag}\n    A: android:name="android.permission.{name}"\n'
+                tree = PLAY_TREE.replace("  E: application", permission + "  E: application")
+                with self.subTest(tag=tag, name=name), self.assertRaisesRegex(SystemExit, "permission"):
+                    check.manifest_version(tree, header, PLAY, 16, True)
+
+    def test_permission_evidence_must_be_unambiguous(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for bad in ('  E: uses-permission\n', '  E: uses-permission\n    A: android:name=@0x7f010000\n',
+                    INSTALL.replace('(Raw: "android.permission.', '(Raw: "other.permission.'),
+                    QUERY + '    A: android:name="android.permission.INTERNET"\n'):
+            tree = TREE.replace("  E: application", bad + "  E: application")
+            with self.subTest(bad=bad), self.assertRaisesRegex(SystemExit, "permission"):
+                check.manifest_version(tree, header, FULL, 16, True)
+
+    def test_full_needs_one_private_enabled_installer_receiver(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for bad in ("", RECEIVER * 2, RECEIVER.replace("InstallResultReceiver", "Other"),
+                    RECEIVER.replace("0x12)0x0", "0x12)0xffffffff"),
+                    RECEIVER.split("      A: android:exported")[0],
+                    RECEIVER.replace("=(type 0x12)0x0", "=@0x7f010002"),
+                    RECEIVER + "      A: android:enabled=(type 0x12)0x0\n",
+                    RECEIVER + "      A: android:exported=(type 0x12)0x0\n",
+                    RECEIVER.replace('Raw: "com.', 'Raw: "other.'),
+                    "    E: activity\n" + "\n".join("  " + line for line in RECEIVER.splitlines())):
+            tree = TREE.replace(RECEIVER, bad)
+            with self.subTest(bad=bad), self.assertRaises(SystemExit):
+                check.manifest_version(tree, header, FULL, 16, True)
+            self.assertEqual(check.manifest_version(tree, "", FULL, 16, False), 16)
+
+    def test_play_must_omit_install_result_receiver_even_when_disabled(self):
+        header = f"package: name='{PLAY}' versionCode='16' versionName='1.5.0-test.3-play'"
+        for extra in ("", "      A: android:enabled=(type 0x12)0x0\n"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(SystemExit, "receiver"):
+                check.manifest_version(PLAY_TREE + RECEIVER + extra, header, PLAY, 16, True)
+
+    def test_scoped_receiver_flags_and_unrelated_components(self):
+        other = RECEIVER.replace("InstallResultReceiver", "Alarms") + "      A: android:enabled=(type 0x12)0x0\n"
+        nested = '      E: meta-data\n        A: android:name="other"\n'
+        for flag in ("", "      A: android:enabled=(type 0x12)0x1\n", "      A: android:enabled=(type 0x12)0xffffffff\n"):
+            for pkg, tree in ((FULL, TREE + flag + nested + other), (PLAY, PLAY_TREE + other)):
+                header = f"package: name='{pkg}' versionCode='16' versionName='{check.RELEASE_VERSIONS[pkg]}'"
+                self.assertEqual(check.manifest_version(tree, header, pkg, 16, True), 16)
+
+    def test_release_blocks_shared_or_substituted_names_without_blocking_diagnosis(self):
+        for pkg, other, tree in ((FULL, PLAY, TREE), (PLAY, FULL, PLAY_TREE)):
+            header = f"package: name='{pkg}' versionCode='16' versionName='{check.RELEASE_VERSIONS[pkg]}'"
+            for suffix in (".androidx-startup", ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"):
+                for replacement in (other + suffix, "unrelated.other"):
+                    changed = tree.replace(pkg + suffix, replacement)
+                    with self.subTest(pkg=pkg, name=replacement), self.assertRaises(SystemExit):
+                        check.manifest_version(changed, header, pkg, 16, True)
+                    self.assertEqual(check.manifest_version(changed, header, pkg, 16, False), 16)
+
+    def test_missing_extra_and_ambiguous_declarations_stop(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        shizuku = f'    E: provider\n      A: android:authorities="{FULL}.shizuku"\n'
+        declared = f'  E: permission\n    A: android:name="{FULL}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
+        for bad in (TREE.replace(shizuku, ""), TREE + shizuku, TREE + shizuku.replace(FULL, PLAY),
+                    TREE.replace(declared, ""), TREE.replace(declared, declared * 2),
+                    TREE.replace(declared, declared + declared.replace(FULL, PLAY)),
+                    TREE.replace('Raw: "com.', 'Raw: "bad.', 1),
+                    TREE.replace(shizuku, '    E: provider\n      A: android:authorities=@0x7f010002\n'),
+                    TREE.replace(shizuku, shizuku.replace(".shizuku", ".shizuku;")),
+                    TREE.replace(shizuku, shizuku.replace(".shizuku", ".shizuku;" + FULL + ".androidx-startup")),
+                    TREE.replace(declared, "").replace("  E: application", "  E: application\n    " + declared),
+                    TREE.replace(shizuku, '    E: activity\n      E: provider\n        A: android:authorities="' + FULL + '.shizuku"\n')):
+            self.assertNotEqual(TREE, bad)
+            with self.subTest(tree=bad), self.assertRaises(SystemExit):
+                check.manifest_version(bad, header, FULL, 16, True)
+
+    def test_semicolon_authorities_and_unrelated_metadata(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        start = TREE.index("    E: provider")
+        end = TREE.index("    E: receiver")
+        tree = TREE[:start] + (f'    E: provider\n      A: android:authorities="{FULL}.shizuku;{FULL}.androidx-startup"\n'
+                               '      E: meta-data\n        A: android:name="unrelated"\n') + TREE[end:]
+        self.assertEqual(check.manifest_version(tree, header, FULL, 16, True), 16)
 
     def test_workflow_unsupported_codes_stop_before_printing_baselines(self):
         for code in (0, 2_100_000_000, (1 << 32) + 15):
@@ -212,6 +406,7 @@ class UpgradeCheckTest(unittest.TestCase):
             self.cli("--check", self.folder)
         self.assertNotIn("XY_", self.output.getvalue())
         self.assertNotIn("Both files verified", self.output.getvalue())
+        self.assertNotIn("Baseline match", self.output.getvalue())
 
     @patch.object(check, "phone_inventory")
     def test_check_applies_release_policy_to_both_files(self, inventory):
@@ -221,9 +416,10 @@ class UpgradeCheckTest(unittest.TestCase):
                 patch.object(check, "baseline", return_value={"PLAY": (16, SIGNER)}), \
                 patch.object(check, "identity", side_effect=[(FULL, 18, SIGNER), (PLAY, 18, SIGNER)]) as read:
             self.cli("--check", self.folder)
-        inventory.return_value.require_unchanged.assert_called_once_with(self.sdk.adb)
+        inventory.return_value.require_unchanged.assert_called_once_with(self.sdk)
         self.assertEqual([c.kwargs for c in read.call_args_list], [{"release": True}, {"release": True}])
-        self.assertIn("Both files verified", self.output.getvalue())
+        self.assertIn("Baseline match only", self.output.getvalue())
+        self.assertNotIn("Both files verified", self.output.getvalue())
         self.assertNotIn("XY_", self.output.getvalue())
 
     def test_incomplete_and_ambiguous_inputs_stop(self):
@@ -241,7 +437,7 @@ class UpgradeCheckTest(unittest.TestCase):
         for level in ("", "unknown", "27", "35-preview"):
             with self.subTest(level=level), patch.object(check, "run", side_effect=["device", level]), \
                     self.assertRaises(SystemExit):
-                check.phone_api("adb")
+                check.phone_api(check.PhoneTarget(Path("adb"), "1", "fixture"))
 
     def test_api_dependent_signer_stops_before_issuing_a_baseline(self):
         row = f"package: name='{FULL}' versionCode='16'"
@@ -273,19 +469,34 @@ class UpgradeCheckTest(unittest.TestCase):
 
 class PhoneInventoryTest(unittest.TestCase):
     def setUp(self):
-        self.sdk = check.Sdk(Path("adb"), Path("aapt"), "java", Path("apksigner.jar"), 35)
+        env = patch.dict(os.environ, {"ANDROID_SERIAL": ""})
+        env.start()
+        self.addCleanup(env.stop)
+        target = check.PhoneTarget(Path("adb"), "1", "fixture")
+        self.sdk = check.Sdk(target, Path("aapt"), "java", Path("apksigner.jar"), 35)
         self.user = "10"
         self.paths = {FULL: "/data/app/a/base.apk", PLAY: "/data/app/b/base.apk"}
         self.pulls = []
 
     def adb(self, executable, *args):
-        self.assertEqual(executable, self.sdk.adb)
+        self.assertEqual(executable, self.sdk.adb.path)
+        if args == ("devices", "-l"):
+            return "List of devices attached\nfixture device transport_id:1"
+        self.assertEqual(args[:2], ("-t", "1"))
+        args = args[2:]
+        if args == ("get-state",):
+            return "device"
+        if args == ("shell", "getprop", "ro.build.version.sdk"):
+            return "35"
         if args == ("shell", "am", "get-current-user"):
             return self.user
         if args == ("shell", "pm", "list", "packages", "--user", "10", PLAY):
             return "\n".join("package:" + name for name in [*self.paths, PLAY + ".other"])
         if args[:-1] == ("shell", "pm", "path", "--user", "10"):
             return "package:" + self.paths[args[-1]] + "\npackage:/data/app/split_config.apk"
+        if args[:3] == ("shell", "toybox", "sha256sum"):
+            self.assertIn(args[3], [*self.paths.values(), "/data/app/split_config.apk"])
+            return sha256(b"fixture").hexdigest() + "  " + args[3]
         if args[0] == "pull":
             self.assertIn(args[1], self.paths.values())
             self.pulls.append(args[2])
@@ -306,7 +517,37 @@ class PhoneInventoryTest(unittest.TestCase):
     def tearDown(self):
         self.assertFalse(any(p.exists() for p in self.pulls))
 
-    def test_stable_inventory_ignores_splits_and_similar_package_names(self):
+    def test_device_digest_binds_the_exact_path_and_digest(self):
+        path = "/data/app/~~demo-9==/com.example-a_b==/base.apk"
+        value = "AB" * 32
+        for reply in ("", value, value + "  /data/app/other/base.apk",
+                      value[1:] + "  " + path, "g" * 64 + "  " + path,
+                      value + "\n" + path, (value + "  " + path + "\n") * 2):
+            with self.subTest(reply=reply), self.assertRaisesRegex(SystemExit, "Cannot verify"):
+                check.device_digest(lambda *args: reply, path)
+        self.assertEqual(value.lower(), check.device_digest(lambda *args: value + "  " + path, path))
+
+    def test_reject_nonliteral_paths_before_shell(self):
+        for path in ("base.apk", "/a/../base.apk", "/a/./base.apk", "/a//base.apk", "/a/base.jar",
+                     "/a/part 2.apk", "/a/part*.apk", "/a/$part.apk", "/a/part;name.apk",
+                     "/a/a\nb.apk", "/a/'b'.apk", "/" + "x" * 4096 + ".apk"):
+            with self.subTest(path=path), self.assertRaises(SystemExit):
+                check.device_digest(lambda *args: self.fail("No command expected"), path)
+
+    def test_changed_profile_during_last_device_digest_blocks_baseline(self):
+        original = self.adb
+
+        def changed(executable, *args):
+            result = original(executable, *args)
+            if len(self.pulls) == 2 and "sha256sum" in args:
+                self.user = "11"
+            return result
+
+        self.adb = changed
+        with self.assertRaisesRegex(SystemExit, "profile changed"):
+            self.read()
+
+    def test_stable_inventory_pulls_only_bases_and_ignores_similar_package_names(self):
         self.assertEqual(self.read(), {"FULL": (16, SIGNER), "PLAY": (16, SIGNER)})
         self.assertEqual(len(self.pulls), 2)
         del self.paths[FULL]
@@ -341,4 +582,4 @@ class PhoneInventoryTest(unittest.TestCase):
         for rows in [[full + "\n" + full], [full + "\npackage:" + PLAY + " pending"],
                      [full, base + "\nerror"], [full, base + "\n" + base], [full, ""]]:
             with self.subTest(rows=rows), patch.object(check, "run", side_effect=rows), self.assertRaises(SystemExit):
-                check.base_paths(self.sdk.adb, self.user)
+                check.installed_paths(self.sdk.adb, self.user)

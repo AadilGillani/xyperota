@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "qa/v15-candidate-parity": false
+    }
+  }
+}

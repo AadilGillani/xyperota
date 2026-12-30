@@ -37,6 +37,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.ViewStream
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -77,6 +84,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
@@ -130,7 +138,7 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 
 /** Every tool page. Tool pages open over the current screen, so the list underneath keeps its place. */
-enum class ToolPage { INSPECT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS }
+enum class ToolPage { INSPECT, APP_EXPORT, CHECK, HIDDEN, UPCOMING, DEBLOAT, DIALER, CHANGES, SPECS, PERMISSIONS, BATTERY, SUPPORT, ROMS, DECODER, CODES, CODENAMES, SECRET, PHONES, GCAM, ROLLBACK, VERIFY, FLASHING, BEFORE, HARDWARE, HEAT, ROLLOUT, NOTIF, ADS, DOCTOR, ROLLBACKAPP, AUTOSTART, PROFILES, UNDO, NEWS, EOL, RECENTS, TEXT_TOOLS, SCREEN_MEASURE, CONVERTER, COMPASS_LEVEL, JOIN_SCREENSHOTS, PASSWORD_GENERATOR, IMAGE_CODES, PAKISTAN_PRAYERS }
 
 /** One line in the Tools list and its search. */
 data class ToolEntry(val page: ToolPage, val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val keywords: String = "")
@@ -178,6 +186,7 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.HEAT, "Heat and throttling test", "How much your phone slows down when hot", Icons.Rounded.Thermostat, red, "throttle temperature"),
             ToolEntry(ToolPage.PERMISSIONS, "Permission audit", "Which apps can use the camera, mic and location", Icons.Rounded.PrivacyTip, purple, "privacy"),
             ToolEntry(ToolPage.INSPECT, stringResource(R.string.inspect), stringResource(R.string.inspect_hint), Icons.Rounded.Search, blue, "apk analyzer tracker certificate permission risk inspect app manager"),
+            ToolEntry(ToolPage.APP_EXPORT, stringResource(R.string.export_title), stringResource(R.string.export_hint), Icons.Rounded.Save, blue, "app manager export backup json list"),
         )),
         ToolGroup(stringResource(R.string.library), listOf(
             ToolEntry(ToolPage.PHONES, "Phones, specs and rankings", "Spec sheets, rankings and side-by-side comparison", Icons.Rounded.PhoneAndroid, blue, "compare"),
@@ -187,6 +196,24 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.CODENAMES, "Codename explorer", "Phones by codename and naming themes", Icons.Rounded.Badge, green),
             ToolEntry(ToolPage.SECRET, "Secret codes", "Checked Xiaomi dialer codes, with warnings", Icons.Rounded.Dialpad, red, "dialer"),
             ToolEntry(ToolPage.GCAM, "GCam finder", "Camera2 support and where to find GCam", Icons.Rounded.PhotoCamera, grey, "camera google"),
+        )),
+        ToolGroup(stringResource(R.string.txt_group), listOf(
+            ToolEntry(ToolPage.PAKISTAN_PRAYERS, stringResource(R.string.pt_title), stringResource(R.string.pt_hint),
+                Icons.Rounded.Mosque, green, "namaz salah prayer timings city qibla pakistan azan offline نماز قبلہ"),
+            ToolEntry(ToolPage.IMAGE_CODES, stringResource(R.string.scan_title), stringResource(R.string.scan_hint),
+                Icons.Rounded.QrCodeScanner, teal, "QR barcode scan image offline EAN"),
+            ToolEntry(ToolPage.PASSWORD_GENERATOR, stringResource(R.string.pw_title), stringResource(R.string.pw_hint),
+                Icons.Rounded.Lock, purple, "offline random password generator private"),
+            ToolEntry(ToolPage.JOIN_SCREENSHOTS, stringResource(R.string.join_title), stringResource(R.string.join_hint),
+                Icons.Rounded.ViewStream, teal, "join long screenshot stitch images png"),
+            ToolEntry(ToolPage.COMPASS_LEVEL, stringResource(R.string.cl_title), stringResource(R.string.cl_hint),
+                Icons.Rounded.Explore, teal, "compass level magnetic north spirit bubble sensor tilt angle"),
+            ToolEntry(ToolPage.CONVERTER, stringResource(R.string.cv_title), stringResource(R.string.cv_hint),
+                Icons.Rounded.Calculate, teal, "converter unit currency pkr usd length mass temperature speed storage"),
+            ToolEntry(ToolPage.SCREEN_MEASURE, stringResource(R.string.measure_title), stringResource(R.string.measure_hint),
+                Icons.Rounded.Straighten, teal, "ruler millimetres millimeters scale pixel density display screen dpi ppi"),
+            ToolEntry(ToolPage.TEXT_TOOLS, stringResource(R.string.txt_title), stringResource(R.string.txt_hint),
+                Icons.Rounded.TextFields, purple, "text words count case upper lower duplicate lines"),
         )),
         ToolGroup(stringResource(R.string.your_phone), listOf(
             ToolEntry(ToolPage.SPECS, "Spec sheet", "Your phone's specs", Icons.Rounded.Memory, blue, "specifications"),
@@ -219,6 +246,15 @@ fun ToolHost(vm: MainViewModel, page: ToolPage, onBack: () -> Unit) {
     FullPage(toolTitle(page), onBack) {
         when (page) {
             ToolPage.INSPECT -> InspectApkPage()
+            ToolPage.APP_EXPORT -> AppListExportPage()
+            ToolPage.TEXT_TOOLS -> TextToolsPage()
+            ToolPage.SCREEN_MEASURE -> ScreenMeasurePage()
+            ToolPage.CONVERTER -> OfflineConverterPage()
+            ToolPage.COMPASS_LEVEL -> CompassLevelPage()
+            ToolPage.JOIN_SCREENSHOTS -> ScreenshotJoinPage()
+            ToolPage.PAKISTAN_PRAYERS -> PakistanPrayerPage()
+            ToolPage.IMAGE_CODES -> ImageCodesPage()
+            ToolPage.PASSWORD_GENERATOR -> PasswordGeneratorPage()
             ToolPage.CHECK -> DeviceCheckPage(vm)
             ToolPage.HIDDEN -> HiddenPage(vm)
             ToolPage.UPCOMING -> UpcomingPage(vm)

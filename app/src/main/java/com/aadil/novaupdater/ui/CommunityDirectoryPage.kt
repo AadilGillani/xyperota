@@ -46,10 +46,16 @@ internal fun BrowseGroups(data: Directory.Browse, cvm: CommunityViewModel, nav: 
                 TextButton(onClick = { cvm.refresh() }, enabled = !loading) {
                     Text(if (loading) stringResource(R.string.loading) else stringResource(R.string.refresh), color = Nova.Accent)
                 }
-                if (signedIn) {
-                    TextButton(onClick = { cvm.signOut() }) { Text(stringResource(R.string.sign_out), color = Nova.Accent) }
-                } else if (SignInOptions.google && data.failure == null) {
-                    TextButton(onClick = { nav.open(CPage.SignIn) }) { Text(stringResource(R.string.sign_in), color = Nova.Accent) }
+                when (data.accountAction(signedIn, SignInOptions.google)) {
+                    Directory.AccountAction.SIGN_OUT -> TextButton(onClick = { cvm.signOut() }) {
+                        Text(stringResource(R.string.sign_out), color = Nova.Accent)
+                    }
+                    Directory.AccountAction.SIGN_IN -> TextButton(
+                        onClick = { nav.open(CPage.SignIn) }, enabled = !loading,
+                    ) {
+                        Text(stringResource(R.string.sign_in), color = Nova.Accent)
+                    }
+                    Directory.AccountAction.NONE -> Unit
                 }
             }
             OutlinedTextField(query, { query = it.take(100) }, label = { Text(stringResource(R.string.phone_search)) },

@@ -16,12 +16,30 @@ internal object SignerReference {
 
     private fun normalized(digests: Collection<String>): Set<String>? {
         if (digests.isEmpty()) return null
-        val result = mutableSetOf<String>()
+        // Keep insertion order for rotation histories. Never collapse a repeated certificate.
+        val result = linkedSetOf<String>()
         for (digest in digests) {
             if (!plain.matches(digest) && !separated.matches(digest)) return null
             if (!result.add(digest.replace(":", "").lowercase())) return null
         }
         return result
+    }
+
+    /**
+     * Normalize only for comparison. Keep the report's original fingerprints for display.
+     * A single-signer history must end with the reported current certificate. A set of
+     * simultaneous signers has no ordered history. Reject ambiguous evidence in either form.
+     */
+    internal fun validated(report: CertificateReport): CertificateReport? {
+        if (report.unknown) return null
+        val current = normalized(report.currentSigners)?.toList() ?: return null
+        if (report.multipleSigners) {
+            if (current.size < 2 || report.rotationHistory.isNotEmpty()) return null
+            return report.copy(currentSigners = current)
+        }
+        val history = normalized(report.rotationHistory)?.toList() ?: return null
+        if (current.singleOrNull() != history.last()) return null
+        return report.copy(currentSigners = current, rotationHistory = history)
     }
 
     enum class Result(val message: String) {
@@ -37,9 +55,7 @@ internal object SignerReference {
         certificates: CertificateReport,
         records: Map<String, Record> = trusted,
     ): Result {
-        if (certificates.unknown) return Result.MISSING
-        val current = normalized(certificates.currentSigners) ?: return Result.MISSING
-        if (certificates.multipleSigners != (current.size > 1)) return Result.MISSING
+        val current = validated(certificates)?.currentSigners?.toSet() ?: return Result.MISSING
         if (TEST_CERT in current) return Result.TEST
         val record = records[packageName] ?: return Result.UNLISTED
         if (packageName.isBlank() || record.source.isBlank()) return Result.UNLISTED
