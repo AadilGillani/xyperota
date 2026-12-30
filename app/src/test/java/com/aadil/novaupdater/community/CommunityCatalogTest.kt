@@ -28,7 +28,11 @@ class CommunityCatalogTest {
     @Test fun mergeKeepsActualServerIdentity() {
         val real = phone("Mi 8", "uuid-room")
         val rows = CommunityCatalog.merge(listOf(real))
-        assertTrue(rows.contains(real))
+        val merged = rows.single { it.id == real.id }
+        assertEquals(real.name, merged.name)
+        assertEquals(real.slug, merged.slug)
+        assertEquals(real.codename, merged.codename)
+        assertTrue(merged.matches("dipper"))
         assertEquals(1, rows.count { it.name == "Mi 8" })
         assertTrue(rows.any { it.id == "local/android-17" })
         assertTrue(rows.any { it.id == "local/hyperos-4" })
