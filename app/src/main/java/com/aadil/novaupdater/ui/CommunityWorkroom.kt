@@ -328,7 +328,7 @@ internal fun DraftCenterPage(cvm: CommunityViewModel, nav: CNav) {
             }
         }
     }
-    deleting?.let { target ->
+    deleting?.takeIf { canViewLocalDraft(it.roomId, profile?.id) }?.let { target ->
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete this private draft?") },
             text = { Text(target.title.ifBlank { "Untitled draft" }) },
             confirmButton = { TextButton(onClick = {
