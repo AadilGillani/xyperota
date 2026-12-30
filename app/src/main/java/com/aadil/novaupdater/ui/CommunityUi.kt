@@ -79,6 +79,7 @@ import com.aadil.novaupdater.community.Directory
 import kotlinx.coroutines.CancellationException
 import com.aadil.novaupdater.community.CommunityRepo
 import com.aadil.novaupdater.community.CommunityViewModel
+import com.aadil.novaupdater.community.FLAIRS
 import com.aadil.novaupdater.community.Feed
 import com.aadil.novaupdater.community.Post
 import com.aadil.novaupdater.community.Sort
@@ -196,6 +197,8 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
     val needsUsername by cvm.needsUsername.collectAsState()
     var scope by rememberSaveable { mutableStateOf(if (members.isEmpty()) Scope.MY_PHONE else Scope.HOME) }
     var sort by rememberSaveable { mutableStateOf(Sort.HOT) }
+    var flair by rememberSaveable { mutableStateOf<String?>(null) }
+    var compact by rememberSaveable { mutableStateOf(false) }
     var reload by remember { mutableStateOf(0) }
 
     if (needsUsername) PickUsernameDialog(cvm)
@@ -212,6 +215,8 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
             nav = nav,
             feed = feed,
             sort = sort,
+            flair = flair,
+            compact = compact,
             reloadKey = reload + members.size,
             emptyText = when (scope) {
                 Scope.HOME -> if (signedIn) "Join a community to see its posts here." else "Sign in to join communities. You can read without an account."
@@ -251,6 +256,10 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
                     SegmentedToggle(Scope.entries, scope, { it.label }) { scope = it }
                     Spacer(Modifier.width(8.dp))
                     SortMenu(sort) { sort = it }
+                    Spacer(Modifier.width(8.dp))
+                    FlairMenu(flair) { flair = it }
+                    Spacer(Modifier.width(8.dp))
+                    SmallChip(if (compact) "Compact" else "Cards") { compact = !compact }
                 }
                 Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallChip("All communities", Icons.Rounded.Groups) { nav.open(CPage.Directory) }
@@ -332,6 +341,18 @@ private fun PhoneCard(c: Community, joined: Boolean, onOpen: () -> Unit, onJoin:
 
 /** A scrolling list of posts with "load more" at the end. */
 @Composable
+fun FlairMenu(flair: String?, onPick: (String?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        SmallChip(flair ?: "All flairs") { expanded = true }
+        DropdownMenu(expanded, { expanded = false }) {
+            DropdownMenuItem(text = { Text("All flairs") }, onClick = { expanded = false; onPick(null) })
+            FLAIRS.forEach { tag -> DropdownMenuItem(text = { Text(tag) }, onClick = { expanded = false; onPick(tag) }) }
+        }
+    }
+}
+
+@Composable
 fun PostList(
     cvm: CommunityViewModel,
     nav: CNav,
@@ -339,24 +360,29 @@ fun PostList(
     sort: Sort,
     reloadKey: Int,
     emptyText: String,
+    flair: String? = null,
+    compact: Boolean = false,
     header: @Composable () -> Unit = {},
 ) {
     val members by cvm.members.collectAsState()
-    val posts = remember { mutableStateListOf<Post>() }
-    var loading by remember { mutableStateOf(false) }
-    var done by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val posts = remember(feed, sort, flair, reloadKey) { mutableStateListOf<Post>() }
+    var loading by remember(feed, sort, flair, reloadKey) { mutableStateOf(false) }
+    var done by remember(feed, sort, flair, reloadKey) { mutableStateOf(false) }
+    var error by remember(feed, sort, flair, reloadKey) { mutableStateOf<String?>(null) }
+    var offset by remember(feed, sort, flair, reloadKey) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
     suspend fun load(reset: Boolean) {
+        if (loading) return
         error = null
-        if (reset) posts.clear()
+        if (reset) { posts.clear(); offset = 0 }
         if (feed == null) { loading = false; done = true; return }
         loading = true
         try {
-            val page = CommunityRepo.posts(feed, sort, if (reset) 0 else posts.size, members.keys)
+            val page = CommunityRepo.posts(feed, sort, offset, members.keys, flair)
             if (reset) posts.clear()
             posts.addAll(page.filter { p -> posts.none { it.id == p.id } })
+            offset += page.size
             done = page.size < CommunityRepo.PAGE
         } catch (e: CancellationException) {
             throw e
@@ -367,13 +393,13 @@ fun PostList(
         }
     }
 
-    LaunchedEffect(feed, sort, reloadKey) { load(reset = true) }
+    LaunchedEffect(feed, sort, flair, reloadKey) { load(reset = true) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp)) {
         item { header() }
         item { Spacer(Modifier.height(8.dp)) }
         items(posts, key = { it.id }) { p ->
-            PostCard(p, cvm, nav, onChanged = { updated ->
+            PostCard(p, cvm, nav, compact = compact, onChanged = { updated ->
                 val i = posts.indexOfFirst { it.id == p.id }
                 if (i >= 0) { if (updated == null) posts.removeAt(i) else posts[i] = updated }
             })
@@ -385,7 +411,7 @@ fun PostList(
                     CircularProgressIndicator(color = Nova.Accent, modifier = Modifier.size(28.dp))
                 }
                 error != null -> Text(error ?: "", color = Nova.Red, fontSize = 14.sp, modifier = Modifier.padding(12.dp).clickable { scope.launch { load(true) } })
-                posts.isEmpty() -> Text(emptyText, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.padding(vertical = 24.dp, horizontal = 8.dp))
+                posts.isEmpty() && done -> Text(if (flair != null) "No posts with ‘$flair’. Try All flairs." else emptyText, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.padding(vertical = 24.dp, horizontal = 8.dp))
                 !done -> TextButton(onClick = { scope.launch { load(false) } }, modifier = Modifier.fillMaxWidth()) { Text("Load more", color = Nova.Accent) }
             }
         }
@@ -394,20 +420,20 @@ fun PostList(
 
 /** One post in a list. */
 @Composable
-fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, onChanged: (Post?) -> Unit) {
+fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, compact: Boolean = false, onChanged: (Post?) -> Unit) {
     val context = LocalContext.current
-    GlassCard(padding = PaddingValues(14.dp), onClick = { nav.open(CPage.OfPost(p.id)) }) {
+    GlassCard(padding = PaddingValues(if (compact) 10.dp else 14.dp), onClick = { nav.open(CPage.OfPost(p.id)) }) {
         PostMeta(p, nav, showCommunity)
         Spacer(Modifier.height(6.dp))
-        Text(p.title, color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(p.title, color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis)
         if (p.removed) {
             Text(p.removedReason ?: "Removed", color = Nova.Amber, fontSize = 12.sp)
         }
-        if (p.body.isNotBlank()) {
+        if (!compact && p.body.isNotBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(p.body, color = Nova.TextDim, fontSize = 14.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
-        if (p.images.isNotEmpty()) {
+        if (!compact && p.images.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 p.images.take(3).forEach { path ->
@@ -608,6 +634,8 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
     var c by remember { mutableStateOf<Community?>(null) }
     var mods by remember { mutableStateOf<List<String>>(emptyList()) }
     var sort by remember { mutableStateOf(Sort.HOT) }
+    var flair by rememberSaveable { mutableStateOf<String?>(null) }
+    var compact by rememberSaveable { mutableStateOf(false) }
     var ratings by remember { mutableStateOf<List<com.aadil.novaupdater.community.BuildRating>>(emptyList()) }
     var editing by remember { mutableStateOf(false) }
     var retry by remember(id) { mutableStateOf(0) }
@@ -642,7 +670,7 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
             return@FullPage
         }
         Box(Modifier.weight(1f)) {
-            PostList(cvm, nav, Feed.InCommunity(cc.id), sort, reloadKey = 0, emptyText = "No posts yet. Be the first to post.", header = {
+            PostList(cvm, nav, Feed.InCommunity(cc.id), sort, reloadKey = 0, emptyText = "No posts yet. Be the first to post.", flair = flair, compact = compact, header = {
                 GlassCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -687,8 +715,10 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
                     else nav.open(CPage.Compose(cc.id))
                 }
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SortMenu(sort) { sort = it }
+                    FlairMenu(flair) { flair = it }
+                    SmallChip(if (compact) "Compact" else "Cards") { compact = !compact }
                     if (cc.isDevice) SmallChip("Review an update", Icons.Rounded.Star) {
                         if (profile == null) nav.open(CPage.SignIn) else nav.open(CPage.Compose(cc.id, review = true))
                     }
