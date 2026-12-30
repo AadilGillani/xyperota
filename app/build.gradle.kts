@@ -21,6 +21,9 @@ require(updateCode in 18..2_100_000_000) { "Invalid XyperOTA update code" }
 
 // Opt in locally only. CI builds unsigned and signs on a different, protected runner.
 val localSigning = providers.gradleProperty("xyReleaseSigning").orElse("false").get().toBooleanStrict()
+val alphaPreview = providers.gradleProperty("xyAlphaPreview").orElse("false").get().toBooleanStrict()
+// A preview can exercise packaging but cannot use the private release key.
+require(!alphaPreview || !localSigning) { "Alpha packaging requires unsigned review" }
 fun signingInput(name: String) = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
     ?: throw GradleException("Missing signing input: $name")
 
@@ -33,7 +36,7 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = updateCode
-        versionName = "1.5.0-test.3"
+        versionName = if (alphaPreview) "2.0.0-alpha.1" else "1.5.0-test.3"
 
         buildConfigField("String", "COMMUNITY_URL", "\"${communityProp("url")}\"")
         buildConfigField("String", "COMMUNITY_KEY", "\"${communityProp("key")}\"")
