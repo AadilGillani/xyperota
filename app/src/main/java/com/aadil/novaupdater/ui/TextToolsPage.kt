@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aadil.novaupdater.R
+import com.aadil.novaupdater.core.TextComparison
 import com.aadil.novaupdater.core.TextTools
 import com.aadil.novaupdater.core.TextTools.Action
 
@@ -27,6 +28,7 @@ import com.aadil.novaupdater.core.TextTools.Action
 internal fun TextToolsPage() {
     // Keep the draft out of saved state. Leaving this page discards the undo copy too.
     var editor by remember { mutableStateOf(TextTools.Editor()) }
+    var second by remember { mutableStateOf<TextTools.Editor?>(null) }
     val value = editor.text
     val count = remember(value) { TextTools.wordCount(value) }
     Column(
@@ -63,9 +65,43 @@ internal fun TextToolsPage() {
             TextButton({ editor = editor.undo() }, enabled = editor.canUndo) {
                 Text(stringResource(R.string.txt_undo))
             }
-            TextButton({ editor = TextTools.Editor() }, enabled = value.isNotEmpty() || editor.tooLong) {
+            TextButton({ editor = TextTools.Editor(); second = null },
+                enabled = value.isNotEmpty() || editor.tooLong || second != null) {
                 Text(stringResource(R.string.txt_clear))
             }
+        }
+
+        val other = second
+        if (other == null) {
+            OutlinedButton({ second = TextTools.Editor() }) {
+                Text(stringResource(R.string.draft_compare))
+            }
+        } else {
+            OutlinedTextField(
+                value = other.text,
+                onValueChange = { second = other.edit(it) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.draft_second)) },
+                minLines = 3, maxLines = 8, isError = other.tooLong,
+            )
+            if (editor.tooLong || other.tooLong) {
+                Text(stringResource(R.string.txt_limit), color = MaterialTheme.colorScheme.error)
+            } else {
+                val diff = remember(value, other.text) { TextComparison.compare(value, other.text) }
+                if (diff == null) {
+                    Text(stringResource(R.string.draft_match))
+                } else {
+                    val end = stringResource(R.string.draft_end)
+                    fun code(point: Int) = if (point < 0) end
+                        else "\u2066U+" + point.toString(16).uppercase().padStart(4, '0') + "\u2069"
+                    Text(stringResource(R.string.draft_position, diff.line, diff.column),
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.draft_values, code(diff.left), code(diff.right)))
+                    Text(stringResource(R.string.draft_span, diff.leftLength, diff.rightLength),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            TextButton({ second = null }) { Text(stringResource(R.string.draft_close)) }
         }
     }
 }

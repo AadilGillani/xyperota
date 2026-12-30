@@ -1,0 +1,7 @@
+# XyperOTA 2.0 · Offline text comparison
+
+31 December 2026 PKT · Independent review on 538c7a6. [MT Manager VIP](https://mt.cc/vip/) item 14 inspired this original implementation. It compares pasted text, without opening files or reproducing the editor. No imported code, new dependencies, permissions, elevated access or network calls. Both existing editions, API 28+. No change to identity, signing or release version.
+
+Open Tools → Text tools → Compare text. Type a first draft and paste a second. Matching is exact. The first differing code points include invisible whitespace. Column counts Unicode code points from 1, not displayed glyphs. CRLF counts as one line break. Span excludes shared prefix and suffix, so intermediate unchanged text counts too. No edit script or byte-level file offsets. The 20,000 UTF-16 unit limit applies per side. Clear all removes both drafts. Rotation or leaving the page loses both.
+
+Ten focused methods passed locally under a Java 21 assertion harness and 25,000 deterministic randomized pairs matched an independent array oracle. Six resource packs agreed on all eight keys and placeholders. Check Android CI separately. Device checks pending for 200% text, Urdu, TalkBack, oversize paste, undo and clear. Verify that deleting B leaves A and its undo unchanged. Do not sign or merge without review. Catalogue commit a8a7efb remains unrecovered.

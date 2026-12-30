@@ -213,7 +213,7 @@ fun toolGroups(): List<ToolGroup> {
             ToolEntry(ToolPage.SCREEN_MEASURE, stringResource(R.string.measure_title), stringResource(R.string.measure_hint),
                 Icons.Rounded.Straighten, teal, "ruler millimetres millimeters scale pixel density display screen dpi ppi"),
             ToolEntry(ToolPage.TEXT_TOOLS, stringResource(R.string.txt_title), stringResource(R.string.txt_hint),
-                Icons.Rounded.TextFields, purple, "text words count case upper lower duplicate lines"),
+                Icons.Rounded.TextFields, purple, "text words count case upper lower duplicate lines compare diff unicode"),
         )),
         ToolGroup(stringResource(R.string.your_phone), listOf(
             ToolEntry(ToolPage.SPECS, "Spec sheet", "Your phone's specs", Icons.Rounded.Memory, blue, "specifications"),
