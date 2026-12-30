@@ -22,6 +22,8 @@ require(updateCode in 18..2_100_000_000) { "Invalid XyperOTA update code" }
 // Opt in locally only. CI builds unsigned and signs on a different, protected runner.
 val localSigning = providers.gradleProperty("xyReleaseSigning").orElse("false").get().toBooleanStrict()
 val alphaPreview = providers.gradleProperty("xyAlphaPreview").orElse("false").get().toBooleanStrict()
+val debugSandbox = providers.gradleProperty("xyDebugSandbox").orElse("false").get().toBooleanStrict()
+require(!debugSandbox || (alphaPreview && !localSigning)) { "Sandbox requires unsigned alpha configuration and the dedicated debug test key" }
 // A preview can exercise packaging but cannot use the private release key.
 require(!alphaPreview || !localSigning) { "Alpha packaging requires unsigned review" }
 fun signingInput(name: String) = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
@@ -37,6 +39,8 @@ android {
         targetSdk = 35
         versionCode = updateCode
         versionName = if (alphaPreview) "2.0.0-alpha.1" else "1.5.0-test.3"
+        manifestPlaceholders["xyAppLabel"] = "@string/app_name"
+        buildConfigField("boolean", "DEBUG_SANDBOX", "false")
 
         buildConfigField("String", "COMMUNITY_URL", "\"${communityProp("url")}\"")
         buildConfigField("String", "COMMUNITY_KEY", "\"${communityProp("key")}\"")
@@ -99,12 +103,14 @@ android {
         create("full") {
             dimension = "edition"
             applicationIdSuffix = ".full"
+            if (debugSandbox) manifestPlaceholders["xyAppLabel"] = "XyperOTA Full DEBUG"
             buildConfigField("boolean", "INSTALL_ENABLED", "true")
         }
         // Play edition: no QUERY_ALL_PACKAGES, no REQUEST_INSTALL_PACKAGES, no installing.
         create("play") {
             dimension = "edition"
             versionNameSuffix = "-play"
+            if (debugSandbox) manifestPlaceholders["xyAppLabel"] = "XyperOTA Play DEBUG"
             buildConfigField("boolean", "INSTALL_ENABLED", "false")
         }
     }
@@ -112,6 +118,11 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            if (debugSandbox) {
+                applicationIdSuffix = ".debug"
+                versionNameSuffix = "-debug"
+                buildConfigField("boolean", "DEBUG_SANDBOX", "true")
+            }
         }
         release {
             if (localSigning) signingConfig = signingConfigs.getByName("release")
@@ -134,6 +145,13 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         resources.excludes += "META-INF/DEPENDENCIES"
+    }
+}
+
+// A sandbox must never emit a release package, even unsigned.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) {
+        if (debugSandbox) it.enable = false
     }
 }
 
