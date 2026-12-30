@@ -113,6 +113,16 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
             }
             OutlinedTextField(title, { title = it.take(300) }, label = { Text("Post title") }, modifier = Modifier.fillMaxWidth(), enabled = !busy,
                 supportingText = { Text("${title.length}/300") })
+            Text("Optional post templates", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DraftTemplate.entries.forEach { template ->
+                    OutlinedButton(onClick = {
+                        val next = template.addTo(body)
+                        if (next != null) body = next else status = "Not enough space to add this template."
+                    }, enabled = !busy) { Text(template.label) }
+                }
+            }
+            Text("Device/build fields are optional and editable. No device identifiers are collected or inserted.", color = Nova.TextDim, fontSize = 12.sp)
             OutlinedTextField(body, { body = it.take(10000) }, label = { Text("Write your post") }, modifier = Modifier.fillMaxWidth(), minLines = 6, enabled = !busy,
                 supportingText = { Text("${body.length}/10000") })
             Text("Pictures · ${images.size}/4", color = Nova.Text, fontWeight = FontWeight.SemiBold)
