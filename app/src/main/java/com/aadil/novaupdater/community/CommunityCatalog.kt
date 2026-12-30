@@ -56,7 +56,7 @@ internal object CommunityCatalog {
     private fun device(name: String) = make("device-" + normalize(name).replace(Regex("[^a-z0-9]+"), "-").trim('-'), name, true,
         "A device discussion room in the offline catalog. A live server room may not exist yet.")
     private fun android(version: Int) = make("android-$version", "Android $version", description = "Discuss Android $version features, compatibility, apps and security. Device-specific eligibility varies.")
-    private fun hyper(version: Int) = make("hyperos-$version", if (version == 4) "HyperOS 4 · beta / rollout" else "HyperOS $version",
+    private fun hyper(version: Int) = make("hyperos-$version", if (version == 4) "HyperOS 4 · phased rollout / beta" else "HyperOS $version",
         description = "Discuss HyperOS $version builds and experiences. This topic is not an update eligibility promise.")
     val curated: List<DirectoryGroup> = (
         bundledGroups + listOf(
