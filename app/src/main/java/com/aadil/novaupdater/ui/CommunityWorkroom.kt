@@ -40,6 +40,13 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityViewModel, nav: CNav) {
+    val profile by cvm.profile.collectAsState()
+    if (!canViewLocalDraft(id, profile?.id)) {
+        FullPage("Private draft", { nav.back() }) {
+            Text("This draft belongs to another account.", color = Nova.TextDim, modifier = Modifier.padding(16.dp))
+        }
+        return
+    }
     val context = LocalContext.current
     val store = remember { RoomDraftStore(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -300,7 +307,7 @@ internal fun DraftCenterPage(cvm: CommunityViewModel, nav: CNav) {
                 if (loading) CircularProgressIndicator(Modifier.padding(10.dp))
                 error?.let { Text(it, color = Nova.Amber) }
             }
-            val results = drafts.filter { it.title.contains(query, true) || it.roomName.contains(query, true) }
+            val results = drafts.filter { canViewLocalDraft(it.roomId, profile?.id) && (it.title.contains(query, true) || it.roomName.contains(query, true)) }
             if (!loading && results.isEmpty()) item { Text("No matching saved drafts. Open a room and start a post.", color = Nova.TextDim) }
             items(results, key = { it.roomId }) { draft ->
                 GlassCard {
@@ -313,7 +320,7 @@ internal fun DraftCenterPage(cvm: CommunityViewModel, nav: CNav) {
                             val numeric = if (parts.size == 3 && parts[0] == "legacy" && profile?.id == parts[1] && directory == Directory.Standard)
                                 numericCommunityId(parts[2]) else null
                             if (numeric != null) nav.open(CPage.Compose(numeric))
-                            else nav.open(CPage.DirectoryDraft(draft.roomId, draft.roomName))
+                            else if (canViewLocalDraft(draft.roomId, profile?.id)) nav.open(CPage.DirectoryDraft(draft.roomId, draft.roomName))
                         }) { Text("Open draft") }
                         TextButton(onClick = { deleting = draft }) { Text("Delete") }
                     }
@@ -327,7 +334,7 @@ internal fun DraftCenterPage(cvm: CommunityViewModel, nav: CNav) {
             confirmButton = { TextButton(onClick = {
                 deleting = null
                 scope.launch {
-                    try { store.delete(target.roomId); reload++ }
+                    try { if (canViewLocalDraft(target.roomId, profile?.id)) { store.delete(target.roomId); reload++ } }
                     catch (e: CancellationException) { throw e }
                     catch (_: Exception) { error = "Could not delete the draft." }
                 }
