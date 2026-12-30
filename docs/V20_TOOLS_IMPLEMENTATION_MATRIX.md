@@ -49,6 +49,9 @@ Source registry: [V20_TOOLS_RESEARCH_100.md (research commit)](https://github.co
 
 | T088 | Phase 5 partial, requires device verification | Explicit user-owned standalone SQLite copy (32 MiB maximum, rollback header; WAL excluded). Private read-only copy cleaned after each request, verified modern SQLite trusted_schema and table classification, fixed allowlisted table/column queries, max 200 catalog tables, 16 stored columns, 50 rows, 200 characters per value, BLOB metadata only. No arbitrary SQL, writes, view/virtual/shadow table reads, CSV export, live apps or private databases. Older platform SQLite may be unsupported. |
 
+| T072 | Phase 6 partial | Exact byte-pattern search in the capped 64 KiB selected-file snapshot, max 32-byte literal pattern, cancellable and first 128 offsets link to hex pages; not a whole-file scan, no patching. |
+| T073 | Phase 6 implementation | Filtered archive path/size index saved only as a confirmed newly created verified plain-text copy to selected SAF folder. Cap 500 entries / 60 KiB data; explicitly filtered/partial, escaped paths, snapshot SHA, no entry data or source writes. |
+
 Reserve T051–T100 are research candidates unless subsequently documented here. **No claim that all 50 selected or 100 total tools are implemented.** All measurements and declarations remain Android/driver/provider evidence; no database, production-signing, OAuth registration, broad package visibility, root or unrestricted write access added. Scoped file workspace write actions always require the user's selected folder and an explicit in-app confirmation.
 
 ## Source credit / license integrity

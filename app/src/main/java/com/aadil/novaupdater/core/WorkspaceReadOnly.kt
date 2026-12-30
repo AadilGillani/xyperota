@@ -3,6 +3,7 @@ package com.aadil.novaupdater.core
 import java.io.InputStream
 
 data class HexSnapshot(val bytes: ByteArray, val truncated: Boolean)
+data class HexMatches(val total: Int, val offsets: List<Int>)
 data class HexRow(val offset: Int, val hex: String, val ascii: String)
 data class TextDiffRow(val kind: TextDiffKind, val leftLine: Int?, val rightLine: Int?, val text: String, val ending: String)
 enum class TextDiffKind(val mark: String) { REMOVED("−"), ADDED("+"), SAME(" ") }
@@ -14,6 +15,8 @@ data class WorkspaceTextDiff(val sameBytes: Boolean, val leftBytes: Int, val rig
 object WorkspaceReadOnly {
     const val MAX_HEX_BYTES = 64 * 1024
     const val HEX_PAGE_BYTES = 256
+    const val MAX_HEX_PATTERN = 32
+    const val MAX_HEX_MATCHES = 128
     const val MAX_DIFF_CELLS = 250_000L
     const val MAX_DIFF_ROWS = 160
     private val hexChars = "0123456789ABCDEF"
@@ -49,6 +52,30 @@ object WorkspaceReadOnly {
                 if (n in 32..126) n.toChar().toString() else "."
             })
         }
+    }
+
+    /** Only exact hexadecimal bytes, no regex, masks, patching or wildcards. */
+    fun pattern(input: String): ByteArray? {
+        if (input.length > 128) return null
+        val text = input.filterNot { it == ' ' || it == '\t' || it == '\n' || it == '\r' }
+        if (text.isEmpty() || text.length % 2 != 0 || text.length > MAX_HEX_PATTERN * 2 ||
+            text.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) return null
+        return ByteArray(text.length / 2) { i -> text.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+    }
+
+    fun findHex(snapshot: HexSnapshot, pattern: ByteArray, checkpoint: () -> Unit = {}): HexMatches {
+        require(snapshot.bytes.size <= MAX_HEX_BYTES && pattern.size in 1..MAX_HEX_PATTERN)
+        var total = 0
+        val offsets = mutableListOf<Int>()
+        for (i in 0..snapshot.bytes.size - pattern.size) {
+            if (i % 128 == 0) checkpoint()
+            if (pattern.indices.all { pattern[it] == snapshot.bytes[i + it] }) {
+                total++
+                if (offsets.size < MAX_HEX_MATCHES) offsets += i
+            }
+        }
+        checkpoint()
+        return HexMatches(total, offsets)
     }
 
     private data class Line(val text: String, val ending: String)

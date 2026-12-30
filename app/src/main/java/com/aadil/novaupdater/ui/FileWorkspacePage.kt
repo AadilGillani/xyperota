@@ -59,7 +59,7 @@ private data class PendingBatch(
 
 private enum class WriteKind(val title: String) {
     COPY("Copy file"), MOVE("Move file"), RENAME("Rename document"), DELETE("Delete document"),
-    FOLDER("Create folder"), TEXT("Save new text copy"), EXTRACT("Extract selected archive entry")
+    FOLDER("Create folder"), TEXT("Save new text copy"), EXTRACT("Extract selected archive entry"), INDEX("Save archive index report")
 }
 private data class PendingWrite(
     val kind: WriteKind,
@@ -71,6 +71,7 @@ private data class PendingWrite(
     val editor: WorkspaceEditor? = null,
     val archive: WorkspaceZipSelection? = null,
     val entry: ApkArchiveEntry? = null,
+    val report: ArchiveIndexReport? = null,
 )
 
 /** Independent, scoped dual-pane file workspace inspired by common Android file managers. */
@@ -201,6 +202,11 @@ internal fun FileWorkspacePage() {
                 WriteKind.TEXT -> withContext(Dispatchers.IO) {
                     val r = WorkspaceDocuments.saveTextCopy(resolver, action.destination, name, requireNotNull(action.editor).draft, check)
                     "${r.note} ${r.bytes} bytes. Original unchanged."
+                }
+                WriteKind.INDEX -> withContext(Dispatchers.IO) {
+                    val report = requireNotNull(action.report)
+                    val r = WorkspaceDocuments.saveTextCopy(resolver, action.destination, name, report.text, check)
+                    "Metadata index saved and verified: ${r.bytes} bytes; ${report.shown} entries. Archive unchanged."
                 }
                 WriteKind.EXTRACT -> {
                     val zip = requireNotNull(action.archive)
@@ -496,6 +502,11 @@ internal fun FileWorkspacePage() {
             WorkspaceArchiveCard(zip, busy, left.current?.name, right.current?.name,
                 WorkspaceDocuments.canCreate(left.folderDetail), WorkspaceDocuments.canCreate(right.folderDetail),
                 onClose = { archive = null },
+                onReport = { report, side ->
+                    val dest = pane(side).current
+                    if (dest != null) pending = PendingWrite(WriteKind.INDEX, destination = dest, destinationSide = side,
+                        suggested = "archive-index.txt", report = report)
+                },
                 onExtract = { entry, side ->
                     val dest = pane(side).current
                     if (dest != null) pending = PendingWrite(WriteKind.EXTRACT, destination = dest, destinationSide = side,
@@ -556,6 +567,7 @@ private fun WorkspaceConfirmDialog(action: PendingWrite, onCancel: () -> Unit, o
         WriteKind.FOLDER -> "Create one new folder here; refuse an existing name."
         WriteKind.TEXT -> "Save the reviewed text as a new file here. The original document will not be modified."
         WriteKind.EXTRACT -> "Extract only this one checked archive entry. The original archive will not be modified. Unsafe paths, suspicious compression, duplicate entries and checksum failures are refused."
+        WriteKind.INDEX -> "Save a new plain-text metadata index for the reviewed archive snapshot only. Paths and sizes may be sensitive; no entry contents are exported. Archive remains unchanged; existing files are never overwritten."
     }
     AlertDialog(
         onDismissRequest = onCancel,
@@ -571,6 +583,11 @@ private fun WorkspaceConfirmDialog(action: PendingWrite, onCancel: () -> Unit, o
                     OutlinedTextField(name, { name = it.take(255) }, label = { Text("New name (no overwrite)") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth(), isError = !valid)
                     if (!valid) Text("Choose a plain nonempty name without path separators or reserved characters.", color = Nova.TextDim, fontSize = 11.sp)
+                }
+                action.report?.let { report ->
+                    Text("${report.shown} of ${report.indexed} indexed entries included${if (report.partial) " · filtered/partial" else ""}; ${report.text.toByteArray().size} bytes.", color = Nova.TextDim, fontSize = 12.sp)
+                    Text("Report preview (first 800 characters):", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text(report.text.take(800), color = Nova.Text, fontFamily = Nova.Mono, fontSize = 11.sp)
                 }
                 action.editor?.let { edit ->
                     val review = remember(edit) { WorkspaceTextReview.review(edit.original, edit.draft) }

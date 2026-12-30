@@ -14,6 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.core.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
@@ -181,6 +185,7 @@ internal fun WorkspaceEditorCard(editor: WorkspaceEditor, busy: Boolean, destina
 @Composable
 internal fun WorkspaceArchiveCard(archive: WorkspaceZipSelection, busy: Boolean, leftName: String?, rightName: String?,
                                   leftWritable: Boolean, rightWritable: Boolean, onClose: () -> Unit,
+                                  onReport: (ArchiveIndexReport, WorkspaceSide) -> Unit,
                                   onExtract: (ApkArchiveEntry, WorkspaceSide) -> Unit) {
     var query by remember(archive) { mutableStateOf("") }
     var limit by remember(archive, query) { mutableIntStateOf(15) }
@@ -207,6 +212,15 @@ internal fun WorkspaceArchiveCard(archive: WorkspaceZipSelection, busy: Boolean,
             (entry.uncompressedBytes ?: -1L) in 0L..WorkspaceArchives.MAX_EXTRACT_BYTES) {
             if (leftWritable && leftName != null) OutlineButton("Review extraction to Left · $leftName", Modifier.fillMaxWidth()) { onExtract(entry, WorkspaceSide.LEFT) }
             if (rightWritable && rightName != null) OutlineButton("Review extraction to Right · $rightName", Modifier.fillMaxWidth()) { onExtract(entry, WorkspaceSide.RIGHT) }
+        }
+        if (!busy && entries.isNotEmpty()) {
+            Text("Export the matching metadata snapshot as a new text report; max 500 entries and 60 KiB of index rows. Archive contents are not exported.", color = Nova.TextDim, fontSize = 11.sp)
+            if (leftWritable && leftName != null) OutlineButton("Review index report to Left", Modifier.fillMaxWidth()) {
+                onReport(WorkspaceArchives.indexReport(archive.snapshot, entries), WorkspaceSide.LEFT)
+            }
+            if (rightWritable && rightName != null) OutlineButton("Review index report to Right", Modifier.fillMaxWidth()) {
+                onReport(WorkspaceArchives.indexReport(archive.snapshot, entries), WorkspaceSide.RIGHT)
+            }
         }
         if (!busy) OutlineButton("Close archive", Modifier.fillMaxWidth(), onClick = onClose)
     }
@@ -303,6 +317,23 @@ internal fun WorkspaceHexCard(state: WorkspaceHexState, onClose: () -> Unit) {
     var page by remember(state) { mutableIntStateOf(0) }
     val totalPages = maxOf(1, (state.snapshot.bytes.size + WorkspaceReadOnly.HEX_PAGE_BYTES - 1) / WorkspaceReadOnly.HEX_PAGE_BYTES)
     val rows = remember(state, page) { WorkspaceReadOnly.hexPage(state.snapshot, page) }
+    var patternText by remember(state) { mutableStateOf("") }
+    var requested by remember(state) { mutableStateOf<String?>(null) }
+    var results by remember(state) { mutableStateOf<HexMatches?>(null) }
+    var finding by remember(state) { mutableStateOf(false) }
+    LaunchedEffect(state, requested) {
+        val bytes = requested?.let { WorkspaceReadOnly.pattern(it) }
+        if (bytes == null) { results = null; finding = false }
+        else {
+            finding = true
+            try {
+                results = withContext(Dispatchers.Default) {
+                    val job = currentCoroutineContext()
+                    WorkspaceReadOnly.findHex(state.snapshot, bytes) { job.ensureActive() }
+                }
+            } finally { finding = false }
+        }
+    }
     GlassCard {
         Text(state.name, color = Nova.Text, fontWeight = FontWeight.Bold)
         Text("${state.snapshot.bytes.size} bytes sampled · ${if (state.snapshot.truncated) "prefix only; document is larger" else "complete file"} · read-only.",
@@ -320,6 +351,25 @@ internal fun WorkspaceHexCard(state: WorkspaceHexState, onClose: () -> Unit) {
                     Text("%08X  %s  |%s|".format(row.offset, row.hex.padEnd(47), row.ascii), color = Nova.Text,
                         fontSize = 11.sp, fontFamily = Nova.Mono)
                 }
+            }
+        }
+        OutlinedTextField(patternText, { patternText = it.take(128); requested = null; results = null },
+            label = { Text("Exact hex bytes (e.g. 41 42)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Text("Only sampled bytes searched. Max 32-byte pattern; first 128 matching offsets shown. No regex or patching.", color = Nova.TextDim, fontSize = 11.sp)
+        if (finding) TextButton(onClick = { requested = null }) { Text("Cancel search") }
+        else TextButton(enabled = WorkspaceReadOnly.pattern(patternText) != null,
+            onClick = { if (requested != patternText) { results = null; requested = patternText } }) { Text("Find exact bytes") }
+        results?.let { found ->
+            Text("${found.total} exact matches in sampled bytes", color = Nova.Text, fontSize = 12.sp)
+            var offsetPage by remember(found) { mutableIntStateOf(0) }
+            val pages = maxOf(1, (found.offsets.size + 15) / 16)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(enabled = offsetPage > 0, onClick = { offsetPage-- }) { Text("Previous matches") }
+                Text("${offsetPage + 1}/$pages", color = Nova.Text, fontSize = 11.sp)
+                TextButton(enabled = offsetPage + 1 < pages, onClick = { offsetPage++ }) { Text("Next") }
+            }
+            found.offsets.drop(offsetPage * 16).take(16).forEach { offset ->
+                TextButton(onClick = { page = offset / WorkspaceReadOnly.HEX_PAGE_BYTES }) { Text("Go to 0x%08X".format(offset)) }
             }
         }
         OutlineButton("Close hex viewer", Modifier.fillMaxWidth(), onClick = onClose)
