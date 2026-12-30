@@ -1,0 +1,18 @@
+# 2.0 alpha feature acceptance checkpoint (combined alpha.6 candidate)
+
+The source-backed research registries contain **200 ideas; 100 selected** (50 Communities, 50 Tools). Figures below are ID-level code/acceptance mapping, not total UI capabilities, not 100 completed features and not on-device acceptance. A registry ID is counted once even when multiple implementations touch it. Baseline feature preservation is not counted as delivery. The exact alpha.5 checkpoint at `666b3345` passed both sandbox variants; combined alpha.6 at `e9f01a24` is queued and must pass independently before this becomes a tested candidate.
+
+## Selected Tools (T001–T050)
+- Core source implementation coverage: **21** — T002, T003, T005, T017, T018, T019, T020, T022, T023, T024, T031, T036, T038, T039, T041, T043, T046, T047, T048, T049, T050. T050 deliberately saves a reviewed new copy rather than overwriting the input. T039/T041/T043/T046/T048/T049/T050 depend on alpha.6 CI, not alpha.5.
+- Partial source coverage: **14** — T001, T004, T006, T010, T016, T021, T027, T029, T030, T033, T034, T035, T040, T042. T027/T029/T030 use actual Android public settings/launcher, not shortcut or hostname enumeration. T033 is verified original split-APK backup and readiness metadata, not restore/install eligibility. T042 single-file copy/move only (batch pending). 
+- Remaining selected Tools: **15** pending.
+- See [tool matrix](V20_TOOLS_IMPLEMENTATION_MATRIX.md), [managed apps](V20_MANAGED_APPS.md) for limitations, and T067 reserve selected package metadata JSON (not counted among selected 50).
+
+## Selected Communities (C01–C50)
+- Core source implementation coverage: **8** — C02 exact-evidence support buckets with Unknown; C07 contextual composer; C08 searchable numeric community selection; C09 local draft recovery/private index/account isolation; C10 signed-out/debug disclosure; C21/C22 editable optional-field templates; C30 local reversible hidden post IDs. These are not live backend acceptance or physical-device QA.
+- Partial or gated source coverage: **16** — C01 (348 observed ROM codenames, not a complete marketed phone census/live room set), C03/C04 (local version discovery; live seeds staged but undeployed), C05/C06 (brand/alias/OS support grouping, no complete verified regional/model-number data), C11 (local eligibility/failure handling, authenticated server untested), C12 (legacy admin RPC / private ordinary-user proposal only), C14/C15/C16 (navigation/about/density; UI accessibility not verified), C18 (allowlisted filter, direct tag tap in alpha.6; live backend behavior untested), C20 (editable optional model/build fields; no automatic device-ID collection), C28/C29 (offset/retry and fallback directory, no full private-post offline cache or swipe refresh), C35 (local prepared images/preview, no moderation scanner), C50 (support sources/dates, incomplete live sync diagnostics).
+- Remaining selected Communities: **26** pending or existing baseline only. Existing legacy join/vote/comment/admin, report and saved post functions are not claimed new or proven live here.
+- UUID topic seed and publication/media contracts are reviewed source artifacts only, not deployed. No new admin privileges, OAuth bypass or public post manufactured.
+
+## Combined count
+29 registry IDs have core source implementations, 30 have partial/gated source coverage, 41 remain pending or baseline only. Thus **59/100 selected IDs materially addressed in source**, not 59 fully accepted or 100 shipped. For exact verified artifact release and tests see [AI_HANDOFF](AI_HANDOFF.md). Actual Android device, storage provider, account/server/auth, UI/accessibility and production signer acceptance remain outstanding.
