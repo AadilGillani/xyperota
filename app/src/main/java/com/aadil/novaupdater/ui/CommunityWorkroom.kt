@@ -11,6 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +56,7 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
     var liveAllowed by remember(id, directory, user) { mutableStateOf(false) }
     LaunchedEffect(id, directory, user) { liveAllowed = UuidRoomPublisher.available(directory, id) }
     var loaded by rememberSaveable(id) { mutableStateOf(false) }
+    var autoStatus by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) {
         try {
             val prior = store.load(id)
@@ -62,6 +65,15 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { status = "Could not read the saved draft. You can create a new one." }
         finally { busy = false }
+    }
+    val snapshot = images.toList()
+    LaunchedEffect(id, title, body, snapshot, busy, loaded) {
+        if (!busy && loaded && (title.isNotBlank() || body.isNotBlank() || snapshot.isNotEmpty())) {
+            kotlinx.coroutines.delay(550)
+            try { store.save(id, RoomDraft(title, body, snapshot), roomName); autoStatus = "Saved privately on this device." }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { autoStatus = "Automatic draft save unavailable. Use Save private draft." }
+        }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { uris ->
         if (uris.isNotEmpty() && !busy) {
@@ -76,7 +88,7 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
                         if (jpeg == null || !RoomDraftCodec.valid(RoomDraft(images = listOf(jpeg)))) refused++
                         else images.add(jpeg)
                     }
-                    status = if (refused > 0) "Some images could not be prepared or exceeded the 2 MB draft limit." else "Images prepared locally. Save draft to keep them."
+                    status = if (refused > 0) "Some images could not be prepared or exceeded the 2 MB draft limit." else "Images prepared locally. Nothing uploaded."
                 } finally { busy = false }
             }
         }
@@ -130,7 +142,7 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
                 busy = true
                 scope.launch {
                     try {
-                        store.save(id, RoomDraft(title, body, images.toList()))
+                        store.save(id, RoomDraft(title, body, images.toList()), roomName)
                         status = "Draft saved on this device. Nothing was published."
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { status = "Could not save draft. Please try again." }
@@ -149,7 +161,7 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
                     scope.launch {
                         val draft = RoomDraft(title, body, images.toList())
                         try {
-                            store.save(id, draft)
+                            store.save(id, draft, roomName)
                             val post = UuidRoomPublisher.publish(directory, id, draft) { status = it }
                             // Receipt already confirmed. Cleanup failure must never invite another publish.
                             try { store.delete(id) } catch (_: Exception) { }
@@ -169,13 +181,14 @@ internal fun DirectoryDraftPage(id: String, roomName: String, cvm: CommunityView
                 OutlinedButton(enabled = !busy, onClick = { confirmClear = true }, modifier = Modifier.weight(1f)) { Text("Clear draft") }
             }
             status?.let { Text(it, color = Nova.TextDim, fontSize = 13.sp) }
+            autoStatus?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
             if (confirmClear) AlertDialog(
                 onDismissRequest = { confirmClear = false }, title = { Text("Delete this private draft?") },
                 text = { Text("This removes the draft text and saved pictures for this room from this app.") },
                 confirmButton = { TextButton(onClick = {
                     confirmClear = false; busy = true
                     scope.launch {
-                        try { store.delete(id); title = ""; body = ""; images.clear(); status = "Draft deleted." }
+                        try { store.delete(id); title = ""; body = ""; images.clear(); autoStatus = null; status = "Draft deleted." }
                         catch (e: CancellationException) { throw e }
                         catch (_: Exception) { status = "Could not delete the draft." }
                         finally { busy = false }
@@ -248,5 +261,77 @@ internal fun CreateGroupPage(sectionName: String, cvm: CommunityViewModel, nav: 
             }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Working…" else if (adminCreate) "Create live public topic" else "Save private proposal") }
             result?.let { Text(it, color = Nova.TextDim, fontSize = 13.sp) }
         }
+    }
+}
+
+@Composable
+internal fun DraftCenterPage(cvm: CommunityViewModel, nav: CNav) {
+    val context = LocalContext.current
+    val store = remember { RoomDraftStore(context) }
+    val scope = rememberCoroutineScope()
+    val profile by cvm.profile.collectAsState()
+    val directory by cvm.directory.collectAsState()
+    var drafts by remember { mutableStateOf<List<LocalDraftSummary>>(emptyList()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var reload by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    var deleting by remember { mutableStateOf<LocalDraftSummary?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val visible = nav.stack.lastOrNull() == CPage.Drafts
+    LaunchedEffect(visible, reload) {
+        if (visible) {
+            loading = true
+            error = null
+            try { drafts = store.list() }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { error = "Saved drafts could not be listed." }
+            finally { loading = false }
+        }
+    }
+    FullPage("Private drafts", { nav.back() }) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                GlassCard {
+                    Text("Your unsent work", color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                    Text("These drafts are stored only in this app's private device storage. They are never public unless a signed-in user explicitly publishes through a verified server path.", color = Nova.TextDim, fontSize = 13.sp)
+                    TextButton(onClick = { reload++ }, enabled = !loading) { Text("Refresh drafts") }
+                }
+                OutlinedTextField(query, { query = it.take(100) }, label = { Text("Search draft or community") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (loading) CircularProgressIndicator(Modifier.padding(10.dp))
+                error?.let { Text(it, color = Nova.Amber) }
+            }
+            val results = drafts.filter { it.title.contains(query, true) || it.roomName.contains(query, true) }
+            if (!loading && results.isEmpty()) item { Text("No matching saved drafts. Open a room and start a post.", color = Nova.TextDim) }
+            items(results, key = { it.roomId }) { draft ->
+                GlassCard {
+                    Text(draft.title.ifBlank { "Untitled draft" }, fontWeight = FontWeight.SemiBold, color = Nova.Text)
+                    Text(draft.roomName, color = Nova.Accent, fontSize = 13.sp)
+                    Text("${draft.imageCount} saved pictures · " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(draft.updatedAt)), color = Nova.TextDim, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            val parts = draft.roomId.split('/')
+                            val numeric = if (parts.size == 3 && parts[0] == "legacy" && profile?.id == parts[1] && directory == Directory.Standard)
+                                numericCommunityId(parts[2]) else null
+                            if (numeric != null) nav.open(CPage.Compose(numeric))
+                            else nav.open(CPage.DirectoryDraft(draft.roomId, draft.roomName))
+                        }) { Text("Open draft") }
+                        TextButton(onClick = { deleting = draft }) { Text("Delete") }
+                    }
+                }
+            }
+        }
+    }
+    deleting?.let { target ->
+        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete this private draft?") },
+            text = { Text(target.title.ifBlank { "Untitled draft" }) },
+            confirmButton = { TextButton(onClick = {
+                deleting = null
+                scope.launch {
+                    try { store.delete(target.roomId); reload++ }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { error = "Could not delete the draft." }
+                }
+            }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
     }
 }
