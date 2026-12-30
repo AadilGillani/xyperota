@@ -154,4 +154,86 @@ class XyperUpgradeTest {
         }
         assertNull(report("example.app", single(a), rotated).xyperUpgrade)
     }
+
+    private fun printed(value: String) = value.uppercase().chunked(2).joinToString(":")
+
+    @Test fun equivalentFingerprintFormatsMatchWithoutChangingDisplay() {
+        val old = single(a, printed(b))
+        assertEquals(listOf(printed(b)), old.currentSigners)
+        for (pkg in editions) {
+            val value = local(pkg, single(b), old)
+            assertEquals(SignerRelation.SAME, value.signerRelation)
+            assertEquals(XyperUpgrade.MATCH, value.xyperUpgrade)
+        }
+    }
+
+    @Test fun mixedFormatsPreserveRotationDirection() {
+        val old = single(printed(a), b)
+        for (pkg in editions) {
+            val former = local(pkg, single(a), old)
+            val forward = local(pkg, single(printed(b), c), old)
+            assertEquals(SignerRelation.FORMER, former.signerRelation)
+            assertEquals(SignerRelation.ROTATED, forward.signerRelation)
+            blocked(former, XyperUpgrade.CHANGED_SIGNER)
+            blocked(forward, XyperUpgrade.CHANGED_SIGNER)
+        }
+    }
+
+    @Test fun duplicatesAfterFormattingAreNotNewSigners() {
+        val lineage = single(a, b, printed(a))
+        val pair = InspectorLogic.signingEvidence(true, listOf(b, printed(b)))
+        for (pkg in editions) for (bad in listOf(lineage, pair)) {
+            assertTrue(bad.unknown)
+            blocked(local(pkg, bad, bad), XyperUpgrade.UNKNOWN_SIGNER)
+        }
+    }
+
+    @Test fun matchingBrokenFingerprintsAreNotEvidence() {
+        for (v in listOf("invalid", b.take(62), b + "00", " " + b, printed(b).replaceFirst(":", "-"))) {
+            for (pkg in editions) {
+                blocked(local(pkg, single(v), single(v)), XyperUpgrade.UNKNOWN_SIGNER)
+                blocked(local(pkg, single(v, b), single(b)), XyperUpgrade.UNKNOWN_SIGNER)
+            }
+        }
+    }
+
+    @Test fun contradictoryReportsCannotPassReferenceOrUpdateChecks() {
+        val db = editions.associateWith { SignerReference.Record(setOf(b), "synthetic") }
+        val invalid = listOf(
+            rotated.copy(rotationHistory = listOf(a)),
+            rotated.copy(rotationHistory = emptyList()),
+            rotated.copy(rotationHistory = listOf(b, a, printed(b))),
+            rotated.copy(currentSigners = listOf(b, b)),
+            rotated.copy(multipleSigners = true, currentSigners = listOf(a, b)),
+            rotated.copy(unknown = true),
+        )
+        for (pkg in editions) for (report in invalid) {
+            assertEquals(SignerReference.Result.MISSING, SignerReference.compare(pkg, report, db))
+            blocked(local(pkg, report, rotated), XyperUpgrade.UNKNOWN_SIGNER)
+            blocked(local(pkg, rotated, report), XyperUpgrade.UNKNOWN_SIGNER)
+        }
+    }
+
+    @Test fun mixedFormatsDoNotHideAPartialSetOrTestKey() {
+        val key = SignerReference.TEST_CERT
+        val pair = InspectorLogic.signingEvidence(true, listOf(printed(key), printed(a)))
+        val reverse = InspectorLogic.signingEvidence(true, listOf(a, key))
+        for (pkg in editions) {
+            val matched = local(pkg, pair, reverse)
+            assertEquals(SignerRelation.SAME, matched.signerRelation)
+            assertTrue(matched.publicTestSigner)
+            assertEquals(ApkCheck.Prompt.CHECK_SIGNERS, matched.prompt)
+            val partial = local(pkg, pair, single(a))
+            assertEquals(SignerRelation.PARTIAL, partial.signerRelation)
+            blocked(partial, XyperUpgrade.CHANGED_SIGNER)
+        }
+    }
+
+    @Test fun laterMutationOfInputCannotChangeHistory() {
+        val data = mutableListOf(a, b)
+        val report = InspectorLogic.signingEvidence(false, data)
+        data.clear()
+        assertEquals(listOf(a, b), report.rotationHistory)
+        assertEquals(SignerRelation.FORMER, InspectorLogic.signerRelation(single(a), report))
+    }
 }

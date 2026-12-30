@@ -42,7 +42,7 @@ data class CertificateReport(
     val currentSigners: List<String>,
     val rotationHistory: List<String>,
     val multipleSigners: Boolean,
-    /** True when Android gave us no signing evidence at all; the UI must say "unknown". */
+    /** Missing or inconsistent evidence must be shown as unknown. */
     val unknown: Boolean,
 )
 
@@ -147,15 +147,15 @@ object InspectorLogic {
      * Never treat an old certificate as a second current signer.
      */
     fun signingEvidence(multiple: Boolean, digests: List<String>?): CertificateReport {
-        val evidence = digests.orEmpty()
-        val invalid = evidence.isEmpty() || evidence.any { it.isBlank() } ||
-            evidence.distinct().size != evidence.size || (multiple && evidence.size < 2)
-        if (invalid) return CertificateReport(emptyList(), emptyList(), multiple, unknown = true)
-        return if (multiple) {
+        val evidence = digests.orEmpty().toList()
+        val missing = CertificateReport(emptyList(), emptyList(), multiple, unknown = true)
+        if (evidence.isEmpty()) return missing
+        val report = if (multiple) {
             CertificateReport(evidence, emptyList(), multipleSigners = true, unknown = false)
         } else {
             CertificateReport(listOf(evidence.last()), evidence, multipleSigners = false, unknown = false)
         }
+        return if (SignerReference.validated(report) == null) missing else report
     }
 
     /** Certificate metadata is informational. Android decides whether an update is allowed. */
@@ -163,20 +163,20 @@ object InspectorLogic {
         signerRelation(inspected, installed).message
 
     fun signerRelation(inspected: CertificateReport, installed: CertificateReport?): SignerRelation {
-        val current = inspected.currentSigners.toSet()
-        val existing = installed?.currentSigners.orEmpty().toSet()
+        val file = SignerReference.validated(inspected) ?: return SignerRelation.UNKNOWN
+        val device = installed?.let(SignerReference::validated) ?: return SignerRelation.UNKNOWN
+        val current = file.currentSigners.toSet()
+        val existing = device.currentSigners.toSet()
         return when {
-            inspected.unknown || installed?.unknown != false || current.isEmpty() || existing.isEmpty() ->
-                SignerRelation.UNKNOWN
             current == existing ->
                 SignerRelation.SAME
             current.any { it in existing } ->
                 SignerRelation.PARTIAL
-            !inspected.multipleSigners && !installed.multipleSigners &&
-                current.singleOrNull() in installed.rotationHistory.dropLast(1) ->
+            !file.multipleSigners && !device.multipleSigners &&
+                current.singleOrNull() in device.rotationHistory.dropLast(1) ->
                 SignerRelation.FORMER
-            !inspected.multipleSigners && !installed.multipleSigners &&
-                existing.singleOrNull() in inspected.rotationHistory.dropLast(1) ->
+            !file.multipleSigners && !device.multipleSigners &&
+                existing.singleOrNull() in file.rotationHistory.dropLast(1) ->
                 SignerRelation.ROTATED
             else ->
                 SignerRelation.DIFFERENT

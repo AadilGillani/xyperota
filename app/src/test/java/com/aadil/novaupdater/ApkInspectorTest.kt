@@ -66,20 +66,23 @@ class ApkInspectorTest {
         assertNull(InspectorLogic.explainPermission("android.permission.VIBRATE"))
     }
 
+    private val certA = "aa".repeat(32)
+    private val certB = "bb".repeat(32)
+    private val certC = "cc".repeat(32)
     private fun lineage(vararg digests: String) = InspectorLogic.signingEvidence(false, digests.toList())
     private fun concurrent(vararg digests: String) = InspectorLogic.signingEvidence(true, digests.toList())
 
     @Test
     fun currentSignerMatchesAfterRotation() {
-        val installed = lineage("A", "B")
-        assertEquals(listOf("B"), installed.currentSigners)
-        assertEquals(listOf("A", "B"), installed.rotationHistory)
-        assertTrue(InspectorLogic.compareSigners(lineage("B"), installed).startsWith("Same signer"))
+        val installed = lineage(certA, certB)
+        assertEquals(listOf(certB), installed.currentSigners)
+        assertEquals(listOf(certA, certB), installed.rotationHistory)
+        assertTrue(InspectorLogic.compareSigners(lineage(certB), installed).startsWith("Same signer"))
     }
 
     @Test
     fun formerSignerAloneIsNotACurrentMatch() {
-        val result = InspectorLogic.compareSigners(lineage("A"), lineage("A", "B"))
+        val result = InspectorLogic.compareSigners(lineage(certA), lineage(certA, certB))
         assertTrue(result.startsWith("Different signer"))
         assertTrue(result.contains("former signer"))
         assertFalse(result.contains("would refuse"))
@@ -87,7 +90,7 @@ class ApkInspectorTest {
 
     @Test
     fun rotatedArchiveDoesNotPredictInstallOutcome() {
-        val result = InspectorLogic.compareSigners(lineage("A", "B"), lineage("A"))
+        val result = InspectorLogic.compareSigners(lineage(certA, certB), lineage(certA))
         assertTrue(result.startsWith("Different signer"))
         assertTrue(result.contains("rotation history"))
         assertFalse(result.contains("would refuse"))
@@ -95,13 +98,13 @@ class ApkInspectorTest {
 
     @Test
     fun independentLineagesCanHaveTheSameCurrentKey() {
-        val result = InspectorLogic.compareSigners(lineage("A", "B", "C"), lineage("C"))
+        val result = InspectorLogic.compareSigners(lineage(certA, certB, certC), lineage(certC))
         assertTrue(result.startsWith("Same signer"))
     }
 
     @Test
     fun sharedAncestorDoesNotImplyThatOneSignerReplacedTheOther() {
-        val result = InspectorLogic.compareSigners(lineage("A", "B"), lineage("A", "C"))
+        val result = InspectorLogic.compareSigners(lineage(certA, certB), lineage(certA, certC))
         assertTrue(result.startsWith("Different signer"))
         assertFalse(result.contains("former signer"))
         assertFalse(result.contains("rotation history"))
@@ -109,14 +112,14 @@ class ApkInspectorTest {
 
     @Test
     fun repeatedCertificateInLineageCannotEstablishACurrentMatch() {
-        val broken = lineage("A", "B", "A")
+        val broken = lineage(certA, certB, certA)
         assertTrue(broken.unknown)
-        assertTrue(InspectorLogic.compareSigners(broken, lineage("A")).startsWith("Unknown"))
+        assertTrue(InspectorLogic.compareSigners(broken, lineage(certA)).startsWith("Unknown"))
     }
 
     @Test
     fun oneMemberOfASimultaneousSetDoesNotImplyRotation() {
-        val result = InspectorLogic.compareSigners(concurrent("A", "B"), lineage("A", "C"))
+        val result = InspectorLogic.compareSigners(concurrent(certA, certB), lineage(certA, certC))
         assertTrue(result.startsWith("Different signer"))
         assertFalse(result.contains("former signer"))
     }
@@ -144,43 +147,43 @@ class ApkInspectorTest {
             totalBytes = 0,
             permissionRisks = emptyList(),
             trackerMatches = emptyList(),
-            certificates = lineage("B"),
+            certificates = lineage(certB),
             picked = null,
             trackerSummary = "",
         )
         assertNull(report.signerComparison)
         val file = PickedApkEvidence("ab".repeat(32), null)
         assertTrue(report.copy(picked = file).signerComparison.orEmpty().startsWith("Unknown"))
-        val baseline = InstalledApkBaseline(null, 16, lineage("A", "B"))
+        val baseline = InstalledApkBaseline(null, 16, lineage(certA, certB))
         val visible = report.copy(picked = file.copy(installed = baseline))
         assertTrue(visible.signerComparison.orEmpty().startsWith("Same signer"))
     }
 
     @Test
     fun multipleSignersAreComparedAsASet() {
-        val installed = concurrent("A", "B")
+        val installed = concurrent(certA, certB)
         assertTrue(installed.rotationHistory.isEmpty())
-        assertTrue(InspectorLogic.compareSigners(concurrent("B", "A"), installed).startsWith("Same signer"))
+        assertTrue(InspectorLogic.compareSigners(concurrent(certB, certA), installed).startsWith("Same signer"))
     }
 
     @Test
     fun partialOverlapIsNotAnExactMatch() {
-        val result = InspectorLogic.compareSigners(concurrent("A", "B"), concurrent("A", "C"))
+        val result = InspectorLogic.compareSigners(concurrent(certA, certB), concurrent(certA, certC))
         assertTrue(result.startsWith("Shares a signer"))
     }
 
     @Test
     fun unrelatedSignersDiffer() {
-        assertTrue(InspectorLogic.compareSigners(lineage("A"), lineage("B")).startsWith("Different signer"))
+        assertTrue(InspectorLogic.compareSigners(lineage(certA), lineage(certB)).startsWith("Different signer"))
     }
 
     @Test
     fun missingOrIncompleteEvidenceCannotEstablishAMatch() {
-        val known = lineage("A")
+        val known = lineage(certA)
         assertTrue(InspectorLogic.compareSigners(known, null).startsWith("Unknown"))
         val incomplete = listOf(
-            InspectorLogic.signingEvidence(false, null), lineage(), lineage("A", ""),
-            concurrent(), concurrent("A"), concurrent("A", "A"), concurrent("A", " "),
+            InspectorLogic.signingEvidence(false, null), lineage(), lineage(certA, ""),
+            concurrent(), concurrent(certA), concurrent(certA, certA), concurrent(certA, " "),
         )
         for (report in incomplete) {
             assertTrue(report.unknown)

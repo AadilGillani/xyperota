@@ -12,7 +12,8 @@
       "qa/v15-sdk-parity": false,
       "qa/v15-stitch-and-variants": false,
       "qa/v15-membership-insert": false,
-      "qa/v15-usable-install-check": false
+      "qa/v15-usable-install-check": false,
+      "qa/v15-signer-evidence": false
     }
   }
 }
