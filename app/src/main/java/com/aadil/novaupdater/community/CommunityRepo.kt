@@ -15,6 +15,12 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
 
+/** Only known plain-text tags can enter a PostgREST filter. */
+internal fun flairFilter(value: String?): String? {
+    require(value == null || value in FLAIRS) { "Unknown post flair" }
+    return value
+}
+
 enum class Sort(val label: String) { HOT("Hot"), NEW("New"), TOP_WEEK("Top week"), TOP_ALL("Top all time") }
 
 /** Where a list of posts comes from. */
@@ -190,8 +196,9 @@ object CommunityRepo {
 
     // ----- Posts -----
 
-    suspend fun posts(feed: Feed, sort: Sort, offset: Int = 0, joined: Collection<Long> = emptyList()): List<Post> {
+    suspend fun posts(feed: Feed, sort: Sort, offset: Int = 0, joined: Collection<Long> = emptyList(), flair: String? = null): List<Post> {
         val q = StringBuilder("select=$FEED_SELECT&limit=$PAGE&offset=$offset")
+        flairFilter(flair)?.let { q.append("&flair=eq.${Supa.enc(it)}") }
         when (feed) {
             Feed.Home -> {
                 if (joined.isEmpty()) return emptyList()
