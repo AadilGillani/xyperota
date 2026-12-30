@@ -54,6 +54,24 @@ class CommunityCatalogTest {
         assertEquals(201, data.length())
         assertEquals(201, data.getJSONObject(200).getInt("id"))
     }
+    @Test fun observedRomCodenamesAndHistoricalHoldersRemainDistinct() {
+        val entries = CommunityDeviceRegistry.entries
+        assertEquals(348, entries.size)
+        assertEquals(entries.size, entries.map { it.code }.toSet().size)
+        assertEquals(48, entries.count { it.ambiguous })
+        assertTrue(entries.map { it.code }.containsAll(listOf("gemini", "prague", "rothko", "corot")))
+        assertTrue(CommunityCatalog.curated.mapNotNull { it.codename }.containsAll(entries.map { it.code }))
+        val ambiguous = CommunityDeviceRegistry.groups.first { it.name.contains("model unverified") }
+        assertEquals(SupportState.UNKNOWN, CommunityCatalog.support(ambiguous, now).state)
+    }
+    @Test fun registeredAliasesAreSearchableWithoutInferringSupport() {
+        val group = CommunityCatalog.curated.first { it.codename == "rothko" }
+        assertTrue(group.matches("Redmi K70 Ultra"))
+        assertTrue(group.matches("Xiaomi 14T Pro"))
+        assertTrue(CommunityCatalog.brandMatches(group, "Redmi"))
+        assertFalse(CommunityCatalog.brandMatches(group, "POCO"))
+        assertEquals(SupportState.UNKNOWN, CommunityCatalog.support(group.copy(name="Xiaomi 14T Pro / Redmi K70 Ultra"), now).state)
+    }
     @Test fun proposalNamespacesReserved() {
         assertTrue(CommunityCatalog.validateProposal("camera-talk", "Camera talk", "A topic"))
         for (slug in listOf("android-17", "hyperos-4", "device-mi8", "miui-legacy", "bad/name", "hyperos"))
