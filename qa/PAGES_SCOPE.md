@@ -9,3 +9,13 @@ I matched the ZIP digest of [Pages run 52614756148](https://github.com/AadilGill
 - Synthetic checks accepted the exact path list and rejected a missing privacy page and added files from tools, QA or Android. Review changes to the baseline by hand. Do not replace it automatically from a new artifact.
 
 No Jekyll build was run locally. The projection checks names only. Require an actual generated site check before publication. Tracker access policy and hosting changes require separate review.
+
+## Check page destinations before deployment
+
+31 December 2026 PKT. Run `python3 -B qa/pages_routes.py pages.zip` on a generated artifact or add `--project-exclusions` for a projection. Run `python3 -B -m unittest discover -s qa` for the synthetic controls. The inventory must match the reviewed paths before parsing. The tool reads only approved HTML and the phone, ROM and codename JSON files. It never executes scripts or follows a URL.
+
+On the projection for the same run, 102 HTML pages contained 1,507 local references including same-page fragments and refresh targets. The paths resolve under the modeled routing rules. The fragment counts are 41 unique-on-page static destinations, 57 catalogue lookups, 40 decoder inputs and 93 ROM links. The decoder check covers the input pattern only.
+
+Of the 93 ROM links, 85 have one or more release rows. Eight phone pages link to recognized device codes with no release rows in this snapshot. These are goya, miro, amethyst, emerald, zorn, degas, dada and rothko. The ROM page includes an explicit empty state. Preserve that message until matching releases and their sources are verified. Do not substitute another device's firmware.
+
+This check cannot validate HTTP responses, dynamic interactions, firmware authenticity or deployment. Recheck the classifier if the site's routing code changes.
