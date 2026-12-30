@@ -47,6 +47,9 @@ def main():
         for number, (label, root, expected) in enumerate(variants(), 1):
             package = root.get("package")
             full = package == phone.PACKAGES["FULL"]
+            # The XML-only unit fixtures omit class names. AAPT2 requires a name per provider.
+            for index, provider in enumerate(root.findall("application/provider")):
+                provider.set(pair.ANDROID + "name", f"{package}.FixtureProvider{index}")
             # Compile the same manifest that the paired XML check examines.
             try:
                 pair.check_edition(root, full, False)
