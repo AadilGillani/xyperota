@@ -47,7 +47,7 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
                     Text(room.name, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(room.codename ?: room.slug, fontFamily = Nova.Mono, color = Color.White.copy(alpha = 0.85f))
                     Spacer(Modifier.height(8.dp))
-                    Text(if (isLocal) "Catalog preview · no confirmed server room" else "Server room · read-only compatibility",
+                    Text(if (isLocal) "Catalog preview · no confirmed server room" else "Server room · publishing capability checked in composer",
                         color = Color.White, fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(10.dp))
@@ -64,9 +64,9 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
                     }
                 }
                 Button(onClick = { nav.open(CPage.DirectoryDraft(id, room.name)) }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(6.dp)); Text("New post · private draft")
+                    Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(6.dp)); Text(if (isLocal) "New post · private draft" else "New post")
                 }
-                Text("The current server contract has no verified public posting path for this room. Drafts are saved locally, not published.", color = Nova.TextDim, fontSize = 12.sp)
+                Text("The composer checks your account and the room’s publishing capability. Without a confirmed write path, drafts remain local.", color = Nova.TextDim, fontSize = 12.sp)
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
