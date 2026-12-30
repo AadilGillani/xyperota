@@ -233,20 +233,22 @@ object CommunityRepo {
         build: String?,
         rating: Int?,
         images: List<Uri>,
+        preparedImages: List<ByteArray> = emptyList(),
         onProgress: (String) -> Unit = {},
     ): Long {
         val s = Supa.session ?: throw Supa.ApiError(401, "Please sign in first")
         require(communityId > 0 && kind in setOf("post", "question", "update_review"))
         require(title.trim().length in 3..300 && body.trim().length <= 10000)
         require(flair == null || flair in FLAIRS)
-        require(build.orEmpty().length <= 60 && images.size <= 4)
+        require(build.orEmpty().length <= 60 && images.size + preparedImages.size <= 4)
+        require(RoomDraftCodec.valid(RoomDraft(images = preparedImages))) { "Invalid prepared draft image" }
         require(kind != "update_review" || (rating != null && rating in 1..5))
         val current = myProfile()
         require(current != null && current.id == s.userId && current.acceptedRules) { "Sign in and accept the community rules first" }
         fun sameAccount() = check(Supa.session?.userId == s.userId) { "Your account changed. Please reopen the composer." }
         sameAccount()
         // Validate and resize all selected attachments before any upload; no partially prepared image set.
-        val prepared = images.mapIndexed { i, uri ->
+        val prepared = preparedImages + images.mapIndexed { i, uri ->
             onProgress("Preparing picture ${i + 1} of ${images.size}")
             prepareImage(context, uri).also { require(it.size in 1..4_500_000) { "A prepared image is too large." } }
         }
