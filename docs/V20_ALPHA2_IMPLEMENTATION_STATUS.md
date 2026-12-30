@@ -1,11 +1,11 @@
-# XyperOTA 2.0 alpha.2 — implementation versus researched candidates
+# XyperOTA 2.0 alpha.3 — implementation versus researched candidates
 
 Inputs: [100 Communities candidates](communities-v2-100-feature-research.md) (C01–C100, top 50 selected), [100 Tools candidates](V20_TOOLS_RESEARCH_100.md) (T001–T100, top 50 selected). **200 researched; 100 prioritized, not 100 delivered.** This alpha integrates reviewed code from the isolated tools branch through `f780072`, not the proprietary source/UI of Reddit, Mi Community, App Manager, MT Manager or MemeOS. Details: [tools diagnostics](V20_TOOLS_DIAGNOSTICS.md).
 
 | Registry | Alpha implementation status (CI required) |
 | --- | --- |
-| C01–C06 | Partial curated browse: 60+ local groups plus up to 2,000 real server rows, deduplicated without inventing server IDs; supported/EOL/unknown exact official evidence; Android 8–17, HyperOS 1–4, MIUI legacy and topics. No promise of complete marketed-model list or regional eligibility. |
-| C07–C12 | Contextual post button, searchable legacy composer, private text+four-image drafts, local-only debug disclosures, account/rules preflight, retry, and section proposal screen. Existing numeric admin RPC can create live custom topics. UUID publication is capability-gated by reviewed contract, not deployed; no fictional server post. |
+| C01–C06 | Expanded directory with 348 unique observed ROM codenames from the bundled 2026-12-26 catalog (200 exact single names, 100 alias sets, 48 ambiguous codename-only entries) plus featured groups and up to 2,000 real server rows. Alias/brand search; deduplication keeps distinct hardware/server IDs; supported/EOL/unknown exact official evidence; Android 8–17, HyperOS 1–4, MIUI legacy and topics. No promise of complete marketed-model list or regional eligibility. |
+| C07–C12 | Contextual post button, searchable legacy composer, private text+four-image drafts, local-only debug disclosures, account/rules preflight, retry, and section proposal screen. Existing numeric admin RPC can create live custom topics. UUID text/photo publication and media-read compatibility are capability-gated by reviewed contract, not deployed; no fictional server post. |
 | C14–C16 | Existing feed navigation preserved; original catalog/room cards, compact/comfortable density, local bookmarks and description. |
 | C18, C20–C22, C28–C29, C50 | Existing flair/build context preserved, clear device/build field, bug/update templates, bounded directory pagination, retry and local suggested topic/catalog fallback with official support source/date. No cache of private server posts. |
 | Remaining C IDs | Backlog, not delivered. Existing legacy votes/comments/join/report/moderation/image features are not counted as new work and not verified against deployed UUID backend. |
