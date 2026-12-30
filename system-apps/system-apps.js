@@ -5,7 +5,43 @@
    build shows only under its own region. Unknown/no region shows under All only.
    Icons: icons/<package>.png next to these pages, letter tile shows if missing. */
 const SA=(()=>{let cache=null;
-async function load(){if(cache)return cache;const r=await fetch("../data/system-apps.json");if(!r.ok)throw new Error("Catalogue unavailable");cache=await r.json();return cache}
+function validCatalogue(data){
+  // Cache only records that all three screens can render. Download checks stay separate.
+  const text = value => typeof value==="string" && value.trim().length>0;
+  return Array.isArray(data?.apps) && data.apps.length>0 && data.apps.every(app=>
+    text(app?.name) && text(app.package) && Array.isArray(app.versions) &&
+    app.versions.every(v=>text(v?.version) && (v.changelog==null || Array.isArray(v.changelog))));
+}
+
+async function loadFor(render,target){
+  if(cache)return cache;
+  try{
+    const options = typeof globalThis.AbortSignal?.timeout==="function"
+      ? {signal:AbortSignal.timeout(15000)} : {};
+    const response=await fetch("../data/system-apps.json",{cache:"no-cache",...options});
+    if(!response.ok)throw new Error("Catalogue unavailable");
+    const data=await response.json();
+    if(!validCatalogue(data))throw new Error("Invalid catalogue");
+    cache=data;
+    return data;
+  }catch{
+    cache=null;
+    const listPage=render===list;
+    if(!listPage)document.title="Catalogue unavailable — XyperOTA";
+    const back=listPage?"":'<p><a href="index.html">Back to system apps</a></p>';
+    target.innerHTML='<div role="alert"><h2>Catalogue unavailable</h2>'+
+      '<p>We could not load system apps. Check your connection and try again.</p>'+
+      '<button class="btn" id="sa-retry" type="button">Try again</button>'+back+'</div>';
+    const retry=document.getElementById("sa-retry");
+    if(retry)retry.onclick=async()=>{
+      if(retry.disabled)return;
+      retry.disabled=true;
+      retry.textContent="Retrying…";
+      await render();
+    };
+    return null;
+  }
+}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const REGIONS=[["all","All"],["global","Global"],["china","China"]];
 const normRegion=r=>REGIONS.some(([k])=>k===r)?r:"all";
@@ -21,7 +57,10 @@ const segHTML=current=>`<div class="seg" role="group" aria-label="Filter by regi
 function wireSeg(root,onPick){root.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{
 root.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));onPick(b.dataset.region)}))}
 function card(a,filter){const v=latest(a,filter);return `<a class="sa-card" href="${appUrl(a,filter)}"><div class="sa-head">${icon(a)}<div><h3>${esc(a.name)}</h3><div class="sa-pkg">${esc(a.package)}</div></div></div><p>${esc(a.description||"")}</p><div class="sa-meta"><span class="pill">${esc(a.category||"System")}</span>${v?`<span class="pill new">Latest ${esc(v.version)}</span><span class="pill">${esc(v.region||"")}</span>${v.size_mb?`<span class="pill">${esc(v.size_mb)} MB</span>`:""}`:`<span class="pill">Tracking — first version pending feed</span>`}</div></a>`}
-async function list(){const d=await load(),grid=document.getElementById("grid"),q=document.getElementById("q"),cat=document.getElementById("cat"),sort=document.getElementById("sort"),count=document.getElementById("count"),seg=document.getElementById("region-seg");
+async function list(){
+const grid=document.getElementById("grid"),d=await loadFor(list,grid);
+if(!d)return;
+const q=document.getElementById("q"),cat=document.getElementById("cat"),sort=document.getElementById("sort"),count=document.getElementById("count"),seg=document.getElementById("region-seg");
 let filter=normRegion(new URLSearchParams(location.search).get("region"));
 [...new Set(d.apps.map(a=>a.category))].sort().forEach(c=>cat.insertAdjacentHTML("beforeend",`<option>${esc(c)}</option>`));
 document.getElementById("updated").textContent=d.updated;
@@ -50,10 +89,13 @@ function downloadBtn(a,v){
   return `<a class="btn" href="${esc(v.download_url)}" download rel="noopener">⬇ Download APK${v.size_mb?` (${esc(v.size_mb)} MB)`:""}</a>`;
 }
 function installGuide(){return `<h2>How to install</h2><ol class="steps"><li>Download the APK on your Xiaomi / Redmi / POCO phone.</li><li>Open the file and allow “Install via browser/files” if HyperOS asks.</li><li>Tap <b>Update</b>. If it says the version is older or signatures differ, do not force it — pick the version for your region.</li><li>Restart the phone if the app asks, then check Settings → Apps for the new version.</li></ol><p class="note">System app APKs only. Installing a China-region build on a Global phone (or the reverse) can break features — match the region shown on the version page. XyperOTA never modifies APKs.</p>`}
-async function appPage(){const d=await load(),params=new URLSearchParams(location.search),pkg=params.get("package"),el=document.getElementById("app");
+async function appPage(){
+const el=document.getElementById("app"),d=await loadFor(appPage,el);
+if(!d)return;
+const params=new URLSearchParams(location.search),pkg=params.get("package");
 const matches=d.apps.filter(x=>x?.package===pkg);
 const a=params.getAll("package").length===1 && matches.length===1 && Array.isArray(matches[0].versions)?matches[0]:null;
-if(!a){el.innerHTML="<h1>App not found</h1><p><a href='index.html'>Back to system apps</a></p>";return}
+if(!a){document.title="App not found — XyperOTA";el.innerHTML="<h1>App not found</h1><p><a href='index.html'>Back to system apps</a></p>";return}
 document.title=a.name+" APK updates — XyperOTA";
 let filter=normRegion(params.get("region"));
 el.innerHTML=`<div class="sa-head">${icon(a)}<div><h1>${esc(a.name)}</h1><div class="sa-pkg">${esc(a.package)} · ${esc(a.category)}</div></div></div><p class="lead">${esc(a.description||"")}</p><div id="sa-latest"></div><h2>All versions</h2><div class="tools" id="sa-seg">${segHTML(filter)}</div><div id="sa-versions"></div><div id="sa-guide"></div>`;
@@ -75,16 +117,8 @@ function missing(){
 }
 const packages=p.getAll("package"),versions=p.getAll("version");
 if(packages.length!==1||versions.length!==1||!packages[0].trim()||!versions[0].trim())return missing();
-let d;
-try{
-  d=await load();
-  if(!Array.isArray(d?.apps))throw new Error("Missing catalogue");
-}catch{
-  cache=null;
-  document.title="Catalogue unavailable — XyperOTA";
-  el.innerHTML="<h1>Catalogue unavailable</h1><p>Try again later.</p>"+back;
-  return;
-}
+const d=await loadFor(versionPage,el);
+if(!d)return;
 // A URL selects a record. It cannot supply evidence for a new package or version.
 const apps=d.apps.filter(item=>item?.package===packages[0]);
 if(apps.length!==1||!Array.isArray(apps[0].versions))return missing();

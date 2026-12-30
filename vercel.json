@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "review/catalog-file-evidence": false,
-      "review/catalog-metadata-parity": false
+      "review/catalog-metadata-parity": false,
+      "review/catalog-read-recovery": false
     }
   }
 }
