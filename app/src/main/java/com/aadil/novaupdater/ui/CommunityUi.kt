@@ -103,6 +103,7 @@ sealed class CPage {
     data object SignIn : CPage()
     data object Inbox : CPage()
     data object Directory : CPage()
+    data object Drafts : CPage()
     data object Search : CPage()
     data object MyAccount : CPage()
     data object ModTools : CPage()
@@ -251,8 +252,9 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
                     Spacer(Modifier.width(8.dp))
                     SortMenu(sort) { sort = it }
                 }
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallChip("All communities", Icons.Rounded.Groups) { nav.open(CPage.Directory) }
+                    SmallChip("Private drafts", Icons.Rounded.BookmarkBorder) { nav.open(CPage.Drafts) }
                     if (profile?.isAdmin == true || members.values.any { it.isMod }) {
                         SmallChip("Mod tools", Icons.Rounded.Shield) { nav.open(CPage.ModTools) }
                     }
@@ -585,6 +587,7 @@ private fun CommunityPageHost(page: CPage, cvm: CommunityViewModel, nav: CNav) {
         CPage.SignIn -> SignInPage(cvm, nav)
         CPage.Inbox -> InboxPage(cvm, nav)
         CPage.Directory -> DirectoryPage(cvm, nav)
+        CPage.Drafts -> DraftCenterPage(cvm, nav)
         CPage.Search -> SearchPage(cvm, nav)
         CPage.MyAccount -> AccountPage(cvm, nav)
         CPage.ModTools -> ModToolsPage(cvm, nav)
