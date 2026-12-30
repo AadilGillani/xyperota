@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -16,6 +17,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -74,7 +76,7 @@ val NovaDarkPalette = NovaPalette(
     card = Color(0xFF141C31), cardHigh = Color(0xFF1B2542), stroke = Color(0xFF26335A),
     accent = Color(0xFF4F8CFF), accent2 = Color(0xFF8B5CFF), cyan = Color(0xFF3FE0F5),
     green = Color(0xFF2ED47A), amber = Color(0xFFFFB648), red = Color(0xFFFF5C6C),
-    text = Color(0xFFF2F5FF), textDim = Color(0xFF9AA6C4), textFaint = Color(0xFF66729A),
+    text = Color(0xFFF2F5FF), textDim = Color(0xFFB0BCD5), textFaint = Color(0xFF9FAFD0),
     hero = listOf(Color(0xFF1D2B57), Color(0xFF16204A), Color(0xFF2A1F5C)),
 )
 
@@ -89,7 +91,7 @@ val NovaLightPalette = NovaPalette(
     card = Color.White, cardHigh = Color(0xFFEDF0F7), stroke = Color(0xFFDCE1EE),
     accent = Color(0xFF3A6FF0), accent2 = Color(0xFF7B4DF2), cyan = Color(0xFF0098C7),
     green = Color(0xFF16A35A), amber = Color(0xFFD98700), red = Color(0xFFE5374A),
-    text = Color(0xFF10172B), textDim = Color(0xFF5B6684), textFaint = Color(0xFF8D97B3),
+    text = Color(0xFF10172B), textDim = Color(0xFF5B6684), textFaint = Color(0xFF67718C),
     hero = listOf(Color(0xFFE3EAFF), Color(0xFFF1F3FC), Color(0xFFEDE5FF)),
     light = true,
 )
@@ -100,7 +102,7 @@ val HyperLightPalette = NovaPalette(
     card = Color.White, cardHigh = Color(0xFFF0F0F0), stroke = Color(0xFFE8E8E8),
     accent = Color(0xFF3482FF), accent2 = Color(0xFF3482FF), cyan = Color(0xFF14A9E0),
     green = Color(0xFF1DB26B), amber = Color(0xFFFF8A00), red = Color(0xFFF2443A),
-    text = Color(0xFF1A1A1A), textDim = Color(0xFF8C8C8C), textFaint = Color(0xFFB0B0B0),
+    text = Color(0xFF1A1A1A), textDim = Color(0xFF5E5E5E), textFaint = Color(0xFF666666),
     hero = listOf(Color.White, Color.White, Color.White),
     hyper = true, light = true,
 )
@@ -110,7 +112,7 @@ val HyperDarkPalette = HyperLightPalette.copy(
     card = Color(0xFF1E1E1E), cardHigh = Color(0xFF2A2A2A), stroke = Color(0xFF2C2C2C),
     accent = Color(0xFF4D93FF), accent2 = Color(0xFF4D93FF),
     green = Color(0xFF2BC37B), amber = Color(0xFFFF9F2E), red = Color(0xFFFF5A50),
-    text = Color(0xFFF2F2F2), textDim = Color(0xFF8F8F8F), textFaint = Color(0xFF5E5E5E),
+    text = Color(0xFFF2F2F2), textDim = Color(0xFFBDBDBD), textFaint = Color(0xFFA6A6A6),
     hero = listOf(Color(0xFF1E1E1E), Color(0xFF1E1E1E), Color(0xFF1E1E1E)),
     light = false,
 )
@@ -177,6 +179,21 @@ object Nova {
         @Composable @ReadOnlyComposable get() = if (Hyper) solid(Card) else Brush.linearGradient(listOf(Amber.copy(alpha = 0.22f), Card))
 }
 
+/** WCAG 2.x contrast ratio for opaque palette colours. */
+internal fun textContrast(a: Color, b: Color): Float {
+    val x = a.luminance()
+    val y = b.luminance()
+    return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
+}
+
+/** Retain the original token when legible, otherwise use the better neutral foreground. */
+internal fun readableText(requested: Color, backgrounds: List<Color>, minimum: Float = 4.5f): Color {
+    if (backgrounds.isEmpty() || backgrounds.all { textContrast(requested, it) >= minimum }) return requested
+    return listOf(Color.Black, Color.White).maxByOrNull { fg ->
+        backgrounds.minOf { bg -> textContrast(fg, bg) }
+    } ?: requested
+}
+
 private fun typography(hyper: Boolean) = Typography(
     displaySmall = TextStyle(fontSize = 34.sp, fontWeight = if (hyper) FontWeight.SemiBold else FontWeight.Bold, letterSpacing = (-0.5).sp),
     headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold),
@@ -209,21 +226,32 @@ fun NovaTheme(style: UiStyle, mode: ThemeMode, accent: Accent, content: @Composa
     }
     val dynamic = accent == Accent.MONET && Build.VERSION.SDK_INT >= 31
     val dynScheme = if (dynamic) (if (light) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)) else null
-    val palette = when {
+    val rawPalette = when {
         dynScheme != null -> paletteFrom(dynScheme, base, amoled)
         accent == Accent.MONET -> base
         hyper && (accent == Accent.HYPER) -> base
         else -> base.copy(accent = accent.primary, accent2 = if (hyper) accent.primary else accent.secondary)
     }
+    // Neutral labels must remain readable on page and card backgrounds, including custom Monet.
+    val backgrounds = listOf(rawPalette.bgTop, rawPalette.bgBottom, rawPalette.card, rawPalette.cardHigh)
+    val palette = rawPalette.copy(
+        text = readableText(rawPalette.text, backgrounds),
+        textDim = readableText(rawPalette.textDim, backgrounds),
+        textFaint = readableText(rawPalette.textFaint, backgrounds),
+    )
     val scheme = (dynScheme ?: if (light) lightColorScheme() else darkColorScheme()).copy(
         primary = palette.accent, secondary = palette.accent2, tertiary = palette.cyan,
         background = palette.bgTop, surface = palette.card, surfaceVariant = palette.cardHigh,
-        onPrimary = Color.White, onBackground = palette.text, onSurface = palette.text,
+        onPrimary = readableText(Color.White, listOf(palette.accent), 4.5f), onBackground = palette.text, onSurface = palette.text,
         onSurfaceVariant = palette.textDim, outline = palette.stroke, error = palette.red,
         surfaceContainer = palette.card, surfaceContainerHigh = palette.cardHigh,
         surfaceContainerHighest = palette.cardHigh, surfaceContainerLow = palette.card,
     )
     CompositionLocalProvider(LocalNova provides palette) {
-        MaterialTheme(colorScheme = scheme, typography = typography(hyper), content = content)
+        MaterialTheme(colorScheme = scheme, typography = typography(hyper)) {
+            // FullPage/Column are not Material surfaces. Unqualified Text must still inherit
+            // a theme-appropriate foreground (otherwise some tools render black on dark).
+            CompositionLocalProvider(LocalContentColor provides palette.text, content = content)
+        }
     }
 }
