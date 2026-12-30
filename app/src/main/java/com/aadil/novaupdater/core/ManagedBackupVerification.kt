@@ -124,10 +124,41 @@ object BackupReadinessLogic {
         return VerifiedBackupContent(sdk, claims, total)
     }
 
+    /**
+     * Bound the central-directory count/bytes before ZipFile builds its native index.
+     * Our exporter is a normal single-disk ZIP below 4 GiB, never ZIP64.
+     */
+    internal fun trailerEntries(file: File): Int {
+        val length = file.length()
+        require(file.isFile && length in 22..MAX_ARCHIVE_BYTES)
+        val size = minOf(65_557L, length).toInt()
+        val tail = ByteArray(size)
+        java.io.RandomAccessFile(file, "r").use { input ->
+            input.seek(length - size)
+            input.readFully(tail)
+        }
+        fun u16(pos: Int) = (tail[pos].toInt() and 0xff) or ((tail[pos+1].toInt() and 0xff) shl 8)
+        fun u32(pos: Int) = u16(pos).toLong() or (u16(pos+2).toLong() shl 16)
+        val eocd = (tail.size - 22 downTo 0).firstOrNull { pos ->
+            u32(pos) == 0x06054b50L && pos + 22 + u16(pos+20) == tail.size
+        } ?: throw IllegalArgumentException("ZIP end record missing.")
+        val disk = u16(eocd+4)
+        val centralDisk = u16(eocd+6)
+        val diskCount = u16(eocd+8)
+        val count = u16(eocd+10)
+        val bytes = u32(eocd+12)
+        val offset = u32(eocd+16)
+        require(disk == 0 && centralDisk == 0 && diskCount == count &&
+            count in 2..ManagedAppLogic.MAX_EXPORT_APPS * ManagedAppLogic.MAX_APK_PARTS + 1)
+        require(bytes in 1..8L * 1024 * 1024 && offset > 0 && offset + bytes == length - size + eocd)
+        return count
+    }
+
     /** Checks the untrusted ZIP's internal manifest and bytes; hashes are not a trusted external signature. */
     fun verifyZip(file: File, active: () -> Unit = {}): VerifiedBackupContent {
-        require(file.isFile && file.length() in 1..MAX_ARCHIVE_BYTES)
+        val declaredCount = trailerEntries(file)
         ZipFile(file).use { zip ->
+            require(zip.size() == declaredCount)
             val all = mutableSetOf<String>()
             val iterator = zip.entries()
             while (iterator.hasMoreElements()) {
@@ -136,6 +167,7 @@ object BackupReadinessLogic {
                 require(all.size < ManagedAppLogic.MAX_EXPORT_APPS * ManagedAppLogic.MAX_APK_PARTS + 1 &&
                     !entry.isDirectory && all.add(entry.name)) { "Unexpected/duplicate ZIP entries." }
             }
+            require(all.size == declaredCount)
             val manifest = zip.getEntry("manifest.json") ?: throw IOException("Backup manifest is missing.")
             require(manifest.size in 1..MAX_MANIFEST_BYTES)
             val bytes = zip.getInputStream(manifest).use { input ->

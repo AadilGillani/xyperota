@@ -162,4 +162,41 @@ class ManagedEvidenceTest {
             assertThrows(IllegalArgumentException::class.java) { BackupReadinessLogic.verifyZip(file) }
         } finally { file.delete() }
     }
+
+    @Test fun zipTrailerPreflightRejectsExcessiveOrSplitArchiveCountBeforeIndex() {
+        val file = File.createTempFile("xy-evidence-test",".zip")
+        try {
+            fun archive() = ZipOutputStream(file.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("manifest.json")); zip.write(root(app()).toString().toByteArray()); zip.closeEntry()
+                zip.putNextEntry(ZipEntry(ManagedAppLogic.entryName(0,0))); zip.write(bytes); zip.closeEntry()
+            }
+            archive()
+            assertEquals(2,BackupReadinessLogic.trailerEntries(file))
+            java.io.RandomAccessFile(file,"rw").use { f ->
+                f.seek(f.length()-22+8)
+                f.write(byteArrayOf(-1,-1,-1,-1))
+            }
+            assertThrows(IllegalArgumentException::class.java) { BackupReadinessLogic.trailerEntries(file) }
+            archive()
+            java.io.RandomAccessFile(file,"rw").use { f ->
+                f.seek(f.length()-22+4)
+                f.write(byteArrayOf(1,0))
+            }
+            assertThrows(IllegalArgumentException::class.java) { BackupReadinessLogic.trailerEntries(file) }
+        } finally { file.delete() }
+    }
+    @Test fun zipTrailerPreflightRejectsWrongCentralDirectoryBounds() {
+        val file = File.createTempFile("xy-evidence-test",".zip")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("manifest.json")); zip.write(root(app()).toString().toByteArray()); zip.closeEntry()
+                zip.putNextEntry(ZipEntry(ManagedAppLogic.entryName(0,0))); zip.write(bytes); zip.closeEntry()
+            }
+            java.io.RandomAccessFile(file,"rw").use { f ->
+                f.seek(f.length()-22+16)
+                f.write(byteArrayOf(1,0,0,0))
+            }
+            assertThrows(IllegalArgumentException::class.java) { BackupReadinessLogic.trailerEntries(file) }
+        } finally { file.delete() }
+    }
 }
