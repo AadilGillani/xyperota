@@ -1,0 +1,24 @@
+name: Check package links and checksum panels offline
+on:
+  push:
+    branches: [review/pages-package-checks]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check static routes
+        run: python3 -B -m unittest discover -s qa -p 'test_pages*.py'
+      - name: Check feed filters, package links and catalogue values
+        run: node --test qa/rom-channel.test.cjs
+      - name: Render local package panels at mobile and desktop widths
+        run: |
+          google-chrome --version
+          node qa/rom-package-browser.cjs

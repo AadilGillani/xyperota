@@ -101,6 +101,28 @@ const REG=["All","Global","EEA","China","India","Russia","Turkey","Indonesia","T
 const KIND=[["all","All types"],["stable","Stable"],["beta","Beta"],["fastboot","Fastboot"],["recovery","Recovery"]];
 let rel=[],meta={},region="All",kind="all",shown=20,dev=null;
 
+// Use a fragment only for an unambiguous Recovery and Fastboot pair.
+const packageLinks=new Map();
+const indexPackages=rows=>{
+  packageLinks.clear();
+  const byVersion=new Map();
+  for(const row of rows){
+    if(!byVersion.has(row.version))byVersion.set(row.version,[]);
+    byVersion.get(row.version).push(row);
+  }
+  for(const group of byVersion.values()){
+    if(group.length!==2)continue;
+    const [a,b]=group;
+    if(!a.codename||!a.region||a.codename!==b.codename||a.region!==b.region||a.android!==b.android)continue;
+    const recovery=group.find(r=>/\bRecovery$/i.test(r.type||""));
+    const fastboot=group.find(r=>/\bFastboot$/i.test(r.type||""));
+    if(recovery&&fastboot){
+      packageLinks.set(recovery,"#recovery");
+      packageLinks.set(fastboot,"#fastboot");
+    }
+  }
+};
+const buildHref=r=>"builds/"+encodeURIComponent(r.version)+"/index.html"+(packageLinks.get(r)||"");
 const kindOf=t=>(t||"").toLowerCase();
 const matchesType=(type,filter)=>{
   const label=kindOf(type);
@@ -112,7 +134,7 @@ const pill=t=>`<span class="pill ${/beta/i.test(t)?"bt":"st"}">${esc(t||"Release
 const changelog=c=>c&&c.length?`<ul class="cl">${c.map(l=>/^\[.*\]$|:$/.test(l)?`<li class="h">${esc(l.replace(/^\[|\]$/g,""))}</li>`:`<li>${esc(l)}</li>`).join("")}</ul>`:'<p class="how">No changelog given.</p>';
 const card=r=>`<details class="rel"><summary><span><b>${esc(r.device)}</b><span class="sub">${esc(r.region)} · ${esc(r.codename||"")}${r.date?" · "+esc(fmtDate(r.date)):""}</span></span><span class="ver">${esc(r.version)}</span>${pill(r.type)}</summary>
 <div class="body"><dl><dt>Android</dt><dd>${esc(r.android??"Not listed")}</dd><dt>Size</dt><dd>${esc(r.size||"Not listed")}</dd><dt>MD5</dt><dd class="ver">${esc(r.md5||"Not listed")}</dd><dt>Codename</dt><dd>${r.codename?`<a href="#${esc(r.codename)}">${esc(r.codename)}</a>`:""}</dd>${r.post?`<dt>Source</dt><dd><a href="https://t.me/MIUIUpdatesTracker/${encodeURIComponent(r.post)}">Tracker post</a></dd>`:""}</dl>
-<div>${changelog(r.changelog)}<p><a class="btn" href="builds/${encodeURIComponent(r.version)}/index.html">Open the build page</a></p></div></div></details>`;
+<div>${changelog(r.changelog)}<p><a class="btn" href="${buildHref(r)}">Open the build page</a></p></div></div></details>`;
 
 const filtered=()=>{const q=$("q").value.trim().toLowerCase();
 return rel.filter(r=>(region==="All"||r.region===region)&&matchesType(r.type,kind)&&(!q||[r.device,r.codename,r.version].join(" ").toLowerCase().includes(q)))};
@@ -152,8 +174,8 @@ for(const r of rs){
 const ahead=[...channels.values()].filter(({beta,stable})=>beta&&stable&&newer(beta.version,stable.version));
 const up=ahead.length?`<h3 style="margin-top:20px">Beta builds with a higher version number</h3>
 <p class="how">Each beta is compared with the highest stable version listed for the same region and build suffix. Release timing is unknown.</p>
-<div class="grid">${ahead.map(({beta,stable})=>`<a class="cell" href="builds/${encodeURIComponent(beta.version)}/index.html"><span>${esc(beta.region)} · beta</span><b>${esc(beta.version)}</b><span>Stable · ${esc(stable.version)}</span></a>`).join("")}</div>`:"";
-const fams=order.map((k,i)=>`<details class="fam"${i?"":" open"}><summary><b>${esc(k)}</b><span class="how">${groups[k].length} build${groups[k].length===1?"":"s"}</span></summary><ul>${groups[k].map(r=>`<li><a class="ver" href="builds/${encodeURIComponent(r.version)}/index.html">${esc(r.version)}</a> <span class="how">${esc(r.region)} · ${esc(r.type||"")}</span></li>`).join("")}</ul></details>`).join("");
+<div class="grid">${ahead.map(({beta,stable})=>`<a class="cell" href="${buildHref(beta)}"><span>${esc(beta.region)} · beta</span><b>${esc(beta.version)}</b><span>Stable · ${esc(stable.version)}</span></a>`).join("")}</div>`:"";
+const fams=order.map((k,i)=>`<details class="fam"${i?"":" open"}><summary><b>${esc(k)}</b><span class="how">${groups[k].length} build${groups[k].length===1?"":"s"}</span></summary><ul>${groups[k].map(r=>`<li><a class="ver" href="${buildHref(r)}">${esc(r.version)}</a> <span class="how">${esc(r.region)} · ${esc(r.type||"")}</span></li>`).join("")}</ul></details>`).join("");
 $("dev").innerHTML=`<div class="dev"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2 style="margin-bottom:4px">${esc(names)}</h2><p class="how">Codename ${esc(dev)} · ${rs.length} release${rs.length===1?"":"s"} listed</p></div><a class="btn" href="#" id="clr">Back to all</a></div>
 <h3 style="margin-top:12px">Builds by region</h3><div class="grid">${Object.values(latest).map(r=>`<div class="cell"><span>${esc(r.region)} · Android ${esc(r.android??"?")}</span><b>${esc(r.version)}</b><span>${esc(r.type||"")}${r.date?" · "+esc(fmtDate(r.date)):""}</span></div>`).join("")}</div>
 ${up}<h3 style="margin-top:20px">All builds by version</h3>${fams}</div>`;
@@ -170,7 +192,7 @@ $("q").addEventListener("input",()=>{shown=20;draw()});
 $("more").addEventListener("click",()=>{shown+=30;draw()});
 addEventListener("hashchange",route);
 
-fetch("data/roms.json").then(r=>r.json()).then(d=>{meta=d;rel=d.releases||[];
+fetch("data/roms.json").then(r=>r.json()).then(d=>{meta=d;rel=d.releases||[];indexPackages(rel);
 $("src").innerHTML=d.seed?"<b>Sample data.</b> These "+rel.length+" releases were copied from the HyperOS &amp; MIUI Updates Tracker channel to show the layout, without dates. This sample does not establish release dates or rollout status.":"<b>Source:</b> HyperOS &amp; MIUI Updates Tracker, a community channel. Updated "+esc(fmtDate(d.updated))+".";
 regs();route()}).catch(()=>{$("feed").innerHTML='<p class="how">The release list couldn\'t load. Refresh the page to try again.</p>'});
 }

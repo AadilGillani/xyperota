@@ -27,3 +27,9 @@ dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
 .chk li.warn::before{content:"!";color:var(--hot)}
 .chk li.info::before{content:"i";color:var(--blue)}
 .others{list-style:none;padding:0;display:grid;gap:8px}
+.rom-package{padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:16px;scroll-margin-top:6rem;background:var(--panel)}
+.rom-package:target{outline:3px solid var(--blue);outline-offset:2px}
+.rom-package h3{margin:0 0 12px}
+.rom-package dl{margin:0 0 12px}
+.rom-package .cp{min-height:44px;padding:8px 14px;background:var(--bg)}
+.rom-package [role=status]{display:block;min-height:1.5em;margin-top:6px}

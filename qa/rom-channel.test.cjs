@@ -128,3 +128,96 @@ test('compare versions numerically and include both sides without predicting an 
         assert.doesNotMatch(detail, /Coming next|likely on the way/i);
     }
 });
+
+const groups = new Map();
+for (const r of sample.releases) {
+    if (!groups.has(r.version)) groups.set(r.version, []);
+    groups.get(r.version).push(r);
+}
+
+function details(version) {
+    assert.match(version, /^[A-Za-z0-9.]+$/);
+    return read('builds/' + version + '/index.html');
+}
+
+test('each static build lists every catalogue checksum once and copies exactly its value', () => {
+    const index = JSON.parse(read('builds/index.json'));
+    assert.deepEqual(Object.keys(index).sort(), [...groups.keys()].sort());
+    for (const [version, rows] of groups) {
+        const doc = details(version);
+        const expected = rows.map(r => r.md5).filter(Boolean).sort();
+        const values = [...doc.matchAll(/data-c="([a-f0-9]{32})"/g)].map(m => m[1]).sort();
+        assert.deepEqual(values, expected, version);
+        assert.equal((doc.match(/class="cp"/g) || []).length, expected.length, version);
+        for (const value of values) assert.ok(doc.includes('>' + value + '</span>'), version);
+        if (!expected.length) assert.ok(doc.includes('MD5</dt><dd>Not listed'), version);
+    }
+});
+
+test('each dual-package route shows its own type, size and digest in either feed order', async () => {
+    const pairs = [...groups].filter(([, rows]) => rows.length > 1);
+    assert.ok(pairs.length > 0);
+    for (const [version, rows] of pairs) {
+        const doc = details(version);
+        assert.equal(rows.length, 2);
+        const ids = [...doc.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+        assert.equal(new Set(ids).size, ids.length);
+        for (const r of rows) {
+            const kind = r.type.split(' ').at(-1).toLowerCase();
+            assert.ok(['recovery', 'fastboot'].includes(kind));
+            const anchor = '<section id="' + kind + '"';
+            assert.ok(doc.includes(anchor), version + ' ' + kind);
+            const part = doc.split(anchor)[1].split('</section>')[0];
+            assert.ok(part.includes('>' + r.type + '<'));
+            assert.ok(part.includes('>' + r.size + '<'));
+            assert.ok(part.includes('>' + r.md5 + '</span>'));
+            assert.ok(part.includes('data-c="' + r.md5 + '"'));
+            assert.ok(!part.includes(rows.find(x => x !== r).md5));
+            for (const releases of [rows, [...rows].reverse()]) {
+                const web = await page({releases}, r.codename);
+                const link = 'href="builds/' + version + '/index.html#' + kind + '"';
+                const filtered = web.type(kind);
+                assert.ok(filtered.includes(link));
+                assert.ok(filtered.includes(r.md5));
+                assert.ok(web.get('dev').innerHTML.includes(link));
+            }
+        }
+    }
+});
+
+test('single formats and ambiguous same-version rows do not invent a package anchor', async () => {
+    const a = row('Stable Fastboot', 'OS1.2.XYZCNXM');
+    const b = row('Stable Recovery', a.version, 'India');
+    for (const releases of [[a], [a, a], [a, b], [a, {...b, region: a.region, codename: 'other'}]]) {
+        const web = await page({releases});
+        assert.ok(web.type('all').includes('href="builds/' + a.version + '/index.html"'));
+        assert.doesNotMatch(web.get('feed').innerHTML, /index\.html#/);
+    }
+});
+
+test('copy controls are independent and preserve a manual fallback when clipboard access fails', async () => {
+    for (const [version, rows] of groups) {
+        if (rows.length < 2) continue;
+        const doc = details(version);
+        const code = [...doc.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1])
+            .filter(s => s.includes('clipboard'));
+        assert.equal(code.length, 1);
+        const buttons = [...doc.matchAll(/data-c="([a-f0-9]{32})"/g)].map(m => ({
+            dataset: {c: m[1]}, nextElementSibling: {},
+            addEventListener(event, fn) { assert.equal(event, 'click'); this.click = fn; },
+        }));
+        const writes = [];
+        const navigator = {clipboard: {writeText: async value => { writes.push(value); }}};
+        vm.runInNewContext(code[0], {navigator, setTimeout: () => 0, document: {querySelectorAll: () => buttons}}, {timeout: 1000});
+        for (const btn of buttons) {
+            await btn.click();
+            assert.equal(btn.nextElementSibling.textContent, 'Copied');
+        }
+        assert.deepEqual(writes, buttons.map(b => b.dataset.c));
+        navigator.clipboard = undefined;
+        await buttons[0].click();
+        assert.match(buttons[0].nextElementSibling.textContent, /manually/);
+        assert.equal(buttons[1].nextElementSibling.textContent, 'Copied');
+        assert.equal(writes.length, 2);
+    }
+});
