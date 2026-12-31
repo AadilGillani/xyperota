@@ -261,5 +261,41 @@
     "evidence": "APK manifest",
     "debuggable": true,
     "certificate_sha256": "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f"
+  },
+  "049ca211697c7f10821ef6c78aba02b46aa0ad423a68603530f88506bdf4bb9f": {
+    "label": "PR #31 · alpha.11 debug sandbox",
+    "sources": [
+      {
+        "run": 52861962868,
+        "commit": "94b074b",
+        "artifact": 18285734646
+      }
+    ],
+    "bytes": 82839856,
+    "edition": "Full",
+    "version": "2.0.0-alpha.11-debug",
+    "code": 30,
+    "evidence": "APK manifest",
+    "debuggable": true,
+    "certificate_sha256": "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f",
+    "sandbox_package": "com.aadil.turboenhancer.full.debug"
+  },
+  "cfd534d00f5413e839c9023b702dff735129d517d1cb16a6d37b210c735c834e": {
+    "label": "PR #31 · alpha.11 debug sandbox",
+    "sources": [
+      {
+        "run": 52861962868,
+        "commit": "94b074b",
+        "artifact": 18287161398
+      }
+    ],
+    "bytes": 66411691,
+    "edition": "Play",
+    "version": "2.0.0-alpha.11-play-debug",
+    "code": 30,
+    "evidence": "APK manifest",
+    "debuggable": true,
+    "certificate_sha256": "18aced967bf88af2eb33cbb873a22913598d4de15543271bcf4dc829e6f3468f",
+    "sandbox_package": "com.aadil.turboenhancer.debug"
   }
 }

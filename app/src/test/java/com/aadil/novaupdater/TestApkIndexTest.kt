@@ -36,7 +36,7 @@ class TestApkIndexTest {
         var count = 0
         for (hash in records.keys()) {
             val row = records.getJSONObject(hash)
-            val pkg = when (row.getString("edition")) {
+            val production = when (row.getString("edition")) {
                 "Full" -> full
                 "Play" -> play
                 "ZIP" -> {
@@ -45,8 +45,11 @@ class TestApkIndexTest {
                 }
                 else -> error("Unexpected edition")
             }
+            val sandbox = row.has("sandbox_package")
+            val pkg = if (sandbox) "$production.debug" else production
+            if (sandbox) assertEquals(pkg, row.getString("sandbox_package"))
             val expected = when (row.getString("evidence")) {
-                "APK manifest" -> Evidence.MANIFEST
+                "APK manifest" -> if (sandbox) Evidence.SANDBOX else Evidence.MANIFEST
                 "upload log" -> Evidence.UPLOAD_ONLY
                 else -> error("Unexpected evidence")
             }
@@ -58,8 +61,39 @@ class TestApkIndexTest {
             assertEquals(Result(expected, runs), TestApkIndex.identify(report))
             count++
         }
-        assertEquals(14, count)
+        assertEquals(16, count)
         assertEquals(count, TestApkIndex.size)
+    }
+
+    @Test fun sandboxIdentityNeverBecomesAnOriginalEditionUpgrade() {
+        val key = InspectorLogic.signingEvidence(false, listOf(SignerReference.TEST_CERT))
+        val report = fixture("049ca211697c7f10821ef6c78aba02b46aa0ad423a68603530f88506bdf4bb9f", 82839856, "$full.debug",
+            30, "2.0.0-alpha.11-debug").copy(certificates = key)
+        assertEquals(Result(Evidence.SANDBOX, "52861962868"), TestApkIndex.identify(report))
+        assertEquals(SignerReference.Result.TEST, SignerReference.compare(report.analysis.packageName, key))
+        assertNull(report.xyperUpgrade)
+        assertFalse(XyperUpgrade.isEdition("$full.debug"))
+        assertFalse(XyperUpgrade.isEdition("$play.debug"))
+        for (pkg in listOf(full, play, "$play.debug")) {
+            val swapped = report.copy(analysis = report.analysis.copy(packageName = pkg))
+            assertEquals(Result(Evidence.CONFLICT), TestApkIndex.identify(swapped))
+        }
+    }
+
+    @Test fun sandboxRequiresExactFileAndVersion() {
+        val hash = "cfd534d00f5413e839c9023b702dff735129d517d1cb16a6d37b210c735c834e"
+        val report = fixture(hash, 66411691, "$play.debug", 30, "2.0.0-alpha.11-play-debug")
+        assertEquals(Result(Evidence.SANDBOX, "52861962868"), TestApkIndex.identify(report))
+        assertEquals(Result(Evidence.UNLISTED), TestApkIndex.identify(report.copy(
+            picked = PickedApkEvidence("0".repeat(64), null))))
+        assertNull(TestApkIndex.identify(report.copy(picked = null)))
+        assertNull(TestApkIndex.identify(report.copy(analysis = report.analysis.copy(packageName = "$play.debug.extra"))))
+        for (bad in listOf(report.copy(totalBytes = 66411690),
+            report.copy(analysis = report.analysis.copy(versionCode = 29)),
+            report.copy(analysis = report.analysis.copy(versionName = "2.0.0-alpha.11-debug")),
+            fixture(pkg = "$play.debug"))) {
+            assertEquals(Result(Evidence.CONFLICT), TestApkIndex.identify(bad))
+        }
     }
 
     @Test fun renamedFileAndUppercaseDigestStillMatch() {

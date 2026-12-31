@@ -7,7 +7,7 @@ package com.aadil.novaupdater.core
  * Keep this display-only lookup out of the installer and signer decisions.
  */
 internal object TestApkIndex {
-    enum class Evidence { MANIFEST, UPLOAD_ONLY, CONFLICT, UNLISTED }
+    enum class Evidence { MANIFEST, SANDBOX, UPLOAD_ONLY, CONFLICT, UNLISTED }
     data class Result(val evidence: Evidence, val runs: String = "")
 
     private data class Entry(
@@ -17,6 +17,9 @@ internal object TestApkIndex {
 
     private const val PLAY = "com.aadil.turboenhancer"
     private const val FULL = "com.aadil.turboenhancer.full"
+
+    private const val FULL_SANDBOX = "$FULL.debug"
+    private const val PLAY_SANDBOX = "$PLAY.debug"
 
     // One entry per APK, even if the same file was uploaded in two runs. ZIPs are excluded.
     private val entries = mapOf(
@@ -48,6 +51,10 @@ internal object TestApkIndex {
             Entry(FULL, 79776745L, 18L, "1.5.0-test.3", "52622123236"),
         "77b895bbee549d70890ec69329733458555c66caba094bfedd37f8e72069f851" to
             Entry(PLAY, 63364997L, 18L, "1.5.0-test.3-play", "52622123236"),
+        "049ca211697c7f10821ef6c78aba02b46aa0ad423a68603530f88506bdf4bb9f" to
+            Entry(FULL_SANDBOX, 82839856L, 30L, "2.0.0-alpha.11-debug", "52861962868"),
+        "cfd534d00f5413e839c9023b702dff735129d517d1cb16a6d37b210c735c834e" to
+            Entry(PLAY_SANDBOX, 66411691L, 30L, "2.0.0-alpha.11-play-debug", "52861962868"),
     )
 
     val size: Int get() = entries.size
@@ -55,12 +62,15 @@ internal object TestApkIndex {
     fun identify(report: InspectorReport): Result? {
         val picked = report.picked ?: return null
         val app = report.analysis
-        if (!XyperUpgrade.isEdition(app.packageName)) return null
+        // Keep these separate IDs out of the production upgrade policy.
+        val sandbox = app.packageName == FULL_SANDBOX || app.packageName == PLAY_SANDBOX
+        if (!sandbox && !XyperUpgrade.isEdition(app.packageName)) return null
         val part = report.parts.singleOrNull() ?: return null
         val entry = entries[picked.fileSha256.lowercase()] ?: return Result(Evidence.UNLISTED)
         if (entry.pkg != app.packageName || entry.bytes != report.totalBytes || part.bytes != entry.bytes ||
             entry.code != app.versionCode || entry.version != app.versionName
         ) return Result(Evidence.CONFLICT)
+        if (sandbox) return Result(Evidence.SANDBOX, entry.runs)
         return Result(if (entry.uploadOnly) Evidence.UPLOAD_ONLY else Evidence.MANIFEST, entry.runs)
     }
 }

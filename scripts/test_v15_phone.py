@@ -120,6 +120,24 @@ class PhoneSignerTest(unittest.TestCase):
         self.assertNotIn("fake-identifier", output.getvalue())
         return output.getvalue()
 
+    def test_sandbox_packages_cannot_supply_production_baselines(self):
+        originals = self.paths.copy()
+        self.paths = {FULL + ".debug": "/data/app/full-test/base.apk",
+                      PLAY + ".debug": "/data/app/play-test/base.apk"}
+        self.cli(stop="Neither edition found")
+        self.assertEqual([], self.copies)
+        self.paths.update(originals)
+        self.assertEqual(self.cli().splitlines(), [f"XY_FULL_BASELINE=19:{CURRENT}", f"XY_PLAY_BASELINE=16:{CURRENT}"])
+        self.assertEqual(2, len(self.copies))
+
+    def test_sandbox_cannot_replace_either_release_file_even_with_mock_matching_signer_and_code(self):
+        for edition, package in (("full", FULL), ("play", PLAY)):
+            name = f"app-{edition}-release-test.apk"
+            original = self.files[name]
+            self.files[name] = (package + ".debug", *original[1:])
+            self.cli("--check", self.folder, stop="Expected a Full or Play XyperOTA APK")
+            self.files[name] = original
+
     def test_both_installed_and_both_candidates_use_device_and_default_signers(self):
         for api in (28, 32, 35):
             with self.subTest(api=api):

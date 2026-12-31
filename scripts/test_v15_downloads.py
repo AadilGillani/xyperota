@@ -19,7 +19,7 @@ class DownloadTest(unittest.TestCase):
 
     def test_exact_catalog_entries_with_source_references(self):
         records = json.loads(app.CATALOG.read_text(encoding="utf-8"))
-        self.assertEqual(len(records), 17)
+        self.assertEqual(len(records), 19)
         for digest, record in records.items():
             with self.subTest(digest=digest):
                 self.assertEqual(app.identify(digest.upper(), record["bytes"]), record)
@@ -27,6 +27,26 @@ class DownloadTest(unittest.TestCase):
                 self.assertTrue(all(set(s) == {"run", "commit", "artifact"} for s in record["sources"]))
                 with self.assertRaises(ValueError):
                     app.identify(digest, record["bytes"] + 1)
+
+    def test_separate_sandboxes_never_describe_a_production_update(self):
+        for digest, size, package, artifact in (
+            ("049ca211697c7f10821ef6c78aba02b46aa0ad423a68603530f88506bdf4bb9f", 82839856, "com.aadil.turboenhancer.full.debug", 18285734646),
+            ("cfd534d00f5413e839c9023b702dff735129d517d1cb16a6d37b210c735c834e", 66411691, "com.aadil.turboenhancer.debug", 18287161398),
+        ):
+            with self.subTest(package=package):
+                row = app.identify(digest, size)
+                self.assertEqual((package, 30, app.PUBLIC_TEST),
+                                 (row["sandbox_package"], row["code"], row["certificate_sha256"]))
+                self.assertEqual([{"run": 52861962868, "commit": "94b074b", "artifact": artifact}], row["sources"])
+                text = self.cli("--sha256", digest.upper())
+                self.assertIn(f"Separate debug sandbox ({package})", text)
+                self.assertIn("cannot update the original app", text)
+                self.assertIn("public test certificate", text)
+                self.assertNotIn("XY_", text)
+
+    def test_older_debug_file_with_production_id_is_not_a_sandbox(self):
+        text = self.cli("--sha256", "6131c76d2ae00d9f609c50b966b76fc3ed604c605680b9f4925a34e063ae652a")
+        self.assertNotIn("sandbox", text.lower())
 
     def test_three_full_downloads_display_the_same_rounded_size(self):
         records = json.loads(app.CATALOG.read_text(encoding="utf-8"))

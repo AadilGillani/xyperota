@@ -29,7 +29,15 @@ python scripts/identify_v15.py "app-full-debug (1).apk"
 python scripts/identify_v15.py --sha256 "FULL_FILE_SHA256_HERE"
 ```
 
-The list covers 14 distinct APK hashes and three ZIPs from eight GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
+The list covers 16 distinct APK hashes and three ZIPs from nine GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
+
+### Separate alpha.11 sandbox apps
+
+[Run 52861962868](https://github.com/AadilGillani/xyperota/actions/runs/52861962868) at `94b074b` produced two debug APKs with code 30. Full uses `com.aadil.turboenhancer.full.debug` and Play uses `com.aadil.turboenhancer.debug`. Their separate package IDs prevent them from updating the original editions. Keep the original app installed. The public test certificate cannot establish the publisher.
+
+Both file hashes and sizes were checked against the raw APKs, the run’s checksum file and GitHub artifact metadata. Each decoded APK manifest matched its edition, version and package. The offline checker and inspector distinguish these two files by exact identity. Their code and certificate must never be copied into the production baseline. With only sandbox apps present the phone baseline check stops. With both types present it reads only the original editions.
+
+### Earlier debug preview
 
 [PR #30 at `258f55b`](https://github.com/AadilGillani/xyperota/actions/runs/52622123236) produced a debug preview. The two manifests identify code 18, with the Full and Play package IDs preserved. Both APKs use the public test certificate. A recognized file is not an upgrade approval. Keep the installed app and its data.
 

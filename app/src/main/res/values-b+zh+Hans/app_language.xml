@@ -313,6 +313,7 @@
     <string name="pt_sialkot">锡亚尔科特</string>
     <string name="pt_sargodha">萨戈达</string>
     <string name="pt_bannu">班努</string>
+    <string name="test_apk_sandbox">此文件与运行编号 %1$s 的独立测试应用匹配。它无法更新原应用。请保留原应用。</string>
     <string name="test_apk_match">文件和版本与 GitHub Actions 的测试构建（%1$s）一致。无法据此确认手机上已安装应用的签名者。</string>
     <string name="test_apk_log">文件哈希与运行 %1$s 的上传记录一致。无法查看原始 APK 的清单。请保留已安装的版本。</string>
     <string name="test_apk_conflict">哈希与测试文件匹配，但包名、大小或版本与记录不符。请保留已安装的版本。</string>

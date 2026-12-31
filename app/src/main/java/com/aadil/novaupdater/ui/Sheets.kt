@@ -447,6 +447,7 @@ private fun TestDownloadNote(result: TestApkIndex.Result) {
     val runs = "\u2066${result.runs}\u2069"
     Spacer(Modifier.height(6.dp))
     when (result.evidence) {
+        TestApkIndex.Evidence.SANDBOX -> NoteBox(stringResource(R.string.test_apk_sandbox, runs), Nova.Amber)
         TestApkIndex.Evidence.MANIFEST -> NoteBox(stringResource(R.string.test_apk_match, runs), Nova.Amber)
         TestApkIndex.Evidence.UPLOAD_ONLY -> NoteBox(stringResource(R.string.test_apk_log, runs), Nova.Amber)
         TestApkIndex.Evidence.CONFLICT -> WarningBox(stringResource(R.string.test_apk_conflict), Nova.Red)

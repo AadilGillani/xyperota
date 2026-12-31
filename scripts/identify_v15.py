@@ -56,6 +56,9 @@ def main():
             print("Upload digest only. Version from source, APK manifest unverified.")
         else:
             print("Version from the reference APK manifest.")
+        if "sandbox_package" in row:
+            print(f"Separate debug sandbox ({row['sandbox_package']}).")
+            print("This file cannot update the original app. Do not use its code or signer as a release baseline.")
         if row.get("debuggable") and row.get("certificate_sha256") == PUBLIC_TEST:
             print("Debug APK with the public test certificate. Keep the installed copy.")
             print("This is not a release or evidence of a signer match on your phone.")
