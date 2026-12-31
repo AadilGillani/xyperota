@@ -30,27 +30,14 @@
 <h2>When's the next update?</h2>
 <div class="nx">
 <div class="card"><small>HyperOS 4</small><p>Out now: OS4.0.4.0.XPCMIXM (Global), OS4.0.3.0.XPCEUXM (EEA). As of 2026-12-24.</p><a href="../../hyperos4.html">Rollout tracker</a></div>
-<div class="card"><small>Next system update</small><p id="nb">Working it out…</p></div>
-<div class="card"><small>Next security patch</small><p>On Xiaomi phones a new security patch comes inside a new system build, so it follows the estimate next to this.</p></div>
+<div class="card"><small>Next system update</small><p>We need a confirmed codename before we can check this phone’s update history.</p></div>
+<div class="card"><small>Next security patch</small><p>The next patch date is unknown. Check the release notes for security changes.</p></div>
 <div class="card"><small>End of support</small><p>Xiaomi&#x27;s support promise for this phone isn&#x27;t confirmed yet.</p><a href="../../eol.html">End-of-support list</a></div>
 </div>
-<p class="how" style="margin-top:12px">Estimates come from the gaps between this phone's past builds. They aren't promises from Xiaomi.</p>
+<p class="how" style="margin-top:12px">Use the rollout tracker to check for announcements in your region.</p>
 <p><a class="btn" href="../../news.html#xiaomi-17">News for this phone</a></p>
 </div></section>
-<script>
-(()=>{const code=null;const out=document.getElementById("nb");
-if(!code){out.textContent="We need this phone's codename to estimate it.";return}
-fetch("../../data/roms.json").then(r=>r.json()).then(d=>{
-const rs=(d.releases||[]).filter(r=>r.codename===code&&r.date).map(r=>({...r,t:Date.parse(r.date)})).filter(r=>!isNaN(r.t));
-const by={};rs.forEach(r=>(by[r.region]=by[r.region]||[]).push(r));
-const lines=[];Object.entries(by).forEach(([g,a])=>{a.sort((x,y)=>x.t-y.t);if(a.length<3)return;
-const gaps=a.slice(1).map((r,i)=>r.t-a[i].t).sort((x,y)=>x-y),med=gaps[Math.floor(gaps.length/2)];
-const due=a[a.length-1].t+med,days=Math.round(med/864e5),now=Date.now(),f=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
-if(due>=now)lines.push(g+": around "+f(due)+" (builds come about every "+days+" days)");
-else lines.push(g+": due now. It was expected around "+f(due)+", so it could arrive any day (builds usually come about every "+days+" days)")});
-out.textContent=lines.length?lines.join(". ")+".":"Not enough dated builds for this phone yet. The estimate appears once the update history has at least three builds in a region.";
-}).catch(()=>{out.textContent="The update history couldn't load."})})();
-</script>
+
 <section class="band"><div class="wrap">
 <p class="note" style="margin-top:22px">Specs come from public launch information and will be checked against Xiaomi's own pages before the site goes live. AnTuTu scores are typical for the chip, not measured on this phone. The XyperOTA app can also read the exact specs of the phone you're holding.</p>
 </div></section>

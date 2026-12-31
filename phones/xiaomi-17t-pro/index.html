@@ -24,33 +24,20 @@
 <section class="band"><div class="wrap">
 <h2>Full specifications</h2>
 <div style="overflow-x:auto"><table class="specs"><tr class="g"><th colspan="2">Launch</th></tr><tr><td class="k">Announced</td><td>May 2026</td></tr><tr><td class="k">Brand</td><td>Xiaomi</td></tr><tr><td class="k">Codename</td><td>warhol</td></tr><tr class="g"><th colspan="2">Platform</th></tr><tr><td class="k">Software at launch</td><td>HyperOS 3</td></tr><tr><td class="k">Chipset</td><td>Dimensity 9500</td></tr><tr><td class="k">AnTuTu</td><td>about 3.9 million</td></tr><tr class="g"><th colspan="2">Display</th></tr><tr><td class="k">Type</td><td>AMOLED, 144Hz</td></tr><tr><td class="k">Size</td><td>6.83 inches</td></tr><tr><td class="k">Resolution</td><td>1268 x 2756 pixels</td></tr><tr class="g"><th colspan="2">Main camera</th></tr><tr><td class="k">Wide</td><td>50 MP</td></tr><tr><td class="k">Telephoto</td><td>50 MP 5x</td></tr><tr><td class="k">Ultrawide</td><td>12 MP</td></tr><tr class="g"><th colspan="2">Battery</th></tr><tr><td class="k">Capacity</td><td>7000 mAh</td></tr><tr><td class="k">Wired charging</td><td>100W</td></tr><tr><td class="k">Wireless charging</td><td>50W</td></tr><tr class="g"><th colspan="2">Software support</th></tr><tr><td class="k">Android upgrades</td><td>5</td></tr><tr><td class="k">Security updates</td><td>6 years, to 2032</td></tr><tr><td class="k">Enterprise (AER)</td><td>On Xiaomi&#x27;s Android Enterprise Recommended list</td></tr></table></div>
-<div class="more"><a class="btn" href="../../roms.html#warhol">Update history</a><a class="btn" href="../../codenames.html#warhol">About the codename</a><a class="btn" href="../../phones.html#xiaomi-17t-pro">Support compared with other phones</a><a class="btn" href="../../phones.html#compare">Compare with another phone</a><a class="btn" href="../../camera.html">Camera finder</a></div>
+<div class="more"><a class="btn" id="rom-history" href="../../roms.html#warhol">Update history</a><a class="btn" href="../../codenames.html#warhol">About the codename</a><a class="btn" href="../../phones.html#xiaomi-17t-pro">Support compared with other phones</a><a class="btn" href="../../phones.html#compare">Compare with another phone</a><a class="btn" href="../../camera.html">Camera finder</a></div>
 </div></section>
 <section class="band" id="next" style="background:var(--panel)"><div class="wrap">
 <h2>When's the next update?</h2>
 <div class="nx">
 <div class="card"><small>HyperOS 4</small><p>Out now: OS4.0.6.0.XPSMIXM (Global), OS4.0.1.0.XPSEUXM (EEA). As of 2026-12-24.</p><a href="../../hyperos4.html">Rollout tracker</a></div>
-<div class="card"><small>Next system update</small><p id="nb">Working it out…</p></div>
-<div class="card"><small>Next security patch</small><p>On Xiaomi phones a new security patch comes inside a new system build, so it follows the estimate next to this.</p></div>
+<div class="card"><small>Next system update</small><p id="nb" role="status">No estimate available. Check the update history for recorded builds.</p></div>
+<div class="card"><small>Next security patch</small><p>The next patch date is unknown. Check the release notes for security changes.</p></div>
 <div class="card"><small>End of support</small><p>Xiaomi promised security updates until 2032.</p><a href="../../eol.html">End-of-support list</a></div>
 </div>
-<p class="how" style="margin-top:12px">Estimates come from the gaps between this phone's past builds. They aren't promises from Xiaomi.</p>
+<p class="how" style="margin-top:12px">Estimates use the median gap between at least three stable release dates in the same region and software series. Each version counts once. Rollout dates can change.</p>
 <p><a class="btn" href="../../news.html#warhol">News for this phone</a></p>
 </div></section>
-<script>
-(()=>{const code="warhol";const out=document.getElementById("nb");
-if(!code){out.textContent="We need this phone's codename to estimate it.";return}
-fetch("../../data/roms.json").then(r=>r.json()).then(d=>{
-const rs=(d.releases||[]).filter(r=>r.codename===code&&r.date).map(r=>({...r,t:Date.parse(r.date)})).filter(r=>!isNaN(r.t));
-const by={};rs.forEach(r=>(by[r.region]=by[r.region]||[]).push(r));
-const lines=[];Object.entries(by).forEach(([g,a])=>{a.sort((x,y)=>x.t-y.t);if(a.length<3)return;
-const gaps=a.slice(1).map((r,i)=>r.t-a[i].t).sort((x,y)=>x-y),med=gaps[Math.floor(gaps.length/2)];
-const due=a[a.length-1].t+med,days=Math.round(med/864e5),now=Date.now(),f=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
-if(due>=now)lines.push(g+": around "+f(due)+" (builds come about every "+days+" days)");
-else lines.push(g+": due now. It was expected around "+f(due)+", so it could arrive any day (builds usually come about every "+days+" days)")});
-out.textContent=lines.length?lines.join(". ")+".":"Not enough dated builds for this phone yet. The estimate appears once the update history has at least three builds in a region.";
-}).catch(()=>{out.textContent="The update history couldn't load."})})();
-</script>
+<script src="../history.js" data-code="warhol" defer></script>
 <section class="band"><div class="wrap">
 <p class="note" style="margin-top:22px">Specs come from public launch information and will be checked against Xiaomi's own pages before the site goes live. AnTuTu scores are typical for the chip, not measured on this phone. The XyperOTA app can also read the exact specs of the phone you're holding.</p>
 </div></section>

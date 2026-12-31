@@ -89,6 +89,7 @@ phones/dada/index.html
 phones/degas/index.html
 phones/emerald/index.html
 phones/goya/index.html
+phones/history.js
 phones/index.json
 phones/miro/index.html
 phones/peridot/index.html

@@ -25,3 +25,13 @@ This check cannot validate HTTP responses, dynamic interactions, firmware authen
 On `review/pages-device-history`, the eight phones above link to the catalogue by default. Each page reuses its existing feed request and offers device history when the exact codename has a release. Older bookmarks still show an explicit empty state and a way back. A device link requires an exact match. Typing in search returns to text matching.
 
 I repeated the offline projection with the changed pages. Of 1,507 references on 102 pages, 85 still lead to device releases and eight now go to the full catalogue. The classifier reported no unresolved destinations. The original archive still contains 117 extra files. These checks do not establish what a new Pages build will include.
+
+### Phone update estimates
+
+On `review/pages-update-history` the 13 phones with mapped codenames use one shared script. The other nine pages state why no estimate is available and make no feed request for this card. An exact catalogue match can offer history even if its rows lack enough evidence for an estimate.
+
+Count the first recorded UTC day of each distinct stable version. Multiple packages can describe one release. Use the latest consecutive series within a region, separating MIUI from HyperOS, major versions and build suffixes. At least three distinct dates are required. Conflicting series on the latest date, a sample feed or missing, future or invalid stable dates suppress forecasts. A past estimate becomes uncertain. A system release date cannot establish a patch date.
+
+Run `node --test qa/rom-channel.test.cjs` and `node qa/phone-history-browser.cjs` for synthetic checks. The browser test uses the phone card, a local copy of the deferred script and mocked feed data at 360 and 1280 pixels. No website, firmware host or ad service is contacted.
+
+The site inventory adds `phones/history.js`. Projecting the branch files over the reviewed archive gave 138 files and 1,520 resolved references across 102 HTML pages. Projecting the old archive alone will now report the new script missing. Require a freshly built archive to verify the generated site before deployment.

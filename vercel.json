@@ -5,7 +5,8 @@
       "review/pages-route-checks": false,
       "review/pages-beta-evidence": false,
       "review/pages-package-checks": false,
-      "review/pages-device-history": false
+      "review/pages-device-history": false,
+      "review/pages-update-history": false
     }
   }
 }

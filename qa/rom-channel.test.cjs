@@ -259,47 +259,132 @@ test('typing exits a device route and malformed or cleared fragments keep the fe
     }
 });
 
-test('unlisted phones offer the catalogue until their exact release rows exist', async () => {
-    let checked = 0;
-    for (const folder of fs.readdirSync(path.join(__dirname, '..', 'phones'), {withFileTypes: true})) {
-        if (!folder.isDirectory()) continue;
-        const doc = read('phones/' + folder.name + '/index.html');
-        const fn = [...doc.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1])
-            .find(s => s.includes('data/roms.json'));
-        if (!fn) continue;
-        const code = fn.match(/const code="([a-z0-9_]+)"/)?.[1];
-        if (!code) continue;
-        if (!doc.includes('id="rom-history"')) {
-            if (doc.includes('roms.html#' + code + '"')) {
-                assert.ok(sample.releases.some(r => r.codename === code), folder.name);
-            }
+const historyScript = read('phones/history.js');
+const phoneRoutes = JSON.parse(read('phones/index.json'));
+const release = (date, version, changes) => ({
+    ...row('Stable', 'OS4.0.' + version + '.0.XOKMIXM', 'Global', 'zorn'), date, ...changes,
+});
+
+async function phone(data, code = 'zorn', today = '2026-01-31', failure = '') {
+    const link = {href: '../../roms.html', textContent: 'Browse all updates'};
+    const status = {};
+    let reads = 0;
+    const requests = [];
+    const fixed = Date.parse(today);
+    await vm.runInNewContext(historyScript, {
+        Date: class extends Date { static now() { return fixed; } },
+        document: {currentScript: {dataset: {code}}, getElementById(id) {
+            assert.ok(['nb', 'rom-history'].includes(id));
+            return id === 'nb' ? status : link;
+        }},
+        async fetch(url) {
+            reads++;
+            requests.push(url);
+            if (failure === 'offline') throw Error('offline');
+            return {ok: failure !== 'http', json: async () => data};
+        },
+    }, {timeout: 1000});
+    assert.equal(reads, 1);
+    assert.deepEqual(requests, ['../../data/roms.json']);
+    return {link, text: status.textContent};
+}
+
+test('the 22 phone cards use reviewed device codes and avoid inferred patch dates', async () => {
+    const pages = new Set(Object.values(phoneRoutes));
+    assert.equal(pages.size, 22);
+    let unlisted = 0, listed = 0, unnamed = 0;
+    for (const dir of pages) {
+        const doc = read(dir + 'index.html');
+        assert.match(doc, /next patch date is unknown/);
+        assert.doesNotMatch(doc, /due now|follows the estimate|data\/roms\.json|Working it out/);
+        const code = doc.match(/<script src="\.\.\/history\.js" data-code="([a-z0-9_]+)" defer><\/script>/)?.[1];
+        if (!code) {
+            unnamed++;
+            assert.match(doc, /need a confirmed codename/);
+            assert.ok(!doc.includes('history.js'));
             continue;
         }
-        checked++;
-        assert.match(doc, /id="rom-history" href="\.\.\/\.\.\/roms\.html">Browse all updates<\/a>/);
-        assert.ok(!doc.includes('roms.html#' + code + '"'));
-        for (const state of ['empty', 'offline', 'similar', 'available']) {
-            const history = {href: '../../roms.html', textContent: 'Browse all updates'};
-            const status = {};
+        assert.equal(phoneRoutes[code], dir);
+        assert.equal((doc.match(/id="rom-history"/g) || []).length, 1);
+        assert.equal((doc.match(/id="nb" role="status"/g) || []).length, 1);
+        if (sample.releases.some(r => r.codename === code)) {
+            listed++;
+            assert.ok(doc.includes('id="rom-history" href="../../roms.html#' + code + '"'));
+        } else {
+            unlisted++;
+            assert.match(doc, /id="rom-history" href="\.\.\/\.\.\/roms\.html">Browse all updates<\/a>/);
+            assert.ok(!doc.includes('roms.html#' + code + '"'));
+        }
+        for (const state of ['empty', 'offline', 'http', 'similar', 'available']) {
             const releases = state === 'empty' ? [] :
                 [row('Stable', 'OS3.1.AAA', 'China', state === 'available' ? code : code + '_pro')];
-            let reads = 0;
-            vm.runInNewContext(fn, {
-                document: {getElementById: id => id === 'rom-history' ? history : status},
-                async fetch(url) {
-                    reads++;
-                    assert.equal(url, '../../data/roms.json');
-                    if (state === 'offline') throw Error('offline');
-                    return {ok: true, json: async () => ({releases})};
-                },
-            }, {timeout: 1000});
-            await new Promise(done => setImmediate(done));
-            assert.equal(reads, 1);
-            assert.equal(history.href, '../../roms.html' + (state === 'available' ? '#' + code : ''));
-            assert.equal(history.textContent, state === 'available' ? 'Update history' : 'Browse all updates');
-            if (state === 'empty' || state === 'similar') assert.match(status.textContent, /No releases/);
-            if (state === 'offline') assert.match(status.textContent, /load/);
+            const result = await phone({releases}, code, undefined, state);
+            assert.equal(result.link.href, '../../roms.html' + (state === 'available' ? '#' + code : ''));
+            assert.equal(result.link.textContent, state === 'available' ? 'Update history' : 'Browse all updates');
+            if (state === 'empty' || state === 'similar') assert.match(result.text, /No releases/);
+            if (state === 'offline' || state === 'http') assert.match(result.text, /load/);
         }
     }
-    assert.equal(checked, 8);
+    assert.deepEqual([unlisted, listed, unnamed], [8, 5, 9]);
+});
+
+const dated = [release('2026-01-01', 1), release('2026-01-11', 2), release('2026-01-31', 3)];
+const summary = 'Global estimate around 15 Feb 2026. Median gap of 15 days.';
+
+test('one stable release in two formats plus a beta cannot make a forecast', async () => {
+    const releases = [
+        release('2025-01-01', 1, {type: 'Stable Recovery'}),
+        release('2025-01-01', 1, {type: 'Stable Fastboot'}),
+        release('2025-01-08', 2, {type: 'Stable Beta'}),
+    ];
+    assert.match((await phone({releases})).text, /too little/);
+    assert.match((await phone({releases: dated, seed: true})).text, /sample catalogue/);
+    assert.match((await phone(sample, 'peridot')).text, /sample catalogue/);
+});
+
+test('each version contributes its first day once, in either input order', async () => {
+    const releases = [release('2026-01-20', 1, {type: 'Stable Fastboot'}), ...dated,
+        release('2026-01-11', 2, {type: 'Stable Recovery'}), release('2026-01-31', 4)];
+    for (const rows of [releases, [...releases].reverse()]) {
+        assert.equal((await phone({releases: rows})).text, summary);
+    }
+    assert.match((await phone({releases: [dated[0], dated[1], release('2026-01-11', 3)]})).text, /too little/);
+});
+
+test('beta, ambiguous channels and other devices or regions are separate', async () => {
+    for (const extra of [
+        {type: 'Stable Beta Fastboot'}, {type: 'Unstable'}, {type: 'Internal Stable'},
+        {type: 'Beta'}, {type: 'Recovery'}, {region: 'EEA'}, {codename: 'zorn_pro'},
+        {version: 'V4.0.3.0.XOKMIXM'}, {version: 'OS3.0.3.0.XOKMIXM'}, {version: 'OS4.0.3.0.XOKEUXM'},
+    ]) {
+        const releases = [dated[0], dated[1], {...dated[2], ...extra}];
+        assert.match((await phone({releases})).text, /too little/);
+    }
+    const europe = dated.map(r => ({...r, region: 'EEA', version: r.version.replace('MIXM', 'EUXM')}));
+    assert.equal((await phone({releases: [...dated, ...europe]})).text, summary + '\n' + summary.replace('Global', 'EEA'));
+});
+
+test('no fallback to an older series when the latest observations conflict or change', async () => {
+    for (const date of ['2026-01-31', '2026-02-01']) {
+        const releases = [...dated, release(date, 4, {version: 'OS5.0.1.0.YOKMIXM'})];
+        for (const rows of [releases, [...releases].reverse()]) {
+            assert.match((await phone({releases: rows}, 'zorn', '2026-02-02')).text, /too little/);
+        }
+    }
+});
+
+test('invalid, undated and future rows cannot establish a forecast', async () => {
+    for (const date of ['2026-02-29', '2026-01-32', '2026-02-01', '2026-01-31T24:00:00Z', null, 42, 'today']) {
+        const result = await phone({releases: [...dated, release(date, 4)]});
+        assert.match(result.text, /too little/);
+    }
+    assert.match((await phone({releases: {}})).text, /load/);
+    const releases = [...dated.slice(0, 2), release('2026-02-01T01:00:00+05:00', 3)];
+    assert.equal((await phone({releases})).text, summary);
+});
+
+test('a missed estimate becomes uncertain and does not roll forward', async () => {
+    assert.equal((await phone({releases: dated}, 'zorn', '2026-02-15')).text, summary);
+    assert.equal((await phone({releases: dated}, 'zorn', '2026-02-16')).text,
+        'Global timing is uncertain. Median gap of 15 days.');
 });

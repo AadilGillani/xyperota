@@ -1,7 +1,7 @@
-name: Check device links and package panels offline
+name: Check phone estimates, device links and packages offline
 on:
   push:
-    branches: [review/pages-device-history]
+    branches: [review/pages-update-history]
 
 permissions:
   contents: read
@@ -23,3 +23,4 @@ jobs:
           google-chrome --version
           node qa/rom-package-browser.cjs
           node qa/rom-device-browser.cjs
+          node qa/phone-history-browser.cjs
