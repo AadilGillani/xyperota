@@ -1,8 +1,8 @@
-name: Staged Full and Play updates · unsigned only
+name: Signer history and staged updates · unsigned only
 
 on:
   push:
-    branches: [qa/v20-staged-updates]
+    branches: [qa/v20-signer-history]
 
 permissions:
   contents: read
@@ -19,27 +19,27 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Check candidate ancestry and reviewed Android inputs
+      - name: Check staged update ancestry and reviewed Android inputs
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "22acb296025658261c223bed211642d673e98cb6"
-          test "$(git rev-parse HEAD:app)" = "863c6c2cf425c65ea066d3c05b0bbe0fd2332e0a"
+          test "$(git rev-parse HEAD^)" = "5742f2f2cc637f1e852aea2184a816bed1f07041"
+          test "$(git rev-parse HEAD^:app)" = "863c6c2cf425c65ea066d3c05b0bbe0fd2332e0a"
           git diff --exit-code --quiet HEAD^ HEAD -- backend .github/workflows/v15-release-test.yml
           python3 -B -m unittest discover -s qa -p 'test_v15_inputs.py'
           python3 -B - <<'PY'
           import hashlib, os
           from qa.check_v15_inputs import read, compare
-          before = read("22acb296025658261c223bed211642d673e98cb6")
+          before = read("5742f2f2cc637f1e852aea2184a816bed1f07041")
           after = read(os.environ["GITHUB_SHA"])
           data = b"".join(mode + b" " + blob + b"\t" + path + b"\0"
                           for path, (mode, blob) in sorted(after.items()))
-          if len(after) != 239 or hashlib.sha256(data).hexdigest() != "fca04310a9909c61adb2ca130ee81ecd702d8761b4f21dc6f0b49f5feb65aab5":
+          if len(after) != 239 or hashlib.sha256(data).hexdigest() != "b86d915a8457983052f39bee45c5889bf776fa857e0967b9af06159c047511e4":
               raise SystemExit("Review the new input set before running this rehearsal")
-          if compare(before, after) != {"main sources": 112, "app tests": 46, "other app inputs": 2, "scripts": 9}:
-              raise SystemExit("Unexpected changes relative to the candidate")
-          print("239 selected inputs matched. Android tree matches fc61052. Signing workflow unchanged.")
+          if compare(before, after) != {"main sources": 3, "app tests": 2}:
+              raise SystemExit("Unexpected changes relative to the staged check")
+          print("239 selected inputs matched. Three source and two test files changed. Signing workflow unchanged.")
           PY
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -104,7 +104,7 @@ jobs:
                   reference = set(cases)
               if set(cases) != reference:
                   raise SystemExit(f"Test list differs for {edition} {mode}")
-              for name, minimum in (("community.FeedFlairTest", 4), ("InspectorPhase2Test", 9), ("core.ManagedAppsTest", 12), ("community.DraftTemplateTest", 4), ("community.HiddenPostPolicyTest", 4), ("core.ManagedEvidenceTest", 20), ("community.RoomReadSchemaTest", 8), ("WorkspaceHexAndIndexTest", 5), ("WorkspaceSqlitePolicyTest", 5), ("WorkspaceReadOnlyTest", 6), ("WorkspaceBatchTest", 7), ("WorkspaceSafetyTest", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 14), ("community.RoomDraftTest", 8), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5), ("TextComparisonTest", 10), ("InspectionStateTest", 16), ("TestApkIndexTest", 12), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
+              for name, minimum in (("community.FeedFlairTest", 4), ("InspectorPhase2Test", 15), ("core.ManagedAppsTest", 12), ("community.DraftTemplateTest", 4), ("community.HiddenPostPolicyTest", 4), ("core.ManagedEvidenceTest", 26), ("community.RoomReadSchemaTest", 8), ("WorkspaceHexAndIndexTest", 5), ("WorkspaceSqlitePolicyTest", 5), ("WorkspaceReadOnlyTest", 6), ("WorkspaceBatchTest", 7), ("WorkspaceSafetyTest", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 14), ("community.RoomDraftTest", 8), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5), ("TextComparisonTest", 10), ("InspectionStateTest", 16), ("TestApkIndexTest", 12), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
                   tests = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
                   if len(tests) != 1 or int(tests[0].get("tests")) < minimum or int(tests[0].get("skipped", 0)):
                       raise SystemExit(f"Missing {name} coverage in {edition}")

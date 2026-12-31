@@ -181,4 +181,71 @@ DaL+2zRrIuu+dB//WmxlS9HZDMj4uFFlG1O9zYekvMpHWNyzQ6I4bDErnQ==
         } catch (_: IOException) { failed = true }
         assertTrue(failed)
     }
+
+    @Test fun signerSnapshotAndPublicBundleHaveTheSameCurrentCertificate() {
+        val snapshot = SigningSnapshot(false, listOf(der()))
+        val details = PublicCertificates.fromSnapshot(snapshot)
+        assertEquals(CertificateRole.CURRENT, details.single().role)
+        assertEquals(details.single().sha256, SignerReference.validated(snapshot.report)!!.currentSigners.single())
+        assertEquals(snapshot.report.currentSigners, snapshot.report.rotationHistory)
+        assertTrue(PublicCertificates.read(null).isEmpty())
+    }
+
+    // Simulate decoded fields only. No keys or signing operations.
+    private fun display(multiple: Boolean, hashes: List<String>): List<PublicCertificateEvidence> {
+        val template = PublicCertificates.decode(der(), CertificateRole.CURRENT)!!
+        val evidence = InspectorLogic.signingEvidence(multiple, hashes)
+        return PublicCertificates.decodeReport(evidence) { i, role ->
+            template.copy(sha256 = hashes[i], role = role)
+        }
+    }
+
+    @Test fun rotatedCertificateDetailsShowOneCurrentThenHistoryInOrder() {
+        val old = "ab".repeat(32)
+        val middle = "cd".repeat(32)
+        val active = "ef".repeat(32)
+        val result = display(false, listOf(old, middle, active))
+        assertEquals(listOf(active, old, middle), result.map { it.sha256 })
+        assertEquals(listOf(CertificateRole.CURRENT, CertificateRole.HISTORICAL,
+            CertificateRole.HISTORICAL), result.map { it.role })
+    }
+
+    @Test fun simultaneousSignersAreAllCurrentAndNoneAreHistory() {
+        val hashes = listOf("01".repeat(32), "02".repeat(32), "03".repeat(32))
+        for (order in listOf(hashes, hashes.reversed())) {
+            val result = display(true, order)
+            assertEquals(order, result.map { it.sha256 })
+            assertTrue(result.all { it.role == CertificateRole.CURRENT })
+        }
+    }
+
+    @Test fun undecodableMemberOrDuplicateCannotLeaveAPartialBundle() {
+        val malformed = byteArrayOf(1, 2, 3)
+        for (multiple in listOf(true, false)) {
+            for (bytes in listOf(listOf(malformed, der()), listOf(der(), malformed), listOf(der(), der()))) {
+                val details = PublicCertificates.fromSnapshot(SigningSnapshot(multiple, bytes))
+                assertTrue(details.isEmpty())
+                assertEquals("", PublicCertificates.pemBundle(details))
+            }
+        }
+    }
+
+    @Test fun bundleLimitDoesNotSilentlyDropTheTailOrASigner() {
+        val hashes = (0..PublicCertificates.MAX_CERTIFICATES).map { "%02x".format(it).repeat(32) }
+        for (multiple in listOf(true, false)) {
+            assertEquals(PublicCertificates.MAX_CERTIFICATES, display(multiple, hashes.dropLast(1)).size)
+            assertTrue(display(multiple, hashes).isEmpty())
+        }
+    }
+
+    @Test fun mismatchedDigestOrRoleCannotBeExportedAsCurrent() {
+        val expected = PublicCertificates.decode(der(), CertificateRole.CURRENT)!!
+        val report = InspectorLogic.signingEvidence(false, listOf(expected.sha256))
+        assertTrue(PublicCertificates.decodeReport(report) { _, _ ->
+            expected.copy(role = CertificateRole.HISTORICAL)
+        }.isEmpty())
+        assertTrue(PublicCertificates.decodeReport(report) { _, _ ->
+            expected.copy(sha256 = "aa".repeat(32))
+        }.isEmpty())
+    }
 }
