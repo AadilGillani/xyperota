@@ -72,7 +72,8 @@ def tool():
                 print("package:" + PLAY)
         elif cmd[:-1] == ["shell", "pm", "path", "--user", "10"] and cmd[-1] in (FULL, PLAY):
             folder = "full" if cmd[-1] == FULL else "play"
-            parts = ["base", "split_config"]
+            selected = os.environ.get("FIXTURE_UPDATED")
+            parts = ["base"] if selected in ("BOTH", folder.upper()) else ["base", "split_config"]
             if case == "split-duplicate":
                 parts.append("split_config")
             if Path("copied").exists():
@@ -219,6 +220,35 @@ class UpgradeProcess(unittest.TestCase):
     def pair(self, case, stop=None):
         hashes = [sha256(p.read_bytes()).hexdigest() for p in self.files]
         return self.compare(case, "--check", self.root, "--expect-sha256", *hashes, stop=stop)
+
+    def test_manual_update_confirmation_uses_the_original_pair_and_installed_bytes(self):
+        cert = "ab" * 32
+        before = ["--before", "17:" + cert, "17:" + cert]
+        hashes = ["--expect-sha256", *(sha256(f.read_bytes()).hexdigest() for f in self.files)]
+        for selection in ("FULL", "PLAY", "BOTH"):
+            with self.subTest(selection=selection):
+                for edition in ("FULL", "PLAY"):
+                    self.env["FIXTURE_" + edition] = "18" if selection in (edition, "BOTH") else "17"
+                self.env["FIXTURE_UPDATED"] = selection
+                text, _ = self.compare("ok", "--confirm-installed", selection, *before, *hashes)
+                self.assertIn("expected version code 18", text)
+                self.assertIn("whether data survived", text)
+                self.assertNotIn(cert, text)
+                self.assertNotIn("XY_", text)
+
+    def test_installed_confirmation_stops_on_rotation_or_a_late_content_change(self):
+        self.env.update(FIXTURE_FULL="18", FIXTURE_UPDATED="FULL")
+        cert = "ab" * 32
+        args = ["--confirm-installed", "FULL", "--before", "17:" + cert, "17:" + cert,
+                "--expect-sha256", *(sha256(f.read_bytes()).hexdigest() for f in self.files)]
+        for case, stop in (("rotate-installed-full", "key rotation"),
+                           ("rotate-installed-play", "key rotation"),
+                           ("changed-base", "content changed")):
+            with self.subTest(case=case):
+                # Each simulated session starts before its first pull.
+                (self.root / "copied").unlink(missing_ok=True)
+                output, _ = self.compare(case, *args, stop=stop)
+                self.assertEqual("", output)
 
     def test_full_play_and_split_paths(self):
         output, calls = self.pair("ok")

@@ -469,7 +469,7 @@ def phone_inventory(sdk):
     return PhoneInventory(user, editions, installed_digests(sdk.adb, editions))
 
 
-def baseline(sdk, *, inventory=None):
+def baseline(sdk, *, inventory=None, release_editions=()):
     if inventory is None:
         inventory = phone_inventory(sdk)
     result = {}
@@ -485,7 +485,7 @@ def baseline(sdk, *, inventory=None):
                 raise SystemExit("STOP. Cannot read the copied base APK.") from None
             if copied != inventory.digests[paths.base]:
                 raise SystemExit("STOP. Base copy differs from installed APK content. Repeat the check.")
-            result[edition] = inspect(apk, PACKAGES[edition], sdk)
+            result[edition] = inspect(apk, PACKAGES[edition], sdk, release=edition in release_editions)
     inventory.require_unchanged(sdk)
     return result
 
@@ -584,19 +584,71 @@ def diagnose(candidate, reference, sdk):
     print("Metadata comparison only. Origin, device compatibility and installation remain unverified.")
 
 
+def next_code(installed):
+    """Match the release-test plan, using both original editions and its version floor."""
+    return max([17] + [code for code, _ in installed.values()]) + 1
+
+
+def previous_editions(parser, values):
+    """Use only the two public values from the original successful phone baseline."""
+    before = {}
+    for edition, value in zip(PACKAGES, values):
+        if value == "absent":
+            continue
+        match = re.fullmatch(r"([1-9][0-9]{0,9}):([a-fA-F0-9]{64})", value)
+        if not match or int(match[1]) >= 2_100_000_000:
+            parser.error("Expected each earlier baseline as versionCode:certificateSHA256 or absent.")
+        before[edition] = (int(match[1]), match[2].lower())
+    signers = {cert for _, cert in before.values()}
+    if len(signers) != 1 or PUBLIC_TEST in signers:
+        parser.error("Need one shared, non-test certificate from the earlier baseline.")
+    return before
+
+
+def confirm_installed(sdk, before, updated, hashes):
+    """Check the current phone against an earlier baseline and independently supplied file hashes."""
+    inventory = phone_inventory(sdk)
+    if inventory.editions.keys() != before.keys():
+        raise SystemExit("STOP. Installed editions differ from the earlier baseline. Check the active profile.")
+    for edition in sorted(updated):
+        paths = inventory.editions[edition]
+        if paths.splits:
+            raise SystemExit(f"STOP. {edition} has splits. Expected the single release-test APK.")
+        if inventory.digests[paths.base] != hashes[edition]:
+            raise SystemExit(f"STOP. Installed {edition} bytes differ from the supplied file hash.")
+    # Read the actual copies, including the unselected sibling. Only the requested
+    # updates must use the new manifest. Older editions can have a different layout.
+    current = baseline(sdk, inventory=inventory, release_editions=updated)
+    expected = next_code(before)
+    for edition, (code, cert) in before.items():
+        if current[edition] != (expected if edition in updated else code, cert):
+            raise SystemExit(f"STOP. Unexpected {edition} version or signer. Keep the installed app.")
+    for edition in sorted(updated):
+        print(f"Installed {edition} matched the supplied file hash, prior signer "
+              f"and expected version code {expected}.")
+    for edition in before.keys() - updated:
+        print(f"{edition} matched its prior version and signer only.")
+    print("This does not prove how the app was installed or whether data survived. "
+          "Check launch, settings and saved items on the phone. No installation performed.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", type=Path, help="Folder containing both signed test APKs")
     mode.add_argument("--diagnose", type=Path, metavar="APK", help="Compare one download with the installed edition")
+    mode.add_argument("--confirm-installed", choices=("FULL", "PLAY", "BOTH"), action="append",
+                      help="Check exactly which editions were updated after an approved manual test")
+    parser.add_argument("--before", nargs=2, action="append", metavar=("FULL", "PLAY"),
+                        help="Original baseline values for --confirm-installed, Full then Play")
     parser.add_argument("--against", type=Path, metavar="REFERENCE_APK", help="Use a local reference instead of a phone with --diagnose")
     parser.add_argument("--expect-sha256", nargs=2, action="append", metavar=("FULL", "PLAY"),
-                        help="Compare both APK file hashes from the same approved run with --check")
+                        help="Compare both APK file hashes from the same approved run for --check or --confirm-installed")
     args = parser.parse_args()
     hashes = {}
     if args.expect_sha256 is not None:
-        if args.check is None or len(args.expect_sha256) != 1:
-            parser.error("Use --expect-sha256 once with --check and both file hashes.")
+        if (args.check is None and not args.confirm_installed) or len(args.expect_sha256) != 1:
+            parser.error("Use --expect-sha256 once with --check or --confirm-installed and both file hashes.")
         full, play = args.expect_sha256[0]
         if not all(re.fullmatch(r"[0-9a-fA-F]{64}", value) for value in (full, play)):
             parser.error("Expected two complete hexadecimal SHA-256 file hashes, Full then Play.")
@@ -605,6 +657,17 @@ def main():
         hashes = {"FULL": full.lower(), "PLAY": play.lower()}
     if args.against is not None and args.diagnose is None:
         parser.error("--against requires --diagnose")
+    if args.confirm_installed:
+        if len(args.confirm_installed) != 1 or len(args.before or []) != 1 or not hashes:
+            parser.error("Use --confirm-installed once with --before and --expect-sha256.")
+        before = previous_editions(parser, args.before[0])
+        selection = args.confirm_installed[0]
+        updated = set(PACKAGES) if selection == "BOTH" else {selection}
+        if not updated.issubset(before):
+            parser.error("An update requires an earlier installed copy of each selected edition.")
+        return confirm_installed(tools(), before, updated, hashes)
+    if args.before is not None:
+        parser.error("--before requires --confirm-installed")
     if args.diagnose is not None:
         return diagnose(args.diagnose, args.against, tools(require_adb=args.against is None))
     sdk = tools()
@@ -621,7 +684,7 @@ def main():
             raise SystemExit("STOP. Installed public test key. Do not enter a different release key or uninstall.")
         raise SystemExit("STOP. Installed editions use different signers. No shared-key build.")
     if args.check is not None:
-        expected = max([17] + [code for code, _ in installed.values()]) + 1
+        expected = next_code(installed)
         files = []
         for edition, package in PACKAGES.items():
             apk = args.check / f"app-{edition.lower()}-release-test.apk"

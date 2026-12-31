@@ -263,6 +263,80 @@ class PhoneSignerTest(unittest.TestCase):
         self.cli("--check", self.folder, stop="editions")
         self.assertEqual(len(self.copies), 1)
 
+    def confirmation(self, edition, previous=None):
+        values = previous or (f"19:{CURRENT}", f"16:{CURRENT}")
+        file_hash = sha256(b"copied fixture").hexdigest()
+        return ["--confirm-installed", edition, "--before", *values, "--expect-sha256",
+                *([file_hash, OLD] if edition == "FULL" else [OLD, file_hash])]
+
+    def test_confirm_single_update_checks_the_other_edition_and_uses_maximum_code(self):
+        # Full has a higher original version than Play. Updating Play must still use 20.
+        self.files["PLAY.apk"] = self.files["app-play-release-test.apk"]
+        result = self.cli(*self.confirmation("PLAY"))
+        self.assertIn("Installed PLAY matched", result)
+        self.assertIn("expected version code 20", result)
+        self.assertIn("FULL matched its prior version and signer only", result)
+        self.assertIn("whether data survived", result)
+        for value in ("XY_", CURRENT, OLD, "copied fixture", "fake-identifier", "/data/app/"):
+            self.assertNotIn(value, result)
+        self.files["FULL.apk"] = (FULL, 18, "older")
+        self.cli(*self.confirmation("PLAY"), stop="FULL version or signer")
+        self.files["FULL.apk"] = (FULL, 19, "previous")
+        self.reports[("FULL.apk", None)] = self.reports[("FULL.apk", 32)] = [OLD]
+        self.cli(*self.confirmation("PLAY"), stop="FULL version or signer")
+
+    def test_single_edition_confirmation_uses_floor_and_never_accepts_an_added_edition(self):
+        del self.paths[PLAY]
+        args = self.confirmation("FULL", ("12:" + CURRENT.upper(), "absent"))
+        self.files["FULL.apk"] = (FULL, 18, "1.5.0-test.3")
+        self.assertIn("expected version code 18", self.cli(*args))
+        self.paths[PLAY] = "/data/app/play/base.apk"
+        self.cli(*args, stop="editions differ")
+        del self.paths[FULL]
+        self.cli(*self.confirmation("PLAY"), stop="editions differ")
+
+    def test_confirm_checks_target_manifest_and_exact_code_even_when_bytes_match(self):
+        args = self.confirmation("FULL")
+        for code, name, error in [(20, "preview", "release test version"),
+                                  (19, "1.5.0-test.3", "version or signer"),
+                                  (21, "1.5.0-test.3", "version or signer")]:
+            with self.subTest(code=code, name=name):
+                self.files["FULL.apk"] = (FULL, code, name)
+                self.assertEqual("", self.cli(*args, stop=error))
+        self.files["FULL.apk"] = self.files["app-full-release-test.apk"]
+        self.reports[("FULL.apk", None)] = self.reports[("FULL.apk", 32)] = [OLD]
+        self.cli(*args, stop="FULL version or signer")
+
+    def test_confirm_rejects_swapped_hash_and_split_before_copying(self):
+        args = self.confirmation("FULL")
+        self.cli(*args[:-2], args[-1], args[-2], stop="FULL bytes differ")
+        split = "/data/app/full/split_config.apk"
+        with patch.object(check, "phone_inventory", return_value=check.PhoneInventory("10", {
+            "FULL": check.EditionPaths(self.paths[FULL], (split,)),
+            "PLAY": check.EditionPaths(self.paths[PLAY], ()),
+        }, {})):
+            self.cli(*args, stop="FULL has splits")
+        self.assertEqual([], self.copies)
+
+    def test_confirmation_arguments_must_be_unambiguous_before_phone_access(self):
+        args = self.confirmation("FULL")
+        before, hashes = args[2:5], args[5:]
+        invalid = [args[:5], args[:2] + hashes, before, args + before, args + args[:2],
+                   args + hashes, args + ["--check", "dir"], args + ["--diagnose", "file"],
+                   args + ["--against", "file"], ["--confirm-installed", "BOTH", "--before",
+                   "19:" + CURRENT, "absent", *hashes]]
+        for value in ("absent", "0:" + CURRENT, "019:" + CURRENT, "2100000000:" + CURRENT,
+                      "19:" + OLD, "19:" + CURRENT[:-1], "19:" + CURRENT + " "):
+            invalid.append([*args[:3], value, before[2], *hashes])
+        for first in ("absent", "19:" + check.PUBLIC_TEST):
+            invalid.append([*args[:3], first, "absent", *hashes])
+        for opts in invalid:
+            with self.subTest(opts=opts), patch.object(check, "tools") as tools, redirect_stderr(StringIO()), \
+                    patch.object(sys, "argv", ["check", *opts]), self.assertRaises(SystemExit) as error:
+                check.main()
+            self.assertEqual(2, error.exception.code)
+            tools.assert_not_called()
+
     def expected_pair(self):
         values = []
         for edition in ("full", "play"):

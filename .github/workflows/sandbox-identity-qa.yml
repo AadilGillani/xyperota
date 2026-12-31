@@ -1,8 +1,8 @@
-name: Check upgrade permission boundaries · unsigned only
+name: Check installed update evidence · unsigned only
 
 on:
   push:
-    branches: [qa/v20-upgrade-permissions]
+    branches: [qa/v20-installed-update]
 
 permissions:
   contents: read

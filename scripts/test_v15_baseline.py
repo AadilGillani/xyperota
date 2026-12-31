@@ -506,7 +506,8 @@ class PhoneInventoryTest(unittest.TestCase):
         self.fail("Unexpected ADB operation")
 
     def read(self, on_copy=None):
-        def inspect(apk, package, sdk):
+        def inspect(apk, package, sdk, *, release=False):
+            self.assertFalse(release, "Historical baseline copies do not need the candidate manifest")
             self.assertEqual(apk.read_bytes(), b"fixture")
             if on_copy:
                 on_copy(package)

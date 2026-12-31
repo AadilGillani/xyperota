@@ -176,6 +176,20 @@ On macOS use `base64 < existing.jks | tr -d '\n' | pbcopy`, then clear with `pri
 [GitHub environment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Artifact access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) · [Android signing](https://developer.android.com/studio/publish/app-signing) · [apksigner](https://developer.android.com/tools/apksigner)
 
 
+### Confirm the installed copy after an approved manual test
+
+This review branch adds a read-only check for the original Full and Play package IDs. It never installs an update. Keep the two original baseline values from step 1 and the two **file** SHA-256 values from the approved run. Use the same phone and Android profile. Never substitute a new baseline read after installation.
+
+After updating Full only, run the following from the repository root. Replace the four placeholders with the original values in Full then Play order. Each baseline is the text after the equals sign, either `versionCode:certificateSHA256` or `absent`. No passwords or signing files are involved.
+
+```sh
+python scripts/v15_baseline.py --confirm-installed FULL --before FULL_BEFORE PLAY_BEFORE --expect-sha256 FULL_FILE_SHA256 PLAY_FILE_SHA256
+```
+
+Use `PLAY` for a Play-only update. Use `BOTH` only when both were already present and have now been updated from the same run. An absent edition cannot qualify as an update. If updating one at a time, confirm the first step before continuing, then use `BOTH` with the original values.
+
+The selected base APK must be a single file with the supplied hash, expected next code, prior signer and reviewed release manifest. Both default and device-specific certificate checks must agree. An unselected edition is checked against its earlier version and signer only. A missing or newly present edition stops the check. The tool cannot authenticate the source of the inputs, link two different sessions to the same device, distinguish a fresh installation from an update, or verify app data. Check launch, preferences and saved items separately. Stop on errors and keep the installed copy.
+
 ## Optional signing on the owner’s computer
 
 CI keeps the real key away from Gradle. For a trusted local checkout only, set `XY_KEYSTORE_PATH` to the absolute path of the existing keystore outside the checkout, and set the two phone baselines, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` as local environment variables. Use your credential manager. No Base64 value is needed locally. Keep all values out of project files, shell history and logs.
