@@ -37,6 +37,76 @@ class CommunityCatalogTest {
         assertTrue(rows.any { it.id == "local/android-17" })
         assertTrue(rows.any { it.id == "local/hyperos-4" })
     }
+    @Test fun oneAmbiguousLiveNameCannotAbsorbSeveralDevices() {
+        val collisions = mapOf(
+            "Redmi 9" to setOf("cattail", "lancelot"),
+            "Redmi Note 9 Pro" to setOf("curtana", "joyeuse"),
+            "Pro+" to setOf("haydn", "ruby", "xaga"),
+            "Redmi 1" to setOf("hm2013022", "hm2013023"),
+            "Redmi 17 5G" to setOf("somalia", "steppe"),
+        )
+        for ((label, codes) in collisions) {
+            val room = phone(label)
+            val rows = CommunityCatalog.merge(listOf(room))
+            assertEquals(label, room, rows.single { it.id == room.id })
+            for (code in codes) {
+                val local = rows.single { it.codename == code }
+                assertTrue(code, local.id.startsWith("local/"))
+                assertTrue(code, local.matches(label))
+            }
+        }
+    }
+
+    @Test fun exactHardwareMatchWinsAgainstEarlierMarketName() {
+        val byName = phone("Mi 8", "name-only")
+        val exact = phone("Actual room", "hardware", "source").copy(codename = "DIPPER")
+        for (live in listOf(listOf(byName, exact), listOf(exact, byName))) {
+            val rows = CommunityCatalog.merge(live)
+            assertEquals(byName, rows.single { it.id == byName.id })
+            val enriched = rows.single { it.id == exact.id }
+            assertEquals(exact, enriched.copy(aliases = emptyList()))
+            assertTrue(enriched.matches("Mi 8"))
+            assertFalse(rows.any { it.id.startsWith("local/") && it.codename == "dipper" })
+        }
+    }
+
+    @Test fun duplicateLiveNamesPreserveBothRoomsAndTheLocalSuggestion() {
+        val one = phone("Mi 8", "one", "a")
+        val two = phone("  MI  8 ", "two", "b").copy(codename = " ")
+        for (live in listOf(listOf(one, two), listOf(two, one))) {
+            val rows = CommunityCatalog.merge(live)
+            assertEquals(live, rows.filterNot { it.id.startsWith("local/") })
+            assertTrue(rows.single { it.codename == "dipper" }.id.startsWith("local/"))
+        }
+    }
+
+    @Test fun sameMarketNameWithOneKnownCodeOnlyEnrichesThatCode() {
+        val live = phone("Redmi 9").copy(codename = "lancelot")
+        val rows = CommunityCatalog.merge(listOf(live))
+        val room = rows.single { it.id == live.id }
+        assertTrue(room.matches("Redmi 9 Prime"))
+        assertFalse(room.matches("cattail"))
+        assertTrue(rows.single { it.codename == "cattail" }.id.startsWith("local/"))
+        assertEquals(1, rows.count { it.codename == "lancelot" })
+    }
+
+    @Test fun sharedHardwareDoesNotAcquireOneOfTwoFeaturedModelIds() {
+        val rows = CommunityCatalog.curated
+        assertEquals("local/device-malachite", rows.single { it.codename == "malachite" }.id)
+        for (id in listOf("local/device-redmi-note-14-pro", "local/device-redmi-note-14-pro-5g")) {
+            assertNull(rows.single { it.id == id }.codename)
+        }
+        assertEquals(rows.size, rows.map { it.id }.distinct().size)
+    }
+
+    @Test fun duplicateHardwareCodesNeverSelectAnArbitraryRoom() {
+        val rooms = listOf(phone("One", "a").copy(codename = "dipper"),
+            phone("Two", "b").copy(codename = "DIPPER"))
+        val rows = CommunityCatalog.merge(rooms)
+        assertEquals(rooms, rows.filterNot { it.id.startsWith("local/") })
+        assertTrue(rows.any { it.id.startsWith("local/") && it.codename == "dipper" })
+    }
+
     @Test fun categoriesAndSavedFilter() {
         val rows = CommunityCatalog.merge(emptyList())
         for (section in listOf(HubSection.ACTIVE, HubSection.EOL, HubSection.UNKNOWN, HubSection.ANDROID, HubSection.HYPEROS, HubSection.TOPICS))

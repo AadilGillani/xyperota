@@ -1,8 +1,8 @@
-name: Check sandbox download identification · unsigned only
+name: Check sandbox downloads and Community room matching · unsigned only
 
 on:
   push:
-    branches: [qa/v20-sandbox-identity]
+    branches: [qa/v20-room-identity]
 
 permissions:
   contents: read
@@ -82,7 +82,7 @@ jobs:
                   reference = set(cases)
               if set(cases) != reference:
                   raise SystemExit(f"Test list differs for {edition} {mode}")
-              for name, minimum in (("community.FeedFlairTest", 4), ("InspectorPhase2Test", 9), ("core.ManagedAppsTest", 12), ("community.DraftTemplateTest", 4), ("community.HiddenPostPolicyTest", 4), ("core.ManagedEvidenceTest", 20), ("community.RoomReadSchemaTest", 8), ("WorkspaceHexAndIndexTest", 5), ("WorkspaceSqlitePolicyTest", 5), ("WorkspaceReadOnlyTest", 6), ("WorkspaceBatchTest", 7), ("WorkspaceSafetyTest", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 8), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5), ("TextComparisonTest", 10), ("InspectionStateTest", 16), ("TestApkIndexTest", 12), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
+              for name, minimum in (("community.FeedFlairTest", 4), ("InspectorPhase2Test", 9), ("core.ManagedAppsTest", 12), ("community.DraftTemplateTest", 4), ("community.HiddenPostPolicyTest", 4), ("core.ManagedEvidenceTest", 20), ("community.RoomReadSchemaTest", 8), ("WorkspaceHexAndIndexTest", 5), ("WorkspaceSqlitePolicyTest", 5), ("WorkspaceReadOnlyTest", 6), ("WorkspaceBatchTest", 7), ("WorkspaceSafetyTest", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 14), ("community.RoomDraftTest", 8), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5), ("TextComparisonTest", 10), ("InspectionStateTest", 16), ("TestApkIndexTest", 12), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
                   tests = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
                   if len(tests) != 1 or int(tests[0].get("tests")) < minimum or int(tests[0].get("skipped", 0)):
                       raise SystemExit(f"Missing {name} coverage in {edition}")

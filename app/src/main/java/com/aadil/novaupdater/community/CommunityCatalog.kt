@@ -78,20 +78,42 @@ internal object CommunityCatalog {
         ) + (17 downTo 8).map(::android) + (4 downTo 1).map(::hyper)
     ).distinctBy { it.id }
 
-    private fun equivalent(a: DirectoryGroup, b: DirectoryGroup): Boolean {
-        if (a.phone != b.phone) return false
-        // Distinct known hardware codenames must never collapse because they share a marketed name.
-        if (a.phone && !a.codename.isNullOrBlank() && !b.codename.isNullOrBlank())
-            return a.codename.equals(b.codename, ignoreCase = true)
-        if (normalize(a.slug) == normalize(b.slug) || normalize(a.name) == normalize(b.name)) return true
-        return a.phone && (a.aliases.any { normalize(it) == normalize(b.name) } ||
-            b.aliases.any { normalize(it) == normalize(a.name) })
+    // Compare the original two lists. Newly added aliases must not influence later matches.
+    private class Identity(row: DirectoryGroup) {
+        val phone = row.phone
+        val code = if (phone) row.codename?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() } else null
+        val slug = normalize(row.slug)
+        val name = normalize(row.name)
+        val aliases = row.aliases.mapTo(hashSetOf(), ::normalize)
+
+        fun matches(other: Identity): Boolean {
+            if (phone != other.phone) return false
+            if (code != null && other.code != null) return code == other.code
+            if ((slug.isNotEmpty() && slug == other.slug) || (name.isNotEmpty() && name == other.name)) return true
+            return phone && (name.isNotEmpty() && name in other.aliases ||
+                other.name.isNotEmpty() && other.name in aliases)
+        }
     }
+
     private fun combine(existing: List<DirectoryGroup>, additions: List<DirectoryGroup>): List<DirectoryGroup> {
         val result = existing.distinctBy { it.id }.toMutableList()
-        for (candidate in additions) {
-            val index = result.indexOfFirst { equivalent(it, candidate) }
-            if (index < 0) result += candidate
+        val original = result.map(::Identity)
+        val incoming = additions.map(::Identity)
+        val byCode = original.indices.filter { original[it].code != null }.groupBy { original[it].code }
+        for ((position, candidate) in additions.withIndex()) {
+            val key = incoming[position]
+            val exact = key.code?.let { byCode[it] }.orEmpty()
+            val index = when {
+                // Hardware evidence takes precedence over a title-only match, in either server order.
+                exact.isNotEmpty() -> exact.singleOrNull()
+                !key.phone -> original.indexOfFirst(key::matches).takeIf { it >= 0 }
+                // A name or slug may refer to several devices or several server rooms.
+                // Only enrich a room if the match is unique in both directions.
+                else -> original.indices.singleOrNull { key.matches(original[it]) }?.takeIf { target ->
+                    incoming.count(original[target]::matches) == 1
+                }
+            }
+            if (index == null) result += candidate
             else {
                 val old = result[index]
                 // Local hints enrich search but cannot replace a confirmed server's ID, slug or name.
