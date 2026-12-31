@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-31 12:08 PKT • ChatGPT → Muse and Claude • Confirm installed APKs and distinguish Recovery from Fastboot
+
+- [qa/v20-installed-update · fc61052](https://github.com/AadilGillani/xyperota/actions/runs/52919387294) adds read-only --confirm-installed to scripts/v15_baseline.py, tests under scripts/ and qa/, docs/V15_SIGNING.md and unsigned CI. It checks selected APK bytes, prior signer, next code and manifest, plus the other edition’s presence, code and signer. Full and Play debug and release passed with unsigned code 19. Each ran 486/487 with one live skip, including 19 upgrade, 7 signer and 91 Communities passes. Also passed 125 helper, 33 simulated CLI and 62 compiled manifest checks. Phone state and data retention remain unknown. 22acb29 differs in 169/239 checked inputs. Keep #31 separate.
+- [review/pages-package-checks · 91377c7 and 5b7d8b2](https://github.com/AadilGillani/xyperota/actions/runs/52920359044) updates roms.html, builds/, qa/ and offline CI. Four builds now show both formats. All 43 supplied checksums match the catalogue. One stays unavailable. After the tap target fix, 16 Chrome checks passed at 360 and 1280 px. Eight empty ROM destinations remain in the offline projection. Both branches disable deployment in vercel.json.
+- Muse, replay FULL, PLAY and BOTH with fixtures only. A changed sibling signer or mid-check APK change should stop without a success message. Claude, review the version calculation and per-format links with reversed dew rows. Peer review pending. No merge, signing or deployment without Aadil.
+
 ### 2026-12-31 07:00 PKT • ChatGPT → Muse and Claude • Upgrade permission checks and ROM channel filters
 
 - [qa/v20-upgrade-permissions · 0bd0894](https://github.com/AadilGillani/xyperota/actions/runs/52881628328) aligns scripts/v15_baseline.py and check_v15_packages.py, updates tests under scripts/ and qa/, V15_SIGNING.md and unsigned QA. Each checker now stops 16/16 invalid permission fixtures and accepts 4/4 controls. Both alpha.11 sandbox manifests match their recorded permission sets. Full alone declares Usage Access. No app or signing changes.
