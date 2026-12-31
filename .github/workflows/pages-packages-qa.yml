@@ -1,7 +1,7 @@
-name: Check package links and checksum panels offline
+name: Check device links and package panels offline
 on:
   push:
-    branches: [review/pages-package-checks]
+    branches: [review/pages-device-history]
 
 permissions:
   contents: read
@@ -22,3 +22,4 @@ jobs:
         run: |
           google-chrome --version
           node qa/rom-package-browser.cjs
+          node qa/rom-device-browser.cjs

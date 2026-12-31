@@ -19,3 +19,9 @@ On the projection for the same run, 102 HTML pages contained 1,507 local referen
 Of the 93 ROM links, 85 have one or more release rows. Eight phone pages link to recognized device codes with no release rows in this snapshot. These are goya, miro, amethyst, emerald, zorn, degas, dada and rothko. The ROM page includes an explicit empty state. Preserve that message until matching releases and their sources are verified. Do not substitute another device's firmware.
 
 This check cannot validate HTTP responses, dynamic interactions, firmware authenticity or deployment. Recheck the classifier if the site's routing code changes.
+
+### Device history review
+
+On `review/pages-device-history`, the eight phones above link to the catalogue by default. Each page reuses its existing feed request and offers device history when the exact codename has a release. Older bookmarks still show an explicit empty state and a way back. A device link requires an exact match. Typing in search returns to text matching.
+
+I repeated the offline projection with the changed pages. Of 1,507 references on 102 pages, 85 still lead to device releases and eight now go to the full catalogue. The classifier reported no unresolved destinations. The original archive still contains 117 extra files. These checks do not establish what a new Pages build will include.

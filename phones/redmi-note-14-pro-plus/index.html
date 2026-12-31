@@ -24,7 +24,7 @@
 <section class="band"><div class="wrap">
 <h2>Full specifications</h2>
 <div style="overflow-x:auto"><table class="specs"><tr class="g"><th colspan="2">Launch</th></tr><tr><td class="k">Announced</td><td>January 2025</td></tr><tr><td class="k">Brand</td><td>Redmi</td></tr><tr><td class="k">Codename</td><td>amethyst</td></tr><tr class="g"><th colspan="2">Platform</th></tr><tr><td class="k">Software at launch</td><td>HyperOS 1, Android 14</td></tr><tr><td class="k">Chipset</td><td>Snapdragon 7s Gen 3</td></tr><tr><td class="k">AnTuTu</td><td>about 0.85 million</td></tr><tr class="g"><th colspan="2">Display</th></tr><tr><td class="k">Type</td><td>AMOLED, 120Hz</td></tr><tr><td class="k">Size</td><td>6.67 inches</td></tr><tr><td class="k">Resolution</td><td>1220 x 2712 pixels</td></tr><tr class="g"><th colspan="2">Main camera</th></tr><tr><td class="k">Wide</td><td>200 MP</td></tr><tr><td class="k">Telephoto</td><td>50 MP 2.5x</td></tr><tr><td class="k">Ultrawide</td><td>8 MP</td></tr><tr class="g"><th colspan="2">Battery</th></tr><tr><td class="k">Capacity</td><td>5110 mAh</td></tr><tr><td class="k">Wired charging</td><td>120W</td></tr><tr><td class="k">Wireless charging</td><td>None</td></tr><tr class="g"><th colspan="2">Software support</th></tr><tr><td class="k">Android upgrades</td><td>Not confirmed yet</td></tr><tr><td class="k">Security updates</td><td>Not confirmed yet</td></tr><tr><td class="k">Enterprise (AER)</td><td>On Xiaomi&#x27;s Android Enterprise Recommended list</td></tr></table></div>
-<div class="more"><a class="btn" href="../../roms.html#amethyst">Update history</a><a class="btn" href="../../codenames.html#amethyst">About the codename</a><a class="btn" href="../../phones.html#redmi-note-14-pro-plus">Support compared with other phones</a><a class="btn" href="../../phones.html#compare">Compare with another phone</a><a class="btn" href="../../camera.html">Camera finder</a></div>
+<div class="more"><a class="btn" id="rom-history" href="../../roms.html">Browse all updates</a><a class="btn" href="../../codenames.html#amethyst">About the codename</a><a class="btn" href="../../phones.html#redmi-note-14-pro-plus">Support compared with other phones</a><a class="btn" href="../../phones.html#compare">Compare with another phone</a><a class="btn" href="../../camera.html">Camera finder</a></div>
 </div></section>
 <section class="band" id="next" style="background:var(--panel)"><div class="wrap">
 <h2>When's the next update?</h2>
@@ -40,8 +40,13 @@
 <script>
 (()=>{const code="amethyst";const out=document.getElementById("nb");
 if(!code){out.textContent="We need this phone's codename to estimate it.";return}
-fetch("../../data/roms.json").then(r=>r.json()).then(d=>{
-const rs=(d.releases||[]).filter(r=>r.codename===code&&r.date).map(r=>({...r,t:Date.parse(r.date)})).filter(r=>!isNaN(r.t));
+fetch("../../data/roms.json").then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{
+const matches=d.releases.filter(r=>r.codename===code);
+if(!matches.length){out.textContent="No releases for this phone in the current catalogue.";return}
+const historyLink=document.getElementById("rom-history");
+historyLink.href="../../roms.html#"+encodeURIComponent(code);
+historyLink.textContent="Update history";
+const rs=matches.filter(r=>r.date).map(r=>({...r,t:Date.parse(r.date)})).filter(r=>!isNaN(r.t));
 const by={};rs.forEach(r=>(by[r.region]=by[r.region]||[]).push(r));
 const lines=[];Object.entries(by).forEach(([g,a])=>{a.sort((x,y)=>x.t-y.t);if(a.length<3)return;
 const gaps=a.slice(1).map((r,i)=>r.t-a[i].t).sort((x,y)=>x-y),med=gaps[Math.floor(gaps.length/2)];

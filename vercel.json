@@ -4,7 +4,8 @@
       "review/pages-catalog-scope": false,
       "review/pages-route-checks": false,
       "review/pages-beta-evidence": false,
-      "review/pages-package-checks": false
+      "review/pages-package-checks": false,
+      "review/pages-device-history": false
     }
   }
 }

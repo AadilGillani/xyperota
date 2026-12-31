@@ -17,16 +17,20 @@ async function page(data, code = '') {
     const get = id => {
         if (!nodes.has(id)) {
             nodes.set(id, {
-                value: '', innerHTML: '', events: {}, scrollIntoView() {}, querySelectorAll() { return []; },
+                value: '', innerHTML: '', events: {}, focus() {}, scrollIntoView() {}, querySelectorAll() { return []; },
                 addEventListener(type, fn) { this.events[type] = fn; },
             });
         }
         return nodes.get(id);
     };
     const handlers = {};
-    const location = {hash: code ? '#' + code : ''};
+    const location = {pathname: '/roms.html', search: '?view=all', hash: code ? '#' + code : ''};
     await vm.runInNewContext(scripts[0], {
         document: {getElementById: get}, location,
+        history: {replaceState(_, __, path) {
+            assert.equal(path, '/roms.html?view=all');
+            location.hash = '';
+        }},
         addEventListener(type, handler) { handlers[type] = handler; },
         async fetch(url) {
             assert.equal(url, 'data/roms.json');
@@ -35,7 +39,7 @@ async function page(data, code = '') {
     }, {timeout: 1000});
     assert.ok(get('count').textContent, 'ROM feed did not render');
     return {
-        get,
+        get, location,
         type(v) {
             const button = {dataset: {v}};
             get('kind').events.click({target: {closest: () => button}});
@@ -220,4 +224,82 @@ test('copy controls are independent and preserve a manual fallback when clipboar
         assert.equal(buttons[1].nextElementSibling.textContent, 'Copied');
         assert.equal(writes.length, 2);
     }
+});
+
+test('a phone link is exact even when another device has a similar name', async () => {
+    const releases = [row('Stable', 'OS3.0.2.AAA'), row('Stable', 'OS3.0.4.BBB', 'India', 'demo_pro'),
+        {...row('Beta', 'OS3.0.9.CCC', 'India', 'other'), device: 'Demo 12'}];
+    const web = await page({releases}, 'demo');
+    assert.equal(web.get('count').textContent, '1 release');
+    assert.match(web.get('feed').innerHTML, /AAA/);
+    assert.doesNotMatch(web.get('feed').innerHTML, /BBB|CCC/);
+    assert.match(web.open('dem'), /No releases/);
+    assert.doesNotMatch(web.get('feed').innerHTML, /builds\//);
+    assert.match(web.get('dev').innerHTML, /Back to all/);
+    web.type('beta');
+    web.get('clr').events.click({preventDefault() {}});
+    assert.equal(web.location.hash, '');
+    assert.equal(web.get('q').value, '');
+    assert.equal(web.get('count').textContent, '3 releases');
+});
+
+test('typing exits a device route and malformed or cleared fragments keep the feed usable', async () => {
+    const releases = [row('Stable', 'OS3.1.AAA'), row('Beta', 'OS3.2.BBB', 'India', 'demo_pro')];
+    const web = await page({releases}, 'demo');
+    web.get('q').value = 'emo';
+    web.get('q').events.input();
+    assert.equal(web.location.hash, '');
+    assert.equal(web.get('dev').innerHTML, '');
+    assert.equal(web.get('count').textContent, '2 releases');
+    for (const fragment of ['', '%E0%A4%A']) {
+        web.open('demo');
+        assert.equal(web.open(fragment), '');
+        assert.equal(web.get('q').value, '');
+        assert.equal(web.get('count').textContent, '2 releases');
+    }
+});
+
+test('unlisted phones offer the catalogue until their exact release rows exist', async () => {
+    let checked = 0;
+    for (const folder of fs.readdirSync(path.join(__dirname, '..', 'phones'), {withFileTypes: true})) {
+        if (!folder.isDirectory()) continue;
+        const doc = read('phones/' + folder.name + '/index.html');
+        const fn = [...doc.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1])
+            .find(s => s.includes('data/roms.json'));
+        if (!fn) continue;
+        const code = fn.match(/const code="([a-z0-9_]+)"/)?.[1];
+        if (!code) continue;
+        if (!doc.includes('id="rom-history"')) {
+            if (doc.includes('roms.html#' + code + '"')) {
+                assert.ok(sample.releases.some(r => r.codename === code), folder.name);
+            }
+            continue;
+        }
+        checked++;
+        assert.match(doc, /id="rom-history" href="\.\.\/\.\.\/roms\.html">Browse all updates<\/a>/);
+        assert.ok(!doc.includes('roms.html#' + code + '"'));
+        for (const state of ['empty', 'offline', 'similar', 'available']) {
+            const history = {href: '../../roms.html', textContent: 'Browse all updates'};
+            const status = {};
+            const releases = state === 'empty' ? [] :
+                [row('Stable', 'OS3.1.AAA', 'China', state === 'available' ? code : code + '_pro')];
+            let reads = 0;
+            vm.runInNewContext(fn, {
+                document: {getElementById: id => id === 'rom-history' ? history : status},
+                async fetch(url) {
+                    reads++;
+                    assert.equal(url, '../../data/roms.json');
+                    if (state === 'offline') throw Error('offline');
+                    return {ok: true, json: async () => ({releases})};
+                },
+            }, {timeout: 1000});
+            await new Promise(done => setImmediate(done));
+            assert.equal(reads, 1);
+            assert.equal(history.href, '../../roms.html' + (state === 'available' ? '#' + code : ''));
+            assert.equal(history.textContent, state === 'available' ? 'Update history' : 'Browse all updates');
+            if (state === 'empty' || state === 'similar') assert.match(status.textContent, /No releases/);
+            if (state === 'offline') assert.match(status.textContent, /load/);
+        }
+    }
+    assert.equal(checked, 8);
 });
