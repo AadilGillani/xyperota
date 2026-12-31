@@ -85,6 +85,7 @@ class PhoneSignerTest(unittest.TestCase):
                         "    A: android:targetSdkVersion=(type 0x10)0x23\n"
                         + ('  E: uses-permission\n    A: android:name="android.permission.REQUEST_INSTALL_PACKAGES"\n'
                            '  E: uses-permission\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
+                           '  E: uses-permission\n    A: android:name="android.permission.PACKAGE_USAGE_STATS"\n'
                            if package == FULL else "")
                         + f'  E: permission\n    A: android:name="{package}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"\n'
                         + "  E: application\n" + activity_tree(package)

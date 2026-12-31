@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "qa/v15-candidate-parity": false,
       "qa/v20-sandbox-identity": false,
-      "qa/v20-room-identity": false
+      "qa/v20-room-identity": false,
+      "qa/v20-upgrade-permissions": false
     }
   }
 }

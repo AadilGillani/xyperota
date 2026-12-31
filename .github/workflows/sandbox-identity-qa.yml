@@ -1,8 +1,8 @@
-name: Check sandbox downloads and Community room matching · unsigned only
+name: Check upgrade permission boundaries · unsigned only
 
 on:
   push:
-    branches: [qa/v20-room-identity]
+    branches: [qa/v20-upgrade-permissions]
 
 permissions:
   contents: read
@@ -28,7 +28,9 @@ jobs:
           cache-read-only: true
       - name: Check helper and language resources offline
         run: python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
-      - name: Check compiled launcher and edition-specific browser callbacks
+      - name: Replay upgrade checks with simulated phone and SDK tools
+        run: python3 -B qa/test_upgrade_cli.py
+      - name: Check compiled permissions, launcher and edition-specific browser callbacks
         run: python3 -B qa/check_compiled_permissions.py
       - name: Build unsigned Full and Play debug and release APKs and run all four unit suites
         shell: bash

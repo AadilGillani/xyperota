@@ -157,21 +157,45 @@ def literal_name(block, kind, attribute="name"):
     return match[1]
 
 
-def require_edition_permissions(tree, package):
-    """Mirror the paired APK check using aapt's literal permission names, not source files."""
-    required = {"android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.QUERY_ALL_PACKAGES"}
+PERMISSION_TAGS = ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")
+USAGE = "android.permission.PACKAGE_USAGE_STATS"
+FULL_ONLY = frozenset(("android.permission.REQUEST_INSTALL_PACKAGES",
+                       "android.permission.QUERY_ALL_PACKAGES", USAGE))
+
+
+def check_permissions(rows, full):
+    """Apply the candidate permission policy to decoded XML and aapt output alike."""
     seen = set()
-    for block in re.split(r"(?m)^[ \t]*E: ", tree)[1:]:
-        if not re.match(r"uses-permission(?:-sdk-23|-sdk-m)?(?:\s|$)", block):
+    for tag, name, capped in rows:
+        if not name or not name.strip():
+            raise ValueError("Missing permission name.")
+        if name == "android.permission.MANAGE_EXTERNAL_STORAGE":
+            raise ValueError("Neither edition should request the all-files permission.")
+        if name not in FULL_ONLY:
             continue
-        name = literal_name(block, "permission")
-        if name not in required:
-            continue
-        if name in seen or re.search(r"^[ \t]*A: android:maxSdkVersion\b", block, re.M):
-            raise SystemExit("STOP. Duplicate or capped installer or inventory permission.")
+        if not full:
+            raise ValueError("Play must omit Full-only permissions.")
+        if name in seen or capped:
+            raise ValueError("Duplicate or capped Full-only permission.")
+        if name == USAGE and tag != "uses-permission":
+            raise ValueError("Usage Access requires a standard uses-permission declaration.")
         seen.add(name)
-    if seen != (required if package == PACKAGES["FULL"] else set()):
-        raise SystemExit("STOP. Installer or inventory permission does not match this edition.")
+    if full and seen != FULL_ONLY:
+        raise ValueError("Missing Full permission: " + ", ".join(sorted(FULL_ONLY - seen)))
+
+
+def require_edition_permissions(tree, package):
+    rows = []
+    for parents, tag, block in manifest_elements(tree):
+        if tag in PERMISSION_TAGS:
+            if parents != ("manifest",):
+                raise SystemExit("STOP. Unexpected permission location.")
+            capped = re.search(r"^[ \t]*A: android:maxSdkVersion\b", block, re.M) is not None
+            rows.append((tag, literal_name(block, "permission"), capped))
+    try:
+        check_permissions(rows, package == PACKAGES["FULL"])
+    except ValueError as error:
+        raise SystemExit(f"STOP. {error}") from None
 
 
 def manifest_elements(tree):

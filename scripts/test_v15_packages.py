@@ -130,7 +130,7 @@ class ManifestPair(unittest.TestCase):
                         full, play = fixture(True, False), fixture(False, False)
                         entry = next(n for n in full if n.get(A + "name") == name)
                         entry.tag = tag
-                        if variant == "unchanged":
+                        if variant == "unchanged" and (name != phone.USAGE or tag == "uses-permission"):
                             packages.check_pair(full, play, False)
                             for root in (full, play):
                                 phone.require_edition_permissions(sdk_tree(root), root.get("package"))
@@ -141,7 +141,7 @@ class ManifestPair(unittest.TestCase):
                             entry.set(A + "maxSdkVersion", "35")
                         elif variant == "missing":
                             full.remove(entry)
-                        else:
+                        elif variant == "play":
                             play.append(copy.deepcopy(entry))
                         root = play if variant == "play" else full
                         with self.assertRaises(ValueError):
@@ -149,7 +149,31 @@ class ManifestPair(unittest.TestCase):
                         with self.assertRaises(SystemExit):
                             phone.require_edition_permissions(sdk_tree(root), root.get("package"))
 
-    def test_full_installer_and_inventory_cannot_be_capped(self):
+    def test_candidate_permissions_include_usage_without_all_files(self):
+        self.assertEqual(packages.FULL_ONLY, {
+            "android.permission.PACKAGE_USAGE_STATS", "android.permission.QUERY_ALL_PACKAGES",
+            "android.permission.REQUEST_INSTALL_PACKAGES",
+        })
+        for full in (True, False):
+            for tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
+                with self.subTest(full=full, tag=tag):
+                    root = fixture(full, False)
+                    ET.SubElement(root, tag, {A + "name": "android.permission.MANAGE_EXTERNAL_STORAGE"})
+                    with self.assertRaisesRegex(ValueError, "all-files permission"):
+                        packages.check_edition(root, full, False)
+                    with self.assertRaisesRegex(SystemExit, "all-files permission"):
+                        phone.require_edition_permissions(sdk_tree(root), root.get("package"))
+
+    def test_nested_permission_is_not_a_manifest_declaration(self):
+        root = fixture(True, False)
+        ET.SubElement(root.find("application"), "uses-permission", {A + "name": phone.USAGE})
+        tree = sdk_tree(root) + '\n    E: uses-permission\n      A: android:name="' + phone.USAGE + '"'
+        with self.assertRaisesRegex(ValueError, "permission location"):
+            packages.check_edition(root, True, False)
+        with self.assertRaisesRegex(SystemExit, "permission location"):
+            phone.require_edition_permissions(tree, root.get("package"))
+
+    def test_full_permissions_cannot_be_capped(self):
         for debug in (False, True):
             for name in packages.FULL_ONLY:
                 for cap in ("27", "34", "35"):

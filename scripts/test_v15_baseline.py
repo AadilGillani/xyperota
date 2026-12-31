@@ -23,6 +23,7 @@ TREE_TEMPLATE = """E: manifest (line=1)
 """
 INSTALL = '  E: uses-permission (line=3)\n    A: android:name(0x01010003)="android.permission.REQUEST_INSTALL_PACKAGES" (Raw: "android.permission.REQUEST_INSTALL_PACKAGES")\n'
 QUERY = '  E: uses-permission-sdk-23\n    A: android:name="android.permission.QUERY_ALL_PACKAGES"\n'
+USAGE = '  E: uses-permission\n    A: android:name="android.permission.PACKAGE_USAGE_STATS"\n'
 
 def activity_tree(pkg):
     return f"""    E: activity
@@ -59,7 +60,7 @@ RECEIVER = """    E: receiver (line=4)
       A: android:name(0x01010003)="com.aadil.novaupdater.core.InstallResultReceiver" (Raw: "com.aadil.novaupdater.core.InstallResultReceiver")
       A: android:exported(0x01010010)=(type 0x12)0x0
 """
-TREE = package_tree(FULL).replace("  E: application", INSTALL + QUERY + "  E: application") + RECEIVER
+TREE = package_tree(FULL).replace("  E: application", INSTALL + QUERY + USAGE + "  E: application") + RECEIVER
 
 
 class UpgradeCheckTest(unittest.TestCase):
@@ -266,19 +267,19 @@ class UpgradeCheckTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "Expected release test"):
                 check.manifest_version(tree, header.replace(name, "0.9.1"), pkg, 16, True)
 
-    def test_full_requires_uncapped_unique_installer_and_inventory(self):
+    def test_full_requires_uncapped_unique_permissions(self):
         header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
-        for permission in (INSTALL, QUERY):
+        for permission in (INSTALL, QUERY, USAGE):
             for replacement in ("", permission * 2, permission + "    A: android:maxSdkVersion(0x01010271)=(type 0x10)0x23\n"):
                 tree = TREE.replace(permission, replacement)
                 with self.subTest(replacement=replacement), self.assertRaisesRegex(SystemExit, "permission"):
                     check.manifest_version(tree, header, FULL, 16, True)
                 self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
 
-    def test_play_rejects_both_full_permissions_across_sdk_forms(self):
+    def test_play_rejects_full_permissions_across_sdk_forms(self):
         header = f"package: name='{PLAY}' versionCode='16' versionName='1.5.0-test.3-play'"
         for tag in ("uses-permission", "uses-permission-sdk-m", "uses-permission-sdk-23"):
-            for name in ("QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES"):
+            for name in ("QUERY_ALL_PACKAGES", "REQUEST_INSTALL_PACKAGES", "PACKAGE_USAGE_STATS"):
                 permission = f'  E: {tag}\n    A: android:name="android.permission.{name}"\n'
                 tree = PLAY_TREE.replace("  E: application", permission + "  E: application")
                 with self.subTest(tag=tag, name=name), self.assertRaisesRegex(SystemExit, "permission"):

@@ -120,13 +120,17 @@ def tool():
             print(f"  E: uses-sdk\n    A: android:minSdkVersion=(type 0x10){minimum:#x}")
             print("    A: android:targetSdkVersion=(type 0x10)0x23")
             if edition == "full":
-                for name in ("REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES"):
+                for name in ("REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES", "PACKAGE_USAGE_STATS"):
                     print(f'  E: uses-permission\n    A: android:name(0x01010003)="android.permission.{name}"')
                     if case == "capped-" + name and code != installed[edition]:
                         print("    A: android:maxSdkVersion=(type 0x10)0x22")
             elif case == "play-installer" and code != installed[edition]:
                 print('  E: uses-permission-sdk-m\n    A: android:name="android.permission.REQUEST_INSTALL_PACKAGES"')
             updating = code != installed[edition]
+            if updating and edition == "play" and case == "play-usage":
+                print('  E: uses-permission\n    A: android:name="android.permission.PACKAGE_USAGE_STATS"')
+            if updating and case == "all-files-" + edition:
+                print('  E: uses-permission\n    A: android:name="android.permission.MANAGE_EXTERNAL_STORAGE"')
             authority = PLAY if updating and case == "shared-provider" else package
             owner = FULL if updating and case == "shared-permission" else package
             print(f'  E: permission\n    A: android:name="{owner}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"')
@@ -276,12 +280,17 @@ class UpgradeProcess(unittest.TestCase):
             self.pair("lost-launcher-" + edition, "entry points")
 
     def test_expiring_full_permissions_stop_pair_even_with_correct_hashes(self):
-        for name in ("REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES"):
+        for name in ("REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES", "PACKAGE_USAGE_STATS"):
             with self.subTest(name=name):
                 self.pair("capped-" + name, "permission")
 
     def test_installer_in_play_stops_pair_even_with_correct_hashes(self):
         self.pair("play-installer", "permission")
+
+    def test_excessive_permissions_stop_even_with_correct_hashes(self):
+        for case in ("play-usage", "all-files-full", "all-files-play"):
+            with self.subTest(case=case):
+                self.pair(case, "permission")
 
     def test_shared_provider_stops_even_when_both_hashes_match(self):
         self.pair("shared-provider", "provider")

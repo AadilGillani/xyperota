@@ -32,6 +32,14 @@ def variants():
                 root = deepcopy(play)
                 root.append(deepcopy(node))
             yield name + " " + mutation, root, False
+    restricted = deepcopy(full)
+    next(n for n in restricted if n.get(pair.ANDROID + "name") == phone.USAGE).tag = "uses-permission-sdk-23"
+    yield "SDK-only Usage Access", restricted, False
+    for template in (full, play):
+        for tag in ("uses-permission", "uses-permission-sdk-23"):
+            root = deepcopy(template)
+            ET.SubElement(root, tag, {pair.ANDROID + "name": "android.permission.MANAGE_EXTERNAL_STORAGE"})
+            yield "all-files " + tag + " in " + root.get("package"), root, False
     limited = deepcopy(full)
     node = ET.SubElement(limited, "uses-permission", {pair.ANDROID + "name": "android.permission.READ_EXTERNAL_STORAGE"})
     node.set(pair.ANDROID + "maxSdkVersion", "32")

@@ -5,14 +5,13 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 if __package__:
-    from .v15_baseline import require_entry_points
+    from .v15_baseline import FULL_ONLY, PERMISSION_TAGS, check_permissions, require_entry_points
 else:
-    from v15_baseline import require_entry_points
+    from v15_baseline import FULL_ONLY, PERMISSION_TAGS, check_permissions, require_entry_points
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 BASE = "com.aadil.turboenhancer"
 RECEIVER = "com.aadil.novaupdater.core.InstallResultReceiver"
-FULL_ONLY = {"android.permission.QUERY_ALL_PACKAGES", "android.permission.REQUEST_INSTALL_PACKAGES"}
 
 
 def require(ok, label):
@@ -50,15 +49,12 @@ def check_edition(root, full, debug):
         require(app.get(ANDROID + flag, "false") == "false", f"{pkg} {flag}")
     for flag in ("enabled", "hasCode"):
         require(app.get(ANDROID + flag, "true") == "true", f"{pkg} application needs {flag}")
-    # Full needs both capabilities across its entire supported range. A set of names
-    # alone would hide a duplicate or a permission that expires before minSdk.
-    capabilities = [node for node in root
-                    if node.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")
-                    and node.get(ANDROID + "name") in FULL_ONLY]
-    require(len(capabilities) == (len(FULL_ONLY) if full else 0)
-            and {n.get(ANDROID + "name") for n in capabilities} == (FULL_ONLY if full else set())
-            and all(ANDROID + "maxSdkVersion" not in n.attrib for n in capabilities),
-            f"{pkg} installer or inventory permission")
+    rows = []
+    for node in root.iter():
+        if node.tag in PERMISSION_TAGS:
+            require(node in root, f"{pkg} unexpected permission location")
+            rows.append((node.tag, node.get(ANDROID + "name"), ANDROID + "maxSdkVersion" in node.attrib))
+    check_permissions(rows, full)
     receivers = [r for r in app.findall("receiver") if r.get(ANDROID + "name") == RECEIVER]
     require(len(receivers) == int(full) and all(
         r.get(ANDROID + "exported") == "false" and r.get(ANDROID + "enabled", "true") == "true"
