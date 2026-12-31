@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="room_schema_mismatch">The community is listed, but its server does not currently expose the required moderation-safe post fields. Public posts cannot be displayed yet. You can save a private draft and retry after the backend is updated.</string>
+</resources>

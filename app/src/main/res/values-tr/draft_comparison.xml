@@ -1,0 +1,10 @@
+<resources>
+    <string name="draft_compare">Metinleri karşılaştır</string>
+    <string name="draft_second">İkinci metin</string>
+    <string name="draft_match">Tam eşleşme</string>
+    <string name="draft_end">Son</string>
+    <string name="draft_position">İlk fark · satır %1$d, sütun %2$d</string>
+    <string name="draft_values">İlk metin · %1$s\nİkinci metin · %2$s</string>
+    <string name="draft_span">İlk değişiklikten sonuncuya kadar Unicode kod noktaları · %1$d ve %2$d</string>
+    <string name="draft_close">İkinci metni sil</string>
+</resources>

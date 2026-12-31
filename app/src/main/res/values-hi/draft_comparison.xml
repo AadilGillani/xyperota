@@ -1,0 +1,10 @@
+<resources>
+    <string name="draft_compare">पाठ की तुलना करें</string>
+    <string name="draft_second">दूसरा पाठ</string>
+    <string name="draft_match">दोनों पाठ एक जैसे हैं</string>
+    <string name="draft_end">अंत</string>
+    <string name="draft_position">पहला अंतर · पंक्ति %1$d, स्तंभ %2$d</string>
+    <string name="draft_values">पहला पाठ · %1$s\nदूसरा पाठ · %2$s</string>
+    <string name="draft_span">पहले से अंतिम बदलाव तक यूनिकोड कोड पॉइंट · %1$d और %2$d</string>
+    <string name="draft_close">दूसरा पाठ हटाएँ</string>
+</resources>

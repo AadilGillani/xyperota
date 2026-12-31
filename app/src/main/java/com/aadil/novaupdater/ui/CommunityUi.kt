@@ -54,6 +54,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,6 +80,8 @@ import com.aadil.novaupdater.community.Directory
 import kotlinx.coroutines.CancellationException
 import com.aadil.novaupdater.community.CommunityRepo
 import com.aadil.novaupdater.community.CommunityViewModel
+import com.aadil.novaupdater.community.FLAIRS
+import com.aadil.novaupdater.community.HiddenPostPolicy
 import com.aadil.novaupdater.community.Feed
 import com.aadil.novaupdater.community.Post
 import com.aadil.novaupdater.community.Sort
@@ -92,6 +95,9 @@ import java.io.File
 
 /** Pages that open over the Communities tab. */
 sealed class CPage {
+    data class DirectoryRoom(val id: String) : CPage()
+    data class DirectoryDraft(val id: String, val name: String) : CPage()
+    data class CreateGroup(val section: String) : CPage()
     data class OfCommunity(val id: Long) : CPage()
     data class OfPost(val id: Long) : CPage()
     data class Compose(val communityId: Long?, val review: Boolean = false) : CPage()
@@ -100,6 +106,7 @@ sealed class CPage {
     data object SignIn : CPage()
     data object Inbox : CPage()
     data object Directory : CPage()
+    data object Drafts : CPage()
     data object Search : CPage()
     data object MyAccount : CPage()
     data object ModTools : CPage()
@@ -143,7 +150,7 @@ fun CommunityScreen(cvm: CommunityViewModel = viewModel()) {
 
     Box(Modifier.fillMaxSize()) {
         val directory by cvm.directory.collectAsState()
-        if (!Supa.configured) NotSetUp() else when (val data = directory) {
+        if (!Supa.configured) BrowseGroups(Directory.Browse(emptyList(), Directory.Failure.UNAVAILABLE), cvm, nav) else when (val data = directory) {
             Directory.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Accent)
             Directory.Standard -> CommunityHome(cvm, nav)
             is Directory.Browse -> BrowseGroups(data, cvm, nav)
@@ -192,6 +199,8 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
     val needsUsername by cvm.needsUsername.collectAsState()
     var scope by rememberSaveable { mutableStateOf(if (members.isEmpty()) Scope.MY_PHONE else Scope.HOME) }
     var sort by rememberSaveable { mutableStateOf(Sort.HOT) }
+    var flair by rememberSaveable { mutableStateOf<String?>(null) }
+    var compact by rememberFeedDensity("home")
     var reload by remember { mutableStateOf(0) }
 
     if (needsUsername) PickUsernameDialog(cvm)
@@ -208,6 +217,9 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
             nav = nav,
             feed = feed,
             sort = sort,
+            flair = flair,
+            compact = compact,
+            onFlairPick = { flair = it },
             reloadKey = reload + members.size,
             emptyText = when (scope) {
                 Scope.HOME -> if (signedIn) "Join a community to see its posts here." else "Sign in to join communities. You can read without an account."
@@ -247,9 +259,14 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
                     SegmentedToggle(Scope.entries, scope, { it.label }) { scope = it }
                     Spacer(Modifier.width(8.dp))
                     SortMenu(sort) { sort = it }
+                    Spacer(Modifier.width(8.dp))
+                    FlairMenu(flair) { flair = it }
+                    Spacer(Modifier.width(8.dp))
+                    SmallChip(if (compact) "Compact" else "Cards") { compact = !compact }
                 }
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallChip("All communities", Icons.Rounded.Groups) { nav.open(CPage.Directory) }
+                    SmallChip("Private drafts", Icons.Rounded.BookmarkBorder) { nav.open(CPage.Drafts) }
                     if (profile?.isAdmin == true || members.values.any { it.isMod }) {
                         SmallChip("Mod tools", Icons.Rounded.Shield) { nav.open(CPage.ModTools) }
                     }
@@ -266,8 +283,11 @@ private fun CommunityHome(cvm: CommunityViewModel, nav: CNav) {
                 .clip(RoundedCornerShape(20.dp))
                 .background(Nova.accentGradient)
                 .clickable {
-                    if (profile == null) nav.open(CPage.SignIn)
-                    else nav.open(CPage.Compose(if (scope == Scope.MY_PHONE) myPhone?.id else null))
+                    if (profile == null) {
+                        val phone = myPhone
+                        if (phone != null) nav.open(CPage.DirectoryDraft(phone.id.toString(), phone.name))
+                        else nav.open(CPage.Directory)
+                    } else nav.open(CPage.Compose(if (scope == Scope.MY_PHONE) myPhone?.id else null))
                 },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Add, "New post", tint = Color.White, modifier = Modifier.size(28.dp)) }
@@ -324,6 +344,27 @@ private fun PhoneCard(c: Community, joined: Boolean, onOpen: () -> Unit, onJoin:
 
 /** A scrolling list of posts with "load more" at the end. */
 @Composable
+private fun rememberFeedDensity(surface: String): androidx.compose.runtime.MutableState<Boolean> {
+    val context = LocalContext.current
+    val prefs = remember { context.applicationContext.getSharedPreferences("community_feed", Context.MODE_PRIVATE) }
+    val state = remember(surface) { mutableStateOf(prefs.getBoolean("compact/$surface", false)) }
+    LaunchedEffect(surface, state.value) { prefs.edit().putBoolean("compact/$surface", state.value).apply() }
+    return state
+}
+
+@Composable
+fun FlairMenu(flair: String?, onPick: (String?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        SmallChip(flair ?: "All flairs") { expanded = true }
+        DropdownMenu(expanded, { expanded = false }) {
+            DropdownMenuItem(text = { Text("All flairs") }, onClick = { expanded = false; onPick(null) })
+            FLAIRS.forEach { tag -> DropdownMenuItem(text = { Text(tag) }, onClick = { expanded = false; onPick(tag) }) }
+        }
+    }
+}
+
+@Composable
 fun PostList(
     cvm: CommunityViewModel,
     nav: CNav,
@@ -331,24 +372,47 @@ fun PostList(
     sort: Sort,
     reloadKey: Int,
     emptyText: String,
+    flair: String? = null,
+    compact: Boolean = false,
+    onFlairPick: ((String) -> Unit)? = null,
     header: @Composable () -> Unit = {},
 ) {
     val members by cvm.members.collectAsState()
-    val posts = remember { mutableStateListOf<Post>() }
-    var loading by remember { mutableStateOf(false) }
-    var done by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val profile by cvm.profile.collectAsState()
+    val context = LocalContext.current
+    val key = HiddenPostPolicy.key(profile?.id)
+    val prefs = remember { context.applicationContext.getSharedPreferences("community_hidden_posts", Context.MODE_PRIVATE) }
+    var hidden by remember(key) { mutableStateOf(HiddenPostPolicy.parse(prefs.getStringSet(key, emptySet()).orEmpty())) }
+    var showHidden by remember(key) { mutableStateOf(false) }
+    DisposableEffect(prefs, key) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == key) hidden = HiddenPostPolicy.parse(prefs.getStringSet(key, emptySet()).orEmpty())
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    fun setHidden(next: Set<Long>) {
+        hidden = next
+        prefs.edit().putStringSet(key, next.map { it.toString() }.toSet()).apply()
+    }
+    val posts = remember(feed, sort, flair, reloadKey, key) { mutableStateListOf<Post>() }
+    var loading by remember(feed, sort, flair, reloadKey, key) { mutableStateOf(false) }
+    var done by remember(feed, sort, flair, reloadKey, key) { mutableStateOf(false) }
+    var error by remember(feed, sort, flair, reloadKey, key) { mutableStateOf<String?>(null) }
+    var offset by remember(feed, sort, flair, reloadKey, key) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
     suspend fun load(reset: Boolean) {
+        if (loading) return
         error = null
-        if (reset) posts.clear()
+        if (reset) { posts.clear(); offset = 0 }
         if (feed == null) { loading = false; done = true; return }
         loading = true
         try {
-            val page = CommunityRepo.posts(feed, sort, if (reset) 0 else posts.size, members.keys)
+            val page = CommunityRepo.posts(feed, sort, offset, members.keys, flair)
             if (reset) posts.clear()
             posts.addAll(page.filter { p -> posts.none { it.id == p.id } })
+            offset += page.size
             done = page.size < CommunityRepo.PAGE
         } catch (e: CancellationException) {
             throw e
@@ -359,13 +423,31 @@ fun PostList(
         }
     }
 
-    LaunchedEffect(feed, sort, reloadKey) { load(reset = true) }
+    LaunchedEffect(feed, sort, flair, reloadKey, key) { load(reset = true) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp)) {
         item { header() }
-        item { Spacer(Modifier.height(8.dp)) }
-        items(posts, key = { it.id }) { p ->
-            PostCard(p, cvm, nav, onChanged = { updated ->
+        item {
+            TextButton(enabled = !loading, onClick = { scope.launch { load(true) } }) { Text("Refresh feed") }
+            if (hidden.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallChip(if (showHidden) "Hide hidden posts" else "Manage hidden posts (${hidden.size})") { showHidden = !showHidden }
+                    if (showHidden) SmallChip("Unhide all") { setHidden(emptySet()); showHidden = false }
+                }
+                Text("Hidden only on this device and account. No moderation action.", color = Nova.TextDim, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        items(posts.filter { it.id !in hidden || showHidden }, key = { it.id }) { p ->
+            if (p.id in hidden) {
+                GlassCard {
+                    Text("A post is hidden from your local feed", color = Nova.TextDim)
+                    TextButton(onClick = { setHidden(HiddenPostPolicy.restore(hidden, p.id)) }) { Text("Unhide") }
+                }
+            } else PostCard(p, cvm, nav, compact = compact, onFlairPick = onFlairPick, onHide = {
+                val next = HiddenPostPolicy.hide(hidden, p.id)
+                if (next != null) setHidden(next) else cvm.say("Hidden list full. Restore a post first.")
+            }, onChanged = { updated ->
                 val i = posts.indexOfFirst { it.id == p.id }
                 if (i >= 0) { if (updated == null) posts.removeAt(i) else posts[i] = updated }
             })
@@ -377,7 +459,8 @@ fun PostList(
                     CircularProgressIndicator(color = Nova.Accent, modifier = Modifier.size(28.dp))
                 }
                 error != null -> Text(error ?: "", color = Nova.Red, fontSize = 14.sp, modifier = Modifier.padding(12.dp).clickable { scope.launch { load(true) } })
-                posts.isEmpty() -> Text(emptyText, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.padding(vertical = 24.dp, horizontal = 8.dp))
+                posts.isNotEmpty() && posts.all { it.id in hidden } && !showHidden && done -> Text("All loaded posts are hidden locally. Use Manage hidden posts to restore them.", color = Nova.TextDim, modifier = Modifier.padding(12.dp))
+                posts.isEmpty() && done -> Text(if (flair != null) "No posts with ‘$flair’. Try All flairs." else emptyText, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.padding(vertical = 24.dp, horizontal = 8.dp))
                 !done -> TextButton(onClick = { scope.launch { load(false) } }, modifier = Modifier.fillMaxWidth()) { Text("Load more", color = Nova.Accent) }
             }
         }
@@ -386,20 +469,20 @@ fun PostList(
 
 /** One post in a list. */
 @Composable
-fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, onChanged: (Post?) -> Unit) {
+fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean = true, compact: Boolean = false, onHide: (() -> Unit)? = null, onFlairPick: ((String) -> Unit)? = null, onChanged: (Post?) -> Unit) {
     val context = LocalContext.current
-    GlassCard(padding = PaddingValues(14.dp), onClick = { nav.open(CPage.OfPost(p.id)) }) {
-        PostMeta(p, nav, showCommunity)
+    GlassCard(padding = PaddingValues(if (compact) 10.dp else 14.dp), onClick = { nav.open(CPage.OfPost(p.id)) }) {
+        PostMeta(p, nav, showCommunity, onFlairPick)
         Spacer(Modifier.height(6.dp))
-        Text(p.title, color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(p.title, color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis)
         if (p.removed) {
             Text(p.removedReason ?: "Removed", color = Nova.Amber, fontSize = 12.sp)
         }
-        if (p.body.isNotBlank()) {
+        if (!compact && p.body.isNotBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(p.body, color = Nova.TextDim, fontSize = 14.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
         }
-        if (p.images.isNotEmpty()) {
+        if (!compact && p.images.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 p.images.take(3).forEach { path ->
@@ -410,12 +493,12 @@ fun PostCard(p: Post, cvm: CommunityViewModel, nav: CNav, showCommunity: Boolean
             }
         }
         Spacer(Modifier.height(8.dp))
-        PostActions(p, cvm, nav, onChanged)
+        PostActions(p, cvm, nav, onHide, onChanged)
     }
 }
 
 @Composable
-fun PostMeta(p: Post, nav: CNav, showCommunity: Boolean) {
+fun PostMeta(p: Post, nav: CNav, showCommunity: Boolean, onFlairPick: ((String) -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (p.pinned) { Icon(Icons.Rounded.PushPin, "Pinned", tint = Nova.Green, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
         if (p.locked) { Icon(Icons.Rounded.Lock, "Locked", tint = Nova.Amber, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
@@ -438,7 +521,9 @@ fun PostMeta(p: Post, nav: CNav, showCommunity: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             tags.forEach { t ->
                 Text(t, color = Nova.Cyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Nova.Cyan.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 3.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Nova.Cyan.copy(alpha = 0.14f))
+                        .clickable(enabled = t == p.flair && t in FLAIRS && onFlairPick != null) { onFlairPick?.invoke(t) }
+                        .padding(horizontal = 8.dp, vertical = 3.dp))
             }
             p.rating?.let { r -> Stars(r) }
         }
@@ -454,7 +539,7 @@ fun Stars(n: Int, size: Int = 14) {
 
 /** Vote, comments, save and the ⋮ menu (report, block, edit, delete, moderate). */
 @Composable
-fun PostActions(p: Post, cvm: CommunityViewModel, nav: CNav, onChanged: (Post?) -> Unit) {
+fun PostActions(p: Post, cvm: CommunityViewModel, nav: CNav, onHide: (() -> Unit)? = null, onChanged: (Post?) -> Unit) {
     val profile by cvm.profile.collectAsState()
     val members by cvm.members.collectAsState()
     val isMine = profile?.id == p.authorId
@@ -507,6 +592,7 @@ fun PostActions(p: Post, cvm: CommunityViewModel, nav: CNav, onChanged: (Post?) 
                     menu = false
                     sharePostLink(nav, p)
                 })
+                if (onHide != null) DropdownMenuItem(text = { Text("Hide from my local feed") }, onClick = { menu = false; onHide() })
                 if (isMine) {
                     DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; nav.open(CPage.EditPost(p)) })
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; confirmDelete = true })
@@ -568,6 +654,9 @@ fun ShareHost() {
 @Composable
 private fun CommunityPageHost(page: CPage, cvm: CommunityViewModel, nav: CNav) {
     when (page) {
+        is CPage.DirectoryRoom -> DirectoryRoomPage(page.id, cvm, nav)
+        is CPage.DirectoryDraft -> DirectoryDraftPage(page.id, page.name, cvm, nav)
+        is CPage.CreateGroup -> CreateGroupPage(page.section, cvm, nav)
         is CPage.OfCommunity -> CommunityPage(page.id, cvm, nav)
         is CPage.OfPost -> PostPage(page.id, cvm, nav)
         is CPage.Compose -> ComposePage(page.communityId, page.review, null, cvm, nav)
@@ -576,6 +665,7 @@ private fun CommunityPageHost(page: CPage, cvm: CommunityViewModel, nav: CNav) {
         CPage.SignIn -> SignInPage(cvm, nav)
         CPage.Inbox -> InboxPage(cvm, nav)
         CPage.Directory -> DirectoryPage(cvm, nav)
+        CPage.Drafts -> DraftCenterPage(cvm, nav)
         CPage.Search -> SearchPage(cvm, nav)
         CPage.MyAccount -> AccountPage(cvm, nav)
         CPage.ModTools -> ModToolsPage(cvm, nav)
@@ -596,6 +686,8 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
     var c by remember { mutableStateOf<Community?>(null) }
     var mods by remember { mutableStateOf<List<String>>(emptyList()) }
     var sort by remember { mutableStateOf(Sort.HOT) }
+    var flair by rememberSaveable { mutableStateOf<String?>(null) }
+    var compact by rememberSaveable { mutableStateOf(false) }
     var ratings by remember { mutableStateOf<List<com.aadil.novaupdater.community.BuildRating>>(emptyList()) }
     var editing by remember { mutableStateOf(false) }
     var retry by remember(id) { mutableStateOf(0) }
@@ -630,7 +722,7 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
             return@FullPage
         }
         Box(Modifier.weight(1f)) {
-            PostList(cvm, nav, Feed.InCommunity(cc.id), sort, reloadKey = 0, emptyText = "No posts yet. Be the first to post.", header = {
+            PostList(cvm, nav, Feed.InCommunity(cc.id), sort, reloadKey = 0, emptyText = "No posts yet. Be the first to post.", flair = flair, compact = compact, onFlairPick = { flair = it }, header = {
                 GlassCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -670,8 +762,15 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GradientButton(if (profile == null) "New post · private draft" else "New post", Modifier.fillMaxWidth()) {
+                    if (profile == null) nav.open(CPage.DirectoryDraft(cc.id.toString(), cc.name))
+                    else nav.open(CPage.Compose(cc.id))
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SortMenu(sort) { sort = it }
+                    FlairMenu(flair) { flair = it }
+                    SmallChip(if (compact) "Compact" else "Cards") { compact = !compact }
                     if (cc.isDevice) SmallChip("Review an update", Icons.Rounded.Star) {
                         if (profile == null) nav.open(CPage.SignIn) else nav.open(CPage.Compose(cc.id, review = true))
                     }
@@ -679,7 +778,7 @@ fun CommunityPage(id: Long, cvm: CommunityViewModel, nav: CNav) {
             })
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(18.dp).size(58.dp).clip(RoundedCornerShape(20.dp)).background(Nova.accentGradient)
-                    .clickable { if (profile == null) nav.open(CPage.SignIn) else nav.open(CPage.Compose(cc.id)) },
+                    .clickable { if (profile == null) nav.open(CPage.DirectoryDraft(cc.id.toString(), cc.name)) else nav.open(CPage.Compose(cc.id)) },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Add, "New post", tint = Color.White, modifier = Modifier.size(28.dp)) }
         }
@@ -712,68 +811,26 @@ private fun EditCommunityDialog(c: Community, cvm: CommunityViewModel, onDone: (
     )
 }
 
-/** Every community, with search. */
+/** Every live numeric community plus an explicitly local categorized catalog. */
 @Composable
 fun DirectoryPage(cvm: CommunityViewModel, nav: CNav) {
-    val members by cvm.members.collectAsState()
-    var query by remember { mutableStateOf("") }
-    var list by remember { mutableStateOf<List<Community>>(emptyList()) }
-    var tab by remember { mutableStateOf("Phones") }
+    var list by remember { mutableStateOf<List<com.aadil.novaupdater.community.DirectoryGroup>>(emptyList()) }
     var retry by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(query, retry) {
+    LaunchedEffect(retry) {
         loading = true
         error = null
-        list = emptyList()
-        kotlinx.coroutines.delay(250)
         try {
-            list = CommunityRepo.communities(query)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = if (e is Supa.ApiError && e.status in listOf(401, 403)) "Directory access is restricted."
-                else "Could not load the directory."
-        } finally { loading = false }
+            list = CommunityRepo.communities().map {
+                com.aadil.novaupdater.community.DirectoryGroup(it.id.toString(), it.slug, it.name, it.isDevice, it.codename, it.description)
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { list = emptyList(); error = "Live directory unavailable · catalog preview only" }
+        finally { loading = false }
     }
     FullPage("All communities", { nav.back() }) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            OutlinedTextField(query, { query = it }, placeholder = { Text("Phone name or codename") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
-            SegmentedToggle(listOf("Phones", "Topics", "Joined"), tab, { it }) { tab = it }
-            Spacer(Modifier.height(8.dp))
-        }
-        val shown = when (tab) {
-            "Phones" -> list.filter { it.isDevice }
-            "Topics" -> list.filter { !it.isDevice }
-            else -> list.filter { it.id in members }
-        }
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
-            items(shown, key = { it.id }) { c ->
-                GlassCard(padding = PaddingValues(14.dp), onClick = { nav.open(CPage.OfCommunity(c.id)) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (c.isDevice) Icons.Rounded.PhoneAndroid else Icons.Rounded.Groups, null, tint = Nova.Accent)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(c.name, color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                            Text(c.codename ?: c.slug, color = Nova.TextDim, fontSize = 12.sp)
-                        }
-                        if (c.id in members) Text("Joined", color = Nova.Green, fontSize = 12.sp)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            if (loading) item { CircularProgressIndicator(color = Nova.Accent) }
-            else if (error != null) item {
-                TextButton(onClick = { retry++ }) { Text("$error Retry") }
-            } else if (shown.isEmpty()) item {
-                Text(
-                    if (tab == "Phones") "No community for that phone yet. It starts when an owner of the phone signs in."
-                    else "Nothing here yet.",
-                    color = Nova.TextDim, fontSize = 14.sp,
-                )
-            }
-        }
+        HubDirectory(list, cvm, nav, error ?: "Live communities and offline catalog suggestions", loading, { retry++ }, standard = true)
     }
 }
 

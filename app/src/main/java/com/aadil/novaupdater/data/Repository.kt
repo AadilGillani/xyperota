@@ -87,6 +87,7 @@ data class ApkMirrorStatus(
     val latestVersion: String? get() = latest?.versionName
     val hasUpdate: Boolean
         get() {
+            if (!AppCoverage.compared(this)) return false
             val v = latestVersion ?: return false
             return compareNumbers(versionNumbers(v), versionNumbers(app.versionName)) > 0
         }
@@ -306,35 +307,43 @@ class Repository(context: Context) {
      * you (paste the app's APKMirror link). XyperOTA never searches APKMirror automatically.
      */
     fun apkMirrorPathFor(pkg: String): String? {
-        ApkMirrorSlugs.map[pkg]?.let { return "/apk/xiaomi-inc/$it/" }
-        return map.getProperty(pkg)?.substringBefore('|')?.takeIf { it.startsWith("/apk/") }
+        if (disabled(pkg)) return null
+        map.getProperty(pkg)?.substringBefore('|')?.takeIf { it.startsWith("/apk/") }?.let { return it }
+        return ApkMirrorSlugs.map[pkg]?.let { "/apk/xiaomi-inc/$it/" }
     }
+
+    private fun disabled(pkg: String) = map.getProperty(pkg) == "off"
+
+    internal fun paths(apps: List<InstalledApp>, extended: Boolean) =
+        AppCoverage.plan(apps.filterNot { disabled(it.packageName) }, extended, ::apkMirrorPathFor)
 
     /** Saves the APKMirror app page you linked for a package. Returns the saved path, or null if the link isn't an APKMirror app link. */
     fun linkApkMirror(pkg: String, url: String): String? {
-        val m = Regex("""apkmirror\.com(/apk/[a-z0-9-]+/[a-z0-9-]+/)""").find(url.trim().lowercase()) ?: return null
-        val path = m.groupValues[1]
+        val path = AppCoverage.userLink(url) ?: return null
         map.setProperty(pkg, path + "|" + System.currentTimeMillis())
         saveMap()
         return path
     }
 
     fun unlinkApkMirror(pkg: String) {
-        map.remove(pkg)
+        map.setProperty(pkg, "off")
         saveMap()
     }
 
     /** Reads the app's public APKMirror feed (cached 6 hours; never more often). */
-    fun apkMirrorStatus(installed: InstalledApp, includeBetas: Boolean, @Suppress("UNUSED_PARAMETER") force: Boolean): ApkMirrorStatus {
+    fun apkMirrorStatus(installed: InstalledApp, includeBetas: Boolean, @Suppress("UNUSED_PARAMETER") force: Boolean,
+                        extras: Boolean = false): ApkMirrorStatus {
         val path = apkMirrorPathFor(installed.packageName)
+            ?: (if (extras && !disabled(installed.packageName)) AppCoverage.suggested[installed.packageName] else null)
             ?: return ApkMirrorStatus(installed, null, null, notFound = true)
         val xml = try {
-            http.get("$APKMIRROR${path}feed/", maxAgeMs = FEED_MAX_AGE)
+            http.get("$APKMIRROR${path}feed/", maxAgeMs = FEED_MAX_AGE, allowStale = false)
         } catch (e: java.io.IOException) {
             if (e.message?.contains("HTTP 403") == true || e.message?.contains("HTTP 429") == true) throw SourceRefused()
             throw e
         }
         val items = Parsers.parseRss(xml)
+            .filter { AppCoverage.feedLink(path, it.link) }
             .filter { includeBetas || !Parsers.isPreRelease(it.title) }
         return ApkMirrorStatus(installed, path, items.firstOrNull())
     }

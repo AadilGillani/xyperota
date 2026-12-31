@@ -15,6 +15,12 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
 
+/** Only known plain-text tags can enter a PostgREST filter. */
+internal fun flairFilter(value: String?): String? {
+    require(value == null || value in FLAIRS) { "Unknown post flair" }
+    return value
+}
+
 enum class Sort(val label: String) { HOT("Hot"), NEW("New"), TOP_WEEK("Top week"), TOP_ALL("Top all time") }
 
 /** Where a list of posts comes from. */
@@ -138,7 +144,13 @@ object CommunityRepo {
             val t = Supa.enc("*${search.trim().replace(",", " ")}*")
             q.append("&or=(name.ilike.$t,codename.ilike.$t,slug.ilike.$t)")
         }
-        return parseCommunities(Supa.select("communities", q.toString()))
+        val result = linkedMapOf<Long, Community>()
+        for (offset in 0 until 2000 step 200) {
+            val page = parseCommunities(Supa.select("communities", "$q&offset=$offset"))
+            page.forEach { result[it.id] = it }
+            if (page.size < 200) break
+        }
+        return result.values.toList()
     }
 
     suspend fun community(id: Long): Community? =
@@ -151,23 +163,21 @@ object CommunityRepo {
     suspend fun deviceCommunity(codename: String, name: String): Community? {
         val existing = parseCommunities(Supa.select("communities", "codename=eq.${Supa.enc(codename.lowercase())}&select=*")).firstOrNull()
         if (existing != null || Supa.session == null) return existing
-        val id = Supa.rpc("ensure_device_community", JSONObject().put("p_codename", codename).put("p_name", name)).trim().toLong()
-        return community(id)
+        val value = Supa.rpc("ensure_device_community", JSONObject().put("p_codename", codename).put("p_name", name))
+        return community(requireCommunityId(value.trim()))
     }
 
     suspend fun memberships(): Map<Long, Membership> {
         val s = Supa.session ?: return emptyMap()
         val a = Supa.select("community_members", "user_id=eq.${s.userId}&select=community_id,role,notify")
-        return (0 until a.length()).associate { i ->
-            val o = a.getJSONObject(i)
-            o.getLong("community_id") to Membership(o.getLong("community_id"), o.getString("role"), o.optBoolean("notify"))
-        }
+        return parseMemberships(a)
     }
 
     suspend fun join(communityId: Long, notify: Boolean = false) {
         val s = Supa.session ?: throw Supa.ApiError(401, "Please sign in first")
-        Supa.upsert("community_members", JSONObject().put("community_id", communityId).put("user_id", s.userId).put("notify", notify),
-            "community_id,user_id")
+        submitMembership(communityId, s.userId, notify) { path, body, preference ->
+            Supa.call("POST", path, body, prefer = preference)
+        }
     }
 
     suspend fun leave(communityId: Long) {
@@ -186,8 +196,9 @@ object CommunityRepo {
 
     // ----- Posts -----
 
-    suspend fun posts(feed: Feed, sort: Sort, offset: Int = 0, joined: Collection<Long> = emptyList()): List<Post> {
+    suspend fun posts(feed: Feed, sort: Sort, offset: Int = 0, joined: Collection<Long> = emptyList(), flair: String? = null): List<Post> {
         val q = StringBuilder("select=$FEED_SELECT&limit=$PAGE&offset=$offset")
+        flairFilter(flair)?.let { q.append("&flair=eq.${Supa.enc(it)}") }
         when (feed) {
             Feed.Home -> {
                 if (joined.isEmpty()) return emptyList()
@@ -206,11 +217,11 @@ object CommunityRepo {
         }
         val pinnedFirst = feed is Feed.InCommunity
         when (sort) {
-            Sort.HOT -> q.append(if (pinnedFirst) "&order=pinned.desc,hot.desc" else "&order=hot.desc")
-            Sort.NEW -> q.append(if (pinnedFirst) "&order=pinned.desc,created_at.desc" else "&order=created_at.desc")
+            Sort.HOT -> q.append(if (pinnedFirst) "&order=pinned.desc,hot.desc,id.desc" else "&order=hot.desc,id.desc")
+            Sort.NEW -> q.append(if (pinnedFirst) "&order=pinned.desc,created_at.desc,id.desc" else "&order=created_at.desc,id.desc")
             Sort.TOP_WEEK -> {
                 val since = java.time.OffsetDateTime.now().minusDays(7).toString()
-                q.append("&created_at=gte.${Supa.enc(since)}&order=score.desc")
+                q.append("&created_at=gte.${Supa.enc(since)}&order=score.desc,id.desc")
             }
             Sort.TOP_ALL -> q.append("&order=score.desc")
         }
@@ -229,17 +240,34 @@ object CommunityRepo {
         build: String?,
         rating: Int?,
         images: List<Uri>,
+        preparedImages: List<ByteArray> = emptyList(),
         onProgress: (String) -> Unit = {},
     ): Long {
         val s = Supa.session ?: throw Supa.ApiError(401, "Please sign in first")
+        require(communityId > 0 && kind in setOf("post", "question", "update_review"))
+        require(title.trim().length in 3..300 && body.trim().length <= 10000)
+        require(flair == null || flair in FLAIRS)
+        require(build.orEmpty().length <= 60 && images.size + preparedImages.size <= 4)
+        require(RoomDraftCodec.valid(RoomDraft(images = preparedImages))) { "Invalid prepared draft image" }
+        require(kind != "update_review" || (rating != null && rating in 1..5))
+        val current = myProfile()
+        require(current != null && current.id == s.userId && current.acceptedRules) { "Sign in and accept the community rules first" }
+        fun sameAccount() = check(Supa.session?.userId == s.userId) { "Your account changed. Please reopen the composer." }
+        sameAccount()
+        // Validate and resize all selected attachments before any upload; no partially prepared image set.
+        val prepared = preparedImages + images.mapIndexed { i, uri ->
+            onProgress("Preparing picture ${i + 1} of ${images.size}")
+            prepareImage(context, uri).also { require(it.size in 1..4_500_000) { "A prepared image is too large." } }
+        }
         val paths = ArrayList<String>()
-        images.take(4).forEachIndexed { i, uri ->
-            onProgress("Uploading picture ${i + 1} of ${images.size.coerceAtMost(4)}")
-            val jpeg = prepareImage(context, uri)
+        prepared.forEachIndexed { i, jpeg ->
+            sameAccount()
+            onProgress("Uploading picture ${i + 1} of ${prepared.size}")
             val path = "${s.userId}/${UUID.randomUUID()}.jpg"
             Supa.upload(path, jpeg)
             paths += path
         }
+        sameAccount()
         onProgress("Posting")
         val row = JSONObject()
             .put("community_id", communityId).put("author_id", s.userId).put("kind", kind)
@@ -437,15 +465,18 @@ object CommunityRepo {
             decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        var quality = 85
-        var out: ByteArray
-        do {
-            val bos = ByteArrayOutputStream()
-            bmp.compress(Bitmap.CompressFormat.JPEG, quality, bos)
-            out = bos.toByteArray()
-            quality -= 10
-        } while (out.size > 4_500_000 && quality > 40)
-        out
+        try {
+            var quality = 85
+            var out: ByteArray
+            do {
+                val bos = ByteArrayOutputStream()
+                check(bmp.compress(Bitmap.CompressFormat.JPEG, quality, bos)) { "Couldn't prepare this image" }
+                out = bos.toByteArray()
+                quality -= 10
+            } while (out.size > 4_500_000 && quality > 40)
+            require(out.size in 1..4_500_000) { "Couldn't reduce the image to the upload size limit" }
+            out
+        } finally { bmp.recycle() }
     }
 
     fun decode(bytes: ByteArray): Bitmap? = runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()

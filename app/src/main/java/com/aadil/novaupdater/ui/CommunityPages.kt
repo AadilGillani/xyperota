@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +58,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +91,7 @@ import com.aadil.novaupdater.community.Supa
 import com.aadil.novaupdater.community.ago
 import com.aadil.novaupdater.community.threadOrder
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /** The rules everyone accepts before posting (Google Play requires this for apps with posts from users). */
 const val COMMUNITY_RULES = """1. Be kind. No harassment, bullying, threats, hate speech or slurs.
@@ -356,34 +359,89 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
     val members by cvm.members.collectAsState()
     val myPhone by cvm.myPhone.collectAsState()
     var communities by remember { mutableStateOf<List<Community>>(emptyList()) }
-    var communityId by remember { mutableStateOf(editing?.communityId ?: startCommunity ?: myPhone?.id) }
-    var isReview by remember { mutableStateOf(review || editing?.kind == "update_review") }
-    var flair by remember { mutableStateOf(editing?.flair ?: if (review) "Update" else null) }
-    var title by remember { mutableStateOf(editing?.title ?: "") }
-    var body by remember { mutableStateOf(editing?.body ?: "") }
-    var build by remember { mutableStateOf(editing?.build ?: cvm.build) }
-    var rating by remember { mutableStateOf(editing?.rating ?: 0) }
+    var communityId by rememberSaveable { mutableStateOf(editing?.communityId ?: startCommunity ?: myPhone?.id) }
+    var chosenCommunity by remember { mutableStateOf<Community?>(null) }
+    var communitySearch by rememberSaveable { mutableStateOf("") }
+    var retry by remember { mutableStateOf(0) }
+    var directoryLoading by remember { mutableStateOf(true) }
+    var directoryError by remember { mutableStateOf(false) }
+    var isReview by rememberSaveable { mutableStateOf(review || editing?.kind == "update_review") }
+    var flair by rememberSaveable { mutableStateOf(editing?.flair ?: if (review) "Update" else null) }
+    var title by rememberSaveable { mutableStateOf(editing?.title ?: "") }
+    var body by rememberSaveable { mutableStateOf(editing?.body ?: "") }
+    var build by rememberSaveable { mutableStateOf(editing?.build ?: cvm.build) }
+    var rating by rememberSaveable { mutableStateOf(editing?.rating ?: 0) }
     val images = remember { mutableStateListOf<Uri>() }
+    val savedPictures = remember { mutableStateListOf<ByteArray>() }
+    val localStore = remember { com.aadil.novaupdater.community.RoomDraftStore(context) }
+    val draftKey = if (editing == null) profile?.id?.let { user -> communityId?.let { "legacy/$user/$it" } } else null
+    var restoredKey by remember { mutableStateOf<String?>(null) }
+    var initialAccount by rememberSaveable { mutableStateOf(profile?.id) }
+    LaunchedEffect(profile?.id) { if (initialAccount == null) initialAccount = profile?.id }
+    var autoStatus by remember { mutableStateOf<String?>(null) }
+    var published by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
+    var postError by rememberSaveable { mutableStateOf<String?>(null) }
     var pickCommunity by remember { mutableStateOf(false) }
     var pickFlair by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { uris ->
-        uris.forEach { if (images.size < 4) images.add(it) }
+        uris.forEach { if (images.size + savedPictures.size < 4 && it !in images) images.add(it) }
     }
 
-    LaunchedEffect(Unit) {
-        val all = runCatching { CommunityRepo.communities() }.getOrDefault(emptyList())
-        communities = all.sortedByDescending { it.id in members }
-        if (profile?.acceptedRules != true) nav.open(CPage.Rules)
+    LaunchedEffect(retry, communitySearch) {
+        directoryLoading = true
+        directoryError = false
+        kotlinx.coroutines.delay(250)
+        try {
+            communities = CommunityRepo.communities(communitySearch.takeIf { it.isNotBlank() })
+                .sortedByDescending { it.id in members }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { communities = emptyList(); directoryError = true }
+        finally { directoryLoading = false }
     }
-    val chosen = communities.firstOrNull { it.id == communityId }
-    val ok = communityId != null && title.trim().length >= 3 && (!isReview || rating in 1..5) && busy == null
+    LaunchedEffect(communityId) {
+        val id = communityId
+        chosenCommunity = if (id == null) null else try { CommunityRepo.community(id) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+    }
+    val chosen = communities.firstOrNull { it.id == communityId } ?: chosenCommunity?.takeIf { it.id == communityId }
+    LaunchedEffect(draftKey) {
+        val key = draftKey ?: return@LaunchedEffect
+        if (restoredKey != key && initialAccount == profile?.id) {
+            try {
+                val draft = localStore.load(key)
+                if (title.isBlank()) title = draft.title
+                if (body.isBlank()) body = draft.body
+                if (draft.flair != null && flair == null) flair = draft.flair
+                if (images.isEmpty() && savedPictures.isEmpty()) savedPictures.addAll(draft.images)
+                restoredKey = key
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { restoredKey = key; autoStatus = "Could not restore a local draft." }
+        }
+    }
+    val savedSnapshot = savedPictures.toList()
+    LaunchedEffect(draftKey, restoredKey, title, body, flair, savedSnapshot, busy, published) {
+        val key = draftKey
+        if (key != null && restoredKey == key && initialAccount == profile?.id && !published && busy == null &&
+            (title.isNotBlank() || body.isNotBlank() || savedSnapshot.isNotEmpty())) {
+            kotlinx.coroutines.delay(650)
+            try {
+                localStore.save(key, com.aadil.novaupdater.community.RoomDraft(title, body, savedSnapshot, flair), chosen?.name ?: "Community ${communityId}")
+                autoStatus = "Private draft saved. New picker images require Save with pictures."
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { autoStatus = "Automatic draft save unavailable." }
+        }
+    }
+    val allowed = profile?.acceptedRules == true && profile?.id == Supa.session?.userId && initialAccount == profile?.id
+    val ok = allowed && communityId != null && chosen != null && title.trim().length >= 3 && (!isReview || rating in 1..5) && busy == null
 
     FullPage(if (editing != null) "Edit post" else if (isReview) "Review an update" else "New post", { nav.back() }, actions = {
         TextButton(enabled = ok, onClick = {
             if (profile?.acceptedRules != true) { nav.open(CPage.Rules); return@TextButton }
             busy = "Posting"
+            postError = null
             scope.launch {
                 try {
                     if (editing != null) {
@@ -392,11 +450,15 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
                         nav.back()
                     } else {
                         val newId = CommunityRepo.createPost(context, communityId!!, if (isReview) "update_review" else "post", flair,
-                            title, body, build.ifBlank { null }, if (isReview) rating else null, images.toList()) { busy = it }
+                            title, body, build.ifBlank { null }, if (isReview) rating else null, images.toList(),
+                            preparedImages = savedPictures.toList()) { busy = it }
+                        published = true
+                        draftKey?.let { key -> try { localStore.delete(key) } catch (_: Exception) { } }
                         nav.replaceTop(CPage.OfPost(newId))
                     }
-                } catch (e: Exception) {
-                    cvm.say(e.message)
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) {
+                    postError = "Server did not confirm the post. Your text and pictures remain in the composer. Check the room before retrying. " + (e.message?.take(160) ?: "")
                 } finally {
                     busy = null
                 }
@@ -404,15 +466,44 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
         }) { Text(busy ?: if (editing != null) "Save" else "Post", color = if (ok) Nova.Accent else Nova.TextFaint, fontWeight = FontWeight.Bold) }
     }) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).imePadding().padding(16.dp)) {
-            // Community
-            Box {
-                SmallChip(chosen?.name ?: "Pick a community") { if (editing == null) pickCommunity = true }
-                DropdownMenu(expanded = pickCommunity, onDismissRequest = { pickCommunity = false }) {
-                    communities.take(60).forEach { c ->
-                        DropdownMenuItem(text = { Text(c.name + if (c.id in members) "  ✓" else "") }, onClick = { communityId = c.id; pickCommunity = false })
-                    }
+            if (initialAccount != null && profile?.id != initialAccount) {
+                GlassCard { Text("Account changed. Reopen the composer before publishing; your prior saved draft remains private.", color = Nova.Amber) }
+            } else if (profile == null) {
+                GlassCard {
+                    Text("Sign in to publish", color = Nova.Amber, fontWeight = FontWeight.Bold)
+                    Text("Your current account cannot publish this post.", color = Nova.TextDim)
+                    TextButton(onClick = { nav.open(CPage.SignIn) }) { Text("Sign in") }
+                }
+            } else if (profile?.acceptedRules != true) {
+                GlassCard {
+                    Text("Accept the community rules before posting", color = Nova.Amber, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { nav.open(CPage.Rules) }) { Text("Read and accept rules") }
                 }
             }
+            postError?.let { Text(it, color = Nova.Amber, fontSize = 13.sp) }
+            // Search all server results rather than truncating to the first 60.
+            SmallChip(chosen?.name ?: "Pick a community") { if (editing == null && busy == null) pickCommunity = true }
+            if (pickCommunity) AlertDialog(
+                onDismissRequest = { pickCommunity = false },
+                title = { Text("Choose community") },
+                text = {
+                    Column {
+                        OutlinedTextField(communitySearch, { communitySearch = it.take(100) },
+                            label = { Text("Search by name or codename") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        if (directoryLoading) CircularProgressIndicator(Modifier.padding(12.dp))
+                        else if (directoryError) TextButton(onClick = { retry++ }) { Text("Directory unavailable · Retry") }
+                        else if (communities.isEmpty()) Text("No matching communities", color = Nova.TextDim)
+                        LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                            items(communities, key = { it.id }) { c ->
+                                TextButton(onClick = { communityId = c.id; chosenCommunity = c; pickCommunity = false }) {
+                                    Text(c.name + if (c.id in members) "  · Joined" else "", modifier = Modifier.fillMaxWidth())
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { pickCommunity = false }) { Text("Close") } }
+            )
             Spacer(Modifier.height(10.dp))
             if (editing == null && chosen?.isDevice == true) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -440,15 +531,77 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
                 }
             }
             Spacer(Modifier.height(10.dp))
+            if (editing == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallChip("Bug report template") {
+                        flair = "Bug"
+                        if (body.isBlank()) body = "Device & build:\nWhat happened:\nSteps to reproduce:\nExpected behaviour:\n"
+                    }
+                    SmallChip("Update feedback") {
+                        flair = "Update"
+                        if (chosen?.isDevice == true) isReview = true
+                        if (body.isBlank()) body = "Build:\nWhat's improved:\nBattery/performance:\nAny problems:\n"
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             OutlinedTextField(title, { title = it.take(300) }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(body, { body = it.take(10000) }, label = { Text("Text (optional)") }, minLines = 6, modifier = Modifier.fillMaxWidth())
             if (editing == null) {
                 Spacer(Modifier.height(8.dp))
+                TextButton(enabled = communityId != null && busy == null, onClick = {
+                    val id = communityId ?: return@TextButton
+                    busy = "Reading draft"
+                    scope.launch {
+                        try {
+                            val draft = localStore.load(id.toString())
+                            if (title.isBlank()) title = draft.title
+                            if (body.isBlank()) body = draft.body
+                            if (flair == null) flair = draft.flair
+                            savedPictures.addAll(draft.images.take((4 - images.size - savedPictures.size).coerceAtLeast(0)))
+                            postError = "Private draft loaded. Pictures will only be uploaded if you explicitly Post."
+                        } catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { postError = "Could not read local draft." }
+                        finally { busy = null }
+                    }
+                }) { Text("Load private room draft (optional)") }
+                TextButton(enabled = draftKey != null && initialAccount == profile?.id && busy == null, onClick = {
+                    val key = draftKey ?: return@TextButton
+                    busy = "Saving draft"
+                    scope.launch {
+                        try {
+                            val prepared = savedPictures.toList() + images.map { uri -> CommunityRepo.prepareImage(context, uri) }
+                            val draft = com.aadil.novaupdater.community.RoomDraft(title, body, prepared, flair)
+                            require(com.aadil.novaupdater.community.RoomDraftCodec.valid(draft)) { "A prepared picture exceeds the 2 MB local draft limit." }
+                            localStore.save(key, draft, chosen?.name ?: "Community ${communityId}")
+                            savedPictures.clear(); savedPictures.addAll(prepared); images.clear()
+                            autoStatus = "Private draft and pictures saved locally."
+                        } catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { postError = e.message ?: "Could not save pictures locally." }
+                        finally { busy = null }
+                    }
+                }) { Text("Save private draft with pictures") }
+                autoStatus?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
                 OutlinedTextField(build, { build = it.take(60) }, label = { Text("Build number") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     supportingText = { Text("Filled in from this phone. Clear it if your post isn't about this build.") })
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    savedPictures.forEachIndexed { i, bytes ->
+                        Box(Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Nova.CardHigh)) {
+                            val bmp by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, bytes) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                    runCatching { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                                        android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }.getOrNull()
+                                }
+                            }
+                            bmp?.let { androidx.compose.foundation.Image(it, "Saved draft picture", Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+                            IconButton(onClick = { if (busy == null && i in savedPictures.indices) savedPictures.removeAt(i) },
+                                modifier = Modifier.align(Alignment.TopEnd).size(28.dp)) {
+                                Icon(Icons.Rounded.Close, "Remove saved picture", tint = Color.White)
+                            }
+                        }
+                    }
                     images.forEach { uri ->
                         Box(Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Nova.CardHigh)) {
                             UriThumb(uri)
@@ -457,15 +610,15 @@ fun ComposePage(startCommunity: Long?, review: Boolean, editing: Post?, cvm: Com
                             }
                         }
                     }
-                    if (images.size < 4) {
+                    if (images.size + savedPictures.size < 4) {
                         Box(
                             Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Nova.Card)
-                                .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                .clickable { if (busy == null) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.AddPhotoAlternate, "Add pictures", tint = Nova.TextDim) }
                     }
                 }
-                Text("Up to 4 pictures. Their location data is removed before upload.", color = Nova.TextFaint, fontSize = 12.sp)
+                Text("Up to 4 pictures. Crop or remove names, account IDs, serials and private notices before posting. Original EXIF is removed during preparation.", color = Nova.TextDim, fontSize = 12.sp)
             }
         }
     }

@@ -262,9 +262,10 @@ fun NovaApp(vm: MainViewModel) {
         )
     }
 
+    val displayedInstall = installState
     InstallStateDialog(
-        state = installState,
-        onFileManager = { vm.retryWithFileManager() },
+        state = displayedInstall,
+        onFileManager = { vm.retryWithFileManager(displayedInstall) },
         onDismiss = { vm.clearInstallState() },
     )
 }

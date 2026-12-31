@@ -42,6 +42,10 @@ data class AppsUiState(
 }
 
 data class AllAppsUiState(
+    val inventoryLoading: Boolean = true,
+    val sources: Map<String, String> = emptyMap(),
+    val extended: Boolean = false,
+    val attempted: Int = 0,
     val scanning: Boolean = false,
     val progress: Float = 0f,
     val progressLabel: String = "",
@@ -51,7 +55,7 @@ data class AllAppsUiState(
     val includeBetas: Boolean = false,
     val notice: String? = null,
 ) {
-    val updates: List<ApkMirrorStatus> get() = results.values.filter { it.hasUpdate }.sortedBy { it.app.label.lowercase() }
+    val updates: List<ApkMirrorStatus> get() = results.values.filter { it.app.packageName in sources && it.hasUpdate }.sortedBy { it.app.label.lowercase() }
 }
 
 /** The in-app download page (MobileOS Updates) and the file download that follows. */
@@ -181,7 +185,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** True when the checked APK should be handed to Xiaomi's File Manager (HyperOS system apps). */
     private val _viaFileManager = MutableStateFlow(false)
     val viaFileManager: StateFlow<Boolean> = _viaFileManager.asStateFlow()
-    private var lastCheckedFile: java.io.File? = null
     private var queue: List<AppStatus> = emptyList()
     private var queueIndex = -1
     private val _updateAll = MutableStateFlow<List<QueueItem>>(emptyList())
@@ -194,6 +197,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var scanJob: Job? = null
     private var allJob: Job? = null
+    private var inventoryJob: Job? = null
+    private var sourceJob: Job? = null
 
     init {
         checkSystem(force = false)
@@ -240,13 +245,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setIncludeSystemInAll(v: Boolean) {
         settings.allAppsIncludeSystem = v
-        _all.update { it.copy(includeSystem = v) }
+        _all.update { it.copy(includeSystem = v, apps = emptyList(), sources = emptyMap()) }
         loadAllApps()
     }
 
     fun setIncludeBetas(v: Boolean) {
+        val wasLoading = _all.value.inventoryLoading
+        stopAllScan()
         settings.includeBetas = v
-        _all.update { it.copy(includeBetas = v, results = emptyMap()) }
+        _all.update { it.copy(includeBetas = v, results = emptyMap(), notice = null) }
+        // Changing a feed filter must not leave a first-time inventory empty.
+        if (wasLoading) loadAllApps()
     }
 
     fun clearMessage() {
@@ -357,53 +366,79 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- All apps ----------
 
-    fun loadAllApps() {
-        viewModelScope.launch {
-            val list = withContext(Dispatchers.IO) { repo.allApps(_all.value.includeSystem) }
-            _all.update { it.copy(apps = list) }
+    fun setExtendedSources(enabled: Boolean) {
+        val wasLoading = _all.value.inventoryLoading
+        stopAllScan()
+        _all.update { it.copy(extended = enabled, results = emptyMap(), notice = null,
+            sources = repo.paths(it.apps, enabled)) }
+        if (wasLoading) loadAllApps()
+    }
+
+    fun loadAllApps() = inventory(false, false)
+
+    fun scanAllApps(force: Boolean) = inventory(true, force)
+
+    private fun inventory(scan: Boolean, force: Boolean) {
+        stopAllScan()
+        val state = _all.value
+        _all.update { it.copy(inventoryLoading = true, scanning = scan, progress = 0f,
+            results = emptyMap(), attempted = 0, notice = null) }
+        inventoryJob = viewModelScope.launch {
+            val list = try {
+                withContext(Dispatchers.IO) { repo.allApps(state.includeSystem).distinctBy { it.packageName } }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _all.update { it.copy(scanning = false, inventoryLoading = false,
+                    notice = getApplication<Application>().getString(com.aadil.novaupdater.R.string.inventory_error)) }
+                return@launch
+            }
+            val paths = repo.paths(list, _all.value.extended)
+            _all.update { it.copy(apps = list, sources = paths, inventoryLoading = false) }
+            if (scan) checkSources(_all.value, force)
         }
     }
 
-    fun scanAllApps(force: Boolean) {
-        allJob?.cancel()
-        val state = _all.value
-        _all.update { it.copy(scanning = true, progress = 0f, notice = null) }
+    private fun checkSources(state: AllAppsUiState, force: Boolean) {
+        val apps = state.apps.filter { it.packageName in state.sources }
         allJob = viewModelScope.launch {
-            // Only apps with a known APKMirror page are checked (feeds only, no searching).
-            val apps = withContext(Dispatchers.IO) { state.apps.filter { repo.apkMirrorPathFor(it.packageName) != null } }
-            val results = HashMap(state.results)
             apps.forEachIndexed { i, app ->
-                _all.update {
-                    it.copy(progress = i / apps.size.coerceAtLeast(1).toFloat(), progressLabel = "Checking ${app.label} (${i + 1}/${apps.size})")
-                }
-                val r = withContext(Dispatchers.IO) {
-                    runCatching { repo.apkMirrorStatus(app, state.includeBetas, force) }
-                }
-                if (r.exceptionOrNull() is SourceRefused) {
-                    _all.update {
-                        it.copy(
-                            scanning = false, progressLabel = "",
-                            notice = "APKMirror refused the request, so the scan paused. Try again in a few hours.",
-                        )
-                    }
+                _all.update { it.copy(progressLabel = app.label, attempted = i) }
+                val result = try {
+                    withContext(Dispatchers.IO) { repo.apkMirrorStatus(app, state.includeBetas, force, state.extended) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: SourceRefused) {
+                    _all.update { it.copy(scanning = false, progressLabel = "",
+                        notice = getApplication<Application>().getString(com.aadil.novaupdater.R.string.sources_paused)) }
                     return@launch
+                } catch (_: Exception) {
+                    ApkMirrorStatus(app, state.sources[app.packageName], null, error = "Unavailable")
                 }
-                results[app.packageName] = r.getOrElse { e -> ApkMirrorStatus(app, null, null, error = e.message ?: "Error") }
-                _all.update { it.copy(results = HashMap(results)) }
+                _all.update { it.copy(results = it.results + (app.packageName to result),
+                    attempted = i + 1, progress = (i + 1) / apps.size.toFloat()) }
             }
             _all.update { it.copy(scanning = false, progress = 1f, progressLabel = "") }
         }
     }
 
     fun linkApkMirror(app: InstalledApp, url: String) {
-        viewModelScope.launch {
+        stopAllScan()
+        sourceJob?.cancel()
+        sourceJob = viewModelScope.launch {
             val path = withContext(Dispatchers.IO) { repo.linkApkMirror(app.packageName, url) }
             if (path == null) {
                 _message.value = "That isn't an APKMirror app link. Open the app's page on APKMirror and copy its link."
                 return@launch
             }
-            val st = withContext(Dispatchers.IO) { runCatching { repo.apkMirrorStatus(app, settings.includeBetas, false) }.getOrNull() }
-            if (st != null) _all.update { it.copy(results = it.results + (app.packageName to st)) }
+            _all.update { it.copy(sources = repo.paths(it.apps, it.extended),
+                results = it.results - app.packageName) }
+            val snapshot = _all.value
+            val st = withContext(Dispatchers.IO) { runCatching { repo.apkMirrorStatus(app, snapshot.includeBetas, false) }.getOrNull() }
+            if (st != null) _all.update {
+                if (it.includeBetas == snapshot.includeBetas && !it.scanning && app.packageName in it.sources)
+                    it.copy(results = it.results + (app.packageName to st)) else it
+            }
             _detail.update { d ->
                 if (d?.app?.packageName == app.packageName) d.copy(apkMirror = st?.latest, apkMirrorPath = path, apkMirrorChecked = true) else d
             }
@@ -412,14 +447,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun unlinkApkMirror(app: InstalledApp) {
-        viewModelScope.launch(Dispatchers.IO) { repo.unlinkApkMirror(app.packageName) }
-        _all.update { it.copy(results = it.results - app.packageName) }
+        stopAllScan()
+        sourceJob?.cancel()
+        sourceJob = viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.unlinkApkMirror(app.packageName) }
+            _all.update { it.copy(sources = repo.paths(it.apps, it.extended),
+                results = it.results - app.packageName) }
+        }
         _detail.update { d -> if (d?.app?.packageName == app.packageName) d.copy(apkMirror = null, apkMirrorPath = null) else d }
     }
 
     fun stopAllScan() {
+        inventoryJob?.cancel()
         allJob?.cancel()
-        _all.update { it.copy(scanning = false, progressLabel = "") }
+        _all.update { it.copy(scanning = false, inventoryLoading = false, progressLabel = "") }
     }
 
     // ---------- Changes ----------
@@ -450,7 +491,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val cached = _all.value.results[pkg]
             val mirror = cached ?: withContext(Dispatchers.IO) {
-                runCatching { repo.apkMirrorStatus(app, settings.includeBetas, false) }.getOrNull()
+                runCatching {
+                    repo.apkMirrorStatus(app, settings.includeBetas, false, _all.value.extended)
+                }.getOrNull()
             }
             _detail.update { d ->
                 if (d?.app?.packageName == pkg) {
@@ -613,7 +656,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             notify.done(r.isSuccess)
             r.onSuccess { check ->
-                lastCheckedFile = dest
                 _download.value = null
                 learnCompat(check)
                 _viaFileManager.value = com.aadil.novaupdater.core.PublicDownloads.needsFileManager(device.isXiaomiFamily, d.app)
@@ -650,12 +692,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Saves the checked APK to Downloads/XyperOTA and opens it in Xiaomi's File Manager. */
     fun installWithFileManager(check: ApkCheck) {
+        if (!INSTALL_ENABLED || !check.canInstall) return
         _apkCheck.value = null
         ApkInstaller.reset()
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val src = check.files.firstOrNull() ?: lastCheckedFile
-            if (src == null || check.files.size > 1) {
+            if (check.files.size != 1) {
                 _message.value = "File Manager can only install single APK files, not bundles."
                 advanceQueue(QueueState.FAILED, "Bundle: File Manager can't install it")
                 return@launch
@@ -663,7 +705,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
                     val name = "${check.label}-${check.newVersionName}.apk".replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    com.aadil.novaupdater.core.PublicDownloads.saveToDownloads(app, src, name)
+                    com.aadil.novaupdater.core.PublicDownloads.saveToDownloads(app, check, name)
                 }
             }
             r.onSuccess { uri ->
@@ -799,7 +841,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun grantWriteSecure(done: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "pm grant com.aadil.turboenhancer.full android.permission.WRITE_SECURE_SETTINGS")
+            val app = getApplication<Application>()
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(app, "pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS")
             _message.value = r.fold({ "Done. XyperOTA can now turn Wireless debugging on after a restart." }, { "Couldn't grant it: ${it.message}" })
             done(r.isSuccess)
         }
@@ -810,18 +853,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Downloads a newer XyperOTA from the release and hands it to the installer, which checks the signature. */
     fun selfUpdate(rel: com.aadil.novaupdater.tools.AppRelease, done: () -> Unit) {
+        if (com.aadil.novaupdater.BuildConfig.DEBUG_SANDBOX) {
+            _message.value = "Debug sandbox: install only a newer debug APK with the same test package ID."
+            done()
+            return
+        }
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val dest = java.io.File(app.cacheDir, "dl/self-${rel.version}.apk")
+            val dest = java.io.File(app.cacheDir, "dl/self-${rel.sha256}.apk")
             val notify = com.aadil.novaupdater.tools.DownloadNotice(app, "XyperOTA ${rel.version}")
             val r = withContext(Dispatchers.IO) {
                 runCatching {
-                    com.aadil.novaupdater.core.Downloader.download(rel.apkUrl, dest, emptyMap()) { p -> notify.progress(p) }
-                    ApkInstaller.inspectDownloaded(app, dest, app.packageName)
+                    rel.requireFull(app.packageName, com.aadil.novaupdater.BuildConfig.INSTALL_ENABLED)
+                    val expected = com.aadil.novaupdater.core.ReleaseBytes(rel.bytes, rel.sha256)
+                    try {
+                        com.aadil.novaupdater.core.Downloader.downloadChecked(rel.apkUrl, dest, emptyMap(), expected) {
+                            notify.progress(it)
+                        }
+                        // The inspector makes its own private copy for review and staging.
+                        ApkInstaller.inspectDownloaded(app, dest, app.packageName).also {
+                            rel.verifyCandidate(it, app.packageName)
+                        }
+                    } finally {
+                        dest.delete()
+                    }
                 }
             }
             notify.done(r.isSuccess)
-            r.onSuccess { lastCheckedFile = dest; _apkCheck.value = it }
+            r.onSuccess { check ->
+                _apkCheckReports.value = null
+                _viaFileManager.value = false
+                _apkCheck.value = check
+            }
                 .onFailure { _message.value = "Couldn't download the update: ${it.message}" }
             done()
         }
@@ -1046,7 +1109,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching { ApkInstaller.inspect(getApplication(), uri, expectedPackage) }
             }
             r.onSuccess { check ->
-                lastCheckedFile = check.files.firstOrNull()
                 learnCompat(check)
                 val installed = _apps.value.statuses.firstOrNull { it.app.packageName == check.packageName }?.app
                     ?: _apps.value.untracked.firstOrNull { it.packageName == check.packageName }
@@ -1069,6 +1131,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun install(check: ApkCheck) {
+        if (!INSTALL_ENABLED || !check.canInstall) return
         _apkCheck.value = null
         if (ROOT_INSTALLER_ENABLED && _installer.value == InstallerChoice.ROOT && _rootAvailable.value) {
             ApkInstaller.reset()
@@ -1097,14 +1160,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** After HyperOS refused an install, hand the same file to File Manager. */
-    fun retryWithFileManager() {
-        val f = lastCheckedFile ?: return
-        ApkInstaller.reset()
-        viewModelScope.launch {
-            val check = withContext(Dispatchers.IO) {
-                runCatching { ApkInstaller.inspectDownloaded(getApplication(), f, null) }.getOrNull()
-            }
-            if (check != null) installWithFileManager(check)
-        }
+    fun retryWithFileManager(failure: InstallState) {
+        if (failure !== ApkInstaller.state.value) return
+        val reviewed = (failure as? InstallState.Failed)?.retry ?: return
+        installWithFileManager(reviewed)
     }
 }

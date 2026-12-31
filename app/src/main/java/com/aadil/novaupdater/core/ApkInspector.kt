@@ -1,6 +1,7 @@
 package com.aadil.novaupdater.core
 
 import android.content.Context
+import android.content.ContentResolver
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -42,9 +43,19 @@ data class CertificateReport(
     val currentSigners: List<String>,
     val rotationHistory: List<String>,
     val multipleSigners: Boolean,
-    /** True when Android gave us no signing evidence at all; the UI must say "unknown". */
+    /** Missing or inconsistent evidence must be shown as unknown. */
     val unknown: Boolean,
 )
+
+/** Compare only current signer sets. A relationship does not grant permission to install. */
+enum class SignerRelation(val message: String) {
+    UNKNOWN("Unknown — not enough signing evidence to compare."),
+    SAME("Same signer set as the installed app."),
+    PARTIAL("Shares a signer with the installed app, but the signer sets are not identical."),
+    FORMER("Different signer. This APK uses a former signer of the installed app."),
+    ROTATED("Different signer. The installed signer appears in this APK’s rotation history."),
+    DIFFERENT("Different signer from the installed app. Android checks update eligibility separately."),
+}
 
 /** One APK file that makes up the inspected app (base or a split). */
 data class ApkFilePart(val name: String, val bytes: Long)
@@ -79,6 +90,9 @@ data class InspectorReport(
     val certificates: CertificateReport,
     val picked: PickedApkEvidence?,
     val trackerSummary: String,
+    val manifestDetails: ManifestDetails? = null,
+    val archiveInventory: ApkArchiveInventory? = null,
+    val publicCertificates: List<PublicCertificateEvidence> = emptyList(),
 ) {
     // An installed-only inspection must never present a self-comparison as evidence.
     val signerComparison: String? get() = picked?.let {
@@ -137,36 +151,39 @@ object InspectorLogic {
      * Never treat an old certificate as a second current signer.
      */
     fun signingEvidence(multiple: Boolean, digests: List<String>?): CertificateReport {
-        val evidence = digests.orEmpty()
-        val invalid = evidence.isEmpty() || evidence.any { it.isBlank() } ||
-            evidence.distinct().size != evidence.size || (multiple && evidence.size < 2)
-        if (invalid) return CertificateReport(emptyList(), emptyList(), multiple, unknown = true)
-        return if (multiple) {
+        val evidence = digests.orEmpty().toList()
+        val missing = CertificateReport(emptyList(), emptyList(), multiple, unknown = true)
+        if (evidence.isEmpty()) return missing
+        val report = if (multiple) {
             CertificateReport(evidence, emptyList(), multipleSigners = true, unknown = false)
         } else {
             CertificateReport(listOf(evidence.last()), evidence, multipleSigners = false, unknown = false)
         }
+        return if (SignerReference.validated(report) == null) missing else report
     }
 
     /** Certificate metadata is informational. Android decides whether an update is allowed. */
-    fun compareSigners(inspected: CertificateReport, installed: CertificateReport?): String {
-        val current = inspected.currentSigners.toSet()
-        val existing = installed?.currentSigners.orEmpty().toSet()
+    fun compareSigners(inspected: CertificateReport, installed: CertificateReport?): String =
+        signerRelation(inspected, installed).message
+
+    fun signerRelation(inspected: CertificateReport, installed: CertificateReport?): SignerRelation {
+        val file = SignerReference.validated(inspected) ?: return SignerRelation.UNKNOWN
+        val device = installed?.let(SignerReference::validated) ?: return SignerRelation.UNKNOWN
+        val current = file.currentSigners.toSet()
+        val existing = device.currentSigners.toSet()
         return when {
-            inspected.unknown || installed?.unknown != false || current.isEmpty() || existing.isEmpty() ->
-                "Unknown — not enough signing evidence to compare."
             current == existing ->
-                "Same signer set as the installed app."
+                SignerRelation.SAME
             current.any { it in existing } ->
-                "Shares a signer with the installed app, but the signer sets are not identical."
-            !inspected.multipleSigners && !installed.multipleSigners &&
-                current.singleOrNull() in installed.rotationHistory.dropLast(1) ->
-                "Different signer. This APK uses a former signer of the installed app."
-            !inspected.multipleSigners && !installed.multipleSigners &&
-                existing.singleOrNull() in inspected.rotationHistory.dropLast(1) ->
-                "Different signer. The installed signer appears in this APK’s rotation history."
+                SignerRelation.PARTIAL
+            !file.multipleSigners && !device.multipleSigners &&
+                current.singleOrNull() in device.rotationHistory.dropLast(1) ->
+                SignerRelation.FORMER
+            !file.multipleSigners && !device.multipleSigners &&
+                existing.singleOrNull() in file.rotationHistory.dropLast(1) ->
+                SignerRelation.ROTATED
             else ->
-                "Different signer from the installed app. Android checks update eligibility separately."
+                SignerRelation.DIFFERENT
         }
     }
 }
@@ -186,46 +203,74 @@ class ApkInspectorRepository(private val context: Context) {
             val analysis = AppAnalyzer.analyzeArchive(pm, listOf(temp), temp)
                 ?: throw IllegalArgumentException("That file is not a readable APK.")
             val archiveInfo = packageArchiveInfo(temp)
-            val installed = try {
-                AppScanner.installed(pm, analysis.packageName, withSignatures = true)
-            } catch (_: SecurityException) {
-                null
+            val inspectionJob = currentCoroutineContext()
+            val archiveInventory = ApkArchiveReader.inventory(temp) { inspectionJob.ensureActive() }
+            val pkg = analysis.packageName
+            stableInspection(pkg, required = false, read = {
+                try {
+                    AppScanner.installed(pm, pkg, withSignatures = true)
+                } catch (_: SecurityException) {
+                    null
+                }
+            }, snapshot = ::inspectionState) { installed ->
+                buildReport(
+                    analysis = analysis,
+                    sourceLabel = displayName,
+                    parts = listOf(ApkFilePart(displayName, temp.length())),
+                    packageInfo = archiveInfo,
+                    grantedFlags = null, // A picked file has no grants; requests only.
+                    picked = PickedApkEvidence(
+                        fileSha256 = sha256,
+                        installed = installed?.let {
+                            InstalledApkBaseline(it.versionName, AppScanner.longVersionCode(it), certificateReport(it))
+                        },
+                        dexScan = DexSdkHints.scan(temp),
+                    ),
+                    archiveInventory = archiveInventory,
+                )
             }
-            buildReport(
-                analysis = analysis,
-                sourceLabel = displayName,
-                parts = listOf(ApkFilePart(displayName, temp.length())),
-                packageInfo = archiveInfo,
-                grantedFlags = null, // A picked file has no grants; requests only.
-                picked = PickedApkEvidence(
-                    fileSha256 = sha256,
-                    installed = installed?.let {
-                        InstalledApkBaseline(it.versionName, AppScanner.longVersionCode(it), certificateReport(it))
-                    },
-                    dexScan = DexSdkHints.scan(temp),
-                ),
-            )
         }
     }
 
     /** Inspect a visible installed app, including its split APKs. */
     suspend fun inspectInstalled(packageName: String): InspectorReport = withContext(Dispatchers.IO) {
-        val analysis = AppAnalyzer.analyzeInstalled(pm, packageName)
-            ?: throw IllegalArgumentException("That app is not visible to XyperOTA on this phone.")
-        val pi = packageInfo(packageName)
-        val ai = pi?.applicationInfo
-        val parts = buildList {
-            ai?.sourceDir?.let { add(ApkFilePart(File(it).name, File(it).length())) }
-            ai?.splitSourceDirs?.forEach { add(ApkFilePart(File(it).name, File(it).length())) }
+        stableInspection(packageName, required = true, read = { packageInfo(packageName) },
+            snapshot = ::inspectionState) { record ->
+            val pi = requireNotNull(record)
+            val analysis = AppAnalyzer.analyzeInstalled(pi)
+            val ai = pi.applicationInfo
+            val parts = buildList {
+                ai?.sourceDir?.let { add(ApkFilePart(File(it).name, File(it).length())) }
+                ai?.splitSourceDirs?.forEach { add(ApkFilePart(File(it).name, File(it).length())) }
+            }
+            buildReport(
+                analysis = analysis,
+                sourceLabel = ai?.loadLabel(pm)?.toString() ?: packageName,
+                parts = parts,
+                packageInfo = pi,
+                grantedFlags = grantedMap(pi),
+                picked = null,
+            )
         }
-        buildReport(
-            analysis = analysis,
-            sourceLabel = ai?.loadLabel(pm)?.toString() ?: packageName,
-            parts = parts,
-            packageInfo = pi,
-            grantedFlags = grantedMap(pi),
-            picked = null,
-        )
+    }
+
+    /** Re-open the explicitly picked APK and confirm it is the same bytes as the inspected report before hashing. */
+    suspend fun hashPickedEntry(uri: Uri, inspectedSha256: String, ordinal: Int): ArchiveEntryHash = withContext(Dispatchers.IO) {
+        require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+        val job = currentCoroutineContext()
+        withInspectionCopy(context.cacheDir, { context.contentResolver.openInputStream(uri) }) { temp, sha ->
+            require(sha == inspectedSha256) { "The selected APK changed since inspection. Inspect it again." }
+            ApkArchiveReader.hashEntry(temp, ordinal) { job.ensureActive() }
+        }
+    }
+
+    /** Compare the same path in a second user-picked archive. No extraction or install. */
+    suspend fun hashComparisonEntry(uri: Uri, path: String): ArchiveEntryHash = withContext(Dispatchers.IO) {
+        require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+        val job = currentCoroutineContext()
+        withInspectionCopy(context.cacheDir, { context.contentResolver.openInputStream(uri) }) { temp, _ ->
+            ApkArchiveReader.hashNamedEntry(temp, path) { job.ensureActive() }
+        }
     }
 
     /** Visible installed apps for the picker list. Play visibility limits are preserved. */
@@ -240,6 +285,7 @@ class ApkInspectorRepository(private val context: Context) {
         packageInfo: PackageInfo?,
         grantedFlags: Map<String, Boolean>?,
         picked: PickedApkEvidence?,
+        archiveInventory: ApkArchiveInventory? = null,
     ): InspectorReport {
         val components = analysis.activities + analysis.services + analysis.receivers + analysis.providers
         val risks = analysis.permissions.mapNotNull { perm ->
@@ -258,34 +304,21 @@ class ApkInspectorRepository(private val context: Context) {
             certificates = certificates,
             picked = picked,
             trackerSummary = InspectorLogic.trackerSummary(components.isNotEmpty(), matches),
+            manifestDetails = ManifestInspector.read(packageInfo, pm, installed = picked == null),
+            archiveInventory = archiveInventory,
+            publicCertificates = PublicCertificates.read(packageInfo),
         )
     }
 
-    private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {
-        val requested = pi?.requestedPermissions ?: return null
-        val flags = pi.requestedPermissionsFlags ?: return null
-        if (flags.size != requested.size) return null
-        return requested.indices.associate { i ->
-            requested[i] to ((flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0)
-        }
-    }
-
-    private fun packageInfo(pkg: String): PackageInfo? {
-        val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
-        return try {
-            if (Build.VERSION.SDK_INT >= 33) {
-                pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags.toLong()))
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(pkg, flags)
-            }
-        } catch (_: Exception) {
-            null
-        }
+    private fun packageInfo(pkg: String): PackageInfo? = try {
+        readInspectionPackage(pm, pkg)
+    } catch (_: Exception) {
+        null
     }
 
     private fun packageArchiveInfo(file: File): PackageInfo? {
-        val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
+        val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES or
+            PackageManager.GET_CONFIGURATIONS or PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.GET_SHARED_LIBRARY_FILES
         return try {
             if (Build.VERSION.SDK_INT >= 33) {
                 pm.getPackageArchiveInfo(file.absolutePath, PackageManager.PackageInfoFlags.of(flags.toLong()))
@@ -297,6 +330,83 @@ class ApkInspectorRepository(private val context: Context) {
             null
         }
     }
+}
+
+internal fun inspectionState(pi: PackageInfo) = InspectionState(
+    requireNotNull(installedIdentity(pi)), pi.versionName, grantedMap(pi),
+)
+
+private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {
+    val requested = pi?.requestedPermissions ?: return null
+    val flags = pi.requestedPermissionsFlags ?: return null
+    if (flags.size != requested.size) return null
+    return requested.indices.associate { i ->
+        requested[i] to ((flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0)
+    }
+}
+
+internal fun readInspectionPackage(pm: PackageManager, pkg: String): PackageInfo? {
+    val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES or
+        PackageManager.GET_CONFIGURATIONS or PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.GET_SHARED_LIBRARY_FILES
+    return try {
+        if (Build.VERSION.SDK_INT >= 33) {
+            pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(pkg, flags)
+        }
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+}
+
+internal data class InspectionState(
+    val identity: UpdateReview.Installed,
+    val versionName: String?,
+    val grants: Map<String, Boolean>?,
+) {
+    override fun toString() = "InspectionState(redacted)"
+}
+
+/**
+ * Capture before reading APKs. A second query can invalidate the report but must
+ * never supply fields for it. An invisible baseline is valid only for a picked file.
+ */
+internal suspend fun <T : Any, R> stableInspection(
+    packageName: String,
+    required: Boolean,
+    read: () -> T?,
+    snapshot: (T) -> InspectionState,
+    inspect: suspend (T?) -> R,
+): R {
+    val context = currentCoroutineContext()
+    return checkedInspection(packageName, required, read, snapshot, { context.ensureActive() }) { inspect(it) }
+}
+
+/** Both the synchronous installer preview and suspend inspector must discard stale results. */
+internal inline fun <T : Any, R> checkedInspection(
+    packageName: String,
+    required: Boolean,
+    read: () -> T?,
+    snapshot: (T) -> InspectionState,
+    checkpoint: () -> Unit = {},
+    inspect: (T?) -> R,
+): R {
+    val changed = "The installed app changed during inspection. Check it again."
+    checkpoint()
+    val first = read()
+    checkpoint()
+    if (required && first == null) {
+        throw IllegalArgumentException("That app is not visible to XyperOTA on this phone.")
+    }
+    val before = first?.let { snapshot(it) }
+    check(before == null || before.identity.pkg == packageName) { changed }
+    val report = inspect(first)
+    checkpoint()
+    val after = read()?.let { snapshot(it) }
+    checkpoint()
+    check(before == after) { changed }
+    return report
 }
 
 internal fun certificateReport(pi: PackageInfo?): CertificateReport {

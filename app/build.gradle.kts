@@ -21,6 +21,11 @@ require(updateCode in 18..2_100_000_000) { "Invalid XyperOTA update code" }
 
 // Opt in locally only. CI builds unsigned and signs on a different, protected runner.
 val localSigning = providers.gradleProperty("xyReleaseSigning").orElse("false").get().toBooleanStrict()
+val alphaPreview = providers.gradleProperty("xyAlphaPreview").orElse("false").get().toBooleanStrict()
+val debugSandbox = providers.gradleProperty("xyDebugSandbox").orElse("false").get().toBooleanStrict()
+require(!debugSandbox || (alphaPreview && !localSigning)) { "Sandbox requires unsigned alpha configuration and the dedicated debug test key" }
+// A preview can exercise packaging but cannot use the private release key.
+require(!alphaPreview || !localSigning) { "Alpha packaging requires unsigned review" }
 fun signingInput(name: String) = providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
     ?: throw GradleException("Missing signing input: $name")
 
@@ -33,7 +38,9 @@ android {
         minSdk = 28
         targetSdk = 35
         versionCode = updateCode
-        versionName = "1.5.0-test.3"
+        versionName = if (alphaPreview) "2.0.0-alpha.11" else "1.5.0-test.3"
+        manifestPlaceholders["xyAppLabel"] = "@string/app_name"
+        buildConfigField("boolean", "DEBUG_SANDBOX", "false")
 
         buildConfigField("String", "COMMUNITY_URL", "\"${communityProp("url")}\"")
         buildConfigField("String", "COMMUNITY_KEY", "\"${communityProp("key")}\"")
@@ -96,12 +103,14 @@ android {
         create("full") {
             dimension = "edition"
             applicationIdSuffix = ".full"
+            if (debugSandbox) manifestPlaceholders["xyAppLabel"] = "XyperOTA Full DEBUG"
             buildConfigField("boolean", "INSTALL_ENABLED", "true")
         }
         // Play edition: no QUERY_ALL_PACKAGES, no REQUEST_INSTALL_PACKAGES, no installing.
         create("play") {
             dimension = "edition"
             versionNameSuffix = "-play"
+            if (debugSandbox) manifestPlaceholders["xyAppLabel"] = "XyperOTA Play DEBUG"
             buildConfigField("boolean", "INSTALL_ENABLED", "false")
         }
     }
@@ -109,6 +118,11 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            if (debugSandbox) {
+                applicationIdSuffix = ".debug"
+                versionNameSuffix = "-debug"
+                buildConfigField("boolean", "DEBUG_SANDBOX", "true")
+            }
         }
         release {
             if (localSigning) signingConfig = signingConfigs.getByName("release")
@@ -134,9 +148,17 @@ android {
     }
 }
 
+// A sandbox must never emit a release package, even unsigned.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) {
+        if (debugSandbox) it.enable = false
+    }
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
+    implementation("com.google.zxing:core:3.5.4")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")

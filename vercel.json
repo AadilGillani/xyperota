@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "qa/v20-staged-updates": false
+    }
+  }
+}

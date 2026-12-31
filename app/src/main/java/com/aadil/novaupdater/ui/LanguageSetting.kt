@@ -26,11 +26,21 @@ fun LanguageSetting() {
     val choices = linkedMapOf(
         "" to stringResource(R.string.follow_system),
         "en" to "English", "ur" to "اردو", "hi" to "हिन्दी", "ar" to "العربية",
+        "zh-Hans" to "简体中文", "tr" to "Türkçe",
     )
-    val selected = AppCompatDelegate.getApplicationLocales()[0]?.language.orEmpty()
+    val locale = AppCompatDelegate.getApplicationLocales()[0]
+    val selected = locale?.let { current ->
+        when {
+            current.toLanguageTag() in choices -> current.toLanguageTag()
+            current.language == "zh" && (current.script == "Hans" ||
+                (current.script.isEmpty() && current.country in setOf("CN", "SG"))) -> "zh-Hans"
+            current.language in choices -> current.language
+            else -> current.toLanguageTag()
+        }
+    }.orEmpty()
     val title = stringResource(R.string.language)
     SettingsGroup {
-        SettingRow(Icons.Rounded.Language, Nova.Accent, title, choices[selected] ?: choices.getValue(""),
+        SettingRow(Icons.Rounded.Language, Nova.Accent, title, choices[selected] ?: selected,
             onClick = { open = true })
     }
     if (open) AlertDialog(

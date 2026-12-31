@@ -19,7 +19,7 @@ class DownloadTest(unittest.TestCase):
 
     def test_exact_catalog_entries_with_source_references(self):
         records = json.loads(app.CATALOG.read_text(encoding="utf-8"))
-        self.assertEqual(len(records), 14)
+        self.assertEqual(len(records), 19)
         for digest, record in records.items():
             with self.subTest(digest=digest):
                 self.assertEqual(app.identify(digest.upper(), record["bytes"]), record)
@@ -27,6 +27,26 @@ class DownloadTest(unittest.TestCase):
                 self.assertTrue(all(set(s) == {"run", "commit", "artifact"} for s in record["sources"]))
                 with self.assertRaises(ValueError):
                     app.identify(digest, record["bytes"] + 1)
+
+    def test_separate_sandboxes_never_describe_a_production_update(self):
+        for digest, size, package, artifact in (
+            ("049ca211697c7f10821ef6c78aba02b46aa0ad423a68603530f88506bdf4bb9f", 82839856, "com.aadil.turboenhancer.full.debug", 18285734646),
+            ("cfd534d00f5413e839c9023b702dff735129d517d1cb16a6d37b210c735c834e", 66411691, "com.aadil.turboenhancer.debug", 18287161398),
+        ):
+            with self.subTest(package=package):
+                row = app.identify(digest, size)
+                self.assertEqual((package, 30, app.PUBLIC_TEST),
+                                 (row["sandbox_package"], row["code"], row["certificate_sha256"]))
+                self.assertEqual([{"run": 52861962868, "commit": "94b074b", "artifact": artifact}], row["sources"])
+                text = self.cli("--sha256", digest.upper())
+                self.assertIn(f"Separate debug sandbox ({package})", text)
+                self.assertIn("cannot update the original app", text)
+                self.assertIn("public test certificate", text)
+                self.assertNotIn("XY_", text)
+
+    def test_older_debug_file_with_production_id_is_not_a_sandbox(self):
+        text = self.cli("--sha256", "6131c76d2ae00d9f609c50b966b76fc3ed604c605680b9f4925a34e063ae652a")
+        self.assertNotIn("sandbox", text.lower())
 
     def test_three_full_downloads_display_the_same_rounded_size(self):
         records = json.loads(app.CATALOG.read_text(encoding="utf-8"))
@@ -44,6 +64,34 @@ class DownloadTest(unittest.TestCase):
         text = self.cli("--sha256", "cea9816d54cee6935e2f25e0a59156ece1f3557c679ddd8ec530978af7460668")
         self.assertIn("Archive only", text)
         self.assertNotIn("code 16", text)
+
+    def test_foundation_debug_apks_are_distinct_and_identified_as_test_only(self):
+        for digest, edition, size in (
+            ("6131c76d2ae00d9f609c50b966b76fc3ed604c605680b9f4925a34e063ae652a", "Full", 79776745),
+            ("77b895bbee549d70890ec69329733458555c66caba094bfedd37f8e72069f851", "Play", 63364997),
+        ):
+            with self.subTest(edition=edition):
+                row = app.identify(digest, size)
+                self.assertEqual((edition, 18), (row["edition"], row["code"]))
+                self.assertEqual(app.PUBLIC_TEST, row["certificate_sha256"])
+                output = self.cli("--sha256", digest.upper())
+                for expected in ("52622123236", "258f55b", "18187082850", "public test certificate",
+                                 "Keep the installed copy", "upgrade compatibility remain unknown"):
+                    self.assertIn(expected, output)
+                self.assertNotIn("XY_", output)
+
+    def test_foundation_archive_is_not_either_edition(self):
+        digest = "6caea8f387b2417d3dc10b499467990222cc92434692beb798f4ea596ff1e303"
+        self.assertEqual("ZIP", app.identify(digest, 41688517)["edition"])
+        output = self.cli("--sha256", digest)
+        self.assertIn("Archive only", output)
+        self.assertNotIn("code 18", output)
+        self.assertNotIn("Debug APK with", output)
+
+    def test_certificate_digest_does_not_identify_a_download(self):
+        self.assertIsNone(app.identify(app.PUBLIC_TEST))
+        with self.assertRaisesRegex(SystemExit, "Unknown download"):
+            self.cli("--sha256", app.PUBLIC_TEST)
 
     def test_one_file_can_have_two_source_runs(self):
         text = self.cli("--sha256", "d1e46c91ba3d677b51a8180e0cb88f1c70ce50c5fd65b5ceb6da956e8a6df1af")

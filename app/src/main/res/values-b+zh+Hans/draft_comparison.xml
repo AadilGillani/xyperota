@@ -1,0 +1,10 @@
+<resources>
+    <string name="draft_compare">比较文本</string>
+    <string name="draft_second">第二段文本</string>
+    <string name="draft_match">完全一致</string>
+    <string name="draft_end">末尾</string>
+    <string name="draft_position">首处差异 · 第 %1$d 行，第 %2$d 列</string>
+    <string name="draft_values">第一段文本 · %1$s\n第二段文本 · %2$s</string>
+    <string name="draft_span">从首处到末处改动的 Unicode 码点数 · %1$d 和 %2$d</string>
+    <string name="draft_close">丢弃第二段文本</string>
+</resources>

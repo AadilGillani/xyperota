@@ -14,10 +14,14 @@ object BatteryLog {
 
     private fun file(context: Context) = File(context.filesDir, "battery_log.csv")
 
+    @Synchronized
     fun record(context: Context) {
         val b = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
-        val level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / b.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-        val temp = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f
+        val level = BatteryDiagnostics.level(
+            b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
+            b.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
+        ) ?: return
+        val temp = BatteryDiagnostics.temperature(b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)) ?: return
         val cycles = if (Build.VERSION.SDK_INT >= 34) b.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1).takeIf { it >= 0 } else null
         val health = when (b.getIntExtra(BatteryManager.EXTRA_HEALTH, 0)) {
             BatteryManager.BATTERY_HEALTH_GOOD -> "Good"
@@ -37,12 +41,25 @@ object BatteryLog {
         if (lines.size > 2000) f.writeText(lines.takeLast(1500).joinToString("\n", postfix = "\n"))
     }
 
+    @Synchronized
     fun read(context: Context): List<BatteryEntry> = runCatching {
         file(context).takeIf { it.exists() }?.readLines().orEmpty().mapNotNull { l ->
             val p = l.split(',')
-            if (p.size < 6) null else BatteryEntry(p[0].toLong(), p[1].toInt(), p[2].toFloat(), p[3].toIntOrNull(), p[4], p[5].toBoolean())
+            if (p.size != 6) return@mapNotNull null
+            val time = p[0].toLongOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+            val level = p[1].toIntOrNull()?.takeIf { it in 0..100 } ?: return@mapNotNull null
+            val temp = p[2].toFloatOrNull()?.takeIf { it in -40f..120f } ?: return@mapNotNull null
+            val charging = p[5].toBooleanStrictOrNull() ?: return@mapNotNull null
+            BatteryEntry(time, level, temp, p[3].toIntOrNull()?.takeIf { it >= 0 }, p[4].take(40), charging)
         }
     }.getOrDefault(emptyList())
+
+    /** Delete the local history only; no system statistics are reset. */
+    @Synchronized
+    fun clear(context: Context): Boolean = runCatching {
+        val f = file(context)
+        !f.exists() || f.delete()
+    }.getOrDefault(false)
 }
 
 
@@ -53,7 +70,7 @@ object BatteryStats {
         val dir = java.io.File("/sys/class/power_supply/battery")
         val full = java.io.File(dir, "charge_full").readText().trim().toDouble()
         val design = java.io.File(dir, "charge_full_design").readText().trim().toDouble()
-        ((full / design) * 100).toInt().takeIf { it in 30..120 }
+        healthRatio(full, design)
     }.getOrNull()
 
     /**
@@ -66,15 +83,21 @@ object BatteryStats {
         suspend fun read(path: String): Double? =
             ShellBridge.run(context, "cat $path").getOrNull()?.trim()?.lines()?.firstOrNull()?.trim()?.toDoubleOrNull()
         for (dir in listOf("battery", "bms")) {
-            read("/sys/class/power_supply/$dir/soh")?.toInt()?.takeIf { it in 30..120 }?.let { return it to "the battery's own health reading" }
+            read("/sys/class/power_supply/$dir/soh")?.toInt()?.takeIf { it in 1..120 }?.let { return it to "the battery's own health reading" }
         }
         for (dir in listOf("battery", "bms")) {
             val full = read("/sys/class/power_supply/$dir/charge_full") ?: continue
             val design = read("/sys/class/power_supply/$dir/charge_full_design") ?: continue
-            if (design > 0) ((full / design) * 100).toInt().takeIf { it in 30..120 }
+            healthRatio(full, design)
                 ?.let { return it to "full charge ${(full / 1000).toInt()} mAh of ${(design / 1000).toInt()} mAh when new" }
         }
         return null
+    }
+
+    internal fun healthRatio(full: Double, design: Double): Int? {
+        if (!full.isFinite() || !design.isFinite() || full <= 0 || design <= 0) return null
+        val ratio = full / design * 100
+        return ratio.takeIf { it in 1.0..120.0 }?.toInt()
     }
 
     /** How many times charging started today, from the log. */

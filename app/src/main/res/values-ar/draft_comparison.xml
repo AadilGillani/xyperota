@@ -1,0 +1,10 @@
+<resources>
+    <string name="draft_compare">مقارنة النصين</string>
+    <string name="draft_second">النص الثاني</string>
+    <string name="draft_match">تطابق تام</string>
+    <string name="draft_end">النهاية</string>
+    <string name="draft_position">أول اختلاف · السطر %1$d، العمود %2$d</string>
+    <string name="draft_values">النص الأول · %1$s\nالنص الثاني · %2$s</string>
+    <string name="draft_span">نقاط يونيكود من أول تغيير إلى آخر تغيير · %1$d و%2$d</string>
+    <string name="draft_close">حذف النص الثاني</string>
+</resources>

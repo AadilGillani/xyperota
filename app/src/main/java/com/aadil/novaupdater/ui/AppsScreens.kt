@@ -59,6 +59,7 @@ import com.aadil.novaupdater.core.InstalledApp
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.ApkMirrorStatus
 import com.aadil.novaupdater.data.Channel
+import com.aadil.novaupdater.data.AppCoverage
 import com.aadil.novaupdater.data.INSTALL_ENABLED
 import com.aadil.novaupdater.data.MainViewModel
 
@@ -180,27 +181,48 @@ fun AllAppsScreen(vm: MainViewModel) {
     fun match(a: InstalledApp) = query.isBlank() || a.label.contains(query, true) || a.packageName.contains(query, true)
     val checked = s.results
     val updates = s.updates.filter { match(it.app) }
-    val rest = s.apps.filter { match(it) && checked[it.packageName]?.hasUpdate != true }
+    val compared = checked.values.count { AppCoverage.compared(it) }
+    val unavailable = checked.size - compared
+    val missing = s.apps.size - s.sources.size
+    var onlyMissing by remember(s.sources) { mutableStateOf(false) }
+    val rest = s.apps.filter { match(it) && checked[it.packageName]?.hasUpdate != true &&
+        (!onlyMissing || it.packageName !in s.sources) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var openPkg by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 32.dp)) {
         item {
             ScreenHeader(stringResource(R.string.apps), stringResource(R.string.apps_summary))
             SummaryCard(
-                count = updates.size,
-                loading = s.scanning,
+                count = s.updates.size,
+                loading = s.scanning || s.inventoryLoading,
                 headline = when {
+                    s.inventoryLoading -> stringResource(R.string.loading)
                     s.scanning -> stringResource(R.string.linked_checking)
+                    s.sources.isEmpty() -> stringResource(R.string.no_feeds)
                     checked.isEmpty() -> stringResource(R.string.unchecked)
-                    updates.isEmpty() -> stringResource(R.string.linked_current)
-                    else -> "${updates.size} updates on APKMirror"
+                    compared == 0 -> stringResource(R.string.scan_inconclusive)
+                    s.updates.isEmpty() -> stringResource(R.string.linked_current)
+                    else -> stringResource(R.string.scan_candidates, s.updates.size)
                 },
-                detail = if (s.scanning) s.progressLabel else
-                    "Open an app and tap Link APKMirror page to track it. Feeds are read at most every 6 hours.",
+                detail = if (s.scanning && !s.inventoryLoading && s.sources.isNotEmpty())
+                    stringResource(R.string.scan_progress, (s.attempted + 1).coerceAtMost(s.sources.size), s.sources.size, s.progressLabel)
+                else stringResource(R.string.scan_totals, s.apps.size, s.sources.size, missing),
                 progress = if (s.scanning) s.progress else null,
                 actionLabel = null,
                 onAction = {},
             )
+            Spacer(Modifier.height(10.dp))
+            GlassCard(padding = PaddingValues(14.dp)) {
+                Text(stringResource(R.string.scan_counts, compared, unavailable, s.sources.size - checked.size),
+                    color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                if (s.scanning) Text(stringResource(R.string.scan_totals, s.apps.size, s.sources.size, missing), color = Nova.TextDim)
+                Text(stringResource(R.string.scan_coverage), color = Nova.TextDim, fontSize = 13.sp)
+                if (missing > 0) androidx.compose.material3.TextButton(onClick = { onlyMissing = !onlyMissing }) {
+                    Text(if (onlyMissing) stringResource(R.string.all) else stringResource(R.string.scan_missing, missing),
+                        color = Nova.Accent)
+                }
+            }
             s.notice?.let {
                 Spacer(Modifier.height(10.dp))
                 WarningBox(it, Nova.Amber)
@@ -209,16 +231,18 @@ fun AllAppsScreen(vm: MainViewModel) {
             if (s.scanning) {
                 OutlineButton(stringResource(R.string.stop_scan), Modifier.fillMaxWidth(), Icons.Filled.Stop) { vm.stopAllScan() }
             } else {
-                GradientButton(stringResource(R.string.scan_linked), Modifier.fillMaxWidth(), Icons.Filled.Search) { vm.scanAllApps(force = false) }
+                GradientButton(stringResource(R.string.scan_linked), Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !s.inventoryLoading) { vm.scanAllApps(force = false) }
             }
             Spacer(Modifier.height(10.dp))
+            ToggleRow(stringResource(R.string.extra_feeds), s.extended) { vm.setExtendedSources(it) }
+            Text(stringResource(R.string.extra_explain), color = Nova.TextDim, fontSize = 12.sp)
             ToggleRow("Include system apps", s.includeSystem) { vm.setIncludeSystemInAll(it) }
             ToggleRow("Include beta versions", s.includeBetas) { vm.setIncludeBetas(it) }
             Spacer(Modifier.height(8.dp))
             SearchBox(query) { query = it }
         }
-        if (updates.isNotEmpty()) {
-            item { SectionHeader("Updates found", updates.size, Nova.Accent2) }
+        if (!onlyMissing && updates.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.scan_title), updates.size, Nova.Accent2) }
             items(updates, key = { "a_" + it.app.packageName }) { st ->
                 val pkg = st.app.packageName
                 AppTile(st.app, from = st.app.versionName, to = st.latestVersion, state = TileState.UPDATE,
@@ -226,18 +250,24 @@ fun AllAppsScreen(vm: MainViewModel) {
                     details = { AppQuickInfo(st.app, null, false, null) { vm.openDetail(st.app, null) } }) { vm.openDetail(st.app, null) }
             }
         }
-        item { SectionHeader("Installed", rest.size, Nova.Green) }
+        item { SectionHeader(if (onlyMissing) stringResource(R.string.no_feeds) else stringResource(R.string.scan_other), rest.size, Nova.Green) }
         items(rest, key = { "r_" + it.packageName }) { a ->
             val st: ApkMirrorStatus? = checked[a.packageName]
-            val sub = when {
-                st == null -> a.versionName
-                st.error != null -> "${a.versionName}  ·  couldn't check"
-                st.notFound -> "${a.versionName}  ·  not linked to APKMirror"
-                else -> "${a.versionName}  ·  up to date"
+            val note = when {
+                a.packageName !in s.sources -> stringResource(R.string.no_feeds)
+                st == null -> stringResource(R.string.unchecked)
+                !AppCoverage.compared(st) -> stringResource(R.string.scan_inconclusive)
+                else -> stringResource(R.string.linked_current)
             }
-            AppTile(a, subtitle = sub, state = if (st != null && !st.notFound && st.error == null) TileState.OK else TileState.NEUTRAL,
+            AppTile(a, subtitle = listOf(a.versionName, note).filter { it.isNotBlank() }.joinToString(" · "),
+                state = if (st != null && AppCoverage.compared(st)) TileState.OK else TileState.NEUTRAL,
                 expanded = openPkg == a.packageName, onExpand = { openPkg = if (openPkg == a.packageName) null else a.packageName },
-                details = { AppQuickInfo(a, null, false, null) { vm.openDetail(a, null) } }) {
+                details = {
+                    AppQuickInfo(a, null, false, null) { vm.openDetail(a, null) }
+                    androidx.compose.material3.TextButton(onClick = {
+                        openUrl(context, "https://play.google.com/store/apps/details?id=" + android.net.Uri.encode(a.packageName))
+                    }) { Text(stringResource(R.string.scan_store), color = Nova.Accent) }
+                }) {
                 vm.openDetail(a, null)
             }
         }

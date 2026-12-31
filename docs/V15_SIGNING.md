@@ -4,7 +4,23 @@ Keep the installed app and its data. A generic Android installation error does n
 
 [Candidate workflow](../.github/workflows/v15-release-test.yml) · [Read-only phone check](../scripts/v15_baseline.py)
 
+**Review branch only.** The commands below use the helper in this checkout. The older candidate does not contain the staged checks. Do not trigger a build or approve a different revision to try them.
+
 The candidate is built at its exact event commit on `feat/v15-release-candidate`. Do not rerun the old job pinned to Batch 1. Recheck the installed copies and approve only the intended revision. On a run with no phone settings, CI validates the unsigned packages and tests Gradle signing with a temporary fixture. It discards the fixtures. Neither is an owner-signed update.
+
+## Check the launcher and Communities sign-in return
+
+On this QA branch, both the paired manifest check and the local `--check` verify that the exported, enabled `MainActivity` retains two separate intent filters. One launches the app. The other accepts browser returns at `com.aadil.turboenhancer.full://auth` for Full or `com.aadil.turboenhancer://auth` for Play. A launcher declaration in the package visibility queries cannot satisfy the activity check. A second activity or alias claiming a launcher category or either callback scheme also stops review.
+
+These checks cover the reviewed manifest structure. They do not exercise an account, an OAuth provider, a package installation or device settings. Historical `--diagnose` comparisons still accept older layouts. Run the paired checker with `v15_baseline.py` in the same scripts directory.
+
+## Identify a picked test APK in the inspector
+
+On this review branch, choose **Tools → Inspect APK** and select a single XyperOTA APK. The inspector reuses the SHA-256 it already computed while reading the file. A match also requires the same package name, exact byte count, version code and version name. The displayed GitHub Actions run numbers identify the reference uploads. Some runs produced identical bytes. No network request, installation or new permission is involved.
+
+The Full download from run 52101149610 is labelled separately because only its upload log and source version were available for comparison. Unknown files stay unknown. A conflict means the available evidence disagrees. Keep the installed copy. Neither a matching hash nor a familiar filename establishes signing continuity. Check the current signing certificates and version order separately.
+
+The Android table in `TestApkIndex.kt` contains only the APK entries of `scripts/v15_downloads.json`. Update them together. `TestApkIndexTest` checks all records in the four unsigned unit suites, including ZIP exclusions and duplicate uploads.
 
 ## Identify a test download with Python only
 
@@ -15,7 +31,25 @@ python scripts/identify_v15.py "app-full-debug (1).apk"
 python scripts/identify_v15.py --sha256 "FULL_FILE_SHA256_HERE"
 ```
 
-The list covers 12 distinct APK hashes and two ZIPs from seven GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
+The list covers 16 distinct APK hashes and three ZIPs from nine GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
+
+### Separate alpha.11 sandbox apps
+
+[Run 52861962868](https://github.com/AadilGillani/xyperota/actions/runs/52861962868) at `94b074b` produced two debug APKs with code 30. Full uses `com.aadil.turboenhancer.full.debug` and Play uses `com.aadil.turboenhancer.debug`. Their separate package IDs prevent them from updating the original editions. Keep the original app installed. The public test certificate cannot establish the publisher.
+
+Both file hashes and sizes were checked against the raw APKs, the run’s checksum file and GitHub artifact metadata. Each decoded APK manifest matched its edition, version and package. The offline checker and inspector distinguish these two files by exact identity. Their code and certificate must never be copied into the production baseline. With only sandbox apps present the phone baseline check stops. With both types present it reads only the original editions.
+
+### Earlier debug preview
+
+[PR #30 at `258f55b`](https://github.com/AadilGillani/xyperota/actions/runs/52622123236) produced a debug preview. The two manifests identify code 18, with the Full and Play package IDs preserved. Both APKs use the public test certificate. A recognized file is not an upgrade approval. Keep the installed app and its data.
+
+| File in run 52622123236 | Bytes | File SHA-256 |
+| --- | ---: | --- |
+| Artifact ZIP 18187082850 | 41,688,517 | `6caea8f387b2417d3dc10b499467990222cc92434692beb798f4ea596ff1e303` |
+| XyperOTA-full-DEBUG-TEST-ONLY.apk | 79,776,745 | `6131c76d2ae00d9f609c50b966b76fc3ed604c605680b9f4925a34e063ae652a` |
+| XyperOTA-play-DEBUG-TEST-ONLY.apk | 63,364,997 | `77b895bbee549d70890ec69329733458555c66caba094bfedd37f8e72069f851` |
+
+Match the ZIP and each extracted file separately. The file hash identifies the bytes. The signing certificate alone cannot identify a build.
 
 Three Full APKs round to 78.07 MB in decimal units. The [early Batch 2a build](https://github.com/AadilGillani/xyperota/actions/runs/52172252615) is 78,068,206 bytes, just three bytes smaller than the earlier Batch 1 download. Compare the full file SHA-256 before identifying any build. Unknown files stay unknown.
 
@@ -60,13 +94,23 @@ A stop result keeps the existing installation in place. A higher code and matchi
 
 Wait for downloads to finish. Both `--diagnose` and `--check` inspect temporary local copies, one APK at a time. Leave enough temporary space for the larger APK. The helper hashes each copy as it reads the original, removes the copy after inspection and rechecks the original files before reporting a match. If an APK disappears, changes or becomes unreadable, repeat the check with stable files. The helper cannot detect changes after its last read.
 
-On success, `--check` prints a file SHA-256 for each edition. Compare **both** with the matching filenames in the approved run summary. Stop if either differs or the summary is missing. These checks cannot prove where a file came from. Repeat them if you move or replace a file.
+### Match both downloads to a reviewed run
+
+In the **sign** summary of one approved run, find the two `sha256sum` lines for `signed/app-full-release-test.apk` and `signed/app-play-release-test.apk`. Copy the two **file** hashes, Full first. Replace both placeholders below with the complete 64 hexadecimal digits. A certificate fingerprint, an archive digest or a hash taken from the download itself cannot serve as the reference.
+
+```sh
+python v15_baseline.py --check "path-to-folder" --before FULL_BEFORE PLAY_BEFORE --expect-sha256 FULL_FILE_SHA256 PLAY_FILE_SHA256
+```
+
+Run this first check **before updating either edition**. Use the two original values from step 1 in place of `FULL_BEFORE` and `PLAY_BEFORE`, excluding everything through the first equals sign. Keep `absent` for a missing edition. The installed editions, their codes and their current signers must still match. With `--before`, both file hashes are mandatory.
+
+Without `--before`, the helper calculates a new plan from whatever is installed now. Never use that mode between two updates from one build. It cannot detect all changes since the original check. It runs locally and cannot authenticate the run you chose. Without `--expect-sha256`, a baseline match still requires manual comparison of **both** hashes. Stop if the summary is missing, either file differs or you cannot verify the run. Repeat the check if you move or replace a file.
 
 ### What the manifest check covers
 
 The helper checks the version against the compiled manifest. It combines `versionCodeMajor` and `versionCode` to match [Android's long version code](https://developer.android.com/reference/android/content/pm/PackageInfo#getLongVersionCode()). The current CI plan accepts installed codes from 1 through 2,099,999,999. Outside that range the helper stops before printing CI settings.
 
-`--diagnose` can identify debug downloads. The stricter `--check` also requires the pinned Full and Play names `1.5.0-test.3` and `1.5.0-test.3-play`. It stops on debug, test-only or split-required flags and unreadable version evidence. A passing check still requires an independent file hash comparison and a physical upgrade test. No mode signs or installs an APK.
+`--diagnose` can identify debug downloads. The stricter `--check` also requires the pinned Full and Play names `1.5.0-test.3` and `1.5.0-test.3-play`. It stops on debug, test-only or split-required flags and unreadable version evidence. This release pair must declare a minimum SDK of 28, target SDK of 35, no application-wide maximum SDK, no split identity and no shared user ID. Both checks require one application with `android:enabled` and `android:hasCode` omitted or explicitly true. A disabled component alone does not disable its application. The local release check and the paired build check require exactly one uncapped declaration each for `REQUEST_INSTALL_PACKAGES` and `QUERY_ALL_PACKAGES` on Full and neither on Play. SDK-specific permission tags count toward those two permissions. On this review branch, Full must also declare optional Usage Access (`PACKAGE_USAGE_STATS`) once with a standard, uncapped `uses-permission` tag. Play must omit Usage Access. Neither edition may request all-files access (`MANAGE_EXTERNAL_STORAGE`). These checks inspect declarations only. They cannot grant access or establish whether the user enabled it. The local check stops if Build Tools cannot show an unambiguous literal permission name. Both checks require exactly one enabled `com.aadil.novaupdater.core.InstallResultReceiver` with explicit `android:exported="false"` on Full. Play must omit this receiver. Both checks also require each edition’s own AndroidX Startup authority and dynamic receiver permission, plus the Shizuku authority for Full only. Missing, repeated or unexpected declarations stop the check. This comparison cannot detect a name already held by an unrelated app on the phone. The phone helper applies these release restrictions to the proposed files and editions explicitly marked updated. Older installed editions and `--diagnose` remain readable. These manifest checks do not prove runtime behavior. A second signer record, even an incomplete one, stops verification. These checks cannot establish what is installed without a phone baseline. A passing check still requires an independent file hash comparison and a physical upgrade test. No mode signs or installs an APK.
 
 ## 1. Read the phone first
 
@@ -76,9 +120,13 @@ Use a trusted computer with Python 3, JDK 17, Android SDK Platform Tools and Bui
 python v15_baseline.py
 ```
 
-The helper reads the two package paths and copies only the installed base APKs to a temporary local directory. It verifies their signatures and removes the temporary copies. It does not upload anything or touch your app data. Disconnect USB debugging when finished.
+The helper reads the installed APK paths for both editions in the active profile. It checks SHA-256 for each base and split on the phone with `toybox sha256sum` and compares the results again before reporting success. It copies only the bases to a temporary directory, checks each copy against its phone hash, verifies its signing certificate and removes the temporary files. Splits stay on the phone. Their hashes check continuity only. The helper does not verify individual split signatures.
 
-Keep the same phone and profile active throughout the check. The helper rechecks the active profile, installed editions and base APK paths after reading the copies. In `--check` mode it checks them again after verifying both downloaded files, without copying the installed APKs a second time. If they change or the inventory is ambiguous, it stops. Wait for app updates to finish and repeat the check. These snapshots cannot detect every intervening change. Repeat the check if the phone or installed apps change later.
+A reordered path list is allowed. Missing, duplicate or changed paths, changed file content, a mismatched transfer or unavailable checksum evidence stop the check. Keep the installed app. Do not bypass the stop. These are snapshots. Changes after the last read, or changes reverted between reads, can go undetected. No uploads, app data changes or installs. Disconnect USB debugging when finished.
+
+Connect just one authorized phone and keep the profile active. Use current Platform Tools with [ADB transport selection](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/docs/user/adb.1.md). All phone reads use the same transport. The device identifier is compared in memory only. If selection is ambiguous, the phone reconnects or a different device is selected, stop and repeat the check. Do not share ADB device listings.
+
+After copying each installed base APK once, the helper rechecks the connection, Android API, profile, editions and APK paths. Both phone-based `--diagnose` and `--check` repeat these checks after the final download hashes, then compare local file metadata again. File-only `--against` stays independent of ADB. These snapshots cannot rule out every intervening change. Wait for updates to finish and repeat the check after any change. A match does not authorize installation.
 
 Only a successful phone check without arguments prints the two `XY_…_BASELINE` settings. If signing certificates differ or the public test key is present, the helper displays the installed version codes and public certificate fingerprints for diagnosis and stops. Never turn those diagnostic lines into settings. Neither `--diagnose` nor `--check` produces CI settings.
 
@@ -126,11 +174,33 @@ On macOS use `base64 < existing.jks | tr -d '\n' | pbcopy`, then clear with `pri
 
 1. In [Actions](https://github.com/AadilGillani/xyperota/actions/workflows/v15-release-test.yml), open the reviewed candidate commit on `feat/v15-release-candidate`. After setting both variables and the protected environment secrets, select **Re-run all jobs**. Check the SHA before approving the environment. Keep debug logging off. A failed signing job also needs a full rerun because its unsigned inputs belong to a single run attempt.
 2. Check that **plan**, **build** and **sign** all succeed. A skipped signing job means no signed APKs. The signing runner matches the configured key before signing and verifies both APKs with Android Build Tools before uploading either. It does not run Gradle or check out project code. The summary records package IDs, versions, certificate and file SHA-256 values.
-3. Download only `app-full-release-test.apk` and `app-play-release-test.apk` from that run into one folder. Ignore any unsigned staging files. Verify the file hashes against the summary. With the phone connected, run `python v15_baseline.py --check "path-to-folder"` before opening either APK.
+3. Download only `app-full-release-test.apk` and `app-play-release-test.apk` from that run into one folder. Ignore any unsigned staging files. With the phone connected, [check the pair using the hashes from that run](#match-both-downloads-to-a-reviewed-run) before opening either APK.
 4. Only after both checks pass, open the APK for the **already installed** edition on the phone. Full is `com.aadil.turboenhancer.full`. Play is `com.aadil.turboenhancer`. Proceed only if Android offers **Update**. Stop on any conflict, security warning or request to remove data. Verify launch, existing settings and saved data, then try Tools → Inspect APK. Record any exact installer error without personal information. Physical testing remains pending until confirmed.
 
 [GitHub environment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Artifact access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) · [Android signing](https://developer.android.com/studio/publish/app-signing) · [apksigner](https://developer.android.com/tools/apksigner)
 
+
+### Confirm the installed copy after an approved manual test
+
+This review branch adds a read-only check for the original Full and Play package IDs. It never installs an update. Keep the two original baseline values from step 1 and the two **file** SHA-256 values from the approved run. Use the same phone and Android profile. Never substitute a new baseline read after installation.
+
+After updating Full only, run the following from the repository root. Replace the four placeholders with the original values in Full then Play order. Each baseline is the text after the equals sign, either `versionCode:certificateSHA256` or `absent`. No passwords or signing files are involved.
+
+```sh
+python scripts/v15_baseline.py --confirm-installed FULL --before FULL_BEFORE PLAY_BEFORE --expect-sha256 FULL_FILE_SHA256 PLAY_FILE_SHA256
+```
+
+Use `PLAY` for a Play-only update. Use `BOTH` only when both were already present and have now been updated from the same run. An absent edition cannot qualify as an update. If updating one at a time, confirm the first step before continuing, then use `BOTH` with the original values.
+
+If **both** editions were installed originally, recheck both downloads before considering the second update. For example, if Full has been updated and Play is still pending, run this from the repository root.
+
+```sh
+python scripts/v15_baseline.py --check "path-to-folder" --already-updated FULL --before FULL_BEFORE PLAY_BEFORE --expect-sha256 FULL_FILE_SHA256 PLAY_FILE_SHA256
+```
+
+For the opposite order, use `--already-updated PLAY`. Keep the original baseline and file hashes in Full then Play order in both cases. The already updated edition must match the exact approved file. The remaining edition must still match its original signer and version. Both downloads must still match the original plan. With original codes 18 and 15, that means code 19 for **both** files, even after one reaches 19. Stop if the expected remaining edition is not named. After two approved updates, use `--confirm-installed BOTH` as above. Never uninstall to resolve an error.
+
+The selected base APK must be a single file with the supplied hash, expected next code, prior signer and reviewed release manifest. Both default and device-specific certificate checks must agree. An unselected edition is checked against its earlier version and signer only. A missing or newly present edition stops the check. The tool cannot authenticate the source of the inputs, link two different sessions to the same device, distinguish a fresh installation from an update, or verify app data. Check launch, preferences and saved items separately. Stop on errors and keep the installed copy.
 
 ## Optional signing on the owner’s computer
 

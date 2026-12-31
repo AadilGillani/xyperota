@@ -1,5 +1,18 @@
 package com.aadil.novaupdater.ui
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.aadil.novaupdater.R
+import com.aadil.novaupdater.tools.BuildWatchWorker
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -602,37 +615,113 @@ fun RolloutAlertsPage(vm: MainViewModel) {
     val context = LocalContext.current
     val roms by vm.roms.collectAsState()
     LaunchedEffect(Unit) { vm.loadRoms() }
-    var picked by remember { mutableStateOf(RolloutWatchWorker.regions(context)) }
-    val rows: List<RomRow> = roms.rows
-    val regions = rows.map { it.region }.filter { it != "Unknown" }.distinct().sorted()
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Para("Pick the regions you care about. Every hour, XyperOTA reads the public build list for your phone and sends a notification when a new build shows up in one of them.")
+    val scope = rememberCoroutineScope()
+    val app = context.applicationContext
+    val prefs = remember { app.getSharedPreferences(RolloutWatchWorker.PREFS, Context.MODE_PRIVATE) }
+    var saved by remember { mutableStateOf(RolloutWatchWorker.regions(app)) }
+    var selection by rememberSaveable { mutableStateOf(ArrayList(saved)) }
+    val picked = selection.toSet()
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    var confirmed by remember { mutableStateOf(false) }
+    var enabled by remember { mutableStateOf(BuildWatchWorker.enabled(app)) }
+    var checked by remember { mutableStateOf(prefs.getLong(RolloutWatchWorker.LAST, 0L)) }
+    DisposableEffect(prefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            saved = RolloutWatchWorker.regions(app)
+            checked = prefs.getLong(RolloutWatchWorker.LAST, 0L)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        enabled = BuildWatchWorker.enabled(app)
+    }
+    val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        enabled = BuildWatchWorker.enabled(app)
+    }
+    val rows = roms.rows
+    // A previously watched region must still be removable while the tracker is offline.
+    val regions = (rows.map { it.region }.filter { it.isNotBlank() && it != "Unknown" } + saved + picked).distinct().sorted()
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GlassCard {
-            when {
-                roms.loading && rows.isEmpty() -> Text("Loading regions…", color = Nova.TextDim)
-                regions.isEmpty() -> Text("No regions found for ${vm.device.codename}. Try again later.", color = Nova.TextDim)
-                else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    regions.forEach { r ->
-                        val on = r in picked
-                        val newest = rows.filter { it.region == r && !it.beta }.maxByOrNull { it.date ?: "" }?.build
-                        Column(
-                            Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Nova.Accent else Nova.CardHigh)
-                                .clickable { picked = if (on) picked - r else picked + r }.padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Text(r, color = if (on) Color.White else Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            newest?.let { Text(it, color = if (on) Color.White.copy(alpha = 0.8f) else Nova.TextDim, fontSize = 10.sp, fontFamily = Nova.Mono) }
-                        }
+            Text(stringResource(R.string.watch_saved, saved.size), color = Nova.Text, fontSize = 19.sp,
+                fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.watch_explain), color = Nova.TextDim)
+            if (saved.isNotEmpty()) {
+                Text(if (checked == 0L) stringResource(R.string.watch_wait)
+                    else stringResource(R.string.watch_last, java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(checked))),
+                    color = Nova.TextDim)
+            }
+            if (!enabled && saved.isNotEmpty()) {
+                Text(stringResource(R.string.watch_block), color = Nova.Amber)
+                androidx.compose.material3.TextButton(onClick = {
+                    val channel = app.getSystemService(NotificationManager::class.java)
+                        .getNotificationChannel(BuildWatchWorker.CHANNEL)
+                    val intent = if (channel?.importance == NotificationManager.IMPORTANCE_NONE &&
+                        app.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, BuildWatchWorker.CHANNEL)
+                    } else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    runCatching { settings.launch(intent.putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)) }
+                        .onFailure { vm.toast(app.getString(R.string.watch_block)) }
+                }) { Text(stringResource(R.string.watch_settings), color = Nova.Accent) }
+            }
+        }
+        GlassCard {
+            if (regions.isEmpty()) {
+                Text(if (roms.loading) stringResource(R.string.loading) else stringResource(R.string.watch_none),
+                    color = Nova.TextDim)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                regions.forEach { r ->
+                    val on = r in picked
+                    val newest = rows.filter { it.region == r && !it.beta }.maxByOrNull { it.date ?: "" }?.build
+                    Column(Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Nova.Accent else Nova.CardHigh)
+                        .toggleable(value = on, enabled = !saving, role = Role.Checkbox) { select ->
+                            selection = ArrayList(if (select) picked + r else picked - r)
+                            confirmed = false
+                            error = false
+                        }.padding(horizontal = 12.dp, vertical = 13.dp)) {
+                        Text(if (on) "✓  $r" else r, color = if (on) Color.White else Nova.Text, fontWeight = FontWeight.SemiBold)
+                        newest?.let { Text(it, color = if (on) Color.White else Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono) }
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            GradientButton(if (picked.isEmpty()) "Turn off region alerts" else "Watch ${picked.size} region${if (picked.size == 1) "" else "s"}", Modifier.fillMaxWidth()) {
-                RolloutWatchWorker.setRegions(context, picked)
-                vm.toast(if (picked.isEmpty()) "Region alerts off." else "Watching ${picked.sorted().joinToString(", ")}. You'll get a notification for each new build there.")
+            GradientButton(when {
+                saving -> stringResource(R.string.loading)
+                picked.isEmpty() -> stringResource(R.string.watch_off)
+                else -> stringResource(R.string.watch_action, picked.size)
+            }, Modifier.fillMaxWidth(), enabled = !saving && (saved.isNotEmpty() || picked.isNotEmpty())) {
+                saving = true
+                confirmed = false
+                error = false
+                scope.launch {
+                    val success = runCatching { RolloutWatchWorker.setRegions(app, picked) }.getOrDefault(false)
+                    saving = false
+                    saved = RolloutWatchWorker.regions(app)
+                    enabled = BuildWatchWorker.enabled(app)
+                    error = !success
+                    confirmed = success
+                    if (success && picked.isNotEmpty() && Build.VERSION.SDK_INT >= 33 &&
+                        app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        runCatching { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                    }
+                }
             }
-            Text("Notifications need to be allowed for XyperOTA. The first check only records today's builds.", color = Nova.TextFaint, fontSize = 12.sp,
-                modifier = Modifier.padding(top = 6.dp))
+            Text(when {
+                error -> stringResource(R.string.watch_failed)
+                confirmed && saved.isEmpty() -> stringResource(R.string.watch_disabled)
+                confirmed && !enabled -> stringResource(R.string.watch_block)
+                confirmed -> stringResource(R.string.watch_ok, saved.size)
+                picked != saved -> stringResource(R.string.watch_dirty)
+                else -> ""
+            }, color = if (error || (confirmed && !enabled && saved.isNotEmpty())) Nova.Amber else Nova.Text,
+                modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
     }
 }

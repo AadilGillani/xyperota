@@ -15,7 +15,7 @@ class Http(private val cacheDir: File) {
     private val lastHit = HashMap<String, Long>()
 
     @Throws(IOException::class)
-    fun get(url: String, maxAgeMs: Long = DEFAULT_MAX_AGE, force: Boolean = false): String {
+    fun get(url: String, maxAgeMs: Long = DEFAULT_MAX_AGE, force: Boolean = false, allowStale: Boolean = true): String {
         val file = File(cacheDir, "http_" + sha1(url))
         if (!force && file.exists() && System.currentTimeMillis() - file.lastModified() < maxAgeMs) {
             return file.readText()
@@ -33,7 +33,7 @@ class Http(private val cacheDir: File) {
             val code = conn.responseCode
             if (code !in 200..299) {
                 // Serve a stale copy if we have one rather than failing outright.
-                if (file.exists()) return file.readText()
+                if (allowStale && file.exists()) return file.readText()
                 throw IOException("HTTP $code for $url")
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }

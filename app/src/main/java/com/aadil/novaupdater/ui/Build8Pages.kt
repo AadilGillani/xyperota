@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aadil.novaupdater.R
 import com.aadil.novaupdater.data.MainViewModel
 import com.aadil.novaupdater.tools.AppRelease
 import com.aadil.novaupdater.tools.AppUpdater
@@ -133,38 +134,60 @@ fun AppUpdateCard(vm: MainViewModel, installEnabled: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val local = com.aadil.novaupdater.BuildConfig.VERSION_NAME
-    val play = local.endsWith("-play")
+    if (com.aadil.novaupdater.BuildConfig.DEBUG_SANDBOX) {
+        GlassCard(padding = PaddingValues(16.dp)) {
+            Text("Debug sandbox", color = Nova.Amber, fontWeight = FontWeight.SemiBold)
+            Text(local, color = Nova.TextDim)
+            Text("Production self-updates are disabled. Install a newer matching DEBUG APK from the test build instead. Google/Apple sign-in is disabled until these test package IDs are registered.", color = Nova.TextDim, fontSize = 13.sp)
+        }
+        return
+    }
+    val play = com.aadil.novaupdater.BuildConfig.FLAVOR == "play"
     var state by remember { mutableStateOf<String?>(null) }
     var found by remember { mutableStateOf<AppRelease?>(null) }
     var busy by remember { mutableStateOf(false) }
     GlassCard(padding = PaddingValues(16.dp)) {
-        Text("App updates", color = Nova.Text, fontWeight = FontWeight.SemiBold)
-        Text("You have XyperOTA $local.", color = Nova.TextDim, fontSize = 13.sp)
+        Text(context.getString(R.string.su_title), color = Nova.Text, fontWeight = FontWeight.SemiBold)
+        Text(context.getString(R.string.su_local, local), color = Nova.TextDim, fontSize = 13.sp)
         state?.let { Text(it, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(10.dp))
         val f = found
-        if (f != null && installEnabled) {
-            GradientButton(if (busy) "Downloading…" else "Update to ${f.version}", Modifier.fillMaxWidth(), enabled = !busy, height = 48.dp) {
+        val inApp = installEnabled && !play
+        if (f != null && inApp) {
+            val label = if (busy) context.getString(R.string.su_download) else context.getString(R.string.su_update, f.version)
+            GradientButton(label, Modifier.fillMaxWidth(), enabled = !busy, height = 48.dp) {
                 busy = true
-                vm.selfUpdate(f) { busy = false }
+                vm.selfUpdate(f) {
+                    busy = false
+                    found = null
+                    state = null
+                }
             }
         } else if (f != null) {
-            GradientButton("Download ${f.version}", Modifier.fillMaxWidth(), height = 48.dp) { openUrl(context, f.apkUrl) }
+            GradientButton(context.getString(R.string.su_browser, f.version), Modifier.fillMaxWidth(), height = 48.dp) {
+                openUrl(context, f.apkUrl)
+            }
         } else {
-            OutlineButton(if (busy) "Checking…" else "Check for updates", Modifier.fillMaxWidth()) {
+            OutlineButton(context.getString(if (busy) R.string.su_busy else R.string.su_check), Modifier.fillMaxWidth()) {
                 if (busy) return@OutlineButton
                 busy = true
                 scope.launch {
                     val r = AppUpdater.latest(play)
                     busy = false
                     r.onSuccess { rel ->
-                        if (AppUpdater.newer(rel.version, local) || DevMode.flag(context, "fake_update")) { found = rel; state = "Version ${rel.version} is available." }
-                        else state = "You have the newest version."
-                    }.onFailure { state = "Couldn't check: ${it.message}" }
+                        state = when {
+                            AppUpdater.newer(rel.version, local) -> {
+                                found = rel
+                                context.getString(R.string.su_found, rel.version)
+                            }
+                            DevMode.flag(context, "fake_update") -> context.getString(R.string.su_preview)
+                            else -> context.getString(R.string.su_none)
+                        }
+                    }.onFailure { state = context.getString(R.string.su_fail, it.message.orEmpty()) }
                 }
             }
         }
-        Text("Updates come from the project's GitHub release and are checked against this app's signature before installing.",
+        Text(context.getString(if (inApp) R.string.su_internal else R.string.su_external),
             color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }

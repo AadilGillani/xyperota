@@ -7,7 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import java.io.File
 
 /**
  * HyperOS only lets Xiaomi's own File Manager install updates to Xiaomi system apps
@@ -31,7 +30,9 @@ object PublicDownloads {
         FILE_MANAGERS.firstOrNull { context.packageManager.getLaunchIntentForPackage(it) != null }
 
     /** Copies the APK into Downloads/XyperOTA and returns its content Uri. */
-    fun saveToDownloads(context: Context, src: File, displayName: String): Uri {
+    fun saveToDownloads(context: Context, check: ApkCheck, displayName: String): Uri {
+        val review = check.requireReview()
+        require(check.files.size == 1) { "File Manager needs a single APK." }
         require(Build.VERSION.SDK_INT >= 29) { "Needs Android 10 or newer" }
         val resolver = context.contentResolver
         val values = ContentValues().apply {
@@ -42,13 +43,15 @@ object PublicDownloads {
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: throw IllegalStateException("Couldn't save to Downloads")
-        resolver.openOutputStream(uri).use { out ->
-            requireNotNull(out) { "Couldn't write to Downloads" }
-            src.inputStream().use { it.copyTo(out) }
+        finishPending(discard = { resolver.delete(uri, null, null) }) {
+            review.stage(
+                current = { check.installedNow(context.packageManager) },
+                open = { _, _ -> requireNotNull(resolver.openOutputStream(uri)) { "Couldn't write to Downloads" } },
+            )
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            require(resolver.update(uri, values, null, null) == 1) { "Couldn't finish saving the APK" }
         }
-        values.clear()
-        values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
         return uri
     }
 

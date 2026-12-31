@@ -1,0 +1,10 @@
+<resources>
+    <string name="draft_compare">متن کا موازنہ کریں</string>
+    <string name="draft_second">دوسرا متن</string>
+    <string name="draft_match">دونوں متن بالکل یکساں ہیں</string>
+    <string name="draft_end">اختتام</string>
+    <string name="draft_position">پہلا فرق · سطر %1$d، کالم %2$d</string>
+    <string name="draft_values">پہلا متن · %1$s\nدوسرا متن · %2$s</string>
+    <string name="draft_span">پہلی سے آخری تبدیلی تک یونیکوڈ کوڈ پوائنٹس · %1$d اور %2$d</string>
+    <string name="draft_close">دوسرا متن ہٹائیں</string>
+</resources>

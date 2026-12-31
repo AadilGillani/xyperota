@@ -4,10 +4,14 @@ from os import environ
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+if __package__:
+    from .v15_baseline import FULL_ONLY, PERMISSION_TAGS, check_permissions, require_entry_points
+else:
+    from v15_baseline import FULL_ONLY, PERMISSION_TAGS, check_permissions, require_entry_points
+
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 BASE = "com.aadil.turboenhancer"
 RECEIVER = "com.aadil.novaupdater.core.InstallResultReceiver"
-FULL_ONLY = {"android.permission.QUERY_ALL_PACKAGES", "android.permission.REQUEST_INSTALL_PACKAGES"}
 
 
 def require(ok, label):
@@ -31,20 +35,31 @@ def check_edition(root, full, debug):
             root.get(ANDROID + "versionCodeMajor", "0") == "0", f"{pkg} version code")
     require("split" not in root.attrib and ANDROID + "sharedUserId" not in root.attrib,
             f"{pkg} unexpected split or shared UID")
-    sdk = root.find("uses-sdk")
-    require(sdk is not None and sdk.get(ANDROID + "minSdkVersion") == "28" and
-            sdk.get(ANDROID + "targetSdkVersion") == "35", f"{pkg} SDK range changed")
+    # Match v15_baseline.require_release_contract without rejecting limits on permissions.
+    sdk_nodes = root.findall("uses-sdk")
+    require(len(sdk_nodes) == 1, f"{pkg} expected one SDK declaration")
+    sdk = sdk_nodes[0]
+    require(sdk.get(ANDROID + "minSdkVersion") == "28" and
+            sdk.get(ANDROID + "targetSdkVersion") == "35" and
+            ANDROID + "maxSdkVersion" not in sdk.attrib, f"{pkg} SDK range changed")
     require(len(root.findall("application")) == 1, f"{pkg} application element")
     app = root.find("application")
     require(app.get(ANDROID + "debuggable", "false") == str(debug).lower(), f"{pkg} debug flag")
     for flag in ("isSplitRequired", "testOnly"):
         require(app.get(ANDROID + flag, "false") == "false", f"{pkg} {flag}")
-    requested = {node.get(ANDROID + "name") for node in root
-                 if node.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")}
-    require(requested & FULL_ONLY == (FULL_ONLY if full else set()), f"{pkg} installer or inventory permission")
+    for flag in ("enabled", "hasCode"):
+        require(app.get(ANDROID + flag, "true") == "true", f"{pkg} application needs {flag}")
+    rows = []
+    for node in root.iter():
+        if node.tag in PERMISSION_TAGS:
+            require(node in root, f"{pkg} unexpected permission location")
+            rows.append((node.tag, node.get(ANDROID + "name"), ANDROID + "maxSdkVersion" in node.attrib))
+    check_permissions(rows, full)
     receivers = [r for r in app.findall("receiver") if r.get(ANDROID + "name") == RECEIVER]
-    require(len(receivers) == int(full) and all(r.get(ANDROID + "exported") == "false" for r in receivers),
-            f"{pkg} installer receiver")
+    require(len(receivers) == int(full) and all(
+        r.get(ANDROID + "exported") == "false" and r.get(ANDROID + "enabled", "true") == "true"
+        for r in receivers), f"{pkg} installer receiver")
+    require_entry_points(app, pkg)
     return names(app.findall("provider"), "authorities"), names(root.findall("permission"), "name")
 
 
@@ -71,4 +86,4 @@ if __name__ == "__main__":
     parser.add_argument("play", type=Path)
     args = parser.parse_args()
     check_pair(ET.parse(args.full).getroot(), ET.parse(args.play).getroot(), args.build == "debug")
-    print(f"{args.build} Full and Play passed package, version, SDK, provider, receiver and permission checks")
+    print(f"{args.build} Full and Play passed package, version, SDK, provider, receiver, permission and entry point checks")

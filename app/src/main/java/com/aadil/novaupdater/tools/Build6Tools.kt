@@ -197,43 +197,89 @@ object SiteLinks {
  * appears in one of the regions you picked. Reads published pages only; never contacts Xiaomi's servers.
  */
 class RolloutWatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val regions = prefs.getStringSet(KEY_REGIONS, emptySet()).orEmpty()
-        if (regions.isEmpty()) return Result.success()
-        val d = DeviceInfoReader.read()
-        val rows = runCatching { Repository(applicationContext).romRows(d.codename, force = true) }.getOrElse { return Result.retry() }
-        val current = rows.filter { it.region in regions }.map { "${it.region}|${it.build}" }.toSet()
-        val seen = prefs.getStringSet(KEY_SEEN, null)
-        prefs.edit().putStringSet(KEY_SEEN, current).apply()
-        if (seen == null) return Result.success() // first run only records what exists
-        val fresh = (current - seen).map { it.substringBefore('|') to it.substringAfter('|') }
-        if (fresh.isNotEmpty()) {
-            val (region, build) = fresh.first()
-            val more = if (fresh.size > 1) " and ${fresh.size - 1} more" else ""
-            BuildWatchWorker.notify(applicationContext, "New build in $region: $build$more")
+        val (selected, revision) = synchronized(lock) {
+            regions(applicationContext) to prefs.getLong(REVISION, 0)
         }
-        return Result.success()
+        if (selected.isEmpty()) return@withContext Result.success()
+        val rows = try {
+            Repository(applicationContext).romRows(DeviceInfoReader.read().codename, force = true)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withContext Result.retry()
+        }
+        val current = rows.filter { it.region in selected && it.build.isNotBlank() }
+            .mapTo(hashSetOf()) { "${it.region}|${it.build}" }
+        if (rows.isEmpty()) return@withContext Result.retry()
+        synchronized(lock) {
+            if (isStopped || revision != prefs.getLong(REVISION, 0)) return@synchronized Result.success()
+            val seen = prefs.getStringSet(KEY_SEEN, null).orEmpty()
+            val fresh = RegionHistory.additions(seen, current)
+            if (fresh.isNotEmpty()) {
+                val first = fresh.first()
+                val more = if (fresh.size > 1) " and ${fresh.size - 1} more" else ""
+                val sent = BuildWatchWorker.notify(applicationContext,
+                    "New build in ${first.substringBefore('|')}: ${first.substringAfter('|')}$more",
+                    notificationId = 1002)
+                // Recheck on the next cycle. Never silently consume a blocked notification.
+                if (!sent) return@synchronized Result.success()
+            }
+            if (prefs.edit().putStringSet(KEY_SEEN, seen + current)
+                    .putLong(LAST, System.currentTimeMillis()).commit()) Result.success() else Result.retry()
+        }
     }
 
     companion object {
         const val PREFS = "rollout_watch"
         const val KEY_REGIONS = "regions"
         const val KEY_SEEN = "seen"
+        const val LAST = "checked_at"
+        private const val REVISION = "revision"
         private const val NAME = "rollout_watch"
+        private val lock = Any()
+        private val changes = kotlinx.coroutines.sync.Mutex()
 
         fun regions(context: Context): Set<String> =
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY_REGIONS, emptySet()).orEmpty()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getStringSet(KEY_REGIONS, emptySet()).orEmpty().toSet()
 
-        fun setRegions(context: Context, regions: Set<String>) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putStringSet(KEY_REGIONS, regions).remove(KEY_SEEN).apply()
-            val wm = WorkManager.getInstance(context)
-            if (regions.isEmpty()) { wm.cancelUniqueWork(NAME); return }
-            val req = PeriodicWorkRequestBuilder<RolloutWatchWorker>(60, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .build()
-            wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, req)
-        }
+        // Complete the save even when the user closes the page during WorkManager registration.
+        suspend fun setRegions(context: Context, chosen: Set<String>): Boolean =
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+                changes.lock()
+                try {
+                    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    val wm = WorkManager.getInstance(context)
+                    val before = regions(context)
+                    val previous = prefs.getStringSet(KEY_SEEN, null).orEmpty().toSet()
+                    val last = prefs.getLong(LAST, 0)
+                    fun save(picks: Set<String>, seen: Set<String>, time: Long): Boolean = synchronized(lock) {
+                        prefs.edit().putStringSet(KEY_REGIONS, picks.toSet())
+                            .putStringSet(KEY_SEEN, seen.toSet()).putLong(LAST, time)
+                            .putLong(REVISION, prefs.getLong(REVISION, 0) + 1).commit()
+                    }
+                    try {
+                        if (chosen != before) synchronized(lock) {
+                            val retained = RegionHistory.keep(prefs.getStringSet(KEY_SEEN, null).orEmpty(), chosen)
+                            check(save(chosen, retained, 0))
+                        }
+                        val op = if (chosen.isEmpty()) wm.cancelUniqueWork(NAME) else {
+                            val req = PeriodicWorkRequestBuilder<RolloutWatchWorker>(60, TimeUnit.MINUTES)
+                                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                                .build()
+                            wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, req)
+                        }
+                        op.result.get()
+                        true
+                    } catch (_: Exception) {
+                        if (chosen != before) save(before, previous, last)
+                        false
+                    }
+                } finally {
+                    changes.unlock()
+                }
+            }
     }
 }

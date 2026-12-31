@@ -24,6 +24,8 @@ object PermissionAudit {
         Triple("Photos and videos", "Can read your media", listOf("android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", Manifest.permission.READ_EXTERNAL_STORAGE)),
     )
 
+    internal val trackedPermissions: Set<String> = groups.flatMap { it.third }.toSet()
+
     /**
      * Plain-words explanation for one sensitive permission, or null when it is not
      * sensitive. Reuses the audit categories above so wording stays consistent.

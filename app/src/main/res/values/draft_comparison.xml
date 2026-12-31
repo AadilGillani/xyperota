@@ -1,0 +1,10 @@
+<resources>
+    <string name="draft_compare">Compare text</string>
+    <string name="draft_second">Second text</string>
+    <string name="draft_match">Exact match</string>
+    <string name="draft_end">End</string>
+    <string name="draft_position">First difference · line %1$d, column %2$d</string>
+    <string name="draft_values">First text · %1$s\nSecond text · %2$s</string>
+    <string name="draft_span">Span from first to last change in Unicode code points · %1$d and %2$d</string>
+    <string name="draft_close">Discard second text</string>
+</resources>
