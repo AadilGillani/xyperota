@@ -31,5 +31,5 @@ dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
 .rom-package:target{outline:3px solid var(--blue);outline-offset:2px}
 .rom-package h3{margin:0 0 12px}
 .rom-package dl{margin:0 0 12px}
-.rom-package .cp{min-height:44px;padding:8px 14px;background:var(--bg)}
+.rom-package .cp{min-height:48px;padding:8px 14px;background:var(--bg)}
 .rom-package [role=status]{display:block;min-height:1.5em;margin-top:6px}
