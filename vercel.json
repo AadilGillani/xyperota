@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "review/pages-catalog-scope": false,
-      "review/pages-route-checks": false
+      "review/pages-route-checks": false,
+      "review/pages-beta-evidence": false
     }
   }
 }

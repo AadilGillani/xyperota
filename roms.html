@@ -102,6 +102,11 @@ const KIND=[["all","All types"],["stable","Stable"],["beta","Beta"],["fastboot",
 let rel=[],meta={},region="All",kind="all",shown=20,dev=null;
 
 const kindOf=t=>(t||"").toLowerCase();
+const matchesType=(type,filter)=>{
+  const label=kindOf(type);
+  if(filter==="stable")return /\bstable\b/.test(label)&&!label.includes("beta");
+  return filter==="all"||label.includes(filter);
+};
 const fmtDate=d=>{if(!d)return"";const x=new Date(d);return isNaN(x)?"":x.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})};
 const pill=t=>`<span class="pill ${/beta/i.test(t)?"bt":"st"}">${esc(t||"Release")}</span>`;
 const changelog=c=>c&&c.length?`<ul class="cl">${c.map(l=>/^\[.*\]$|:$/.test(l)?`<li class="h">${esc(l.replace(/^\[|\]$/g,""))}</li>`:`<li>${esc(l)}</li>`).join("")}</ul>`:'<p class="how">No changelog given.</p>';
@@ -110,7 +115,7 @@ const card=r=>`<details class="rel"><summary><span><b>${esc(r.device)}</b><span 
 <div>${changelog(r.changelog)}<p><a class="btn" href="builds/${encodeURIComponent(r.version)}/index.html">Open the build page</a></p></div></div></details>`;
 
 const filtered=()=>{const q=$("q").value.trim().toLowerCase();
-return rel.filter(r=>(region==="All"||r.region===region)&&(kind==="all"||kindOf(r.type).includes(kind))&&(!q||[r.device,r.codename,r.version].join(" ").toLowerCase().includes(q)))};
+return rel.filter(r=>(region==="All"||r.region===region)&&matchesType(r.type,kind)&&(!q||[r.device,r.codename,r.version].join(" ").toLowerCase().includes(q)))};
 
 const draw=()=>{const f=filtered();
 $("count").textContent=f.length+" release"+(f.length===1?"":"s");
@@ -132,13 +137,25 @@ const groups={};rs.forEach(r=>(groups[fam(r.version)]=groups[fam(r.version)]||[]
 const order=Object.keys(groups).sort((a,b)=>(b.startsWith("Hyper")-a.startsWith("Hyper"))||(parseInt(b.replace(/\D/g,""))||0)-(parseInt(a.replace(/\D/g,""))||0));
 const vk=v=>((/^(?:OS|V)([\d.]+)\./.exec(v||"")||[,""])[1]).split(".").map(Number);
 const newer=(a,b)=>{const x=vk(a),y=vk(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
-const wait=[];[...new Set(rs.map(r=>r.region))].forEach(g=>{const inR=rs.filter(r=>r.region===g),st=inR.filter(r=>!/beta/i.test(r.type||"")),bt=inR.filter(r=>/beta/i.test(r.type||""));
-const topS=st.reduce((a,r)=>!a||newer(r.version,a.version)?r:a,null),topB=bt.reduce((a,r)=>!a||newer(r.version,a.version)?r:a,null);
-if(topB&&(!topS||newer(topB.version,topS.version)))wait.push(topB)});
-const up=wait.length?`<h3 style="margin-top:20px">Coming next</h3><p class="how">These beta builds are newer than the stable build in the same region, so a stable version is likely on the way. It isn't a promise.</p><div class="grid">${wait.map(r=>`<a class="cell" href="builds/${encodeURIComponent(r.version)}/index.html"><span>${esc(r.region)} · beta</span><b>${esc(r.version)}</b></a>`).join("")}</div>`:"";
+// Compare only like-for-like records in the selected device's feed.
+const channels=new Map();
+for(const r of rs){
+  const version=/^(OS|V)(\d+(?:\.\d+)+)\.([A-Z0-9]+)$/.exec(r.version||"");
+  if(!version||!r.region)continue;
+  const kind=matchesType(r.type,"beta")?"beta":matchesType(r.type,"stable")?"stable":null;
+  if(!kind)continue;
+  const key=JSON.stringify([r.region,version[1],version[3]]);
+  const pair=channels.get(key)||{};
+  if(!pair[kind]||newer(r.version,pair[kind].version))pair[kind]=r;
+  channels.set(key,pair);
+}
+const ahead=[...channels.values()].filter(({beta,stable})=>beta&&stable&&newer(beta.version,stable.version));
+const up=ahead.length?`<h3 style="margin-top:20px">Beta builds with a higher version number</h3>
+<p class="how">Each beta is compared with the highest stable version listed for the same region and build suffix. Release timing is unknown.</p>
+<div class="grid">${ahead.map(({beta,stable})=>`<a class="cell" href="builds/${encodeURIComponent(beta.version)}/index.html"><span>${esc(beta.region)} · beta</span><b>${esc(beta.version)}</b><span>Stable · ${esc(stable.version)}</span></a>`).join("")}</div>`:"";
 const fams=order.map((k,i)=>`<details class="fam"${i?"":" open"}><summary><b>${esc(k)}</b><span class="how">${groups[k].length} build${groups[k].length===1?"":"s"}</span></summary><ul>${groups[k].map(r=>`<li><a class="ver" href="builds/${encodeURIComponent(r.version)}/index.html">${esc(r.version)}</a> <span class="how">${esc(r.region)} · ${esc(r.type||"")}</span></li>`).join("")}</ul></details>`).join("");
 $("dev").innerHTML=`<div class="dev"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2 style="margin-bottom:4px">${esc(names)}</h2><p class="how">Codename ${esc(dev)} · ${rs.length} release${rs.length===1?"":"s"} listed</p></div><a class="btn" href="#" id="clr">Back to all</a></div>
-<h3 style="margin-top:12px">Newest build in each region</h3><div class="grid">${Object.values(latest).map(r=>`<div class="cell"><span>${esc(r.region)} · Android ${esc(r.android??"?")}</span><b>${esc(r.version)}</b><span>${esc(r.type||"")}${r.date?" · "+esc(fmtDate(r.date)):""}</span></div>`).join("")}</div>
+<h3 style="margin-top:12px">Builds by region</h3><div class="grid">${Object.values(latest).map(r=>`<div class="cell"><span>${esc(r.region)} · Android ${esc(r.android??"?")}</span><b>${esc(r.version)}</b><span>${esc(r.type||"")}${r.date?" · "+esc(fmtDate(r.date)):""}</span></div>`).join("")}</div>
 ${up}<h3 style="margin-top:20px">All builds by version</h3>${fams}</div>`;
 $("clr").addEventListener("click",e=>{e.preventDefault();history.replaceState(null,"",location.pathname);dev=null;$("q").value="";device();draw()});
 };
@@ -154,7 +171,7 @@ $("more").addEventListener("click",()=>{shown+=30;draw()});
 addEventListener("hashchange",route);
 
 fetch("data/roms.json").then(r=>r.json()).then(d=>{meta=d;rel=d.releases||[];
-$("src").innerHTML=d.seed?"<b>Sample data.</b> These "+rel.length+" releases were copied from the HyperOS &amp; MIUI Updates Tracker channel to show the layout, without dates. Once the site is live, a daily job reads the channel and fills in the full history with dates.":"<b>Source:</b> HyperOS &amp; MIUI Updates Tracker, a community channel. Updated "+esc(fmtDate(d.updated))+".";
+$("src").innerHTML=d.seed?"<b>Sample data.</b> These "+rel.length+" releases were copied from the HyperOS &amp; MIUI Updates Tracker channel to show the layout, without dates. This sample does not establish release dates or rollout status.":"<b>Source:</b> HyperOS &amp; MIUI Updates Tracker, a community channel. Updated "+esc(fmtDate(d.updated))+".";
 regs();route()}).catch(()=>{$("feed").innerHTML='<p class="how">The release list couldn\'t load. Refresh the page to try again.</p>'});
 }
 </script>
