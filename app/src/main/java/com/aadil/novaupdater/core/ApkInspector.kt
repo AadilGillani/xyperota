@@ -1,6 +1,7 @@
 package com.aadil.novaupdater.core
 
 import android.content.Context
+import android.content.ContentResolver
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -89,6 +90,9 @@ data class InspectorReport(
     val certificates: CertificateReport,
     val picked: PickedApkEvidence?,
     val trackerSummary: String,
+    val manifestDetails: ManifestDetails? = null,
+    val archiveInventory: ApkArchiveInventory? = null,
+    val publicCertificates: List<PublicCertificateEvidence> = emptyList(),
 ) {
     // An installed-only inspection must never present a self-comparison as evidence.
     val signerComparison: String? get() = picked?.let {
@@ -199,6 +203,8 @@ class ApkInspectorRepository(private val context: Context) {
             val analysis = AppAnalyzer.analyzeArchive(pm, listOf(temp), temp)
                 ?: throw IllegalArgumentException("That file is not a readable APK.")
             val archiveInfo = packageArchiveInfo(temp)
+            val inspectionJob = currentCoroutineContext()
+            val archiveInventory = ApkArchiveReader.inventory(temp) { inspectionJob.ensureActive() }
             val pkg = analysis.packageName
             stableInspection(pkg, required = false, read = {
                 try {
@@ -220,6 +226,7 @@ class ApkInspectorRepository(private val context: Context) {
                         },
                         dexScan = DexSdkHints.scan(temp),
                     ),
+                    archiveInventory = archiveInventory,
                 )
             }
         }
@@ -247,6 +254,25 @@ class ApkInspectorRepository(private val context: Context) {
         }
     }
 
+    /** Re-open the explicitly picked APK and confirm it is the same bytes as the inspected report before hashing. */
+    suspend fun hashPickedEntry(uri: Uri, inspectedSha256: String, ordinal: Int): ArchiveEntryHash = withContext(Dispatchers.IO) {
+        require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+        val job = currentCoroutineContext()
+        withInspectionCopy(context.cacheDir, { context.contentResolver.openInputStream(uri) }) { temp, sha ->
+            require(sha == inspectedSha256) { "The selected APK changed since inspection. Inspect it again." }
+            ApkArchiveReader.hashEntry(temp, ordinal) { job.ensureActive() }
+        }
+    }
+
+    /** Compare the same path in a second user-picked archive. No extraction or install. */
+    suspend fun hashComparisonEntry(uri: Uri, path: String): ArchiveEntryHash = withContext(Dispatchers.IO) {
+        require(uri.scheme == ContentResolver.SCHEME_CONTENT)
+        val job = currentCoroutineContext()
+        withInspectionCopy(context.cacheDir, { context.contentResolver.openInputStream(uri) }) { temp, _ ->
+            ApkArchiveReader.hashNamedEntry(temp, path) { job.ensureActive() }
+        }
+    }
+
     /** Visible installed apps for the picker list. Play visibility limits are preserved. */
     suspend fun visibleApps(includeSystem: Boolean): List<InstalledApp> = withContext(Dispatchers.IO) {
         AppScanner.allApps(pm, includeSystem, context.packageName)
@@ -259,6 +285,7 @@ class ApkInspectorRepository(private val context: Context) {
         packageInfo: PackageInfo?,
         grantedFlags: Map<String, Boolean>?,
         picked: PickedApkEvidence?,
+        archiveInventory: ApkArchiveInventory? = null,
     ): InspectorReport {
         val components = analysis.activities + analysis.services + analysis.receivers + analysis.providers
         val risks = analysis.permissions.mapNotNull { perm ->
@@ -277,6 +304,9 @@ class ApkInspectorRepository(private val context: Context) {
             certificates = certificates,
             picked = picked,
             trackerSummary = InspectorLogic.trackerSummary(components.isNotEmpty(), matches),
+            manifestDetails = ManifestInspector.read(packageInfo, pm, installed = picked == null),
+            archiveInventory = archiveInventory,
+            publicCertificates = PublicCertificates.read(packageInfo),
         )
     }
 
@@ -287,7 +317,8 @@ class ApkInspectorRepository(private val context: Context) {
     }
 
     private fun packageArchiveInfo(file: File): PackageInfo? {
-        val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES
+        val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES or
+            PackageManager.GET_CONFIGURATIONS or PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.GET_SHARED_LIBRARY_FILES
         return try {
             if (Build.VERSION.SDK_INT >= 33) {
                 pm.getPackageArchiveInfo(file.absolutePath, PackageManager.PackageInfoFlags.of(flags.toLong()))
@@ -315,7 +346,8 @@ private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {
 }
 
 internal fun readInspectionPackage(pm: PackageManager, pkg: String): PackageInfo? {
-    val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES
+    val flags = AppAnalyzer.COMPONENT_FLAGS or PackageManager.GET_SIGNING_CERTIFICATES or
+        PackageManager.GET_CONFIGURATIONS or PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.GET_SHARED_LIBRARY_FILES
     return try {
         if (Build.VERSION.SDK_INT >= 33) {
             pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(flags.toLong()))

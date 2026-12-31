@@ -250,9 +250,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setIncludeBetas(v: Boolean) {
+        val wasLoading = _all.value.inventoryLoading
         stopAllScan()
         settings.includeBetas = v
         _all.update { it.copy(includeBetas = v, results = emptyMap(), notice = null) }
+        // Changing a feed filter must not leave a first-time inventory empty.
+        if (wasLoading) loadAllApps()
     }
 
     fun clearMessage() {
@@ -364,9 +367,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // ---------- All apps ----------
 
     fun setExtendedSources(enabled: Boolean) {
+        val wasLoading = _all.value.inventoryLoading
         stopAllScan()
         _all.update { it.copy(extended = enabled, results = emptyMap(), notice = null,
             sources = repo.paths(it.apps, enabled)) }
+        if (wasLoading) loadAllApps()
     }
 
     fun loadAllApps() = inventory(false, false)
@@ -486,7 +491,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val cached = _all.value.results[pkg]
             val mirror = cached ?: withContext(Dispatchers.IO) {
-                runCatching { repo.apkMirrorStatus(app, settings.includeBetas, false) }.getOrNull()
+                runCatching {
+                    repo.apkMirrorStatus(app, settings.includeBetas, false, _all.value.extended)
+                }.getOrNull()
             }
             _detail.update { d ->
                 if (d?.app?.packageName == pkg) {
@@ -834,7 +841,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun grantWriteSecure(done: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val r = com.aadil.novaupdater.tools.ShellBridge.run(getApplication(), "pm grant com.aadil.turboenhancer.full android.permission.WRITE_SECURE_SETTINGS")
+            val app = getApplication<Application>()
+            val r = com.aadil.novaupdater.tools.ShellBridge.run(app, "pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS")
             _message.value = r.fold({ "Done. XyperOTA can now turn Wireless debugging on after a restart." }, { "Couldn't grant it: ${it.message}" })
             done(r.isSuccess)
         }
@@ -845,6 +853,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Downloads a newer XyperOTA from the release and hands it to the installer, which checks the signature. */
     fun selfUpdate(rel: com.aadil.novaupdater.tools.AppRelease, done: () -> Unit) {
+        if (com.aadil.novaupdater.BuildConfig.DEBUG_SANDBOX) {
+            _message.value = "Debug sandbox: install only a newer debug APK with the same test package ID."
+            done()
+            return
+        }
         viewModelScope.launch {
             val app = getApplication<Application>()
             val dest = java.io.File(app.cacheDir, "dl/self-${rel.sha256}.apk")

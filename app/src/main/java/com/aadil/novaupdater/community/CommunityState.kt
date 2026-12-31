@@ -73,6 +73,8 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
                 block()
                 if (success != null) say(success)
                 then()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 say(e.message ?: "Something went wrong")
             }
@@ -80,7 +82,10 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refresh() {
-        if (!Supa.configured) return
+        if (!Supa.configured) {
+            _directory.value = Directory.Browse(emptyList(), Directory.Failure.UNAVAILABLE)
+            return
+        }
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             _loading.value = true

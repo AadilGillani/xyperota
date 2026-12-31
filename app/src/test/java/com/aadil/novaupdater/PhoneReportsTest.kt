@@ -57,6 +57,19 @@ class PhoneReportsTest {
         assertFalse(candidate.copy(error = "offline").hasUpdate)
         assertFalse(candidate.copy(app = status.app.copy(versionName = "unknown")).hasUpdate)
     }
+    @Test fun userLinksAcceptOnlyRealAppPages() {
+        assertEquals("/apk/acme/test/", AppCoverage.userLink("https://www.apkmirror.com/apk/acme/test"))
+        assertEquals("/apk/acme/test/", AppCoverage.userLink("https://apkmirror.com/apk/acme/test/?ref=copy"))
+        for (value in listOf(
+            "https://fake-apkmirror.com/apk/acme/test/",
+            "https://evil.test/apkmirror.com/apk/acme/test/",
+            "https://www.apkmirror.com@evil.test/apk/acme/test/",
+            "https://www.apkmirror.com:444/apk/acme/test/",
+            "http://www.apkmirror.com/apk/acme/test/",
+            "https://www.apkmirror.com/apk/acme/test/release/",
+            "https://www.apkmirror.com/apk/acme/%2e%2e/"
+        )) assertNull(value, AppCoverage.userLink(value))
+    }
     @Test fun linksStayWithinFeed() {
         val p = "/apk/acme/test/"
         assertTrue(AppCoverage.feedLink(p, "https://www.apkmirror.com${p}release/"))
@@ -87,6 +100,19 @@ class PhoneReportsTest {
         assertEquals(RoomRead.Ready(emptyList()), loadRoom(directory, id) { JSONArray() })
         assertEquals(RoomRead.Denied, loadRoom(directory, id) { throw Supa.ApiError(403, "denied") })
         assertEquals(RoomRead.Unavailable, loadRoom(directory, id) { throw Supa.ApiError(400, "schema") })
+    }
+    @Test fun verifiedRoomMediaRequiresBoundedOwnerPath() = runBlocking {
+        val path = "$id/$id.jpg"
+        val result = loadRoom(directory, id, verifiedMedia = true) { query ->
+            assertTrue(query.contains(",image_paths"))
+            JSONArray().put(row(id).put("image_paths", JSONArray().put(path)))
+        }
+        assertEquals(listOf(path), (result as RoomRead.Ready).posts.single().imagePaths)
+        assertEquals(RoomRead.Unavailable, loadRoom(directory, id, verifiedMedia = true) {
+            JSONArray().put(row(id).put("image_paths", JSONArray().put("../private.jpg")))
+        })
+        val basic = loadRoom(directory, id) { JSONArray().put(row(id)) } as RoomRead.Ready
+        assertTrue(basic.posts.single().imagePaths.isEmpty())
     }
     @Test fun wrongRoomOrDuplicateCannotRender() = runBlocking {
         assertEquals(RoomRead.Unavailable, loadRoom(directory, id) { JSONArray().put(row("other")) })

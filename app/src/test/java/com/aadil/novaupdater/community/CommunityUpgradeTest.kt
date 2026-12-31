@@ -3,6 +3,7 @@ package com.aadil.novaupdater.community
 import com.aadil.novaupdater.BuildConfig
 import com.aadil.novaupdater.ui.Tab
 import com.aadil.novaupdater.ui.visibleTabs
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -20,7 +21,13 @@ class CommunityUpgradeTest {
             else -> error("Unexpected edition")
         }
         val appId = if (full) "com.aadil.turboenhancer.full" else "com.aadil.turboenhancer"
-        assertEquals(appId, BuildConfig.APPLICATION_ID)
+        if (BuildConfig.DEBUG_SANDBOX) {
+            assertTrue("Sandbox must be debuggable", BuildConfig.DEBUG)
+            assertEquals("$appId.debug", BuildConfig.APPLICATION_ID)
+            assertTrue(BuildConfig.VERSION_NAME.endsWith("-debug"))
+        } else {
+            assertEquals(appId, BuildConfig.APPLICATION_ID)
+        }
         assertEquals(full, BuildConfig.INSTALL_ENABLED)
     }
 
@@ -32,6 +39,16 @@ class CommunityUpgradeTest {
     }
 
     @Test fun googleOptionRemainsConfigured() {
-        assertTrue("Google sign-in option is disabled", SignInOptions.google)
+        assertTrue("Community Google configuration absent", BuildConfig.COMMUNITY_GOOGLE_CLIENT_ID.isNotBlank())
+        if (BuildConfig.DEBUG_SANDBOX) {
+            assertFalse("Sandbox Android OAuth package has not been registered", SignInOptions.google)
+            assertFalse("Sandbox browser callback has not been allowlisted", SignInOptions.apple)
+        } else {
+            assertTrue("Production Google sign-in option is disabled", SignInOptions.google)
+        }
+    }
+
+    @Test fun callbackFollowsActualInstalledPackage() {
+        assertEquals("${BuildConfig.APPLICATION_ID}://auth", SignInOptions.redirect)
     }
 }

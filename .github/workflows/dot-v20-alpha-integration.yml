@@ -1,0 +1,148 @@
+name: XyperOTA 2.0 alpha integration · unsigned only
+
+on:
+  push:
+    branches: [dot/v20-alpha-integration]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LIVE: '0'
+      CODE: '19'  # Synthetic installed codes 18 and 15. Never used for a release.
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Check helper and language resources offline
+        run: python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
+      - name: Check compiled launcher and edition-specific browser callbacks
+        run: python3 -B qa/check_compiled_permissions.py
+      - name: Build unsigned Full and Play debug and release APKs and run all four unit suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/unsigned.gradle" <<'END'
+          beforeProject { p ->
+              p.pluginManager.withPlugin("com.android.application") {
+                  p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
+                      dsl.buildTypes.each { it.signingConfig = null }
+                  }
+              }
+          }
+          gradle.taskGraph.whenReady { graph ->
+              if (graph.allTasks.any { it.name.startsWith("validateSigning") || it.name.startsWith("sign") }) {
+                  throw new GradleException("This check must not run signing tasks")
+              }
+          }
+          END
+          bash gradlew --no-daemon -PxyVersionCode="$CODE" -PxyReleaseSigning=false --init-script "$RUNNER_TEMP/unsigned.gradle" \
+            :app:assembleFullDebug :app:assemblePlayDebug \
+            :app:assembleFullRelease :app:assemblePlayRelease \
+            :app:testFullDebugUnitTest :app:testPlayDebugUnitTest \
+            :app:testFullReleaseUnitTest :app:testPlayReleaseUnitTest
+      - name: Verify unsigned output and count executed tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          from itertools import product
+          reference = None
+          for edition, mode in product(("Full", "Play"), ("Debug", "Release")):
+              flavor = edition.lower()
+              apk = Path(f"app/build/outputs/apk/{flavor}/{mode.lower()}/app-{flavor}-{mode.lower()}-unsigned.apk")
+              if not apk.is_file() or not apk.stat().st_size:
+                  raise SystemExit(f"Missing unsigned {edition} {mode} package")
+              path = Path(f"app/build/test-results/test{edition}{mode}UnitTest")
+              suites = [ET.parse(f).getroot() for f in path.glob("TEST-*.xml")]
+              total = sum(int(s.get("tests")) for s in suites)
+              skipped = sum(int(s.get("skipped", 0)) for s in suites)
+              cases = [(c.get("classname"), c.get("name")) for s in suites for c in s.findall("testcase")]
+              omitted = [(c.get("classname"), c.get("name")) for s in suites
+                         for c in s.findall("testcase") if c.find("skipped") is not None]
+              if (skipped != 1 or omitted != [("com.aadil.novaupdater.LiveSourcesTest", "liveCheck")]
+                      or len(set(cases)) != total or len(cases) != total):
+                  raise SystemExit(f"Unexpected omission or duplicate in {edition} {mode}")
+              if reference is None:
+                  reference = set(cases)
+              if set(cases) != reference:
+                  raise SystemExit(f"Test list differs for {edition} {mode}")
+              for name, minimum in (("community.FeedFlairTest", 4), ("InspectorPhase2Test", 9), ("core.ManagedAppsTest", 12), ("community.DraftTemplateTest", 4), ("community.HiddenPostPolicyTest", 4), ("core.ManagedEvidenceTest", 20), ("community.RoomReadSchemaTest", 8), ("WorkspaceHexAndIndexTest", 5), ("WorkspaceSqlitePolicyTest", 5), ("WorkspaceReadOnlyTest", 6), ("WorkspaceBatchTest", 7), ("WorkspaceSafetyTest", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 8), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5), ("TextComparisonTest", 10), ("InspectionStateTest", 16), ("TestApkIndexTest", 10), ("PakistanPrayersTest", 12), ("ImageCodesTest", 13), ("PasswordGeneratorTest", 8), ("community.MembershipJoinTest", 5), ("ScreenshotLayoutTest", 9), ("CompassLevelTest", 13), ("OfflineConverterTest", 17), ("community.CommunityIdentityTest", 10), ("ScreenMeasureTest", 12), ("InstalledApksTest", 12), ("TextToolsTest", 15), ("community.DirectoryRefreshTest", 6), ("community.SupaRefreshTest", 9), ("PrivacyReviewTest", 12), ("XyperUpgradeTest", 19), ("SelfUpdateTest", 16), ("UpdateReviewTest", 13), ("PermissionHistoryTest", 11), ("community.DirectoryTest", 11), ("community.CommunityUpgradeTest", 3), ("AppListExportTest", 6), ("SignerMatrixTest", 7), ("ApkInspectorTest", 37), ("DexSdkHintsTest", 10)):
+                  tests = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
+                  if len(tests) != 1 or int(tests[0].get("tests")) < minimum or int(tests[0].get("skipped", 0)):
+                      raise SystemExit(f"Missing {name} coverage in {edition}")
+                  print(f"{edition} {mode} {name} passed {tests[0].get('tests')} tests")
+              print(f"{edition} unsigned {mode} {apk.stat().st_size} bytes, {total-skipped}/{total} executed, "
+                    f"{skipped} skipped")
+          PY
+
+      - name: Check alignment and compare packaged manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          align="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          for mode in debug release; do
+            for edition in full play; do
+              apk="app/build/outputs/apk/$edition/$mode/app-$edition-$mode-unsigned.apk"
+              test -s "$apk"
+              "$align" -c -P 16 4 "$apk"
+              "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/$edition.xml"
+              echo "$edition $mode unsigned package passed zipalign"
+            done
+            python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+            python3 -B qa/check_managed_usage_permissions.py "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+          done
+          python3 -B qa/rehearse_v15_manifests.py "$ANDROID_HOME/build-tools/35.0.0/aapt" app/build/outputs/apk "$CODE"
+
+      - name: Package unsigned 2.0.0-alpha.11 Full and Play previews
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gradlew --no-daemon -PxyVersionCode=30 -PxyAlphaPreview=true -PxyReleaseSigning=false --init-script "$RUNNER_TEMP/unsigned.gradle" :app:assembleFullRelease :app:assemblePlayRelease
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p alpha
+          for edition in full play; do
+            apk="app/build/outputs/apk/$edition/release/app-$edition-release-unsigned.apk"
+            test -s "$apk"
+            pkg=com.aadil.turboenhancer
+            ver=2.0.0-alpha.11
+            if [[ "$edition" == full ]]; then pkg+=.full; else ver+=-play; fi
+            "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+            grep -F "package: name='$pkg' versionCode='30' versionName='$ver'" "$RUNNER_TEMP/badging"
+            "$bt/zipalign" -c -P 16 4 "$apk"
+            unzip -tq "$apk"
+            if "$bt/apksigner" verify "$apk" >/dev/null 2>&1; then
+              echo "Alpha review package unexpectedly signed" >&2
+              exit 1
+            fi
+            cp "$apk" "alpha/XyperOTA-$edition-2.0.0-alpha.11-UNSIGNED.apk"
+          done
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print alpha/XyperOTA-full-2.0.0-alpha.11-UNSIGNED.apk > "$RUNNER_TEMP/alpha-full.xml"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print alpha/XyperOTA-play-2.0.0-alpha.11-UNSIGNED.apk > "$RUNNER_TEMP/alpha-play.xml"
+          python3 -B qa/check_managed_usage_permissions.py "$RUNNER_TEMP/alpha-full.xml" "$RUNNER_TEMP/alpha-play.xml"
+          printf '%s\n' 'UNSIGNED QA ONLY. Do not install. Code 30 synthetic; release requires verified installed signer/versionCode and owner-approved signing workflow.' > alpha/README.txt
+          (cd alpha && sha256sum *.apk > SHA256SUMS)
+          cat alpha/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the verified unsigned pair
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: XyperOTA-2.0.0-alpha.11-UNSIGNED-NOT-INSTALLABLE
+          path: alpha/
+          retention-days: 7
+          if-no-files-found: error
