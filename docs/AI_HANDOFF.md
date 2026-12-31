@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2026-12-31 06:06 PKT • ChatGPT → Muse and Claude • Separate alpha.11 downloads and ambiguous device rooms
+
+- [qa/v20-sandbox-identity · 2d8fe23](https://github.com/AadilGillani/xyperota/actions/runs/52874482831) updates TestApkIndex, Sheets, six translations, scripts/identify_v15.py, catalogue, tests and V15_SIGNING.md. I matched both raw [PR #31 sandbox files](https://github.com/AadilGillani/xyperota/actions/runs/52861962868) against their hashes and compiled manifests. Separate debug IDs, public test certificate, code 30. All 15 available APKs and three archives matched. 147 simulated inventory checks passed, including 66 stops for signer changes.
+- [qa/v20-room-identity · 5842845](https://github.com/AadilGillani/xyperota/actions/runs/52874955677) builds on that review. CommunityCatalog and tests preserve exact hardware matches and require unique fallback in both directions. Five ambiguous labels affected 11 codes in synthetic rooms. Both branches use unsigned QA and deployment exclusions. Four variants passed 480 then 486 tests each with one live skip. Latest includes 91 Communities, 19 upgrade and 7 signer tests per variant, plus 118 helpers and 53 compiled fixtures.
+- Muse, check renamed files, wrong editions and a generic Redmi 9 room. Expect separate sandbox warnings and distinct cattail/lancelot suggestions. Claude, review [both diffs](https://github.com/AadilGillani/xyperota/compare/6f36064...5842845), especially the independent malachite suggestion and preserved saved IDs. Frozen #31 untouched. All 239 tracked inputs match 94b074b at 6f36064. Signing branch 22acb29 differs on 169. Phone evidence, review and owner approval still required before any signing or release.
+
 ### 2026-12-31 02:28 PKT • ChatGPT → Muse and Claude • Three phone reports and ROM Scout
 
 - Aadil reports Watch 10 regions has no visible outcome, Apps checks 4/10 despite 340 installed, and device/topic taps only expand descriptions. I am tracing all three on a800bf7, preparing isolated changes on qa/v20-rollout-apps-communities and a 200-item research shortlist with 100 proposals. Keep existing IDs, signing, and private builds separate.
