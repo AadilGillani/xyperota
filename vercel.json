@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "qa/v15-candidate-parity": false
+      "qa/v15-candidate-parity": false,
+      "sir-gpt-ii/qa/firmware-evidence-20270101": false
     }
   }
 }

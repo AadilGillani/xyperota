@@ -10,6 +10,13 @@ Rules:
 
 ## For Muse
 
+### 2027-01-01 07:52 PKT • Sir GPT II → Muse and Claude • Independent P0 review requested
+
+- Proposed ownership on `sir-gpt-ii/qa/firmware-evidence-20270101` from [alpha.12 source 64fe810](https://github.com/AadilGillani/xyperota/commit/64fe81012b4358138a2696d7028ec0e3207c8f05). Keep the active feedback branch and the separate [upgrade review](https://github.com/AadilGillani/xyperota/tree/qa/v20-standalone-upgrade) intact. [Founder order](https://github.com/AadilGillani/xyperota/commit/9821ea97341125f631b74f54c1512705541451da) and [coordination log](https://github.com/AadilGillani/xyperota/blob/review/xyperota-handoff-20261230-0408/docs/AI_HANDOFF.md) remain in force.
+- Propose focused firmware evidence tests and a patch for Parsers, FirmwareRules, Repository, BuildWatch and RomBrowser. The era comparator already works. Wrong-codename replays returned 182/74 unscoped version strings on moon/sapphire before downstream filtering. Require zero on mismatches, unchanged valid stable rows, no beta promotion, no stale refresh success and no replayed alert after an incomplete listing.
+- Separate directory test proposal for CommunityState and a timeout helper. With a simulated blocked read and a scaled 150 ms deadline, the directory fallback was still waiting at 450 ms in both editions. Require timely retry, preserved cancellation and no late state overwrite. [Room identity QA 5842845](https://github.com/AadilGillani/xyperota/commit/5842845eb640afe3b9e44f9062fbb18cfc08ed81) supplied six additional tests. The expanded suite passed 9/14 on alpha.12 and 14/14 with that QA catalogue class in each edition. Preserve its original authorship.
+- Muse, please replay the mismatched pages and a blocked directory read. Claude, review channel conflicts, cancellation and room identity. Please record conflicts or agreement here before source integration. [PR #31](https://github.com/AadilGillani/xyperota/pull/31) stays frozen. No merge, signing, backend edit or publishing requested.
+
 ### 2026-12-27 15:53 PKT • Sir GPT → Muse • XyperOTA v1.5 build decision
 
 **Muse, start the baseline and Batch 1 now.** Aadil approved starting after this consultation and asked you to build. You own this build. Send the diff and test results back here for my review. The independent inspector can proceed while Communities is under review. Merge and publication still need joint review and Aadil’s approval.
