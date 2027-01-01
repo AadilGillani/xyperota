@@ -1,57 +1,34 @@
-name: XyperOTA 1.5 candidate signer decisions (unsigned)
+name: XyperOTA v1.5 candidate phone checks (unsigned)
 
 on:
   push:
-    branches: [qa/v15-candidate-current-signers]
+    branches: [qa/v15-candidate-phone-recheck]
 
 permissions:
   contents: read
 
 jobs:
-  inputs:
+  simulated-phone:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    outputs:
-      retest: ${{ steps.scope.outputs.retest }}
-    env:
-      TESTED: bfb3ec378fa60725a680bd5a27ce97105240d83e
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 3
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /*
-            !*.keystore
-            !*.jks
-      - name: Check candidate tools and verify the exact previously built Android inputs
-        id: scope
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
-          git merge-base --is-ancestor "$TESTED" HEAD
-          python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
-          if git diff --quiet "$TESTED" HEAD -- . ':!scripts/v15_baseline.py' ':!scripts/test_v15_baseline.py' ':!.github/workflows/candidate-signers.yml'; then
-            echo "Unchanged Android sources, tests, Gradle and release workflow from run 53191381980. No APK rebuild."
-            echo "retest=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "retest=true" >> "$GITHUB_OUTPUT"
-          fi
-  check:
-    needs: inputs
-    if: needs.inputs.outputs.retest == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        scope: [control, backport]
+            /qa/test_upgrade_cli.py
+            /scripts/v15_baseline.py
+      - name: Exercise the read-only command with mock ADB, SDK and certificate reports
+        run: python3 -B qa/test_upgrade_cli.py -v
+
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       LIVE: '0'
-      SCOPE: ${{ matrix.scope }}
-      BASE: 22acb296025658261c223bed211642d673e98cb6
+      BASE: 888c12e5f899995ac0a19106efb3dc7a90ca32d6
+      CODE: '18'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -62,22 +39,14 @@ jobs:
             /*
             !*.keystore
             !*.jks
-      - name: Keep candidate packaging and signing files unchanged
+      - name: Verify the pinned candidate and run helper tests
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$BASE" HEAD
-          git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts scripts backend .github/workflows/v15-release-test.yml ':!scripts/v15_baseline.py' ':!scripts/test_v15_baseline.py'
+          git diff --exit-code --quiet "$BASE" HEAD -- app gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts backend .github/workflows/v15-release-test.yml
           test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
-          if [[ "$SCOPE" == control ]]; then
-            work="$RUNNER_TEMP/previous"
-            mkdir "$work"
-            git archive "$BASE" -- app/src app/build.gradle.kts gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts | tar -x -C "$work"
-            python3 -B qa/candidate_decisions.py prepare "$work"
-          else
-            work="$GITHUB_WORKSPACE"
-          fi
-          echo "WORK=$work" >> "$GITHUB_ENV"
+          python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -101,23 +70,16 @@ jobs:
               }
           }
           END
-      - name: Exercise the original decision or build and test the backport
+      - name: Build and test both unsigned editions
         run: |
           set -euo pipefail
-          cd "$WORK"
-          test -z "$(find app \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
-          if [[ "$SCOPE" == control ]]; then
-            args=(:app:testFullDebugUnitTest --tests com.aadil.novaupdater.CandidateDecisionTest)
-          else
-            args=()
-            for variant in FullDebug PlayDebug FullRelease PlayRelease; do
-              args+=(":app:assemble$variant" ":app:test${variant}UnitTest")
-            done
-          fi
+          args=()
+          for variant in FullDebug PlayDebug FullRelease PlayRelease; do
+            args+=(":app:assemble$variant" ":app:test${variant}UnitTest")
+          done
           bash gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" -PxyReleaseSigning=false "${args[@]}"
-          python3 -B "$GITHUB_WORKSPACE/qa/candidate_decisions.py" "$SCOPE" "$WORK"
+          python3 -B qa/candidate_decisions.py backport "$GITHUB_WORKSPACE"
       - name: Check both editions from compiled unsigned manifests
-        if: matrix.scope == 'backport'
         run: |
           set -euo pipefail
           for mode in debug release; do
@@ -129,3 +91,4 @@ jobs:
             done
             python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
           done
+          python3 -B qa/rehearse_v15_manifests.py "$ANDROID_HOME/build-tools/35.0.0/aapt" app/build/outputs/apk "$CODE"
