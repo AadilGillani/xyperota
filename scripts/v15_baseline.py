@@ -68,10 +68,16 @@ def tools(require_adb=True):
 def certificate(apk, sdk, api=None):
     options = [] if api is None else ["--min-sdk-version", api, "--max-sdk-version", api]
     report = run(sdk.java, "-jar", sdk.signer, "verify", "--print-certs", *options, apk)
-    digests = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})$", report, re.M)
-    if len(digests) != 1:
+    # Count signer evidence before validating the digest. A malformed second
+    # signer must not disappear because only the first digest was parseable.
+    rows = [line.strip() for line in report.splitlines() if line.lstrip().startswith("Signer #")]
+    evidence = [line for line in rows if "certificate SHA-256 digest" in line]
+    if len(evidence) != 1 or any(not line.startswith("Signer #1 ") for line in rows):
         raise SystemExit("Expected one signer. Stop for a manual review.")
-    return digests[0].lower()
+    match = re.fullmatch(r"Signer #1 certificate SHA-256 digest: ([a-fA-F0-9]{64})", evidence[0])
+    if not match:
+        raise SystemExit("Expected one signer. Stop for a manual review.")
+    return match[1].lower()
 
 
 def manifest_number(tree, field, types, default=None):
@@ -282,16 +288,14 @@ def diagnose(candidate, reference, sdk):
         reasons.append("Lower version code (downgrade).")
     elif code == old_code:
         reasons.append("Same version code. This is not a newer build.")
-    else:
-        print("Candidate has a higher version code.")
     if signer != old_signer:
         reasons.append("Certificate fingerprints differ. Any key rotation needs separate review.")
-    else:
-        print("Reported certificate fingerprints match.")
     if PUBLIC_TEST in (old_signer, signer):
         reasons.append("Public test certificate detected. Do not enter release credentials.")
     if reasons:
         raise SystemExit("STOP. " + " ".join(reasons) + " Keep the installed copy.")
+    print("Candidate has a higher version code.")
+    print("Reported certificate fingerprints match.")
     print("Metadata comparison only. Origin, device compatibility and installation remain unverified.")
 
 

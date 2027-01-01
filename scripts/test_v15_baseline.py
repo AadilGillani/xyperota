@@ -79,6 +79,32 @@ class UpgradeCheckTest(unittest.TestCase):
                 redirect_stdout(self.output), self.assertRaisesRegex(SystemExit, "downgrade.*Public test"):
             check.diagnose(self.apk, self.reference, self.sdk)
 
+    def test_no_positive_comparison_for_a_blocked_pair(self):
+        for pkg in (FULL, PLAY):
+            for code, cert, prior, reason in (
+                (15, SIGNER, SIGNER, "downgrade"),
+                (16, SIGNER, SIGNER, "Same version"),
+                (17, "cd" * 32, SIGNER, "fingerprints differ"),
+                (17, check.PUBLIC_TEST, check.PUBLIC_TEST, "Public test"),
+            ):
+                reports = [(pkg, code, cert), (pkg, 16, prior)]
+                stream = StringIO()
+                with self.subTest(pkg=pkg, reason=reason), patch.object(check, "identity", side_effect=reports), \
+                        redirect_stdout(stream), self.assertRaisesRegex(SystemExit, reason):
+                    check.diagnose(self.apk, self.reference, self.sdk)
+                for word in ("fingerprints match", "higher version code", "XY_"):
+                    self.assertNotIn(word, stream.getvalue())
+
+    def test_newer_same_signer_reports_both_metadata_results(self):
+        for pkg in (FULL, PLAY):
+            reports = [(pkg, 17, SIGNER), (pkg, 16, SIGNER)]
+            stream = StringIO()
+            with patch.object(check, "identity", side_effect=reports), redirect_stdout(stream):
+                check.diagnose(self.apk, self.reference, self.sdk)
+            self.assertIn("fingerprints match", stream.getvalue())
+            self.assertIn("higher version code", stream.getvalue())
+            self.assertNotIn("XY_", stream.getvalue())
+
     def test_diagnostics_stop_on_changed_candidate_or_reference(self):
         for changed in (self.apk, self.reference):
             copies = []
@@ -137,6 +163,21 @@ class UpgradeCheckTest(unittest.TestCase):
         tree = TREE.replace("  E: application", "  A: android:versionCodeMajor(0x01010576)=(type 0x10)0x1\n  E: application")
         with patch.object(check, "run", side_effect=[row, cert, tree]):
             self.assertEqual(check.identity(self.apk, self.sdk), (PLAY, (1 << 32) + 16, SIGNER))
+
+    def test_partial_extra_or_misnumbered_signer_evidence_stops(self):
+        valid = "Signer #1 certificate SHA-256 digest: " + SIGNER
+        for report in (valid.replace("#1", "#2"), valid + "\nSigner #2 certificate DN: incomplete",
+                       valid + "\nSigner #2 certificate SHA-256 digest: unreadable",
+                       valid + "\nSigner #1 certificate SHA-256 digest: incomplete",
+                       valid + "\nSigner #1 certificate SHA-256 digest: " + SIGNER):
+            with self.subTest(report=report), patch.object(check, "run", return_value=report), self.assertRaises(SystemExit):
+                check.certificate(self.apk, self.sdk, 35)
+
+    def test_one_signer_with_other_metadata_is_accepted(self):
+        report = ("Signer #1 certificate DN: fixture\nSigner #1 certificate SHA-256 digest: " + SIGNER +
+                  "\nSigner #1 public key SHA-256 digest: " + "12" * 32)
+        with patch.object(check, "run", return_value=report):
+            self.assertEqual(check.certificate(self.apk, self.sdk), SIGNER)
 
     def test_invalid_manifest_evidence_stops(self):
         for tree in ["", "E: manifest", TREE * 2, TREE.replace(")0x10", ")0xf"),

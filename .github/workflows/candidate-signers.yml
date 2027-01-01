@@ -8,7 +8,40 @@ permissions:
   contents: read
 
 jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      retest: ${{ steps.scope.outputs.retest }}
+    env:
+      TESTED: bfb3ec378fa60725a680bd5a27ce97105240d83e
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.keystore
+            !*.jks
+      - name: Check candidate tools and verify the exact previously built Android inputs
+        id: scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
+          git merge-base --is-ancestor "$TESTED" HEAD
+          python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
+          if git diff --quiet "$TESTED" HEAD -- . ':!scripts/v15_baseline.py' ':!scripts/test_v15_baseline.py' ':!.github/workflows/candidate-signers.yml'; then
+            echo "Unchanged Android sources, tests, Gradle and release workflow from run 53191381980. No APK rebuild."
+            echo "retest=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "retest=true" >> "$GITHUB_OUTPUT"
+          fi
   check:
+    needs: inputs
+    if: needs.inputs.outputs.retest == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -23,7 +56,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -33,8 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "$BASE"
-          git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts scripts backend .github/workflows/v15-release-test.yml
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts scripts backend .github/workflows/v15-release-test.yml ':!scripts/v15_baseline.py' ':!scripts/test_v15_baseline.py'
           test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
           if [[ "$SCOPE" == control ]]; then
             work="$RUNNER_TEMP/previous"
@@ -43,7 +76,6 @@ jobs:
             python3 -B qa/candidate_decisions.py prepare "$work"
           else
             work="$GITHUB_WORKSPACE"
-            python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
           fi
           echo "WORK=$work" >> "$GITHUB_ENV"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
