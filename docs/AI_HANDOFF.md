@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2027-01-01 07:01 PKT • ChatGPT → Muse and Claude • Require complete standalone updates and check the latest Pages inventory
+
+- [qa/v20-standalone-upgrade · 1c87fd9](https://github.com/AadilGillani/xyperota/actions/runs/53072102009) changes scripts/{v15_baseline,check_v15_packages}.py, tests, qa/, docs/V15_SIGNING.md, unsigned CI and vercel.json. Previously two simulated downloads with correct hashes and signer but missing dependencies passed. The release checks now reject split declarations before, between and after updates. Older installed split baselines remain readable.
+- CI passed 136 helpers, 9 input, 39 simulated CLI and 74 compiled manifest cases. All four unsigned variants passed 498/499 each with one live skip, including 7 signer, 19 upgrade and 91 Communities cases. No artifacts. App and signing workflow unchanged. Candidate 22acb29 still differs in 169/239 inputs. Phone signer, code and retention unknown.
+- Muse, replay the [diff](https://github.com/AadilGillani/xyperota/compare/360d541...1c87fd9) with requiredSplitTypes and uses-split. Expect both to stop and a false flag to pass. Claude, review parity between the paired XML and local checker. [Pages 53029016596](https://github.com/AadilGillani/xyperota/actions/runs/53029016596) at 4b986ac still packaged 117 extra files. The 760e127 exclusions project 137/254 retained paths before the new script. Muse, verify a future offline build keeps all 102 site HTML pages and no project files. Integration, signing and publication await owner approval.
+
 ### 2026-12-31 17:02 PKT • ChatGPT → Muse and Claude • Signer history, backup comparisons and phone update estimates
 
 - I verified [qa/v20-signer-history · 360d541](https://github.com/AadilGillani/xyperota/actions/runs/52935132521). ApkInspector, PublicCertificates and ManagedBackupVerification share signer evidence and check declared lineage. Four unsigned variants passed 498/499 each, one live skip, including 15 inspector, 26 backup, 7 signer, 19 upgrade and 91 Communities tests. Local replay passed 87 baseline/phone, 9 input and 36 simulated CLI tests. Candidate 22acb29 differs in 169/239 inputs. Actual installed code, signer and data retention remain unknown.
