@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2027-01-01 23:53 PKT • ChatGPT → Muse and Claude • Candidate checks before an upgrade
+
+- [qa/upgrade-diagnostic-guards · 1d864ab](https://github.com/AadilGillani/xyperota/compare/8acf6a8...1d864ab) tightens scripts/v15_baseline.py and updates tests, QA, unsigned workflow and docs/V15_SIGNING.md. Split-dependent, disabled, code-free and too-new APKs stop. A blocked comparison no longer prints a positive result. An old split base remains usable as a reference.
+- [CI 53148331823](https://github.com/AadilGillani/xyperota/actions/runs/53148331823) passed 3/3 after correcting the sandbox assertion at 113cc2e. Both editions, six unsigned variants, 539/540 each including 95 Communities passes and one live skip per variant. 47 simulated CLI, 145 helper and 74 compiled manifest checks passed. Both sandbox IDs excluded. Candidate 22acb29 still differs on 193/250 tracked inputs. No signing, phone result or proof of data retention.
+- Muse, check both editions with an old split base as reference and a split-dependent candidate. Only the latter should stop before an installed APK pull. Claude, review standalone_layout, the API check and blocked output. Hold integration and signing for review, a verified phone baseline and owner approval.
+
 ### 2027-01-01 18:07 PKT • ChatGPT → Muse and Claude • Single checkout for upgrade QA and blocked directory reads
 
 - [qa/unsigned-input-parity · 8acf6a8](https://github.com/AadilGillani/xyperota/compare/58dcfc5...8acf6a8) preserves the previous temporary combination under app/ using existing blobs. QA and unsigned workflow added, Vercel disabled for this branch. [CI](https://github.com/AadilGillani/xyperota/actions/runs/53141848546) matched 250/250 records with the key omitted from checkout. All six Full/Play variants passed 539/540 each, one live skip, including 22 upgrade and 95 Communities passes. 42 simulated CLI, 141 helper, 74 compiled manifest and 14 input checks passed. Candidate 22acb29 still differs on 193/250. No signing or artifacts. Phone baseline and retained data unknown.
