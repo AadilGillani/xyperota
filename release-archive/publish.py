@@ -121,12 +121,28 @@ def release(rows, directory, existing):
     require(draft["draft"] and draft["prerelease"] and draft["target_commitish"] == previous["target_commitish"] and source in draft["body"], "Draft changed")
     require({a["name"]: a["digest"] for a in draft["assets"] if a["state"] == "uploaded"} ==
             {key: "sha256:" + value for key, value in hashes.items()}, "Asset verification failed")
-    public = api(endpoint, "-X", "PATCH", "-F", "draft=false", "-F", "prerelease=true", "-f", "make_latest=false")
+    for wait in (0, 60, 120, 180):
+        if wait:
+            time.sleep(wait)
+            public = api(endpoint)
+            if not public["draft"]:
+                break
+            require(public["tag_name"] == tag and public["body"] == draft["body"] and
+                    [(a["name"], a["digest"]) for a in public["assets"]] ==
+                    [(a["name"], a["digest"]) for a in draft["assets"]], "Draft changed")
+        try:
+            public = api(endpoint, "-X", "PATCH", "-F", "draft=false", "-F", "prerelease=true",
+                         "-f", "make_latest=false", "-f", "target_commitish=" + checkpoint)
+            break
+        except (sp.CalledProcessError, json.JSONDecodeError):
+            print("Publication response missing. Rechecking the exact draft.", flush=True)
+    else:
+        public = api(endpoint)
     require(not public["draft"] and public["prerelease"], "Publishing failed")
     print("Published", public["html_url"], len(apks), flush=True)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
         print(f"* [{title}]({public['html_url']}) ({len(apks)} APKs)", file=out)
-    time.sleep(2)
+    time.sleep(1)
 
 
 if __name__ == "__main__":
@@ -144,4 +160,19 @@ if __name__ == "__main__":
             break
     for run in sorted(runs):
         with tempfile.TemporaryDirectory() as temp:
-            release(runs[run], Path(temp), releases)
+            for attempt in range(3):
+                try:
+                    release(runs[run], Path(temp), releases)
+                    break
+                except (sp.CalledProcessError, json.JSONDecodeError):
+                    if attempt == 2:
+                        raise
+                    time.sleep(60)
+                    tag = "ci-" + str(run)
+                    current = api("releases?per_page=100")
+                    releases.update({r["tag_name"]: r for r in current})
+                    if tag not in releases:
+                        # A creation response may be missing. Abort rather than duplicate it.
+                        raise
+                    for item in Path(temp).iterdir():
+                        item.unlink()
