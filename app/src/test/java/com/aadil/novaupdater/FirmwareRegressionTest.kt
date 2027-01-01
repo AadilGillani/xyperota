@@ -59,4 +59,56 @@ class FirmwareRegressionTest {
         assertEquals("Temporarily unavailable", DeviceCheck.biometricStatus(1))
         assertEquals("Couldn’t verify", DeviceCheck.biometricStatus(null))
     }
+
+    @Test fun wrongDeviceReplayIsEmpty() {
+        val trap = "e.g. OS3.0.1.0.WOCCNXM, V14.0.1.0.TLFMIXM"
+        val moonPage = trap + "<a href=\"/hyperos/moon/version/OS3.0.306.0.WNTMIXM\">Global</a>"
+        assertTrue(FirmwareRules.firmware(moonPage, "sapphire").isEmpty())
+        assertFalse(FirmwareRules.listing(moonPage, "sapphire").deviceScoped)
+        val mine = FirmwareRules.firmware(moonPage, "moon").map { it.raw }
+        assertEquals(listOf("OS3.0.306.0.WNTMIXM"), mine)
+        val foreign = (1..12).joinToString("") { "<a href=\"/hyperos/sapphire/version/OS2.0.$it.0.VNGMIXM\">Global</a>" }
+        assertTrue(FirmwareRules.firmware(foreign, "moon").isEmpty())
+    }
+    @Test fun scriptExamplesAreNotPlainBuilds() {
+        val html = "<script>e.g. OS3.0.1.0.WOCCNXM, V14.0.1.0.TLFMIXM</script> OS2.0.213.0.VNGMIXM"
+        assertEquals(listOf("OS2.0.213.0.VNGMIXM"), FirmwareRules.firmware(html, "sapphire").map { it.raw })
+    }
+    @Test fun betaRowIsNotTheRollout() {
+        val rows = listOf(
+            RomRow("OS3.0.308.0.WNTMIXM", "Global", null, true, "https://example.invalid/beta"),
+            RomRow("OS3.0.306.0.WNTMIXM", "Global", null, false, "https://example.invalid/stable"),
+        )
+        assertEquals("OS3.0.306.0.WNTMIXM", FirmwareRules.rolloutPick(rows, true)?.build)
+        assertNull(FirmwareRules.rolloutPick(listOf(rows.first()), true))
+    }
+    @Test fun failedRefreshIsNotFresh() {
+        val stale = FirmwareRules.confirmedRead(503, null, "cached-page", allowStale = true)
+        assertEquals("cached-page", stale.body)
+        assertFalse(stale.fresh)
+        val forced = FirmwareRules.confirmedRead(503, null, "cached-page", allowStale = false)
+        assertNull(forced.body)
+        assertFalse(forced.fresh)
+        val ok = FirmwareRules.confirmedRead(200, "new-page", "cached-page", allowStale = false)
+        assertTrue(ok.fresh)
+        assertEquals("new-page", ok.body)
+    }
+    @Test fun incompleteListingDoesNotReplayTheAlert() {
+        val seen = setOf("OS2.0.213.0.VNGMIXM", "OS2.0.200.0.VNGMIXM")
+        val short = FirmwareRules.watchStep(seen, setOf("OS2.0.213.0.VNGMIXM"), "OS2.0.213.0.VNGMIXM", true, fresh = true)
+        assertNull(short.alertBuild)
+        assertEquals(seen + setOf("OS2.0.213.0.VNGMIXM"), short.remember)
+        val again = FirmwareRules.watchStep(short.remember, seen, "OS2.0.213.0.VNGMIXM", true, fresh = true)
+        assertNull(again.alertBuild)
+        val empty = FirmwareRules.watchStep(seen, emptySet(), "OS2.0.220.0.VNGMIXM", true, fresh = true)
+        assertEquals(seen, empty.remember)
+        assertNull(empty.alertBuild)
+        val offline = FirmwareRules.watchStep(seen, seen + setOf("OS2.0.220.0.VNGMIXM"), "OS2.0.220.0.VNGMIXM", true, fresh = false)
+        assertNull(offline.alertBuild)
+        assertEquals(seen, offline.remember)
+        val newer = FirmwareRules.watchStep(seen, seen + setOf("OS2.0.220.0.VNGMIXM"), "OS2.0.220.0.VNGMIXM", true, fresh = true)
+        assertEquals("OS2.0.220.0.VNGMIXM", newer.alertBuild)
+        assertTrue(newer.remember!!.containsAll(seen + setOf("OS2.0.220.0.VNGMIXM")))
+    }
+
 }

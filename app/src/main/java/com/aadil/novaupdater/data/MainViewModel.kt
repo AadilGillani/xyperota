@@ -298,6 +298,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     runCatching {
                         com.aadil.novaupdater.tools.StatusWidget.save(getApplication(),
                             update = when {
+                                !it.evidenceComplete -> "Firmware page did not match this phone"
                                 it.updateAvailable -> "Update: ${it.latestForMyBranch?.raw}"
                                 it.latestForMyBranch == null -> "No matching stable build found"
                                 else -> "No newer build listed"
@@ -305,7 +306,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     SystemUiState(firmware = it)
                 },
-                onFailure = { SystemUiState(error = "Couldn't reach MobileOS Updates: ${it.message}") },
+                onFailure = { e ->
+                    _system.update { prev ->
+                        prev.copy(loading = false, error = "Couldn't refresh MobileOS Updates: ${e.message}")
+                    }
+                    return@launch
+                },
             )
         }
     }

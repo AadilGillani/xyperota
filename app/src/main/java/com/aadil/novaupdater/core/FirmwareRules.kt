@@ -1,6 +1,10 @@
 package com.aadil.novaupdater.core
 
 /** Keep the hardware identifier for diagnostics. Map only verified firmware families for lookups. */
+internal data class FirmwareListing(val builds: List<RomBuild>, val deviceScoped: Boolean)
+internal data class ConfirmedRead(val body: String?, val fresh: Boolean)
+internal data class WatchStep(val remember: Set<String>?, val alertBuild: String?)
+
 internal object FirmwareRules {
     fun lookupCode(raw: String, model: String, installed: RomBuild): String {
         val code = raw.trim().lowercase()
@@ -33,11 +37,56 @@ internal object FirmwareRules {
         }.maxWithOrNull(order)
     }
 
-    fun firmware(html: String, code: String): List<RomBuild> {
-        val rows = Parsers.parseRomRows(html, code)
-        // Prefer device-scoped links. Raw HTML may contain related devices and prerelease strings.
-        if (rows.isEmpty()) return Parsers.parseFirmware(html)
-        return rows.filter { !it.beta && it.rom.isValid }.map { it.rom }.distinctBy { it.raw }
+    fun firmware(html: String, code: String): List<RomBuild> = listing(html, code).builds
+
+    /**
+     * Device pages link each build at /hyperos/{codename}/version/{build}.
+     * A replay of another phone's page, or the site's script examples, is not evidence.
+     * Unscoped text is used only when the document has no device links at all.
+     */
+    fun listing(html: String, code: String): FirmwareListing {
+        val wanted = code.trim().lowercase()
+        val linked = DEVICE_LINKS.findAll(html).map { it.groupValues[1].lowercase() }.toSet()
+        val rows = if (wanted.isEmpty()) emptyList() else Parsers.parseRomRows(html, wanted)
+        if (linked.isNotEmpty()) {
+            val builds = rows.filter { !it.beta && it.rom.isValid }.map { it.rom }.distinctBy { it.raw }
+            return FirmwareListing(builds, deviceScoped = wanted in linked)
+        }
+        val plain = html.replace(SCRIPT_BLOCK, " ")
+        return FirmwareListing(Parsers.parseFirmware(plain), deviceScoped = true)
+    }
+
+    /** A non-2xx response is never a fresh read. Forced refresh must pass allowStale = false. */
+    fun confirmedRead(status: Int, body: String?, cached: String?, allowStale: Boolean): ConfirmedRead {
+        if (status in 200..299 && body != null) return ConfirmedRead(body, fresh = true)
+        if (allowStale && !cached.isNullOrEmpty()) return ConfirmedRead(cached, fresh = false)
+        return ConfirmedRead(null, fresh = false)
+    }
+
+    /**
+     * An incomplete or unconfirmed listing must not erase builds already seen.
+     * Otherwise the next full page looks new and the same build is alerted again.
+     */
+    fun watchStep(
+        previous: Set<String>?,
+        current: Set<String>,
+        candidate: String?,
+        updateAvailable: Boolean,
+        fresh: Boolean,
+    ): WatchStep {
+        if (!fresh || (previous != null && current.isEmpty())) return WatchStep(previous, null)
+        if (previous == null) return WatchStep(current, null)
+        val alert = candidate?.takeIf { updateAvailable && it in (current - previous) }
+        return WatchStep(previous + current, alert)
+    }
+
+    /** Newest stable, non-beta row. HyperOS phones are not offered an older MIUI build. */
+    fun rolloutPick(rows: List<RomRow>, requireHyperOs: Boolean): RomRow? =
+        rows.filter { !it.beta && it.rom.isValid && it.rom.isStable && (!requireHyperOs || it.rom.isHyperOs) }
+        .maxWithOrNull { a, b -> order.compare(a.rom, b.rom) }
+
+    private val DEVICE_LINKS = Regex("""(?i)/hyperos/([a-z0-9_]+)/version/""")
+    private val SCRIPT_BLOCK = Regex("(?is)<script\\b[^>]*>.*?</script>")
     }
 
     /** A script-only template is not negative evidence. Match exact links, never partial model names. */
