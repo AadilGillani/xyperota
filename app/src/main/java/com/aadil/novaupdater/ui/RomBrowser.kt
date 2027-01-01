@@ -100,8 +100,7 @@ fun RomBrowser(vm: MainViewModel) {
                     Spacer(Modifier.height(8.dp))
                 }
                 val latest = byRegion.mapNotNull { (reg, rows) ->
-                    rows.filter { !it.beta && it.rom.isStable && (!d.romBuild.isHyperOs || it.rom.isHyperOs) }
-                        .maxWithOrNull { a, b -> FirmwareRules.order.compare(a.rom, b.rom) }?.let { reg to it }
+                    FirmwareRules.rolloutPick(rows, d.romBuild.isHyperOs)?.let { reg to it }
                 }.sortedWith { a, b -> FirmwareRules.order.compare(b.second.rom, a.second.rom) }
                 val newestLabel = latest.firstOrNull()?.second?.rom?.osLabel
                 items(latest.filter { it.first != "Other" }, key = { "r_" + it.first }) { (reg, row) ->
@@ -121,7 +120,7 @@ fun RomBrowser(vm: MainViewModel) {
                 }
             } else {
                 val rows = byRegion[tab].orEmpty().sortedWith { a, b -> FirmwareRules.order.compare(b.rom, a.rom) }
-                val latestStable = rows.firstOrNull { !it.beta && it.rom.isStable && (!d.romBuild.isHyperOs || it.rom.isHyperOs) }
+                val latestStable = FirmwareRules.rolloutPick(rows, d.romBuild.isHyperOs)
                 if (tab == "Other") item {
                     NoteBox("These builds have no region code. They're usually factory, test or carrier builds that a normal phone never gets, so you can ignore them.", Nova.Accent)
                     Spacer(Modifier.height(8.dp))

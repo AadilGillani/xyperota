@@ -33,16 +33,15 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val d = DeviceInfoReader.read()
         val st = runCatching { Repository(applicationContext).checkFirmware(d.firmwareCodename, d.romBuild, force = true) }
             .getOrElse { return Result.retry() }
+        if (!st.evidenceComplete) return Result.success()
         val prefs = applicationContext.getSharedPreferences("build_watch", Context.MODE_PRIVATE)
         val newest = st.builds.filter { it.isStable }.map { it.raw }.toSet()
-        val seen = prefs.getStringSet("seen", null)
-        prefs.edit().putStringSet("seen", newest).apply()
-        if (seen == null) return Result.success() // first run only records what exists
-        val fresh = newest - seen
-        val mine = st.latestForMyBranch?.raw
-        if (st.updateAvailable && mine != null && mine in fresh) {
-            notify(applicationContext, "New build for your phone: $mine")
-        }
+        val seen = prefs.getStringSet("seen", null)?.toSet()
+        val step = com.aadil.novaupdater.core.FirmwareRules.watchStep(
+            seen, newest, st.latestForMyBranch?.raw, st.updateAvailable, fresh = true,
+        )
+        step.remember?.let { prefs.edit().putStringSet("seen", it).apply() }
+        step.alertBuild?.let { notify(applicationContext, "New build for your phone: $it") }
         return Result.success()
     }
 

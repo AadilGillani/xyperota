@@ -73,6 +73,8 @@ data class FirmwareStatus(
     val builds: List<RomBuild>,
     val pageUrl: String,
     val deviceName: String? = null,
+    /** False when the page only links a different device. Do not alert or clear history from it. */
+    val evidenceComplete: Boolean = true,
 ) {
     val updateAvailable: Boolean
         get() = latestForMyBranch != null && current.isValid && latestForMyBranch.isNewerThan(current)
@@ -168,14 +170,15 @@ class Repository(context: Context) {
         val page = "${Parsers.MOBILEOS_BASE}/hyperos/$codename"
         val html = http.get(page, force = force)
         // Device pages also list builds of related phones; keep only this phone's device code.
-        val all = FirmwareRules.firmware(html, codename)
+        val listing = FirmwareRules.listing(html, codename)
+        val all = listing.builds
         val builds = if (current.isValid && current.deviceCode.isNotEmpty()) {
             all.filter { it.deviceCode == current.deviceCode }
         } else all
         val latestMine = FirmwareRules.latest(builds, current, regional = true)
         val newestAny = FirmwareRules.latest(builds, current, regional = false)
         return FirmwareStatus(current, latestMine, newestAny, builds.sortedWith(FirmwareRules.order.reversed()), page,
-            FirmwareRules.usableName(Parsers.parseDeviceName(html)))
+            FirmwareRules.usableName(Parsers.parseDeviceName(html)), evidenceComplete = listing.deviceScoped)
     }
 
     /** A published device build, a tracker entry and an unavailable source are different states. */
