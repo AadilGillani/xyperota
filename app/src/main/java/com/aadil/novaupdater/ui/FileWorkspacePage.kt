@@ -80,6 +80,9 @@ internal fun FileWorkspacePage() {
     val context = LocalContext.current
     val resolver = context.contentResolver
     val scope = rememberCoroutineScope()
+    @Suppress("DEPRECATION")
+    val shared = remember { android.os.Environment.getExternalStorageDirectory() }
+    val homes = remember { mutableStateMapOf<WorkspaceSide, List<String>>() }
     var left by remember { mutableStateOf(WorkspacePane()) }
     var right by remember { mutableStateOf(WorkspacePane()) }
     var active by remember { mutableStateOf(WorkspaceSide.LEFT) }
@@ -165,7 +168,10 @@ internal fun FileWorkspacePage() {
         }
     }
     fun pick(side: WorkspaceSide) {
-        try { if (side == WorkspaceSide.LEFT) openLeft.launch(null) else openRight.launch(null) }
+        val relative = homes[side].orEmpty().joinToString("/")
+        val initial = android.provider.DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents", "primary:$relative")
+        try { if (side == WorkspaceSide.LEFT) openLeft.launch(initial) else openRight.launch(initial) }
         catch (_: RuntimeException) { message = "No compatible Android folder picker." }
     }
     fun addBookmark(side: WorkspaceSide) {
@@ -252,6 +258,32 @@ internal fun FileWorkspacePage() {
         }
     }
 
+    @Composable
+    fun Panel(side: WorkspaceSide, modifier: Modifier) {
+        val state = pane(side)
+        if (state.current == null) {
+            val here = homes[side].orEmpty()
+            StorageHomeCard(modifier, side, active == side, busy, shared, here,
+                move = { homes[side] = it; active = side },
+                mirror = {
+                    if (pane(side.other()).current == null) homes[side.other()] = here
+                    else message = "Return the other pane to internal storage first."
+                },
+                grant = { active = side; pick(side) })
+        } else {
+            WorkspacePaneCard(modifier, side, state, active, busy,
+                onActivate = { active = side }, onPick = { pick(side) },
+                onHome = { active = side; setPane(side, WorkspacePane()) },
+                onMirror = { browse(side.other(), state.path) },
+                onOpen = { browse(side, state.path + it) },
+                onUp = { if (state.path.size > 1) browse(side, state.path.dropLast(1)) },
+                onRefresh = { browse(side, state.path) },
+                onSelect = { active = side; setPane(side, state.copy(selected = it)) },
+                onBatch = { active = side; setPane(side, state.copy(batchSelected = it)) },
+                onBookmark = { addBookmark(side) })
+        }
+    }
+
     val currentPane = pane(active)
     val otherPane = pane(active.other())
     val current = currentPane.current
@@ -264,11 +296,8 @@ internal fun FileWorkspacePage() {
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp)) {
         item {
             GlassCard {
-                Text("Dual-pane file workspace", color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text("Choose two folders using Android's document picker. The panes have independent navigation. All writes are confined to selected folders and explicitly confirmed. No broad storage permission or silent overwrite.",
+                Text("Browse both panes independently. Android may hide files. Use Folder access for edits or additional files.",
                     color = Nova.TextDim, fontSize = 12.sp)
-                Text("Bookmarks, grants used by this tool, editor drafts and results are session-only. No background synchronization.",
-                    color = Nova.TextDim, fontSize = 11.sp)
                 if (busy) {
                     Spacer(Modifier.height(8.dp))
                     CircularProgressIndicator(color = Nova.Accent)
@@ -283,43 +312,15 @@ internal fun FileWorkspacePage() {
         item {
             Spacer(Modifier.height(8.dp))
             BoxWithConstraints {
-                if (maxWidth >= 680.dp) {
+                if (maxWidth >= 640.dp || (maxWidth >= 320.dp && !roomyText() && left.current == null && right.current == null)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WorkspacePaneCard(Modifier.weight(1f), WorkspaceSide.LEFT, left, active, busy,
-                            onActivate = { active = WorkspaceSide.LEFT }, onPick = { pick(WorkspaceSide.LEFT) },
-                            onOpen = { browse(WorkspaceSide.LEFT, left.path + it) },
-                            onUp = { if (left.path.size > 1) browse(WorkspaceSide.LEFT, left.path.dropLast(1)) },
-                            onRefresh = { browse(WorkspaceSide.LEFT, left.path) },
-                            onSelect = { active = WorkspaceSide.LEFT; left = left.copy(selected = it) },
-                            onBatch = { active = WorkspaceSide.LEFT; left = left.copy(batchSelected = it) },
-                            onBookmark = { addBookmark(WorkspaceSide.LEFT) })
-                        WorkspacePaneCard(Modifier.weight(1f), WorkspaceSide.RIGHT, right, active, busy,
-                            onActivate = { active = WorkspaceSide.RIGHT }, onPick = { pick(WorkspaceSide.RIGHT) },
-                            onOpen = { browse(WorkspaceSide.RIGHT, right.path + it) },
-                            onUp = { if (right.path.size > 1) browse(WorkspaceSide.RIGHT, right.path.dropLast(1)) },
-                            onRefresh = { browse(WorkspaceSide.RIGHT, right.path) },
-                            onSelect = { active = WorkspaceSide.RIGHT; right = right.copy(selected = it) },
-                            onBatch = { active = WorkspaceSide.RIGHT; right = right.copy(batchSelected = it) },
-                            onBookmark = { addBookmark(WorkspaceSide.RIGHT) })
+                        Panel(WorkspaceSide.LEFT, Modifier.weight(1f))
+                        Panel(WorkspaceSide.RIGHT, Modifier.weight(1f))
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WorkspacePaneCard(Modifier.fillMaxWidth(), WorkspaceSide.LEFT, left, active, busy,
-                            onActivate = { active = WorkspaceSide.LEFT }, onPick = { pick(WorkspaceSide.LEFT) },
-                            onOpen = { browse(WorkspaceSide.LEFT, left.path + it) },
-                            onUp = { if (left.path.size > 1) browse(WorkspaceSide.LEFT, left.path.dropLast(1)) },
-                            onRefresh = { browse(WorkspaceSide.LEFT, left.path) },
-                            onSelect = { active = WorkspaceSide.LEFT; left = left.copy(selected = it) },
-                            onBatch = { active = WorkspaceSide.LEFT; left = left.copy(batchSelected = it) },
-                            onBookmark = { addBookmark(WorkspaceSide.LEFT) })
-                        WorkspacePaneCard(Modifier.fillMaxWidth(), WorkspaceSide.RIGHT, right, active, busy,
-                            onActivate = { active = WorkspaceSide.RIGHT }, onPick = { pick(WorkspaceSide.RIGHT) },
-                            onOpen = { browse(WorkspaceSide.RIGHT, right.path + it) },
-                            onUp = { if (right.path.size > 1) browse(WorkspaceSide.RIGHT, right.path.dropLast(1)) },
-                            onRefresh = { browse(WorkspaceSide.RIGHT, right.path) },
-                            onSelect = { active = WorkspaceSide.RIGHT; right = right.copy(selected = it) },
-                            onBatch = { active = WorkspaceSide.RIGHT; right = right.copy(batchSelected = it) },
-                            onBookmark = { addBookmark(WorkspaceSide.RIGHT) })
+                        Panel(WorkspaceSide.LEFT, Modifier.fillMaxWidth())
+                        Panel(WorkspaceSide.RIGHT, Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -340,7 +341,7 @@ internal fun FileWorkspacePage() {
         item {
             SectionHeader("Workspace actions · ${active.label}", color = Nova.Accent)
             GlassCard {
-                Text("Active folder: ${current?.name ?: "Choose a folder"}", color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                Text("Active folder · ${current?.name ?: homes[active]?.lastOrNull() ?: "Internal storage"}", color = Nova.Text, fontWeight = FontWeight.SemiBold)
                 selected?.let { Text("Selected: ${it.name}", color = Nova.TextDim, fontSize = 13.sp) }
                 if (!busy && current != null && currentPane.listing != null) {
                     if (writable) {

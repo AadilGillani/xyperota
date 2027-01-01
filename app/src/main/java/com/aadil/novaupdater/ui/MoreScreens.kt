@@ -184,6 +184,13 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             LanguageSetting()
             GroupTitle(stringResource(R.string.appearance))
+            val easy by vm.easyReading.collectAsState()
+            SettingsGroup {
+                ToggleRow("Easy reading", easy, vm::setEasyReading)
+                Text("Larger type, stacked details and a simple navigation menu. Your phone’s larger text size is preserved.",
+                    color = Nova.TextDim, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+            }
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 UiStyle.entries.forEach { st ->
                     StylePreview(Modifier.weight(1f), st, selected = style == st) { vm.setStyle(st) }

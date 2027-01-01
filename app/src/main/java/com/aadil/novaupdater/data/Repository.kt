@@ -1,6 +1,7 @@
 package com.aadil.novaupdater.data
 
 import android.content.Context
+import com.aadil.novaupdater.core.FirmwareRules
 import com.aadil.novaupdater.core.AppScanner
 import com.aadil.novaupdater.core.FeedItem
 import com.aadil.novaupdater.core.Http
@@ -55,7 +56,7 @@ data class AppPageData(
 data class Lifecycle(val eolDate: String?, val photo: String?, val aerDevices: List<String>, val isAer: Boolean?)
 
 /** Whether an upcoming update list names this phone, and the newest published build of it. */
-data class Eligibility(val label: String, val listed: Boolean?, val publishedBuild: RomBuild?)
+data class Eligibility(val label: String, val listed: Boolean?, val publishedBuild: RomBuild?, val source: String? = null, val installed: Boolean = false)
 
 data class BuildCheckResult(
     val pageUrl: String,
@@ -72,9 +73,11 @@ data class FirmwareStatus(
     val builds: List<RomBuild>,
     val pageUrl: String,
     val deviceName: String? = null,
+    /** False when no valid row identifies this device. Do not alert or clear history from it. */
+    val evidenceComplete: Boolean = true,
 ) {
     val updateAvailable: Boolean
-        get() = latestForMyBranch != null && current.isValid && latestForMyBranch.isNewerThan(current)
+        get() = evidenceComplete && latestForMyBranch != null && current.isValid && latestForMyBranch.isNewerThan(current)
 }
 
 data class ApkMirrorStatus(
@@ -167,44 +170,42 @@ class Repository(context: Context) {
         val page = "${Parsers.MOBILEOS_BASE}/hyperos/$codename"
         val html = http.get(page, force = force)
         // Device pages also list builds of related phones; keep only this phone's device code.
-        val all = Parsers.parseFirmware(html)
+        val listing = FirmwareRules.listing(html, codename)
+        val all = listing.builds
         val builds = if (current.isValid && current.deviceCode.isNotEmpty()) {
             all.filter { it.deviceCode == current.deviceCode }
         } else all
-        val stable = builds.filter { it.isStable }
-        val mine = stable.filter {
-            current.isValid && it.regionCode == current.regionCode &&
-                (current.deviceCode.isEmpty() || it.deviceCode == current.deviceCode)
-        }
-        val latestMine = mine.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
-        val newestAny = stable.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
-        return FirmwareStatus(current, latestMine, newestAny, builds, page, Parsers.parseDeviceName(html))
+        val latestMine = FirmwareRules.latest(builds, current, regional = true)
+        val newestAny = FirmwareRules.latest(builds, current, regional = false)
+        return FirmwareStatus(current, latestMine, newestAny, builds.sortedWith(FirmwareRules.order.reversed()), page,
+            FirmwareRules.usableName(Parsers.parseDeviceName(html)), evidenceComplete = listing.deviceScoped)
     }
 
-    /** Which upcoming releases list this phone, from MobileOS Updates' published eligibility pages. */
-    /**
-     * Which upcoming update lists name this phone. Lists are matched on the codename and the
-     * marketing name, and a published build for the phone also counts as "out".
-     */
-    fun eligibility(codename: String, marketName: String?, builds: List<RomBuild>): List<Eligibility> {
-        val pages = listOf(
-            Triple("HyperOS 4.0", "${Parsers.MOBILEOS_BASE}/hyperos-4-devices", 4 to 0),
-            Triple("HyperOS 4.1", "${Parsers.MOBILEOS_BASE}/hyperos-4-1-devices", 4 to 1),
-            Triple("Android 17", "${Parsers.MOBILEOS_BASE}/android17-devices", null),
-        )
-        val names = listOfNotNull(codename, marketName?.takeIf { it.length > 3 && it != codename })
-        val words = names.map { Regex("(?i)(?<![a-z0-9_])" + Regex.escape(it) + "(?![a-z0-9_+])") }
-        return pages.map { (label, url, os) ->
-            val out = builds.filter { b ->
-                if (os != null) b.isHyperOs && b.numbers.getOrNull(0) == os.first && b.numbers.getOrNull(1) == os.second
-                else b.androidVersion == 17
-            }.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
-            val listed = runCatching {
-                val html = http.get(url, maxAgeMs = 12 * 60 * 60 * 1000L)
-                words.any { it.containsMatchIn(html) }
+    /** A published device build, a tracker entry and an unavailable source are different states. */
+    fun eligibility(codename: String, builds: List<RomBuild>, current: RomBuild, force: Boolean = false): List<Eligibility> {
+        fun entry(label: String, path: String?, matches: (RomBuild) -> Boolean): Eligibility {
+            val published = builds.filter { it.isStable && matches(it) }.maxWithOrNull(FirmwareRules.order)
+            val url = path?.let { "${Parsers.MOBILEOS_BASE}/$it" }
+            val listed = if (published != null || url == null) null else runCatching {
+                val revision = when (path) {
+                    "hyperos-4-devices" -> "4.0"
+                    "hyperos-4-1-devices" -> "4.1"
+                    else -> null
+                }
+                val endpoint = if (revision == null) url else
+                    "${Parsers.MOBILEOS_BASE}/wp-content/themes/hos2025/api_hyperos_devices.php?version=$revision"
+                val page = http.get(endpoint, maxAgeMs = 12 * 60 * 60 * 1000L, force = force, allowStale = false)
+                if (revision != null) FirmwareRules.rolloutListing(page, codename) else FirmwareRules.listed(page, codename)
             }.getOrNull()
-            Eligibility(label, listed, out)
+            return Eligibility(label, listed, published, url, current.isValid && matches(current))
         }
+        return listOf(
+            entry("HyperOS 3", null) { it.isHyperOs && it.numbers.firstOrNull() == 3 },
+            entry("HyperOS 4.0", "hyperos-4-devices") { it.isHyperOs && it.numbers.take(2) == listOf(4, 0) },
+            entry("HyperOS 4.1", "hyperos-4-1-devices") { it.isHyperOs && it.numbers.take(2) == listOf(4, 1) },
+            entry("Android 16", null) { it.androidVersion == 16 },
+            entry("Android 17", "android17-devices") { it.androidVersion == 17 },
+        )
     }
 
     /** Every phone on MobileOS Updates' device list: codename to name. */
@@ -232,9 +233,11 @@ class Repository(context: Context) {
         return com.aadil.novaupdater.core.BuildDetails(lines, pending, files, com.aadil.novaupdater.core.BuildPage.built(html))
     }
 
-    fun romRows(codename: String, force: Boolean): List<com.aadil.novaupdater.core.RomRow> {
+    fun romRows(codename: String, force: Boolean, current: RomBuild? = null): List<com.aadil.novaupdater.core.RomRow> {
         val html = http.get("${Parsers.MOBILEOS_BASE}/hyperos/${codename.lowercase()}", force = force)
-        return Parsers.parseRomRows(html, codename)
+        return Parsers.parseRomRows(html, codename).filter {
+            current == null || !current.isValid || !it.rom.isValid || it.rom.deviceCode == current.deviceCode
+        }.sortedWith { a, b -> FirmwareRules.order.compare(b.rom, a.rom) }
     }
 
     /** End-of-support date and photo from the phone's MobileOS Updates page, plus Xiaomi's AER list. */
@@ -259,7 +262,7 @@ class Repository(context: Context) {
      */
     fun findBuild(codename: String, version: String, android: Int?, region: String): BuildCheckResult {
         val page = "${Parsers.MOBILEOS_BASE}/hyperos/${codename.trim().lowercase()}"
-        val builds = Parsers.parseFirmware(http.get(page))
+        val builds = FirmwareRules.listing(http.get(page), codename.trim().lowercase()).builds
         val wanted = versionNumbers(version)
         val reg = region.trim().uppercase()
         val androidLetter = android?.let { a -> RomBuild.ANDROID_LETTERS.entries.firstOrNull { it.value == a }?.key }
@@ -267,7 +270,7 @@ class Repository(context: Context) {
             (reg.isEmpty() || b.regionCode == reg) && (androidLetter == null || b.androidLetter == androidLetter)
         }
         val exact = inBranch.filter { wanted.isNotEmpty() && compareNumbers(it.numbers, wanted) == 0 }
-        val newest = inBranch.filter { it.isStable }.maxWithOrNull { a, b -> compareNumbers(a.numbers, b.numbers) }
+        val newest = inBranch.filter { it.isStable }.maxWithOrNull(FirmwareRules.order)
         return BuildCheckResult(page, builds.size, exact, newest, inBranch.size)
     }
 
@@ -299,8 +302,8 @@ class Repository(context: Context) {
 
     private fun saveMap() = runCatching { mapFile.outputStream().use { map.store(it, "pkg=appPath|time") } }
 
-    fun allApps(includeSystem: Boolean): List<InstalledApp> =
-        AppScanner.allApps(app.packageManager, includeSystem, app.packageName)
+    fun allApps(includeSystem: Boolean, report: (Int, Int) -> Unit = { _, _ -> }): List<InstalledApp> =
+        AppScanner.allApps(app.packageManager, includeSystem, app.packageName, report)
 
     /**
      * The APKMirror app page for a package, if known: built-in for some Xiaomi apps, or linked by

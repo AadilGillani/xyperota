@@ -51,6 +51,7 @@ object SpecSheet {
             "Name" to d.marketName,
             "Model" to d.model,
             "Codename" to d.codename,
+            "Firmware family" to d.firmwareCodename,
             "Maker" to d.manufacturer,
         ))
 
@@ -82,15 +83,15 @@ object SpecSheet {
             "OS" to "Android ${d.androidRelease}, ${d.osLabel}",
             if (Build.VERSION.SDK_INT >= 31) "Chipset" to "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}" else "Hardware" to Build.HARDWARE,
             "CPU" to "$cores cores" + (maxFreq?.let { " up to %.2f GHz".format(it / 1e6) } ?: ""),
-            "Architecture" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "?"),
-            "Kernel" to (System.getProperty("os.version") ?: "?"),
+            "Architecture" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "Unavailable"),
+            "Kernel" to (System.getProperty("os.version") ?: "Unavailable"),
         ))
 
         val am = context.getSystemService(android.app.ActivityManager::class.java)
         val mem = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         val fs = StatFs(Environment.getDataDirectory().path)
         groups += SpecGroup("Memory", listOf(
-            "RAM" to "%.0f GB".format(Math.ceil(mem.totalMem / 1e9)),
+            "RAM available to Android" to "%.1f GiB".format(mem.totalMem / 1073741824.0),
             "Storage" to "%.0f GB usable".format(fs.totalBytes / 1e9),
         ))
 
@@ -148,7 +149,7 @@ object SpecSheet {
             val cls = Class.forName("com.android.internal.os.PowerProfile")
             val pp = cls.getConstructor(Context::class.java).newInstance(context)
             (cls.getMethod("getBatteryCapacity").invoke(pp) as Double).toInt()
-        }.getOrNull()?.takeIf { it > 1000 }
+        }.getOrNull()?.takeIf { it in 1000..50000 }
         groups += SpecGroup("Battery", listOfNotNull(
             capacity?.let { "Capacity" to "$it mAh (as the phone reports it)" },
         ).ifEmpty { listOf("Capacity" to "Not reported by this phone") })

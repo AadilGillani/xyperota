@@ -59,7 +59,9 @@ class UpdateReview private constructor(
 
         internal fun capture(pkg: String, installed: Installed?, files: List<File>): UpdateReview {
             require(installed == null || installed.pkg == pkg) { APP_CHANGED }
-            require(!XyperUpgrade.isEdition(pkg) || installed?.layout != null) { APP_CHANGED }
+            require(!XyperUpgrade.needsLocalReview(pkg, installed != null) || installed?.layout != null) {
+                APP_CHANGED
+            }
             require(files.isNotEmpty() && files.distinct().size == files.size) {
                 "Missing or duplicate APK parts. Choose another file."
             }

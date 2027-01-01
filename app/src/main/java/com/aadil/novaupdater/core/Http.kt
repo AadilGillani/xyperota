@@ -31,15 +31,15 @@ class Http(private val cacheDir: File) {
         }
         try {
             val code = conn.responseCode
-            if (code !in 200..299) {
-                // Serve a stale copy if we have one rather than failing outright.
-                if (allowStale && file.exists()) return file.readText()
-                throw IOException("HTTP $code for $url")
-            }
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val networkBody = if (code in 200..299) conn.inputStream.bufferedReader().use { it.readText() } else null
+            val cached = if (file.exists()) runCatching { file.readText() }.getOrNull() else null
+            // A forced refresh that fails must not look like a successful check.
+            val decision = FirmwareRules.confirmedRead(code, networkBody, cached, allowStale && !force)
+            if (decision.body == null) throw IOException("HTTP $code for $url")
+            if (!decision.fresh) return decision.body
             cacheDir.mkdirs()
-            file.writeText(body)
-            return body
+            file.writeText(decision.body)
+            return decision.body
         } finally {
             conn.disconnect()
             synchronized(lastHit) { lastHit[host] = System.currentTimeMillis() }

@@ -12,10 +12,16 @@ internal enum class XyperUpgrade {
         fun isEdition(pkg: String): Boolean =
             pkg == "com.aadil.turboenhancer" || pkg == "com.aadil.turboenhancer.full"
 
+        // Sandbox packages cannot identify a production download. Compare an installed
+        // sandbox only with its own update, leaving the first side-by-side install alone.
+        fun needsLocalReview(pkg: String, installed: Boolean): Boolean =
+            isEdition(pkg) || (installed &&
+                (pkg == "com.aadil.turboenhancer.debug" || pkg == "com.aadil.turboenhancer.full.debug"))
+
         fun assess(
             pkg: String, parts: Int, candidateCode: Long, installedCode: Long?, relation: SignerRelation,
         ): XyperUpgrade? = when {
-            !isEdition(pkg) -> null
+            !needsLocalReview(pkg, installedCode != null) -> null
             installedCode == null || installedCode <= 0 -> NO_BASELINE
             parts != 1 -> NEED_SINGLE_APK
             relation == SignerRelation.UNKNOWN -> UNKNOWN_SIGNER

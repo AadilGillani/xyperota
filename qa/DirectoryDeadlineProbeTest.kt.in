@@ -1,0 +1,121 @@
+package com.aadil.novaupdater.community
+
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Temporary JVM experiment. No ViewModel, device, backend, auth or production changes. */
+class DirectoryDeadlineProbeTest {
+    private val fallback = Directory.Browse(bundledGroups, Directory.Failure.UNAVAILABLE)
+    private fun ready() = JSONArray().put(JSONObject()
+        .put("name", "fixture").put("slug", "fixture").put("kind", "topic").put("id", 1))
+
+    // Copied from the pinned source in CI with only two substitutions.
+    private suspend fun current(read: suspend () -> JSONArray): Directory {
+        __DIRECTORY_EXPRESSION__
+        return result
+    }
+
+    private class Blocked {
+        val entered = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        fun read(): JSONArray {
+            entered.complete(Unit)
+            check(release.await(10, TimeUnit.SECONDS)) { "test did not release the reader" }
+            return JSONArray()
+        }
+    }
+
+    // Only the caller can publish a result. A cancelled blocking read keeps its
+    // slot until it really exits. The owner outlives refreshes but owns all work.
+    private class Window(private val owner: CoroutineScope) {
+        private val slots = Semaphore(2)
+        suspend fun load(read: suspend () -> JSONArray): Directory {
+            currentCoroutineContext().ensureActive()
+            val unavailable = Directory.Browse(bundledGroups, Directory.Failure.UNAVAILABLE)
+            if (!slots.tryAcquire()) return unavailable
+            val worker = owner.async(Dispatchers.IO) { loadDirectory(read) }
+            worker.invokeOnCompletion { slots.release() }
+            return try {
+                withTimeoutOrNull(150L) { worker.await() } ?: unavailable
+            } finally {
+                worker.cancel()
+            }
+        }
+    }
+
+    @Test fun currentDeadlineWaitsForNonCooperativeIo() = runBlocking {
+        val gate = Blocked()
+        val result = async { current { gate.read() } }
+        try {
+            withTimeout(2000) { gate.entered.await() }
+            delay(450)
+            assertFalse("expected the pinned blocking expression to still wait", result.isCompleted)
+            println("Current expression still waiting at 450 ms with a 150 ms deadline")
+        } finally {
+            gate.release.countDown()
+        }
+        assertEquals(fallback, withTimeout(2000) { result.await() })
+    }
+
+    @Test fun retryWinsBeforeFirstReadReturns() = runBlocking {
+        val gate = Blocked()
+        val window = Window(this)
+        var visible: Directory = Directory.Loading
+        val start = System.nanoTime()
+        val first = async { visible = window.load { gate.read() } }
+        try {
+            withTimeout(2000) { gate.entered.await() }
+            withTimeout(450) { first.await() }
+            assertEquals(fallback, visible)
+            println("QA fallback after " + (System.nanoTime() - start) / 1_000_000 + " ms")
+            visible = window.load { ready() }
+            assertSame(Directory.Standard, visible)
+        } finally {
+            gate.release.countDown()
+        }
+        // Wait for actual termination before checking for stale writes.
+        coroutineContext.job.children.toList().joinAll()
+        assertSame(Directory.Standard, visible)
+    }
+
+    @Test fun callerCancellationNeverPublishesFallback() = runBlocking {
+        val gate = Blocked()
+        val window = Window(this)
+        var visible: Directory = Directory.Loading
+        val call = launch { visible = window.load { gate.read() } }
+        try {
+            withTimeout(2000) { gate.entered.await() }
+            withTimeout(450) { call.cancelAndJoin() }
+            assertTrue(call.isCancelled)
+        } finally {
+            gate.release.countDown()
+        }
+        coroutineContext.job.children.toList().joinAll()
+        assertSame(Directory.Loading, visible)
+    }
+
+    @Test fun stalledReadsAreBoundedAndSlotsReopen() = runBlocking {
+        val window = Window(this)
+        val gates = listOf(Blocked(), Blocked())
+        try {
+            for (gate in gates) {
+                val call = async { window.load { gate.read() } }
+                withTimeout(2000) { gate.entered.await() }
+                assertEquals(fallback, withTimeout(450) { call.await() })
+            }
+            assertEquals(fallback, window.load { errorIfCalled() })
+        } finally {
+            gates.forEach { it.release.countDown() }
+        }
+        coroutineContext.job.children.toList().joinAll()
+        assertSame(Directory.Standard, window.load { ready() })
+    }
+
+    private fun errorIfCalled(): Nothing = throw AssertionError("unexpected third read")
+}

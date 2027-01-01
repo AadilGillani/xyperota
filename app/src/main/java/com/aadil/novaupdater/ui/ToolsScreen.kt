@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,6 +101,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -154,7 +156,7 @@ fun toolGroups(): List<ToolGroup> {
     return listOf(
         ToolGroup(stringResource(R.string.updates), listOf(
             ToolEntry(ToolPage.ROMS, "All builds for your phone", "Every region, with changelogs and ROM files", Icons.Rounded.SystemUpdate, blue, "rom recovery fastboot ota firmware changelog"),
-            ToolEntry(ToolPage.UPCOMING, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts", Icons.Rounded.Upcoming, purple, "hyperos 4 android 17"),
+            ToolEntry(ToolPage.UPCOMING, "Upcoming updates", "HyperOS 3, 4 and 4.1, Android 16 and 17", Icons.Rounded.Upcoming, purple, "hyperos 4 android 17"),
             ToolEntry(ToolPage.ROLLOUT, "Rollout alerts by region", "A notification when a build reaches the regions you pick", Icons.Rounded.Public, teal, "notification region"),
             ToolEntry(ToolPage.DOCTOR, "Update doctor", "Why you don't have the update yet", Icons.Rounded.MedicalServices, green),
             ToolEntry(ToolPage.BEFORE, "Before you update", "Backup and battery checklist", Icons.Rounded.Checklist, orange, "backup"),
@@ -355,7 +357,7 @@ fun ToolRow(e: ToolEntry, onClick: () -> Unit) = SettingRow(e.icon, e.tint, e.ti
 private fun ToolSearchField(value: String, onChange: (String) -> Unit) {
     val shape = RoundedCornerShape(if (Nova.Hyper) 14.dp else 18.dp)
     Row(
-        Modifier.fillMaxWidth().height(48.dp).clip(shape).background(if (Nova.Hyper) Nova.CardHigh else Nova.Card)
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(if (Nova.Hyper) Nova.CardHigh else Nova.Card)
             .then(if (Nova.Hyper) Modifier else Modifier.border(1.dp, Nova.Stroke, shape)).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -416,7 +418,7 @@ private fun DeviceCheckPage(vm: MainViewModel) {
     val good = rated.count { it.level == CheckLevel.GOOD }
     val warn = rated.size - good
     val score = DeviceCheck.score(list)
-    val name = system.firmware?.deviceName ?: vm.device.marketName
+    val name = vm.device.marketName
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -430,7 +432,9 @@ private fun DeviceCheckPage(vm: MainViewModel) {
             GlassCard(brush = Nova.heroGradient) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     val ringColor = when { score >= 80 -> Nova.Green; score >= 60 -> Nova.Amber; else -> Nova.Red }
-                    ProgressRing(score / 100f, 180.dp, ringColor, stroke = 14.dp) {
+                    if (roomyText()) {
+                        Text("$score / 100", color = Nova.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    } else ProgressRing(score / 100f, 180.dp, ringColor, stroke = 14.dp) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text("$score", color = Nova.Text, fontSize = 52.sp, fontWeight = FontWeight.Bold)
@@ -443,7 +447,10 @@ private fun DeviceCheckPage(vm: MainViewModel) {
                     Spacer(Modifier.height(12.dp))
                     Text("$good of ${rated.size} checks passed", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (roomyText()) {
+                        InfoRow("Healthy", good.toString())
+                        InfoRow("Review", warn.toString())
+                    } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CountPill(Icons.Rounded.CheckCircle, "$good", "Healthy", Nova.Green, Modifier.weight(1f))
                         CountPill(Icons.Rounded.Error, "$warn", "To look at", Nova.Amber, Modifier.weight(1f))
                     }
@@ -464,7 +471,7 @@ private fun DeviceCheckPage(vm: MainViewModel) {
             if (rows.isEmpty()) return@forEach
             item(key = cat) {
                 SectionHeader(cat, color = Nova.Cyan)
-                if (cat == "Storage & memory") {
+                if (cat == "Storage & memory" && !roomyText()) {
                     GlassCard {
                         Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                             rows.forEach { r ->
@@ -510,6 +517,11 @@ private fun CountPill(icon: ImageVector, count: String, label: String, color: Co
 @Composable
 private fun CheckRow(r: CheckItem, icon: ImageVector) {
     val c = levelColor(r.level)
+    if (roomyText()) {
+        InfoRow(r.title, r.value, if (Nova.Light) Nova.Text else c)
+        r.note?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBubble(icon, c, 36)
         Spacer(Modifier.width(12.dp))
@@ -676,6 +688,7 @@ private fun SettingTile(s: Shortcut, fav: Boolean, modifier: Modifier, onFav: ()
 
 @Composable
 private fun UpcomingPage(vm: MainViewModel) {
+    val context = LocalContext.current
     val elig by vm.eligibility.collectAsState()
     val alerts by vm.alerts.collectAsState()
     val system by vm.system.collectAsState()
@@ -688,39 +701,41 @@ private fun UpcomingPage(vm: MainViewModel) {
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             GlassCard {
-                Text(fw?.deviceName ?: d.marketName, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(d.marketName, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(d.codename, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                 Spacer(Modifier.height(8.dp))
                 BuildLine("Installed", d.romBuild.raw.ifEmpty { "Unknown" }, d.romBuild.takeIf { it.isValid }?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
                 val mine = fw?.latestForMyBranch
-                BuildLine("Newest for your region", mine?.raw ?: "Checking…",
+                BuildLine("Newest for your region", mine?.raw ?: if (elig.isEmpty()) "Checking…" else "No matching build",
                     mine?.let { if (it.raw == d.romBuild.raw) "You're on it" else "${it.osLabel} · Android ${it.androidVersion ?: "?"}" })
                 val any = fw?.newestAnywhere
-                BuildLine("Newest anywhere", any?.raw ?: "Checking…", any?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
+                BuildLine("Newest anywhere", any?.raw ?: if (elig.isEmpty()) "Checking…" else "No matching build", any?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
             }
             SectionHeader("Update lists")
             GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                if (elig.isEmpty()) Text("Checking the published lists…", color = Nova.TextDim, modifier = Modifier.padding(vertical = 12.dp))
+                if (elig.isEmpty()) {
+                    listOf("HyperOS 3", "HyperOS 4.0", "HyperOS 4.1", "Android 16", "Android 17").forEach {
+                        InfoRow(it, "Checking…")
+                    }
+                }
                 elig.forEachIndexed { i, e ->
                     if (i > 0) ThinDivider()
                     val (value, color) = when {
-                        e.publishedBuild != null -> "Out in ${e.publishedBuild.regionName}" to Nova.Green
-                        e.listed == true -> "Listed, not out yet" to Nova.Accent
-                        e.listed == false -> "Not listed yet" to Nova.TextDim
-                        else -> "Couldn't check" to Nova.Amber
+                        e.installed -> "Installed" to Nova.Green
+                        e.publishedBuild != null -> "Published · ${e.publishedBuild.regionName}" to Nova.Green
+                        e.listed == true -> "On tracker list" to Nova.Accent
+                        e.listed == false -> "Absent from tracker list" to Nova.TextDim
+                        e.source == null -> "No verified listing" to Nova.TextDim
+                        else -> "List unavailable" to Nova.TextDim
                     }
-                    Column(Modifier.padding(vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(e.label, color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(value, color = color, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 170.dp))
-                        }
-                        e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono) }
-                    }
+                    InfoRow(e.label, value, if (Nova.Light) Nova.Text else color)
+                    e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono) }
+                    e.source?.let { url -> TextButton(onClick = { openUrl(context, url) }) { Text("Open ${e.label} tracker") } }
                 }
             }
-            Text("Android 17 arrives with HyperOS 4, so they usually show up together. \"Out\" means a build for your phone is published somewhere, often China first.",
-                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+            Text("A build in another region does not confirm an update for yours. Missing tracker data leaves eligibility open.",
+                color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+            if (elig.isNotEmpty()) OutlineButton("Refresh update lists", Modifier.fillMaxWidth()) { vm.loadEligibility(true) }
             Spacer(Modifier.height(12.dp))
             GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -981,99 +996,6 @@ private fun DialerPage(vm: MainViewModel) {
             }
             Text("You can always pick the phone app yourself under Default apps.", color = Nova.TextFaint, fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp))
-        }
-    }
-}
-
-// ---------------------------------------------------------------- Spec sheet
-
-@Composable
-private fun SpecsPage(vm: MainViewModel) {
-    val context = LocalContext.current
-    val read by produceState<List<SpecGroup>?>(null) { value = vm.specSheet() }
-    val life by vm.lifecycle.collectAsState()
-    LaunchedEffect(Unit) { vm.loadLifecycle() }
-    val known = remember { com.aadil.novaupdater.tools.Phones.load(context).firstOrNull { it.code.equals(vm.device.codename, true) } }
-    // Merge the phone's own readings with the shared spec data, GSMArena-style groups.
-    val groups = remember(read, known) {
-        val g = read?.associate { it.title to it.rows }?.toMutableMap() ?: return@remember null
-        fun add(title: String, rows: List<Pair<String, String?>>, first: Boolean = false) {
-            val extra = rows.mapNotNull { (k, v) -> v?.let { k to it } }
-            if (extra.isEmpty()) return
-            val old = g[title].orEmpty().filter { o -> extra.none { it.first == o.first } }
-            g[title] = if (first) extra + old else old + extra
-        }
-        known?.let { k ->
-            add("Launch & body", listOf("Announced" to k.launch, "Shipped with" to k.os), first = false)
-            add("Display", listOf("Type" to k.panel?.let { p -> p + (k.hz?.let { ", $it Hz" } ?: "") }, "Size (maker)" to k.size?.let { "$it inches" }, "Resolution (maker)" to k.res), first = true)
-            add("Platform", listOf("Chipset (maker)" to k.chip))
-            add("Camera", listOf("Main (maker)" to k.main, "Telephoto (maker)" to k.tele, "Ultrawide (maker)" to k.uw))
-            add("Battery", listOf("Capacity (maker)" to k.battery?.let { "$it mAh" }, "Wired charging" to k.wired?.let { "${it}W" },
-                "Wireless charging" to k.wireless?.let { if (it == 0) "No" else "${it}W" }))
-            add("Updates", listOf("OS upgrades" to k.upgrades?.let { "$it" }, "Security updates" to k.security?.let { "$it years" }))
-        }
-        life?.eolDate?.let { add("Updates", listOf("Support ends" to it)) }
-        val order = listOf("Launch & body", "Network", "Platform", "Memory", "Display", "Camera", "Battery", "Connectivity", "Features", "Updates")
-        order.mapNotNull { t -> g[t]?.let { SpecGroup(t, it) } } + g.filterKeys { it !in order }.map { SpecGroup(it.key, it.value) }
-    }
-    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
-        item {
-            GlassCard(brush = Nova.heroGradient, padding = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    life?.photo?.let { url ->
-                        RemoteImage(url, { vm.screenshotBytes(it) }, Modifier.width(84.dp).height(120.dp), androidx.compose.ui.layout.ContentScale.Fit)
-                        Spacer(Modifier.width(14.dp))
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(vm.device.marketName, color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("${vm.device.model} · ${vm.device.codename}", color = Nova.TextDim, fontSize = 13.sp)
-                        Text(vm.device.romBuild.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                // Quick specs, like the strip at the top of a spec site's page.
-                val flat = read?.flatMap { it.rows }?.toMap().orEmpty()
-                val quick = listOf(
-                    "Display" to (known?.size?.let { "$it\"" } ?: flat["Size"]?.substringAfter("about ")?.substringBefore(" inches")?.let { "$it\"" } ?: "?"),
-                    "Camera" to (known?.main ?: flat.entries.firstOrNull { it.key.startsWith("Back") }?.value?.substringBefore(",") ?: "?"),
-                    "Memory" to (flat["RAM"] ?: "?"),
-                    "Battery" to (known?.battery?.let { "$it mAh" } ?: "?"),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    quick.forEach { (k, v) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Nova.Card.copy(alpha = 0.6f)).padding(vertical = 10.dp, horizontal = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            // Number and unit on separate lines, so "5000 mAh" always fits in full.
-                            val num = v.substringBefore(' '); val unit = v.substringAfter(' ', "")
-                            Text(num, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, softWrap = false)
-                            Text(unit.ifEmpty { " " }, color = Nova.Text, fontSize = 12.sp, maxLines = 1, softWrap = false)
-                            Text(k, color = Nova.TextDim, fontSize = 11.sp, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
-            Text("Rows marked (maker) come from Xiaomi's published specs; the rest are read from this phone.",
-                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-        }
-        val g = groups
-        if (g == null) item { Text("Reading…", color = Nova.TextDim) }
-        else items(g, key = { it.title }) { grp ->
-            // GSMArena-style table: the group name in a left column, its rows on the right.
-            GlassCard(modifier = Modifier.padding(top = 10.dp), padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                Row {
-                    Text(grp.title, color = Nova.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                        modifier = Modifier.width(78.dp).padding(top = 8.dp, end = 6.dp))
-                    Column(Modifier.weight(1f)) {
-                        grp.rows.forEachIndexed { i, (k, v) ->
-                            if (i > 0) ThinDivider()
-                            Row(Modifier.padding(vertical = 8.dp)) {
-                                Text(k, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(0.42f).padding(end = 8.dp))
-                                Text(v, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

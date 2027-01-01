@@ -28,6 +28,11 @@ private fun chargeTime(ms: Long): String {
 /** Standard Android readings update only while this page is present. */
 @Composable
 internal fun BatteryLiveCard(live: LiveBattery?) {
+    var expanded by remember { mutableStateOf(false) }
+    androidx.compose.material3.TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (expanded) "Hide electrical readings" else "Show electrical readings", color = Nova.Text)
+    }
+    if (!expanded) return
     SectionHeader("Live electrical readings", color = Nova.Accent)
     GlassCard {
         val n = "Not reported"

@@ -19,7 +19,7 @@ internal data class DirectoryGroup(
     val description: String?,
     val aliases: List<String> = emptyList(),
 ) {
-    fun matches(text: String): Boolean = text.trim().split(Regex("\\s+")).all { term ->
+    fun matches(text: String): Boolean = text.isBlank() || text.trim().split(Regex("\\s+")).all { term ->
         (listOfNotNull(name, codename, slug) + aliases).any { it.contains(term, ignoreCase = true) }
     }
 }

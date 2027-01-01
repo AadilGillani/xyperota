@@ -489,5 +489,36 @@
 "uw": "8 MP",
 "upgrades": 3,
 "security": 4
+},
+{
+"id": "redmi-13",
+"name": "Redmi 13",
+"brand": "Redmi",
+"code": "moon",
+"chip": "MediaTek Helio G91-Ultra",
+"size": 6.79,
+"panel": "FHD+ DotDisplay",
+"hz": 90,
+"res": "1080 × 2460",
+"battery": 5030,
+"wired": 33,
+"main": "108 MP",
+"note": "Global Redmi 13. Typical battery capacity. https://www.mi.com/global/product/redmi-13/specs/"
+},
+{
+"id": "redmi-note-13-4g",
+"name": "Redmi Note 13 4G",
+"brand": "Redmi",
+"code": "sapphire",
+"chip": "Snapdragon 685",
+"size": 6.67,
+"panel": "AMOLED",
+"hz": 120,
+"res": "1080 × 2400",
+"battery": 5000,
+"wired": 33,
+"main": "108 MP",
+"uw": "8 MP",
+"note": "Redmi Note 13 4G. Typical battery capacity. https://www.mi.com/pk/product/redmi-note-13/specs/"
 }
 ]

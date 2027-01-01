@@ -48,6 +48,7 @@ data class RomRow(val build: String, val regionText: String?, val date: String?,
     val rom: RomBuild get() = RomBuild(build.substringBefore(".PRE").substringBefore("-"))
     /** Region tab name: the page's own label, or the build's region code. */
     val region: String get() {
+        if (rom.isValid && rom.regionCode in RomBuild.REGION_NAMES) return rom.regionName
         val r = regionText?.removeSuffix(" Global")
         return if (r == null || r == "Unknown") (if (rom.isValid) rom.regionName else "Unknown") else r
     }
@@ -78,7 +79,10 @@ data class RomBuild(val raw: String) {
     /** Stable builds end with XM. Others (DC, etc.) are betas or special builds. */
     val isStable: Boolean get() = suffix.endsWith("XM")
 
-    fun isNewerThan(other: RomBuild): Boolean = compareNumbers(numbers, other.numbers) > 0
+    fun isNewerThan(other: RomBuild): Boolean =
+        isValid && other.isValid && isStable && other.isStable && deviceCode == other.deviceCode &&
+            regionCode == other.regionCode && (androidVersion ?: Int.MAX_VALUE) >= (other.androidVersion ?: 0) &&
+            FirmwareRules.order.compare(this, other) > 0
 
     companion object {
         val ROM_REGEX = Regex("""(OS|V)(\d+(?:\.\d+){2,3})\.([A-Z]{7})""")
@@ -185,25 +189,59 @@ object Parsers {
         return cut.takeIf { it.length in 3..40 && it.any { ch -> ch.isLetter() } }
     }
 
-    /**
-     * Build rows on a MobileOS Updates device page: each build links to /hyperos/<codename>/version/<build>,
-     * followed by its Android version, HyperOS version, region name and sometimes a date and "Beta".
-     */
+    // Match only the version route used by the device catalogue. Example links inside
+    // scripts, templates and comments must not supply either a build or a channel label.
+    private val inertMarkup = Regex("""(?is)<!--.*?(?:-->|\z)|<(script|style|template)\b[^>]*>.*?(?:</\1\s*>|\z)""")
+    private val anchor = Regex("""(?i)<a\s[^<>]*>""")
+    private val attribute = Regex("""([^\s"'=<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?""")
+    private val versionPath = Regex("""(?i)/hyperos/([a-z0-9_-]{1,64})/version/([a-z0-9._-]{1,100})/?""")
+    private val rowDate = Regex("""\b(20\d\d-\d\d-\d\d)\b""")
+    private val rowEnd = Regex("""(?i)</(?:tr|li)\s*>""")
+
+    private fun versionRoute(tag: String): Pair<String, String>? {
+        val href = attribute.findAll(tag).filter { it.groupValues[1].equals("href", true) }
+            .singleOrNull()?.groupValues?.drop(2)?.firstOrNull { it.isNotBlank() }?.trim() ?: return null
+        val path = href.substringBefore('#').substringBefore('?')
+        val local = if (path.startsWith(MOBILEOS_BASE + "/", true)) path.drop(MOBILEOS_BASE.length) else path
+        val match = versionPath.matchEntire(local) ?: return null
+        return match.groupValues[1].lowercase() to match.groupValues[2]
+    }
+
+    /** Extract release metadata up to the next version row, including rows for other phones. */
     fun parseRomRows(html: String, codename: String): List<RomRow> {
-        val link = Regex("""/hyperos/${Regex.escape(codename.lowercase())}/version/([A-Za-z0-9._-]+)""", RegexOption.IGNORE_CASE)
-        val matches = link.findAll(html).toList()
+        val wanted = codename.trim().lowercase()
+        if (wanted.isEmpty()) return emptyList()
+        val clean = html.replace(inertMarkup, " ")
+        val links = anchor.findAll(clean).mapNotNull { tag ->
+            versionRoute(tag.value)?.let { tag.range to it }
+        }.toList()
         val out = LinkedHashMap<String, RomRow>()
-        matches.forEachIndexed { i, m ->
-            val build = m.groupValues[1].trimEnd('/')
-            if (out.containsKey(build)) return@forEachIndexed
-            val end = if (i + 1 < matches.size) matches[i + 1].range.first else minOf(html.length, m.range.last + 2000)
-            val text = stripTags(html.substring(m.range.last + 1, end)).replace(Regex("\\s+"), " ")
+        links.forEachIndexed { index, (range, route) ->
+            val (device, build) = route
+            if (device != wanted) return@forEachIndexed
+            val start = range.last + 1
+            val end = minOf(links.getOrNull(index + 1)?.first?.first ?: clean.length, start + 2000)
+            val segment = clean.substring(start, end)
+            val text = stripTags(segment.substring(0, rowEnd.find(segment)?.range?.first ?: segment.length))
             val region = REGION_TEXTS.firstOrNull { text.contains(it, ignoreCase = true) }
-            val date = Regex("""\b(20\d\d-\d\d-\d\d)\b""").find(text)?.groupValues?.get(1)
+            val date = rowDate.find(text)?.groupValues?.get(1)
             val beta = text.contains("Beta", ignoreCase = true) || !RomBuild(build).isStable
-            out[build] = RomRow(build, region, date, beta, "$MOBILEOS_BASE/hyperos/${codename.lowercase()}/version/$build")
+            val old = out[build]
+            // Conflicting labels in duplicate rows are never evidence of a stable rollout.
+            if (old == null) {
+                out[build] = RomRow(build, region, date, beta, "$MOBILEOS_BASE/hyperos/$wanted/version/$build")
+            } else if (beta && !old.beta) {
+                out[build] = old.copy(beta = true)
+            }
         }
         return out.values.toList()
+    }
+
+    /** Unlinked text can be parsed for diagnostics only. Never take examples from markup. */
+    internal fun plainFirmware(html: String): List<RomBuild> {
+        val clean = html.replace(inertMarkup, " ")
+        if (clean.contains("/hyperos/", ignoreCase = true)) return emptyList()
+        return parseFirmware(stripTags(clean))
     }
 
     /** "EOL Status" date on a MobileOS Updates device page, like 2029-09-26. */
@@ -240,7 +278,11 @@ object Parsers {
 
     /** Every ROM build string on a MobileOS Updates device page, newest first per branch. */
     fun parseFirmware(html: String): List<RomBuild> =
-        RomBuild.ROM_REGEX.findAll(html).map { RomBuild(it.value) }
+        RomBuild.ROM_REGEX.findAll(html).filter { match ->
+            val rest = html.substring(match.range.last + 1, minOf(html.length, match.range.last + 11))
+            !rest.startsWith(".PRE", true) && !rest.startsWith("-") && !rest.startsWith("_") &&
+                rest.firstOrNull()?.isLetterOrDigit() != true
+        }.map { RomBuild(it.value) }
             .filter { it.isValid }
             .distinctBy { it.raw }
             .toList()

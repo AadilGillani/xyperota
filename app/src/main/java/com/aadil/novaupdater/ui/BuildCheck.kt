@@ -41,7 +41,7 @@ import com.aadil.novaupdater.data.MainViewModel
 @Composable
 fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     val d = vm.device
-    var codename by remember { mutableStateOf(d.codename) }
+    var codename by remember { mutableStateOf(d.firmwareCodename) }
     var version by remember { mutableStateOf(d.romBuild.numbers.joinToString(".")) }
     var android by remember { mutableStateOf((d.romBuild.androidVersion ?: d.androidRelease.substringBefore('.').toIntOrNull())?.toString() ?: "") }
     var region by remember { mutableStateOf(d.romBuild.regionCode) }

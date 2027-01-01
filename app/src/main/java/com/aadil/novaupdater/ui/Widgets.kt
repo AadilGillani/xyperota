@@ -112,7 +112,7 @@ fun FullPage(title: String, onBack: () -> Unit, actions: @Composable () -> Unit 
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = Nova.Text) }
-                Text(title, color = Nova.Text, fontSize = 20.sp, fontWeight = if (Nova.Hyper) FontWeight.SemiBold else FontWeight.Bold, maxLines = 1,
+                Text(title, color = Nova.Text, fontSize = 20.sp, fontWeight = if (Nova.Hyper) FontWeight.SemiBold else FontWeight.Bold, maxLines = if (roomyText()) 3 else 2,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 actions()
             }

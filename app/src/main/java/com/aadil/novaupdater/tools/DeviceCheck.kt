@@ -29,6 +29,14 @@ data class CheckItem(
 /** Read-only phone checks. Nothing here changes any setting. */
 object DeviceCheck {
 
+    internal fun biometricStatus(state: Int?) = when (state) {
+        android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS -> "Enrolled"
+        android.hardware.biometrics.BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "None enrolled"
+        android.hardware.biometrics.BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> "Temporarily unavailable"
+        android.hardware.biometrics.BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "No supported sensor"
+        else -> "Couldn’t verify"
+    }
+
     fun run(context: Context): List<CheckItem> {
         val out = mutableListOf<CheckItem>()
         // Each check runs on its own, so one that the phone refuses shows "Couldn't read" instead of crashing.
@@ -111,15 +119,14 @@ object DeviceCheck {
             if (secure) null else "Set a PIN, pattern or password.")
         }
         section("Fingerprint or face", "Security") {
-        if (Build.VERSION.SDK_INT >= 30) {
-            val bm = context.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
-            val bio = bm?.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            out += CheckItem("Fingerprint or face", when (bio) {
-                android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS -> "Set up"
-                android.hardware.biometrics.BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "Not set up"
-                else -> "Not available"
-            }, CheckLevel.INFO)
-        }
+            val state = if (Build.VERSION.SDK_INT >= 29) {
+                val bm = context.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
+                @Suppress("DEPRECATION")
+                if (Build.VERSION.SDK_INT >= 30)
+                    bm?.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                else bm?.canAuthenticate()
+            } else null
+            out += CheckItem("Fingerprint or face", biometricStatus(state), CheckLevel.INFO)
         }
         section("Encryption", "Security") {
         val dpm = context.getSystemService(android.app.admin.DevicePolicyManager::class.java)

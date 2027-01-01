@@ -31,7 +31,7 @@ import com.aadil.novaupdater.community.*
 @Composable
 internal fun BrowseGroups(data: Directory.Browse, cvm: CommunityViewModel, nav: CNav) {
     val loading by cvm.loading.collectAsState()
-    val status = when (data.failure) {
+    val status = if (loading) "Syncing rooms · Browse the catalog now" else when (data.failure) {
         Directory.Failure.ACCESS -> stringResource(R.string.access)
         Directory.Failure.UNAVAILABLE -> stringResource(R.string.offline)
         null -> if (data.rows.isEmpty()) stringResource(R.string.no_groups) else stringResource(R.string.directory_live)
@@ -55,13 +55,28 @@ internal fun HubDirectory(
     val profile by cvm.profile.collectAsState()
     val signedIn by cvm.signedIn.collectAsState()
     val section = HubSection.entries.firstOrNull { it.name == selected } ?: HubSection.ALL
-    val groups = remember(rows) { CommunityCatalog.merge(rows) }
-    val visible = remember(groups, section, query, saved, cvm.codename, brand) {
+    val groups by produceState(initialValue = rows, key1 = rows) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { CommunityCatalog.merge(rows) }
+    }
+    var sort by rememberSaveable { mutableStateOf("For you") }
+    var recent by remember { mutableStateOf(prefs.getString("recent", "").orEmpty().split("|").filter { it.isNotBlank() }) }
+    var liveOnly by rememberSaveable { mutableStateOf(false) }
+    val visible = remember(groups, section, query, saved, cvm.codename, brand, sort, recent, liveOnly) {
         CommunityCatalog.filter(groups, section, query, saved, cvm.codename)
             .filter { if (section in setOf(HubSection.ANDROID, HubSection.HYPEROS, HubSection.TOPICS)) true else CommunityCatalog.brandMatches(it, brand) }
+            .filter { !liveOnly || !it.id.startsWith("local/") }
+            .let { matches -> when (sort) {
+                "A–Z" -> matches.sortedBy { it.name.lowercase() }
+                "Recent" -> matches.filter { it.id in recent }.sortedBy { recent.indexOf(it.id) }
+                else -> matches
+            } }
     }
     val canSignIn = SignInOptions.google || SignInOptions.apple || SignInOptions.email || SignInOptions.phone || SignInOptions.usernameOnly
     fun open(group: DirectoryGroup, post: Boolean) {
+        if ('|' !in group.id) {
+            recent = (listOf(group.id) + recent.filterNot { it == group.id }).take(16)
+            prefs.edit().putString("recent", recent.joinToString("|")).apply()
+        }
         val numeric = if (standard) numericCommunityId(group.id) else null
         if (post) {
             if (numeric != null && profile != null) nav.open(CPage.Compose(numeric))
@@ -75,7 +90,7 @@ internal fun HubDirectory(
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Communities", color = Nova.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Communities", color = Nova.Text, fontSize = if (roomyText()) 20.sp else 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 IconButton(onClick = refresh, enabled = !loading) { Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh), tint = Nova.Accent) }
                 IconButton(onClick = {
                     if (signedIn && standard) nav.open(CPage.MyAccount)
@@ -83,39 +98,45 @@ internal fun HubDirectory(
                     else nav.open(if (canSignIn) CPage.SignIn else CPage.Rules)
                 }) { Icon(Icons.Rounded.Person, if (signedIn && !standard) stringResource(R.string.sign_out) else if (signedIn) "Account" else "Account and rules", tint = Nova.Text) }
             }
-            GlassCard(brush = Nova.heroGradient, padding = PaddingValues(18.dp)) {
-                Text("Find your people", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.explore), color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
-                Spacer(Modifier.height(10.dp))
-                Text("${rows.count { !it.id.startsWith("local/") }} server rooms · ${groups.count { it.id.startsWith("local/") }} catalog entries · ${stringResource(R.string.phones)} ${groups.count { it.phone }}",
-                    color = Color.White, fontSize = 12.sp)
-            }
+            Text(status, color = Nova.TextDim, fontSize = 13.sp)
+            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Nova.Accent)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(query, { query = it.take(100) }, placeholder = { Text(stringResource(R.string.phone_search)) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } })
             Spacer(Modifier.height(8.dp))
-            Text(status, color = if (loading) Nova.TextDim else Nova.Text, fontSize = 12.sp)
-            if (BuildConfig.DEBUG_SANDBOX) {
-                Text("Debug test build: Google/Apple sign-in is unregistered. Drafts stay on this device.",
-                    color = Nova.Amber, fontSize = 12.sp)
-            } else if (!standard) {
-                Text("Read-only server directory. Live posting requires a verified account and a supported posting contract.",
-                    color = Nova.TextDim, fontSize = 12.sp)
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { composing = !composing }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp)); Text(if (composing) "Cancel" else "New post")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!standard) Button(onClick = { nav.open(CPage.ReadFeed) }) {
+                    Icon(Icons.Rounded.Forum, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Feed")
                 }
-                OutlinedButton(onClick = { nav.open(CPage.CreateGroup(section.name)) }, modifier = Modifier.weight(1f)) {
-                    Text("Create group", maxLines = 1)
+                OutlinedButton(onClick = { composing = !composing }) {
+                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
+                    Text(if (composing) "Cancel" else if (profile == null && !signedIn) "Draft" else "New post", color = Nova.Text)
+                }
+                TextButton(onClick = { nav.open(CPage.Drafts) }) { Text("My drafts", color = Nova.Text) }
+                TextButton(onClick = { nav.open(CPage.CreateGroup(section.name)) }) { Text("Create group", color = Nova.Text) }
+            }
+            if (composing) Text("Select a room below. Publishing requires a verified account and room access.",
+                color = Nova.Text, fontSize = 13.sp)
+            if (BuildConfig.DEBUG_SANDBOX && !signedIn) Text("Guest mode · Drafts stay on this device.",
+                color = Nova.TextDim, fontSize = 12.sp)
+            val myRoom = groups.firstOrNull { it.phone && it.codename?.equals(cvm.codename, true) == true && cvm.codename.isNotBlank() }
+            if (myRoom != null && section == HubSection.ALL && query.isBlank() && !liveOnly && sort == "For you") {
+                GlassCard(modifier = Modifier.padding(vertical = 8.dp), onClick = { open(myRoom, composing) }, padding = PaddingValues(14.dp)) {
+                    Text("Your phone", color = Nova.TextDim, fontSize = 12.sp)
+                    Text(cvm.phoneName.ifBlank { myRoom.name }, color = Nova.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(if (myRoom.id.startsWith("local/")) "Device guide and drafts" else "Open discussion", color = Nova.TextDim)
                 }
             }
-            TextButton(onClick = { nav.open(CPage.Drafts) }) { Text("My private drafts") }
-            if (composing) Text("Choose a room below. Without a verified posting account, this opens a private draft rather than publishing.",
-                color = Nova.Accent, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(query, { query = it.take(100) }, label = { Text(stringResource(R.string.phone_search) + " / " + stringResource(R.string.topics)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("For you", "Recent", "A–Z").forEach { option ->
+                    FilterChip(selected = sort == option, onClick = { sort = option }, label = { Text(option) })
+                }
+                FilterChip(selected = liveOnly, onClick = { liveOnly = !liveOnly }, label = { Text("Live rooms") })
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 HubSection.entries.forEach { s ->
                     FilterChip(selected = s == section, onClick = { selected = s.name }, label = { Text(if (s == HubSection.TOPICS) stringResource(R.string.topics) else s.label) })
@@ -129,7 +150,7 @@ internal fun HubDirectory(
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("${visible.size} results", color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text("${visible.size} results · ${stringResource(R.string.phones)} ${visible.count { it.phone }}", color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { compact = !compact; prefs.edit().putBoolean("compact", compact).apply() }) {
                     Text(if (compact) "Comfortable" else "Compact")
                 }
@@ -145,8 +166,8 @@ internal fun HubDirectory(
         if (visible.isEmpty()) item {
             GlassCard {
                 Text(if (loading) "Loading communities…" else stringResource(R.string.no_matching), fontWeight = FontWeight.SemiBold, color = Nova.Text)
-                Text("Try a different name or filter. You can save a new group proposal.", color = Nova.TextDim, fontSize = 13.sp)
-                TextButton(onClick = { nav.open(CPage.CreateGroup(section.name)) }) { Text("Propose a community") }
+                Text(stringResource(R.string.explore), color = Nova.TextDim, fontSize = 13.sp)
+                TextButton(onClick = { query = ""; sort = "For you"; liveOnly = false; brand = "All"; selected = HubSection.ALL.name }) { Text("Clear filters") }
             }
         }
         items(visible, key = { it.id }) { group ->
@@ -167,7 +188,7 @@ internal fun HubDirectory(
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(group.name, color = Nova.Text, fontWeight = FontWeight.SemiBold, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                        Text(group.name, color = Nova.Text, fontWeight = FontWeight.SemiBold, maxLines = if (roomyText()) Int.MAX_VALUE else if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
                         Text(group.codename ?: group.slug, color = Nova.TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (!compact) Text(badge, color = badgeColor, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
