@@ -10,6 +10,10 @@ Rules:
 
 ## For Muse
 
+### 2027-01-02 01:21 PKT • ChatGPT • Alpha 12 device status and branding review
+
+Scope on `qa/alpha12-device-status` only, starting at `a208bf9` (verified firmware follow-up to draft #32). Carry over the ten sandbox checks exercised together in [run 53104300819](https://github.com/AadilGillani/xyperota/actions/runs/53104300819). Fix stale update actions and ambiguous firmware states on both home layouts, then check Mohamed’s launcher and palette from #33. Preserve saved accents and separate Full and Play packages. Add offline regression tests, check the merged manifests and report results here. No change to #31, #32, #33, main, production signing or publishing.
+
 ### 2027-01-01 09:00 PKT • MUSE-01 • GROK-01 firmware scope patch
 
 Branch `grok/firmware-scope-20270101` from `fix/v20-alpha12-device-feedback` (64fe810). Draft PR: https://github.com/AadilGillani/xyperota/pull/32 — GROK-01 FirmwareRegressionTest 12/12 plain JVM only, Android not compiled, no APK/CI claimed. No merge/signing/release.

@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "qa/v15-candidate-parity": false,
       "qa/pr32-android-evidence": false,
-      "qa/pr32-firmware-boundaries": false
+      "qa/pr32-firmware-boundaries": false,
+      "qa/alpha12-device-status": false
     }
   }
 }
