@@ -6,10 +6,10 @@
 
 **Check updates for any region · Update system apps in one tap · ROM downloads with changelogs · Battery & specs · Debloat · Communities**
 
-[![Version](https://img.shields.io/badge/version-0.9.2-FF6900?style=for-the-badge)](https://github.com/AadilGillani/nova-updater/releases)
-[![Platform](https://img.shields.io/badge/Android-12%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://xyperota.app)
-[![Website](https://img.shields.io/badge/xyperota.app-visit-0F2A44?style=for-the-badge)](https://xyperota.app)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.9.2-B84A00?style=for-the-badge&labelColor=0F2A44&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEuMDEsMS44OVEwLjc1LDEuNTMgMS4xOSwxLjUzTDcuMDksMS41M1E3LjUzLDEuNTMgNy44MywxLjg1TDEwLjY0LDQuOTVRMTAuOTMsNS4yOCAxMC42Niw1LjYyTDcuMjYsOS44N1E2Ljk5LDEwLjIxIDYuNzMsOS44NlpNMTguOCwxNS43OVExOS4xMSwxNS40OCAxOS4zNywxNS44NEwyMy44NywyMi4xMVEyNC4xMywyMi40NyAyMy42OSwyMi40N0wxNi4yMiwyMi40N1ExNS43OCwyMi40NyAxNS41MiwyMi4xMUwxNC40OCwyMC42NlExNC4yMiwyMC4zIDE0LjUzLDE5Ljk5WiIvPjxwYXRoIGZpbGw9IiNGRjdBMUEiIGQ9Ik0wLjI3LDIyLjQ3US0wLjE3LDIyLjQ3IDAuMSwyMi4xM0wxMy4zNyw1LjU0UTEzLjY1LDUuMTkgMTMuMzUsNC44N0wxMC42MiwxLjg1UTEwLjMzLDEuNTMgMTAuNzcsMS41M0wyMy4zNSwxLjUzUTIzLjc5LDEuNTMgMjMuNzksMS45N0wyMy43OSwxNC42M1EyMy43OSwxNS4wNyAyMy40OSwxNC43NUwyMC41NywxMS43NlEyMC4yNywxMS40NCAxOS45NSwxMS43NUw5LjM4LDIyLjE2UTkuMDYsMjIuNDcgOC42MiwyMi40N1oiLz48L3N2Zz4%3D)](https://github.com/AadilGillani/nova-updater/releases)
+[![Platform](https://img.shields.io/badge/Android-12%2B-1B4570?style=for-the-badge&labelColor=0F2A44&logo=android&logoColor=white)](https://xyperota.app)
+[![Website](https://img.shields.io/badge/xyperota.app-visit-1B4570?style=for-the-badge&labelColor=0F2A44)](https://xyperota.app)
+[![License](https://img.shields.io/badge/license-Apache--2.0-1B4570?style=for-the-badge&labelColor=0F2A44)](LICENSE)
 
 [**⬇️ Download the APK**](https://github.com/AadilGillani/nova-updater/releases) · [**🌐 Website**](https://xyperota.app) · [**💬 Communities**](https://xyperota.app/community/)
 
