@@ -18,6 +18,20 @@ def variants():
     full, play = fixture(True, False, code), fixture(False, False, code)
     yield "Full unchanged", full, True
     yield "Play unchanged", play, True
+    for template in (full, play):
+        for marker in ("requiredSplitTypes", "splitTypes", "uses-split", "splitName",
+                       "isSplitRequired", "explicit-false"):
+            root = deepcopy(template)
+            if marker == "uses-split":
+                root.insert(1, ET.Element(marker, {pair.ANDROID + "name": "extra"}))
+            elif marker == "splitName":
+                root.find("application/activity").set(pair.ANDROID + marker, "extra")
+            elif marker in ("isSplitRequired", "explicit-false"):
+                root.find("application").set(pair.ANDROID + "isSplitRequired",
+                                             "false" if marker == "explicit-false" else "true")
+            else:
+                root.set(pair.ANDROID + marker, "base__density")
+            yield "standalone " + marker + " " + root.get("package"), root, marker == "explicit-false"
     for name in sorted(pair.FULL_ONLY):
         for mutation in ("missing", "capped", "duplicate", "in-play"):
             root = deepcopy(full)
@@ -150,8 +164,8 @@ def main():
                 other = fixture(not full, False, os.environ.get("CODE", "18"))
                 left, right = (root, other) if full else (other, root)
                 pair.check_pair(left, right, False)
-            except ValueError:
-                if expected:
+            except ValueError as error:
+                if expected or (label.startswith("standalone ") and "split" not in str(error)):
                     raise
             else:
                 if not expected:
@@ -160,14 +174,16 @@ def main():
             apk = Path(work) / f"manifest-{number}.apk"
             subprocess.run([tools / "aapt2", "link", "-I", platform, "--manifest", manifest, "-o", apk], check=True)
             tree = phone.run(tools / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml")
-            phone.require_release_contract(tree)
             try:
+                phone.require_release_contract(tree)
                 phone.require_edition_permissions(tree, package)
                 phone.require_installer_receiver(tree, package)
                 phone.require_package_namespaces(tree, package)
                 phone.require_compiled_entry_points(tree, package)
             except SystemExit as error:
                 reason = "receiver" if label.startswith("receiver ") else "permission"
+                if label.startswith("standalone "):
+                    reason = "isSplitRequired" if "isSplitRequired" in label else "split"
                 if label.startswith("entry points "):
                     reason = "entry points"
                 if "-provider " in label:

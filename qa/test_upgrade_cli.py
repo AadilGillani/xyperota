@@ -118,6 +118,11 @@ def tool():
         elif args[1] == "xmltree" and args[3:] == ["AndroidManifest.xml"]:
             minimum = 34 if case == "sdk-drift" and edition == "play" and code != installed[edition] else 28
             print(f"E: manifest\n  A: android:versionCode(0x0101021b)=(type 0x10){int(code):#x}")
+            # Keep both the file and certificate digests unchanged for these manifest checks.
+            if case == "requires-" + edition and code == "18":
+                print('  A: android:requiredSplitTypes(0x0101064e)="base__density"')
+            if case == "depends-" + edition and code == "18":
+                print('  E: uses-split\n    A: android:name="extra"')
             print(f"  E: uses-sdk\n    A: android:minSdkVersion=(type 0x10){minimum:#x}")
             print("    A: android:targetSdkVersion=(type 0x10)0x23")
             if edition == "full":
@@ -237,6 +242,26 @@ class UpgradeProcess(unittest.TestCase):
                 self.assertIn(f"Only {remaining} remains", out)
                 self.assertIn("Both files verified", out)
                 self.assertNotIn("XY_", out)
+
+    def test_one_file_pair_stops_on_missing_dependencies_despite_matching_signers_and_hashes(self):
+        for case in ("requires-full", "depends-play"):
+            with self.subTest(case=case):
+                output, _ = self.pair(case, "split")
+                self.assertEqual("", output)
+
+    def test_first_and_second_edition_cannot_require_another_apk_during_staging(self):
+        for case in ("requires-full", "requires-play"):
+            with self.subTest(case=case):
+                output, _ = self.staged_pair("FULL", case, "split")
+                self.assertEqual("", output)
+
+    def test_confirmation_checks_the_installed_manifest_for_dependencies(self):
+        self.env.update(FIXTURE_PLAY="18", FIXTURE_UPDATED="PLAY")
+        cert = "ab" * 32
+        args = ["--confirm-installed", "PLAY", "--before", "17:" + cert, "17:" + cert,
+                "--expect-sha256", *(sha256(f.read_bytes()).hexdigest() for f in self.files)]
+        output, _ = self.compare("depends-play", *args, stop="split")
+        self.assertEqual("", output)
 
     def test_changed_pending_split_while_reading_downloads_stops_without_success(self):
         out, _ = self.staged_pair("FULL", "changed-split", "content changed")

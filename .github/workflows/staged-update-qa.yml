@@ -1,8 +1,8 @@
-name: Signer history and staged updates · unsigned only
+name: Standalone APK and staged update checks · unsigned only
 
 on:
   push:
-    branches: [qa/v20-signer-history]
+    branches: [qa/v20-standalone-upgrade]
 
 permissions:
   contents: read
@@ -19,27 +19,27 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Check staged update ancestry and reviewed Android inputs
+      - name: Check signer history ancestry and reviewed Android inputs
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "5742f2f2cc637f1e852aea2184a816bed1f07041"
-          test "$(git rev-parse HEAD^:app)" = "863c6c2cf425c65ea066d3c05b0bbe0fd2332e0a"
-          git diff --exit-code --quiet HEAD^ HEAD -- backend .github/workflows/v15-release-test.yml
+          test "$(git rev-parse HEAD^)" = "360d5416e8617e3cf5c4bd551f1dc82bdef0af29"
+          test "$(git rev-parse HEAD^:app)" = "2761f4e153be250f7d4f25dd3c2695377499d0b2"
+          git diff --exit-code --quiet HEAD^ HEAD -- app backend .github/workflows/v15-release-test.yml
           python3 -B -m unittest discover -s qa -p 'test_v15_inputs.py'
           python3 -B - <<'PY'
           import hashlib, os
           from qa.check_v15_inputs import read, compare
-          before = read("5742f2f2cc637f1e852aea2184a816bed1f07041")
+          before = read("360d5416e8617e3cf5c4bd551f1dc82bdef0af29")
           after = read(os.environ["GITHUB_SHA"])
           data = b"".join(mode + b" " + blob + b"\t" + path + b"\0"
                           for path, (mode, blob) in sorted(after.items()))
-          if len(after) != 239 or hashlib.sha256(data).hexdigest() != "b86d915a8457983052f39bee45c5889bf776fa857e0967b9af06159c047511e4":
+          if len(after) != 239 or hashlib.sha256(data).hexdigest() != "7afab22dbd94d0cde4ce14f8fd44334c204c1aef492857d6a1aac56ef18c4378":
               raise SystemExit("Review the new input set before running this rehearsal")
-          if compare(before, after) != {"main sources": 3, "app tests": 2}:
-              raise SystemExit("Unexpected changes relative to the staged check")
-          print("239 selected inputs matched. Three source and two test files changed. Signing workflow unchanged.")
+          if compare(before, after) != {"scripts": 4}:
+              raise SystemExit("Unexpected changes relative to the signer review")
+          print("239 selected inputs matched. Four script files changed. Android tree unchanged. Signing workflow unchanged.")
           PY
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -50,7 +50,7 @@ jobs:
           cache-read-only: true
       - name: Check helper and language resources offline
         run: python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
-      - name: Check compiled permissions, launcher and edition-specific browser callbacks
+      - name: Check single-file packages, permissions, launcher and sign-in callbacks
         run: python3 -B qa/check_compiled_permissions.py
       - name: Build unsigned Full and Play debug and release APKs and run all four unit suites
         shell: bash

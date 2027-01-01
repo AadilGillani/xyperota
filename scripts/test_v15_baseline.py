@@ -227,6 +227,33 @@ class UpgradeCheckTest(unittest.TestCase):
             with self.subTest(attr=attr), self.assertRaises(SystemExit):
                 check.manifest_version(tree, header, FULL, 16, True)
 
+    def test_single_file_check_rejects_split_dependencies_but_baseline_remains_readable(self):
+        header = f"package: name='{FULL}' versionCode='16' versionName='1.5.0-test.3'"
+        for marker in ('A: android:requiredSplitTypes(0x0101064e)="base__density"',
+                       'A: android:splitTypes(0x0101064f)="base__abi"',
+                       'A: configForSplit="extra"', 'E: uses-split (line=4)\n    A: android:name="extra"',
+                       'A: android:splitName(0x01010549)="extra"'):
+            with self.subTest(marker=marker):
+                anchor = "  E: uses-sdk"
+                if "splitName" in marker:
+                    anchor = "      A: android:exported"
+                self.assertIn(anchor, TREE)
+                indent = "      " if "splitName" in marker else "  "
+                tree = TREE.replace(anchor, indent + marker + "\n" + anchor, 1)
+                self.assertEqual(check.manifest_version(tree, header, FULL, 16, False), 16)
+                with self.assertRaisesRegex(SystemExit, "split"):
+                    check.manifest_version(tree, header, FULL, 16, True)
+
+    def test_feature_flag_rejects_true_and_unreadable_but_allows_explicit_false(self):
+        for value in ("(type 0x12)0xffffffff", "@0x7f010000", "(type 0x12)0x0"):
+            flag = "  A: android:isFeatureSplit(0x0101055b)=" + value + "\n"
+            tree = TREE.replace("  E: uses-sdk", flag + "  E: uses-sdk")
+            if value.endswith("0x0"):
+                check.require_release_contract(tree)
+            else:
+                with self.assertRaisesRegex(SystemExit, "isFeatureSplit"):
+                    check.require_release_contract(tree)
+
     def test_partial_extra_or_misnumbered_signer_evidence_stops(self):
         valid = "Signer #1 certificate SHA-256 digest: " + SIGNER
         for report in (valid.replace("#1", "#2"), valid + "\nSigner #2 certificate DN: incomplete",

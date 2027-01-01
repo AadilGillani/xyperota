@@ -5,9 +5,11 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 if __package__:
-    from .v15_baseline import FULL_ONLY, PERMISSION_TAGS, check_permissions, require_entry_points
+    from .v15_baseline import (FULL_ONLY, PERMISSION_TAGS, SPLIT_FLAGS, check_permissions,
+                               require_entry_points, check_single_apk)
 else:
-    from v15_baseline import FULL_ONLY, PERMISSION_TAGS, check_permissions, require_entry_points
+    from v15_baseline import (FULL_ONLY, PERMISSION_TAGS, SPLIT_FLAGS, check_permissions,
+                              require_entry_points, check_single_apk)
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 BASE = "com.aadil.turboenhancer"
@@ -33,8 +35,11 @@ def check_edition(root, full, debug):
     # Use the code chosen by the phone-aware plan.
     require(root.get(ANDROID + "versionCode") == environ.get("CODE", "18") and
             root.get(ANDROID + "versionCodeMajor", "0") == "0", f"{pkg} version code")
-    require("split" not in root.attrib and ANDROID + "sharedUserId" not in root.attrib,
-            f"{pkg} unexpected split or shared UID")
+    attrs = (key.replace(ANDROID, "android:", 1) for node in root.iter() for key in node.attrib)
+    check_single_apk((node.tag for node in root.iter()), attrs)
+    for flag in SPLIT_FLAGS:
+        values = [node.get(ANDROID + flag) for node in root.iter() if ANDROID + flag in node.attrib]
+        require(values in ([], ["false"]), f"{pkg} split flag {flag}")
     # Match v15_baseline.require_release_contract without rejecting limits on permissions.
     sdk_nodes = root.findall("uses-sdk")
     require(len(sdk_nodes) == 1, f"{pkg} expected one SDK declaration")
@@ -45,8 +50,7 @@ def check_edition(root, full, debug):
     require(len(root.findall("application")) == 1, f"{pkg} application element")
     app = root.find("application")
     require(app.get(ANDROID + "debuggable", "false") == str(debug).lower(), f"{pkg} debug flag")
-    for flag in ("isSplitRequired", "testOnly"):
-        require(app.get(ANDROID + flag, "false") == "false", f"{pkg} {flag}")
+    require(app.get(ANDROID + "testOnly", "false") == "false", f"{pkg} testOnly")
     for flag in ("enabled", "hasCode"):
         require(app.get(ANDROID + flag, "true") == "true", f"{pkg} application needs {flag}")
     rows = []

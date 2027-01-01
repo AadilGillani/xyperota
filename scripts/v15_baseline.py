@@ -124,10 +124,28 @@ def manifest_number(tree, field, types, default=None):
     raise SystemExit(f"STOP. Cannot verify manifest attribute {field}.")
 
 
+SPLIT_FLAGS = ("isSplitRequired", "isFeatureSplit")
+
+
+def check_single_apk(tags, attributes):
+    """Both reviewed editions ship one complete file. Reject changes to that layout."""
+    markers = {"split", "configForSplit", "android:configForSplit", "android:requiredSplitTypes",
+               "android:splitTypes", "android:splitName", "android:sharedUserId"}
+    if "uses-split" in tags or not markers.isdisjoint(attributes):
+        raise ValueError("Unexpected split declaration or shared user ID in the standalone APK")
+
+
 def require_release_contract(tree):
     """Match check_v15_packages.py for the release-test SDK and package layout."""
-    if re.search(r"^[ \t]*A: (?:android:sharedUserId|split)\b", tree, re.M):
-        raise SystemExit("STOP. Unexpected shared user ID or split in the release test APK.")
+    tags = (tag for _, tag, _ in manifest_elements(tree))
+    attrs = re.findall(r"(?m)^[ \t]*A: ([\w:.-]+)", tree)
+    try:
+        check_single_apk(tags, attrs)
+    except ValueError as error:
+        raise SystemExit(f"STOP. {error}.") from None
+    for field in SPLIT_FLAGS:
+        if manifest_number(tree, field, (0x12,), default=0):
+            raise SystemExit(f"STOP. Release test APK has {field} enabled.")
     # Scope maxSdkVersion to uses-sdk. Permissions may have their own SDK limits.
     elements = re.split(r"(?m)^[ \t]*E: ", tree)[1:]
     sdks = [block for block in elements if re.match(r"uses-sdk(?:\s|$)", block)]
@@ -332,7 +350,7 @@ def manifest_version(tree, header, package, code, release):
         expected = RELEASE_VERSIONS[package]
         if not header.startswith(f"package: name='{package}' versionCode='{code}' versionName='{expected}'"):
             raise SystemExit(f"STOP. Expected release test version {expected}.")
-        for field in ("debuggable", "testOnly", "isSplitRequired"):
+        for field in ("debuggable", "testOnly"):
             if manifest_number(tree, field, (0x12,), default=0):
                 raise SystemExit(f"STOP. Release test APK has {field} enabled.")
     return (high << 32) | low

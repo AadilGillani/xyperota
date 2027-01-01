@@ -252,6 +252,22 @@ class ManifestPair(unittest.TestCase):
         for name in ("split", A + "sharedUserId"):
             self.both(lambda r: r.set(name, "example"))
 
+    def test_one_file_contract_rejects_split_declarations_in_either_edition(self):
+        for key in ("configForSplit", A + "requiredSplitTypes", A + "splitTypes"):
+            self.both(lambda r: r.set(key, "base__density"))
+        self.both(lambda r: ET.SubElement(r, "uses-split", {A + "name": "extra"}))
+        for node in ("activity", "provider"):
+            self.both(lambda r: r.find("application/" + node).set(A + "splitName", "extra"))
+
+    def test_flags_must_be_literal_false_if_declared(self):
+        for path, flag in ((".", "isFeatureSplit"), ("application", "isSplitRequired")):
+            for value in ("true", "@bool/feature", "false"):
+                self.both(lambda r: r.find(path).set(A + flag, value), permitted=value == "false")
+
+    def test_split_words_in_unrelated_metadata_are_harmless(self):
+        self.both(lambda r: ET.SubElement(r.find("application"), "meta-data",
+                  {A + "name": "requiredSplitTypes", A + "value": "uses-split"}), permitted=True)
+
     def test_application_id_may_not_change(self):
         self.both(lambda r: r.set("package", "example.other"))
 
