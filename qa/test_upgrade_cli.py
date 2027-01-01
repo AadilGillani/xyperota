@@ -441,6 +441,46 @@ class UpgradeProcess(unittest.TestCase):
                     with self.subTest(api=api, full=full, play=play, candidate=edition):
                         self.pair(f"rotate-candidate-{edition}", stop="key rotation")
 
+    def local_pair(self, edition):
+        reference = self.root / "older copy.apk"
+        reference.write_text(edition + " 17")
+        return ("--diagnose", self.files[0 if edition == "full" else 1], "--against", reference)
+
+    def test_local_api_reads_both_files_without_a_device(self):
+        for edition in ("full", "play"):
+            for api in ("28", "32", "33", "35"):
+                self.env["FIXTURE_API"] = api
+                with self.subTest(edition=edition, api=api):
+                    (self.root / "calls").unlink(missing_ok=True)
+                    output, calls = self.compare("two", *self.local_pair(edition), "--android-api", api)
+                    self.assertIn(f"requested Android API {api}", output)
+                    self.assertIn("Phone state unknown", output)
+                    self.assertIn("fingerprints match", output)
+                    self.assertNotIn("XY_", output)
+                    self.assertFalse(any(line.startswith("adb ") for line in calls))
+                    reports = [line for line in calls if line.startswith("java ")]
+                    self.assertEqual(4, len(reports))
+                    self.assertEqual(2, sum(f"--min-sdk-version {api} --max-sdk-version {api} " in line
+                                            for line in reports))
+
+    def test_local_api_detects_rotation_in_either_copy_of_each_edition(self):
+        for edition in ("full", "play"):
+            for role in ("installed", "candidate"):
+                with self.subTest(edition=edition, role=role):
+                    args = self.local_pair(edition)
+                    case = f"rotate-{role}-{edition}"
+                    default, _ = self.compare(case, *args)
+                    self.assertIn("No specific Android API checked", default)
+                    self.assertIn("fingerprints match", default)
+                    output, calls = self.compare(case, *args, "--android-api", "32", stop="key rotation")
+                    self.assertIn("Phone state unknown", output)
+                    self.assertFalse(any(line.startswith("adb ") for line in calls))
+
+    def test_local_api_rejects_ambiguous_signer_on_reference(self):
+        _, calls = self.compare("partial-report", *self.local_pair("full"), "--android-api", "32",
+                                stop="one signer")
+        self.assertFalse(any(line.startswith("adb ") for line in calls))
+
     def test_file_only_has_no_adb_calls(self):
         old = self.root / "reference (1).apk"
         old.write_text("full 17")

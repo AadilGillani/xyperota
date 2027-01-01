@@ -561,6 +561,12 @@ def recheck_downloads(files, *, inventory=None, sdk=None):
 
 def diagnose(candidate, reference, sdk):
     """Explain a single download without authorizing an install or entering the signing flow."""
+    if reference is not None:
+        print("Comparing local files only. Phone state unknown.")
+        if sdk.phone_api is None:
+            print("Default signer report only. No specific Android API checked.")
+        else:
+            print(f"Checking default signer reports and requested Android API {sdk.phone_api} for both files.")
     with download_snapshot(candidate) as (copy, digest):
         package, code, signer = identity(copy, sdk)
     edition = next(key for key, name in PACKAGES.items() if package == name)
@@ -570,7 +576,6 @@ def diagnose(candidate, reference, sdk):
     files = [(candidate, digest)]
     inventory = None
     if reference is not None:
-        print("Comparing local files only. Phone state unknown.")
         with download_snapshot(reference) as (copy, old_digest):
             old_package, old_code, old_signer = identity(copy, sdk)
         files.append((reference, old_digest))
@@ -689,17 +694,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", type=Path, action="append", help="Folder containing both signed test APKs")
-    mode.add_argument("--diagnose", type=Path, metavar="APK", help="Compare one download with the installed edition")
+    mode.add_argument("--diagnose", action="append", type=Path, metavar="APK", help="Compare one download with the installed edition")
     mode.add_argument("--confirm-installed", choices=("FULL", "PLAY", "BOTH"), action="append",
                       help="Check exactly which editions were updated after an approved manual test")
     parser.add_argument("--before", nargs=2, action="append", metavar=("FULL", "PLAY"),
                         help="Original baseline values for --check or --confirm-installed, Full then Play")
     parser.add_argument("--already-updated", choices=("FULL", "PLAY"), action="append",
                         help="Recheck both files between updates. Name the one already updated using this pair.")
-    parser.add_argument("--against", type=Path, metavar="REFERENCE_APK", help="Use a local reference instead of a phone with --diagnose")
+    parser.add_argument("--against", action="append", type=Path, metavar="REFERENCE_APK", help="Use a local reference instead of a phone with --diagnose")
+    parser.add_argument("--android-api", action="append", metavar="LEVEL",
+                        help="Also verify both local files at one Android API level (only with --diagnose and --against)")
     parser.add_argument("--expect-sha256", nargs=2, action="append", metavar=("FULL", "PLAY"),
                         help="Compare both APK file hashes from the same approved run for --check or --confirm-installed")
     args = parser.parse_args()
+    # Never let argparse silently replace the selected candidate or reference.
+    for name in ("diagnose", "against"):
+        paths = getattr(args, name)
+        if paths is not None:
+            if len(paths) != 1:
+                parser.error(f"Use --{name} once with one APK.")
+            setattr(args, name, paths[0])
+    target_api = None
+    if args.android_api is not None:
+        if args.diagnose is None or args.against is None:
+            parser.error("--android-api requires both --diagnose and --against. Phone checks read the API directly.")
+        if (len(args.android_api) != 1 or not re.fullmatch(r"[1-9][0-9]{1,2}", args.android_api[0])
+                or int(args.android_api[0]) < 28):
+            parser.error("Use --android-api once with a decimal Android API level of 28 or newer.")
+        target_api = int(args.android_api[0])
     if args.check is not None:
         if len(args.check) != 1:
             parser.error("Use --check once with one folder.")
@@ -738,7 +760,14 @@ def main():
         inventory = checked_progress(sdk, before, updated, hashes)
         return check_pair(sdk, args.check, hashes, inventory, before, updated)
     if args.diagnose is not None:
-        return diagnose(args.diagnose, args.against, tools(require_adb=args.against is None))
+        sdk = tools(require_adb=args.against is None)
+        if target_api is not None:
+            # Scope the additional apksigner verification to these two file snapshots.
+            # Never change a phone-derived level or allow this value in an upgrade plan.
+            if sdk.adb is not None or sdk.phone_api is not None:
+                raise SystemExit("STOP. Expected file-only verification without a device.")
+            sdk = sdk._replace(phone_api=target_api)
+        return diagnose(args.diagnose, args.against, sdk)
     sdk = tools()
     inventory = phone_inventory(sdk) if args.check is not None else None
     installed = baseline(sdk, inventory=inventory)

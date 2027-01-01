@@ -1,0 +1,163 @@
+name: File-only signer checks and temporary Full and Play compatibility tests
+
+on:
+  push:
+    branches: [qa/upgrade-file-api-checks]
+
+permissions:
+  contents: read
+
+jobs:
+  simulated-phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /qa/test_upgrade_cli.py
+            /scripts/v15_baseline.py
+      - name: Exercise the read-only command with mock ADB, SDK and certificate reports
+        run: python3 -B qa/test_upgrade_cli.py -v
+
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [regular, sandbox]
+    env:
+      LIVE: '0'
+      PROFILE: ${{ matrix.profile }}
+      CODE: '19'  # Temporary manifest rehearsal only
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.keystore
+            !*.jks
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: a208bf9307f7953ab67dc7e1436612a6c3ebb61e
+          path: qa/firmware
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/
+            /qa/verify_pr32.py
+            !*.keystore
+            !*.jks
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 8bab743cdc1357517af1ae40413bc0f1e3613310
+          path: qa/signer
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/src/main/java/com/aadil/novaupdater/core/ApkInspector.kt
+            /app/src/main/java/com/aadil/novaupdater/core/ApkInstaller.kt
+            /app/src/main/java/com/aadil/novaupdater/core/ManagedBackupVerification.kt
+            /app/src/main/java/com/aadil/novaupdater/core/PublicCertificates.kt
+            /app/src/main/java/com/aadil/novaupdater/core/UpdateReview.kt
+            /app/src/main/java/com/aadil/novaupdater/core/XyperUpgrade.kt
+            /app/src/test/java/com/aadil/novaupdater/InspectorPhase2Test.kt
+            /app/src/test/java/com/aadil/novaupdater/InstalledApksTest.kt
+            /app/src/test/java/com/aadil/novaupdater/XyperUpgradeTest.kt
+            /app/src/test/java/com/aadil/novaupdater/core/ManagedEvidenceTest.kt
+      - name: Stage only the reviewed files outside all three checkouts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet HEAD^ HEAD -- app backend .github/workflows/v15-release-test.yml
+          work="$RUNNER_TEMP/unsigned-review"
+          python3 -B qa/upgrade_preview.py stage "$work" "$PROFILE"
+          mkdir "$work/qa"
+          cp qa/firmware/qa/verify_pr32.py "$work/qa/"
+          test -z "$(find "$work" \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
+          echo "WORK=$work" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Forbid signing tasks and disable all signing configurations
+        run: |
+          cat > "$RUNNER_TEMP/unsigned.gradle" <<'END'
+          beforeProject { p ->
+              p.pluginManager.withPlugin("com.android.application") {
+                  p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
+                      dsl.buildTypes.each { it.signingConfig = null }
+                  }
+              }
+          }
+          gradle.taskGraph.whenReady { graph ->
+              if (graph.allTasks.any { it.name.startsWith("validateSigning") || it.name.startsWith("sign") }) {
+                  throw new GradleException("This check must not run signing tasks")
+              }
+          }
+          END
+      - name: Exercise version, language and compiled permission checks
+        if: matrix.profile == 'regular'
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s "$WORK/scripts" -p 'test_v15_*.py'
+          python3 -B -m unittest discover -s qa -p 'test_v15_inputs.py'
+          python3 -B qa/check_compiled_permissions.py
+      - name: Replay room identity on both unchanged alpha catalog implementations
+        if: matrix.profile == 'sandbox'
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          if bash gradlew --no-daemon --continue --init-script "$RUNNER_TEMP/unsigned.gradle" \
+              -PxyReleaseSigning=false -PxyVersionCode=31 -PxyAlphaPreview=true -PxyDebugSandbox=true \
+              :app:testFullDebugUnitTest --tests '*.CommunityCatalogTest' \
+              :app:testPlayDebugUnitTest --tests '*.CommunityCatalogTest' > "$RUNNER_TEMP/probe.log" 2>&1; then
+            echo "No room issue reproduced on the original catalog. Review required."
+            exit 1
+          fi
+          python3 -B "$GITHUB_WORKSPACE/qa/upgrade_preview.py" probe "$WORK" "$PROFILE"
+      - name: Assemble and test unsigned Full and Play
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          args=(:app:assembleFullDebug :app:assemblePlayDebug :app:testFullDebugUnitTest :app:testPlayDebugUnitTest)
+          if [[ "$PROFILE" == sandbox ]]; then
+            args+=(-PxyVersionCode=31 -PxyAlphaPreview=true -PxyDebugSandbox=true)
+          else
+            args+=(-PxyVersionCode="$CODE" :app:assembleFullRelease :app:assemblePlayRelease :app:testFullReleaseUnitTest :app:testPlayReleaseUnitTest)
+          fi
+          bash gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" -PxyReleaseSigning=false "${args[@]}"
+      - name: Verify packaged declarations, alignment and executed tests
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          modes=(debug)
+          if [[ "$PROFILE" == regular ]]; then modes+=(release); fi
+          for mode in "${modes[@]}"; do
+            for edition in full play; do
+              apk="app/build/outputs/apk/$edition/$mode/app-$edition-$mode-unsigned.apk"
+              test -s "$apk"
+              "$tools/zipalign" -c -P 16 4 "$apk"
+              "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/$edition.xml"
+            done
+            python3 -B "$GITHUB_WORKSPACE/qa/check_managed_usage_permissions.py" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+            if [[ "$PROFILE" == regular ]]; then
+              python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+            fi
+          done
+          if [[ "$PROFILE" == regular ]]; then
+            python3 -B "$GITHUB_WORKSPACE/qa/rehearse_v15_manifests.py" "$tools/aapt" app/build/outputs/apk "$CODE"
+          fi
+          python3 -B qa/verify_pr32.py "$PROFILE" "$RUNNER_TEMP"
+          python3 -B "$GITHUB_WORKSPACE/qa/upgrade_preview.py" coverage "$WORK" "$PROFILE"

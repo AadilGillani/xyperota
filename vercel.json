@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "qa/v20-staged-updates": false,
       "qa/v20-signer-history": false,
-      "qa/v20-standalone-upgrade": false
+      "qa/v20-standalone-upgrade": false,
+      "qa/upgrade-file-api-checks": false
     }
   }
 }

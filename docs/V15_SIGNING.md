@@ -86,7 +86,15 @@ python scripts/v15_baseline.py --diagnose "downloaded.apk"
 
 Compare the **APK SHA-256** to the trusted build record for that exact file. The **certificate SHA-256** identifies a signer. Two different APKs can share a certificate. The Android version code determines the order of updates. The Full and Play APKs from test-60 are both code 15, below the 0.9.2 candidate at code 16.
 
-In phone mode the helper also reads the Android API level. It runs [apksigner verification](https://developer.android.com/tools/apksigner) with the default range and again for that API level. Different certificate results stop the check for manual review. File-only mode uses the default range and cannot confirm the device-specific signer.
+Phone mode reads the Android API level directly. The helper runs [apksigner verification](https://developer.android.com/tools/apksigner) with the default range and then that API level. A difference stops the comparison for manual review.
+
+For a file-only check, the default report alone can miss a difference at a particular API level. If you know the API level, add it once to check **both files** again with the same minimum and maximum API. This example checks API 32. Use an Android API level supported by your local Build Tools, not a HyperOS version.
+
+```sh
+python scripts/v15_baseline.py --diagnose "downloaded.apk" --against "previous.apk" --android-api 32
+```
+
+This option only works with two files. It cannot override a connected phone or supply a signing baseline. Repeating either file selector or the API option stops the command before SDK access. A match covers only the reports checked. It cannot identify the installed copy, rule out rotation at other levels, or prove that an upgrade will keep data. Keep the current app installed.
 
 A stop result keeps the existing installation in place. A higher code and matching certificate alone cannot establish origin, device compatibility or update eligibility. A changed fingerprint needs separate review of any signing history. A public test key never authorizes use of a private release key. This mode produces no CI settings or installation approval.
 
