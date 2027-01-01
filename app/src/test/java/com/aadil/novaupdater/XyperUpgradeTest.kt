@@ -11,7 +11,9 @@ class XyperUpgradeTest {
     @get:Rule val temp = TemporaryFolder()
     private val play = "com.aadil.turboenhancer"
     private val full = "$play.full"
-    private val editions = listOf(full, play)
+    private val production = listOf(full, play)
+    private val sandboxes = production.map { "$it.debug" }
+    private val editions = production + sandboxes
     private val a = "11".repeat(32)
     private val b = "22".repeat(32)
     private val c = "33".repeat(32)
@@ -104,7 +106,8 @@ class XyperUpgradeTest {
     }
 
     @Test fun unknownInstalledVersionDoesNotBecomeAnUpgrade() {
-        for (pkg in editions) for (code in listOf(null, 0L, -1L)) {
+        for (pkg in production) blocked(local(pkg).copy(installedVersionCode = null), XyperUpgrade.NO_BASELINE)
+        for (pkg in editions) for (code in listOf(0L, -1L)) {
             blocked(local(pkg).copy(installedVersionCode = code), XyperUpgrade.NO_BASELINE)
         }
     }
@@ -134,7 +137,7 @@ class XyperUpgradeTest {
     }
 
     @Test fun noChangesToOtherPackagesOrExistingProblems() {
-        for (pkg in listOf("example.app", "$full.beta", "$play.other")) {
+        for (pkg in listOf("example.app", "$full.beta", "$play.other", "$play.debug.extra", "$full.DEBUG", "$play.debug.full")) {
             val other = local(pkg, single(a))
             assertNull(other.xyperUpgrade)
             assertTrue(other.canInstall)
@@ -150,9 +153,43 @@ class XyperUpgradeTest {
             val info = report(pkg, candidate, rotated)
             assertEquals(local(pkg, candidate).xyperUpgrade, info.xyperUpgrade)
             assertNull(info.copy(picked = null).xyperUpgrade)
-            assertEquals(XyperUpgrade.NO_BASELINE, info.copy(picked = info.picked!!.copy(installed = null)).xyperUpgrade)
+            val expected = if (pkg in production) XyperUpgrade.NO_BASELINE else null
+            assertEquals(expected, info.copy(picked = info.picked!!.copy(installed = null)).xyperUpgrade)
         }
         assertNull(report("example.app", single(a), rotated).xyperUpgrade)
+    }
+
+    @Test fun sandboxRotationCannotReachConfirmationOrRetry() {
+        for (pkg in sandboxes) {
+            val former = local(pkg, single(a))
+            assertFalse(former.canInstall)
+            blocked(former, XyperUpgrade.CHANGED_SIGNER)
+            blocked(local(pkg, single(a, b, c)), XyperUpgrade.CHANGED_SIGNER)
+            blocked(local(pkg, single(a, c)), XyperUpgrade.CHANGED_SIGNER)
+        }
+    }
+
+    @Test fun sandboxSameCodeIsBlockedEvenWithPublicTestKey() {
+        val key = single(SignerReference.TEST_CERT)
+        for (pkg in sandboxes) {
+            val same = local(pkg, key, key).copy(newVersionCode = 18L)
+            assertFalse(same.canInstall)
+            blocked(same, XyperUpgrade.NOT_NEWER)
+            val newer = same.copy(newVersionCode = 19L)
+            assertEquals(ApkCheck.Prompt.CHECK_SIGNERS, newer.prompt)
+            assertEquals(XyperUpgrade.MATCH, newer.xyperUpgrade)
+            assertFalse(XyperUpgrade.isEdition(pkg))
+        }
+    }
+
+    @Test fun firstSandboxInstallIsSeparateFromAnUpgrade() {
+        for (pkg in sandboxes) {
+            val value = local(pkg).copy(installedVersionCode = null, installedVersionName = null,
+                signerRelation = SignerRelation.UNKNOWN, review = null)
+            assertNull(value.xyperUpgrade)
+            assertEquals(ApkCheck.Prompt.CHECK_SIGNERS, value.prompt)
+            assertThrows(IllegalStateException::class.java) { value.requireReview() }
+        }
     }
 
     private fun printed(value: String) = value.uppercase().chunked(2).joinToString(":")
