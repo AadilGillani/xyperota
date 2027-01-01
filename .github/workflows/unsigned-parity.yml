@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git diff --quiet HEAD^ HEAD -- app backend .github/workflows/v15-release-test.yml
+          git diff --quiet HEAD~2 HEAD -- app backend .github/workflows/v15-release-test.yml
           test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
           python3 -B qa/diagnostic_review.py inputs
           python3 -B -m unittest discover -s qa -p 'test_unsigned_snapshot.py'

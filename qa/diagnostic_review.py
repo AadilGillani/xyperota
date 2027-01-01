@@ -10,19 +10,19 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import v15_baseline as phone
 
 BASE = "8acf6a881d3b5b9f3b1b235e921a946c714cfbdf"
-REVIEWED = "2579e9e780988cb6e2071f5da5096eba116c1dfc41bf07626346f167ced7a63c"
+REVIEWED = "ddc0cc94d097db1600a32ca29d974930f579be79beff26b0c07449122c4840e3"
 
 
 def inputs():
-    require(git(ROOT, "rev-parse", "HEAD^").decode().strip() == BASE, "Unexpected diagnostic parent")
+    require(git(ROOT, "rev-parse", "HEAD~2").decode().strip() == BASE, "Unexpected diagnostic base")
     previous = read(BASE)
     check_metadata(read(PARENT), previous)
     current = read(git(ROOT, "rev-parse", "HEAD").decode().strip())
     changed = {p for p in previous.keys() | current.keys() if previous.get(p) != current.get(p)}
-    require(changed == {b"scripts/v15_baseline.py", b"scripts/test_v15_baseline.py"}
-            and compare(previous, current) == {"scripts": 2} and digest(current) == REVIEWED,
+    require(changed == {b"scripts/v15_baseline.py", b"scripts/test_v15_baseline.py", b"scripts/test_v15_phone.py"}
+            and compare(previous, current) == {"scripts": 3} and digest(current) == REVIEWED,
             "Review changed build inputs")
-    print("Verified", len(current), "input records with two script changes and",
+    print("Verified", len(current), "input records with one helper and two test changes and",
           check_files(ROOT, current), "files checked. Key excluded.")
 
 

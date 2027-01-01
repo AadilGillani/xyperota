@@ -136,7 +136,9 @@ class PhoneSignerTest(unittest.TestCase):
             name = f"app-{edition}-release-test.apk"
             original = self.files[name]
             self.files[name] = (package + ".debug", *original[1:])
-            self.cli("--check", self.folder, stop="Expected a Full or Play XyperOTA APK")
+            output = self.cli("--check", self.folder, stop="separate XyperOTA debug sandbox.*cannot update the original app")
+            self.assertNotIn("Baseline match", output)
+            self.assertNotIn("Both files verified", output)
             self.files[name] = original
 
     def test_both_installed_and_both_candidates_use_device_and_default_signers(self):
