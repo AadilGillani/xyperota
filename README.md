@@ -62,7 +62,7 @@ Every device gets its own community inside the app — 13+ phone communities plu
 
 [**xyperota.app**](https://xyperota.app) mirrors the app on the web: ~97 pages of device codenames, ROM builds, flashing guides, EOL dates, secret codes and update news. The website shows normal ads to fund development.
 
-## 🤝 Contributors Welcome — Contributors Required!
+## 🤝 Looking for Contributors
 
 > **A message from Aadil:** Assalam-o-Alaikum and welcome! 👋 XyperOTA is built by one student developer in Lahore, and it has grown bigger than one person. **This project needs contributors — and that could be you.** You do not need to be an expert. A small pull request is a real contribution: a translation, a codename added to the database, a device test report, a documentation fix, or a bug report all help thousands of Xiaomi, Redmi & POCO users. Every contributor's name goes in our contributors list below with thanks. ❤️
 
@@ -101,7 +101,7 @@ XyperOTA never flashes anything automatically. ROM flashing guides are manual an
 **Which phones are supported?**
 Xiaomi, Redmi and POCO phones running MIUI/HyperOS.
 
-**Where do update data come from?**
+**Where does update data come from?**
 Public firmware/app sources, cross-checked against the built-in codename database.
 
 ## 🛠️ Build from source

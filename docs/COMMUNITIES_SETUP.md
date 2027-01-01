@@ -1,9 +1,6 @@
 # Communities: setup steps for the owner
 
-The app code and database are ready. These steps make the accounts and keys, so they are done by
-you, in your own name. Nobody else needs your passwords. Two values from step 3 and one from step 4
-are public (they are meant to sit inside the app); everything marked **secret** stays only in the
-Supabase or Google dashboard.
+The app code and database are ready. The following steps explain how to create the required accounts and keys. Nobody else needs your passwords. The public values in steps 3 and 4 are intended to remain inside the app; every value marked secret must stay only in the Supabase or Google dashboard.
 
 Time: about 30 minutes. Cost: free (Supabase free plan, Google Cloud free).
 

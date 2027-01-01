@@ -43,12 +43,10 @@ A Reddit-style community for every phone, inside XyperOTA.
 - Profiles with display name, bio, phone and karma; follow people; saved posts.
 - Inbox for replies, follows, new posts and moderator actions, with phone notifications checked
   every 30 minutes.
-- Sign-in with Google. Email code, username only, phone number and Apple are built and can be
-  switched on (see COMMUNITIES_SETUP.md for what each needs).
+- Available sign-in options: Google, email code, username-only, phone number, and Apple. See COMMUNITIES_SETUP.md for setup details.
 - Safety (Google Play's rules for user content): rules accepted before the first post; report
   posts, comments and accounts with a reason; block people; posts hidden after 3 reports until a
-  moderator checks; posting limits per hour; moderator tools (remove, restore, lock, pin, ban for
-  1, 7, 30 days or for good, edit community rules, report queue, moderator log); admin tools (make
+  moderator checks; posting limits per hour; moderator tools (remove, restore, lock, pin, temporary bans of 1, 7, or 30 days, or permanent bans, edit community rules, report queue, moderator log); admin tools (make
   moderators, new topic communities, ban everywhere); delete account in the app and a web page for it.
 - Website: read-only pages for every community and post, plus the rules and deletion pages.
 
