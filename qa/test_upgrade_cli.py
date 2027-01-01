@@ -113,12 +113,16 @@ def tool():
     if name == "aapt" and args[0] == "dump":
         edition, code = Path(args[2]).read_text().split()
         package, suffix = (FULL, "") if edition == "full" else (PLAY, "-play")
+        if case == "sandbox-" + edition + "-" + code:
+            package += ".debug"
         if args[1] == "badging":
             print(f"package: name='{package}' versionCode='{code}' versionName='1.5.0-test.3{suffix}'")
         elif args[1] == "xmltree" and args[3:] == ["AndroidManifest.xml"]:
             minimum = 34 if case == "sdk-drift" and edition == "play" and code != installed[edition] else 28
             print(f"E: manifest\n  A: android:versionCode(0x0101021b)=(type 0x10){int(code):#x}")
             # Keep both the file and certificate digests unchanged for these manifest checks.
+            if case == "old-base" and code == "17":
+                print('  A: android:requiredSplitTypes(0x0101064e)="base__density"')
             if case == "requires-" + edition and code == "18":
                 print('  A: android:requiredSplitTypes(0x0101064e)="base__density"')
             if case == "depends-" + edition and code == "18":
@@ -141,6 +145,8 @@ def tool():
             owner = FULL if updating and case == "shared-permission" else package
             print(f'  E: permission\n    A: android:name="{owner}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"')
             print("  E: application")
+            if case == "test-only" and code == "18":
+                print("    A: android:testOnly=(type 0x12)0xffffffff")
             if code != installed[edition] and case == "disabled-" + edition:
                 print("    A: android:enabled(0x0101000e)=(type 0x12)0x0")
             if code != installed[edition] and case == "no-code-" + edition:
@@ -445,6 +451,47 @@ class UpgradeProcess(unittest.TestCase):
         reference = self.root / "older copy.apk"
         reference.write_text(edition + " 17")
         return ("--diagnose", self.files[0 if edition == "full" else 1], "--against", reference)
+
+    def test_incomplete_candidate_stops_even_with_matching_signers_and_newer_code(self):
+        for edition in ("full", "play"):
+            for case, reason in (("requires-" + edition, "split"), ("depends-" + edition, "split"),
+                                 ("no-code-" + edition, "hasCode"), ("disabled-" + edition, "enabled"),
+                                 ("test-only", "testOnly"), ("public", "Public test certificate")):
+                with self.subTest(edition=edition, case=case):
+                    output, calls = self.compare(case, *self.local_pair(edition), "--android-api", "32", stop=reason)
+                    self.assertNotIn("higher version code", output)
+                    self.assertFalse(any(c.startswith("adb ") for c in calls))
+
+    def test_old_installed_base_can_still_be_used_as_a_reference(self):
+        for edition in ("full", "play"):
+            with self.subTest(edition=edition):
+                output, calls = self.compare("old-base", *self.local_pair(edition))
+                self.assertIn("fingerprints match", output)
+                self.assertNotIn("XY_", output)
+                self.assertFalse(any(c.startswith("adb ") for c in calls))
+
+    def test_exact_sandbox_names_stop_in_either_file_position(self):
+        for edition in ("full", "play"):
+            for code in ("17", "18"):
+                with self.subTest(edition=edition, code=code):
+                    args = self.local_pair(edition)
+                    _, calls = self.compare(f"sandbox-{edition}-{code}", *args, stop="separate XyperOTA debug sandbox")
+                    self.assertFalse(any(c.startswith("adb ") for c in calls))
+
+    def test_too_new_for_requested_api_or_phone(self):
+        args = self.local_pair("play")
+        _, calls = self.compare("sdk-drift", *args, "--android-api", "32", stop="requires Android API 34")
+        self.assertFalse(any(c.startswith("adb ") for c in calls))
+        self.compare("sdk-drift", "--diagnose", self.files[1], stop="requires Android API 34")
+        self.env["FIXTURE_API"] = "34"
+        output, _ = self.compare("sdk-drift", *args, "--android-api", "34")
+        self.assertIn("fingerprints match", output)
+
+    def test_phone_candidate_stops_before_pulling_an_installed_copy(self):
+        for edition, file in zip(("full", "play"), self.files):
+            with self.subTest(edition=edition):
+                _, calls = self.compare("depends-" + edition, "--diagnose", file, stop="split")
+                self.assertFalse(any(" pull " in line for line in calls))
 
     def test_local_api_reads_both_files_without_a_device(self):
         for edition in ("full", "play"):

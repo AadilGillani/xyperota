@@ -1,8 +1,8 @@
-name: Unsigned upgrade input parity and offline Communities checks
+name: XyperOTA download diagnosis and unsigned manifest checks
 
 on:
   push:
-    branches: [qa/unsigned-input-parity]
+    branches: [qa/upgrade-diagnostic-guards]
 
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -47,9 +47,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git diff --quiet HEAD^ HEAD -- backend scripts .github/workflows/v15-release-test.yml
+          git diff --quiet HEAD^ HEAD -- app backend .github/workflows/v15-release-test.yml
           test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
-          python3 -B qa/check_unsigned_snapshot.py
+          python3 -B qa/diagnostic_review.py inputs
           python3 -B -m unittest discover -s qa -p 'test_unsigned_snapshot.py'
           echo "WORK=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -118,13 +118,4 @@ jobs:
           fi
           python3 -B qa/verify_pr32.py "$PROFILE" "$RUNNER_TEMP"
           python3 -B "$GITHUB_WORKSPACE/qa/upgrade_preview.py" coverage "$WORK" "$PROFILE"
-      - name: Test blocked directory reads after the untouched sandbox suite
-        if: matrix.profile == 'sandbox'
-        run: |
-          set -euo pipefail
-          python3 -B qa/directory_probe.py prepare
-          bash gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" \
-              -PxyReleaseSigning=false -PxyVersionCode=31 -PxyAlphaPreview=true -PxyDebugSandbox=true \
-              :app:testFullDebugUnitTest --tests '*.DirectoryDeadlineProbeTest' \
-              :app:testPlayDebugUnitTest --tests '*.DirectoryDeadlineProbeTest'
-          python3 -B qa/directory_probe.py verify
+          python3 -B qa/diagnostic_review.py "$tools/aapt" app/build/outputs/apk "$PROFILE"

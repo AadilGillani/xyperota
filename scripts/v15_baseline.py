@@ -135,8 +135,8 @@ def check_single_apk(tags, attributes):
         raise ValueError("Unexpected split declaration or shared user ID in the standalone APK")
 
 
-def require_release_contract(tree):
-    """Match check_v15_packages.py for the release-test SDK and package layout."""
+def standalone_layout(tree):
+    """Read the candidate's app and SDK blocks without applying a release version policy."""
     tags = (tag for _, tag, _ in manifest_elements(tree))
     attrs = re.findall(r"(?m)^[ \t]*A: ([\w:.-]+)", tree)
     try:
@@ -145,7 +145,7 @@ def require_release_contract(tree):
         raise SystemExit(f"STOP. {error}.") from None
     for field in SPLIT_FLAGS:
         if manifest_number(tree, field, (0x12,), default=0):
-            raise SystemExit(f"STOP. Release test APK has {field} enabled.")
+            raise SystemExit(f"STOP. The proposed APK has {field} enabled. Keep the installed copy.")
     # Scope maxSdkVersion to uses-sdk. Permissions may have their own SDK limits.
     elements = re.split(r"(?m)^[ \t]*E: ", tree)[1:]
     sdks = [block for block in elements if re.match(r"uses-sdk(?:\s|$)", block)]
@@ -158,8 +158,26 @@ def require_release_contract(tree):
     # Both flags default to true. AAPT typically prints a literal true as all bits set.
     for field in ("enabled", "hasCode"):
         if manifest_number(apps[0], field, (0x12,), default=1) not in (1, 0xffffffff):
-            raise SystemExit(f"STOP. Release test application must have {field} enabled.")
-    sdk = sdks[0]
+            raise SystemExit(f"STOP. The proposed application must have {field} enabled.")
+    return apps[0], sdks[0]
+
+
+def require_diagnostic_candidate(tree, api):
+    """A lone file must be usable on its own. The reference may be an older installed base."""
+    app, sdk = standalone_layout(tree)
+    if manifest_number(app, "testOnly", (0x12,), default=0):
+        raise SystemExit("STOP. This APK is marked testOnly. Keep the installed copy.")
+    minimum = manifest_number(sdk, "minSdkVersion", (0x10, 0x11))
+    if minimum < 1:
+        raise SystemExit("STOP. Cannot confirm a valid minimum Android API.")
+    if api is not None and minimum > api:
+        raise SystemExit(f"STOP. This APK requires Android API {minimum} or newer. "
+                         f"The selected API is {api}. Keep the installed copy.")
+
+
+def require_release_contract(tree):
+    """Match check_v15_packages.py for the release-test SDK and package layout."""
+    _, sdk = standalone_layout(tree)
     if (manifest_number(sdk, "minSdkVersion", (0x10, 0x11)) != 28
             or manifest_number(sdk, "targetSdkVersion", (0x10, 0x11)) != 35
             or re.search(r"^[ \t]*A: android:maxSdkVersion\b", sdk, re.M)):
@@ -356,7 +374,19 @@ def manifest_version(tree, header, package, code, release):
     return (high << 32) | low
 
 
-def identity(apk, sdk, *, release=False):
+def package_header(row):
+    info = re.match(r"package: name='([^']+)' versionCode='([0-9]+)'", row)
+    if info and info[1] in {pkg + ".debug" for pkg in PACKAGES.values()}:
+        raise SystemExit("STOP. This is a separate XyperOTA debug sandbox. It cannot update the original app. "
+                         "Keep the original installed and do not use this file as a release baseline.")
+    if not info or info[1] not in PACKAGES.values():
+        raise SystemExit("STOP. Expected a Full or Play XyperOTA APK.")
+    if " split='" in row.splitlines()[0]:
+        raise SystemExit("STOP. A split APK cannot be checked on its own.")
+    return info[1], int(info[2])
+
+
+def identity(apk, sdk, *, release=False, candidate=False):
     """Read the actual application ID and version code, regardless of file name."""
     if not apk.is_file():
         raise SystemExit("STOP. Expected a local APK file.")
@@ -370,17 +400,15 @@ def identity(apk, sdk, *, release=False):
         raise SystemExit("STOP. Could not read and verify the APK with one signer. Check the file and Build Tools.") from None
     if default != device:
         raise SystemExit("STOP. Signing evidence varies by Android API level. Review key rotation before proceeding.")
-    info = re.match(r"package: name='([^']+)' versionCode='([0-9]+)'", row)
-    if not info or info[1] not in PACKAGES.values():
-        raise SystemExit("STOP. Expected a Full or Play XyperOTA APK.")
-    if " split='" in row.splitlines()[0]:
-        raise SystemExit("STOP. A split APK cannot be checked on its own.")
+    package, low = package_header(row)
     try:
         manifest = run(sdk.aapt, "dump", "xmltree", apk, "AndroidManifest.xml")
     except (OSError, SystemExit):
         raise SystemExit("STOP. Cannot read the APK manifest with Android Build Tools.") from None
-    code = manifest_version(manifest, row.splitlines()[0], info[1], int(info[2]), release)
-    return info[1], code, default
+    code = manifest_version(manifest, row.splitlines()[0], package, low, release)
+    if candidate:
+        require_diagnostic_candidate(manifest, sdk.phone_api)
+    return package, code, default
 
 
 def inspect(apk, package, sdk, *, release=False):
@@ -568,7 +596,7 @@ def diagnose(candidate, reference, sdk):
         else:
             print(f"Checking default signer reports and requested Android API {sdk.phone_api} for both files.")
     with download_snapshot(candidate) as (copy, digest):
-        package, code, signer = identity(copy, sdk)
+        package, code, signer = identity(copy, sdk, candidate=True)
     edition = next(key for key, name in PACKAGES.items() if package == name)
     print(f"Candidate snapshot {edition} ({package}) versionCode={code}")
     print(f"APK SHA-256={digest}")
@@ -594,16 +622,14 @@ def diagnose(candidate, reference, sdk):
         reasons.append("Lower version code (downgrade).")
     elif code == old_code:
         reasons.append("Same version code. This is not a newer build.")
-    else:
-        print("Candidate has a higher version code.")
     if signer != old_signer:
         reasons.append("Certificate fingerprints differ. Any key rotation needs separate review.")
-    else:
-        print("Reported certificate fingerprints match.")
     if PUBLIC_TEST in (old_signer, signer):
         reasons.append("Public test certificate detected. Do not enter release credentials.")
     if reasons:
         raise SystemExit("STOP. " + " ".join(reasons) + " Keep the installed copy.")
+    print("Candidate has a higher version code.")
+    print("Reported certificate fingerprints match.")
     print("Metadata comparison only. Origin, device compatibility and installation remain unverified.")
 
 

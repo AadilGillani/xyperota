@@ -63,6 +63,54 @@ RECEIVER = """    E: receiver (line=4)
 TREE = package_tree(FULL).replace("  E: application", INSTALL + QUERY + USAGE + "  E: application") + RECEIVER
 
 
+class DiagnosticCandidateTest(unittest.TestCase):
+    def test_only_exact_sandbox_ids_get_the_specific_explanation(self):
+        for pkg in (FULL, PLAY):
+            name = f"package: name='{pkg}.debug' versionCode='31'"
+            with self.assertRaisesRegex(SystemExit, "sandbox.*cannot update"):
+                check.package_header(name)
+            for other in (".debug.extra", ".DEBUG", ".beta"):
+                with self.assertRaisesRegex(SystemExit, "Expected a Full or Play"):
+                    check.package_header(name.replace(".debug", other))
+            self.assertEqual((pkg, 31), check.package_header(name.replace(".debug", "")))
+
+    def test_flags_belong_to_application_not_components(self):
+        for tree in (TREE, PLAY_TREE):
+            component = tree + "    E: receiver\n      A: android:enabled=(type 0x12)0x0\n"
+            check.require_diagnostic_candidate(component, 28)
+            for name in ("enabled", "hasCode", "testOnly", "isSplitRequired", "isFeatureSplit"):
+                for val in ("(type 0x12)0x0", "(type 0x12)0xffffffff", "@0x7f000001"):
+                    key = "  E: application (line=3)\n"
+                    changed = tree.replace(key, key + f"    A: android:{name}={val}\n")
+                    allowed = "(type 0x12)0xffffffff" if name in ("enabled", "hasCode") else "(type 0x12)0x0"
+                    with self.subTest(name=name, value=val):
+                        if val == allowed:
+                            check.require_diagnostic_candidate(changed, 28)
+                        else:
+                            with self.assertRaisesRegex(SystemExit, name):
+                                check.require_diagnostic_candidate(changed, 28)
+
+    def test_minimum_is_checked_against_only_the_selected_api(self):
+        for tree in (TREE, PLAY_TREE):
+            changed = tree.replace("0x1c", "0x22")
+            for api in (None, 34, 35):
+                check.require_diagnostic_candidate(changed, api)
+            with self.assertRaisesRegex(SystemExit, "API 34.*API is 33"):
+                check.require_diagnostic_candidate(changed, 33)
+            for bad in (tree.replace("0x1c", "0x0"), tree.replace("minSdkVersion", "unknown"),
+                        tree.replace("0x1c", "unreadable"), tree + "  E: uses-sdk\n"):
+                with self.assertRaises(SystemExit):
+                    check.require_diagnostic_candidate(bad, 33)
+
+    def test_candidate_check_does_not_impose_the_release_name_or_target(self):
+        for tree in (TREE, PLAY_TREE):
+            debug = tree.replace("0x23", "0x21").replace("  E: application (line=3)\n",
+                "  E: application (line=3)\n    A: android:debuggable=(type 0x12)0xffffffff\n")
+            check.require_diagnostic_candidate(debug, 33)
+            with self.assertRaisesRegex(SystemExit, "SDK range"):
+                check.require_release_contract(debug)
+
+
 class UpgradeCheckTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -128,7 +176,8 @@ class UpgradeCheckTest(unittest.TestCase):
         for changed in (self.apk, self.reference):
             copies = []
 
-            def read(copy, sdk):
+            def read(copy, sdk, *, candidate=False):
+                self.assertEqual(candidate, not copies)
                 copies.append(copy)
                 if len(copies) == 2:
                     changed.write_bytes(b"replacement")
@@ -146,7 +195,8 @@ class UpgradeCheckTest(unittest.TestCase):
         original = self.apk.read_bytes()
         copies = []
 
-        def read(copy, sdk):
+        def read(copy, sdk, *, candidate=False):
+            self.assertTrue(candidate)
             copies.append(copy)
             self.apk.write_bytes(b"new download")
             self.assertEqual(copy.read_bytes(), original)
