@@ -62,6 +62,8 @@ def download(row, directory):
 def release(rows, directory, existing):
     run, sha, _, _, _, label = rows[0]
     tag = "ci-" + run
+    # Actions can tag its own checkpoint. APK provenance always comes from the pinned run.
+    checkpoint = os.environ["GITHUB_SHA"]
     require(all(r[:2] == [run, sha] for r in rows), "Mixed source revisions")
     uns = "UNSIGNED" in label
     alpha = re.search(r"2\.0\.0-alpha\.\d+", label)
@@ -71,7 +73,7 @@ def release(rows, directory, existing):
     title = f"{product} {alpha[0] + ' ' if alpha else ''}· {kind} · {run}"
     previous = existing.get(tag)
     if previous:
-        require(previous["prerelease"] and previous["target_commitish"] == sha and
+        require(previous["prerelease"] and previous["target_commitish"] and
                 previous["name"] == title and source in previous["body"], f"Existing tag conflict {tag}")
         if not previous["draft"]:
             require(any(a["name"].endswith(".apk") for a in previous["assets"]), tag)
@@ -102,10 +104,12 @@ def release(rows, directory, existing):
         info = ("**Historical debug build for testing.** May share an app ID with older installs and use a different "
                 "signing key. Use a separate test profile. Keep your existing installation and data.")
     body = info + "\n\n" + source + "\n\nOriginal Actions files. Verify with SHA256SUMS.txt.\n\n"
+    body += ("[Original source ZIP](" + WEB + "/archive/" + sha + ".zip). "
+             "GitHub’s automatic source archives below contain the publishing checkpoint.\n\n")
     if not uns:
         body += "\n".join(f"* [{p.name}]({WEB}/releases/download/{tag}/{p.name})" for p in apks)
     if not previous:
-        previous = api("releases", "-f", "tag_name=" + tag, "-f", "target_commitish=" + sha, "-f",
+        previous = api("releases", "-f", "tag_name=" + tag, "-f", "target_commitish=" + checkpoint, "-f",
                        "name=" + title, "-f", "body=" + body, "-F", "draft=true", "-F",
                        "prerelease=true", "-f", "make_latest=false")
     endpoint = "releases/" + str(previous["id"])
@@ -114,7 +118,7 @@ def release(rows, directory, existing):
     if missing:
         sp.run(["gh", "release", "upload", tag, "-R", REPO, *missing], check=True)
     draft = api(endpoint)
-    require(draft["draft"] and draft["prerelease"] and draft["target_commitish"] == sha, "Draft changed")
+    require(draft["draft"] and draft["prerelease"] and draft["target_commitish"] == previous["target_commitish"] and source in draft["body"], "Draft changed")
     require({a["name"]: a["digest"] for a in draft["assets"] if a["state"] == "uploaded"} ==
             {key: "sha256:" + value for key, value in hashes.items()}, "Asset verification failed")
     public = api(endpoint, "-X", "PATCH", "-F", "draft=false", "-F", "prerelease=true", "-f", "make_latest=false")
