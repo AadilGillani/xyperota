@@ -293,7 +293,7 @@ class ApkInspectorRepository(private val context: Context) {
             PermissionRisk(perm, title, explanation, grantedFlags?.get(perm))
         }.sortedBy { it.title }
         val matches = InspectorLogic.trackerMatches(components)
-        val certificates = certificateReport(packageInfo)
+        val signing = signingSnapshot(packageInfo)
         return InspectorReport(
             analysis = analysis,
             sourceLabel = sourceLabel,
@@ -301,12 +301,12 @@ class ApkInspectorRepository(private val context: Context) {
             totalBytes = parts.sumOf { it.bytes },
             permissionRisks = risks,
             trackerMatches = matches,
-            certificates = certificates,
+            certificates = signing.report,
             picked = picked,
             trackerSummary = InspectorLogic.trackerSummary(components.isNotEmpty(), matches),
             manifestDetails = ManifestInspector.read(packageInfo, pm, installed = picked == null),
             archiveInventory = archiveInventory,
-            publicCertificates = PublicCertificates.read(packageInfo),
+            publicCertificates = PublicCertificates.fromSnapshot(signing),
         )
     }
 
@@ -409,12 +409,19 @@ internal inline fun <T : Any, R> checkedInspection(
     return report
 }
 
-internal fun certificateReport(pi: PackageInfo?): CertificateReport {
-    val info = pi?.signingInfo ?: return InspectorLogic.signingEvidence(false, null)
+/** The inspector and the public certificate export must describe the same Android record. */
+internal class SigningSnapshot(multiple: Boolean, val encoded: List<ByteArray>) {
+    val report = InspectorLogic.signingEvidence(multiple, encoded.map { AppScanner.sha256(it) })
+}
+
+internal fun signingSnapshot(pi: PackageInfo?): SigningSnapshot {
+    val info = pi?.signingInfo ?: return SigningSnapshot(false, emptyList())
     val multiple = info.hasMultipleSigners()
     val signatures = if (multiple) info.apkContentsSigners else info.signingCertificateHistory
-    return InspectorLogic.signingEvidence(multiple, signatures?.map { AppScanner.sha256(it.toByteArray()) })
+    return SigningSnapshot(multiple, signatures.orEmpty().map { it.toByteArray() })
 }
+
+internal fun certificateReport(pi: PackageInfo?): CertificateReport = signingSnapshot(pi).report
 
 /** Own exactly one cache file. The provider can finish a blocking read after Cancel. */
 internal suspend fun <T> withInspectionCopy(

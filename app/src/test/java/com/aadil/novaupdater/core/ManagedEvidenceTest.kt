@@ -213,4 +213,83 @@ class ManagedEvidenceTest {
             BackupReadinessLogic.requireBoundedJson("{\"bad\":[1}")
         }
     }
+
+    private fun parseClaim(item: JSONObject): BackupClaim =
+        BackupReadinessLogic.parseManifest(root(item).toString()).apps.single()
+
+    @Test fun missingHistoryInOlderBackupStillComparesCurrentSigners() {
+        val claim = parseClaim(app())
+        assertNull(claim.signingHistory)
+        assertEquals(BackupMatch.MATCH, BackupReadinessLogic.matches(claim, claim.pkg, 5L,
+            listOf(hash), listOf("ef".repeat(32), hash)))
+    }
+
+    @Test fun declaredRotationComparesEveryStepInOrder() {
+        val a = "aa".repeat(32)
+        val b = "bb".repeat(32)
+        val claim = parseClaim(app().put("signingHistory",
+            JSONArray().put(a.uppercase()).put(b).put(hash.chunked(2).joinToString(":"))))
+        assertEquals(listOf(a, b, hash), claim.signingHistory)
+        fun compare(history: List<String>?) =
+            BackupReadinessLogic.matches(claim, claim.pkg, 5L, listOf(hash), history)
+        assertEquals(BackupMatch.MATCH, compare(listOf(a, b.uppercase(), hash)))
+        assertEquals(BackupMatch.MISMATCH, compare(listOf(b, a, hash)))
+        assertEquals(BackupMatch.MISMATCH, compare(listOf(hash)))
+        assertEquals(BackupMatch.UNKNOWN, compare(null))
+        assertEquals(BackupMatch.UNKNOWN, compare(listOf(a, b)))
+        assertEquals(BackupMatch.UNKNOWN, compare(listOf(a, a, hash)))
+    }
+
+    @Test fun invalidHistoryNeverBecomesALegacyClaim() {
+        val other = "ef".repeat(32)
+        for (bad in listOf(JSONObject.NULL, hash, JSONArray(), JSONArray().put(other),
+                JSONArray().put(42).put(hash), JSONArray().put("bad").put(hash),
+                JSONArray().put(hash.uppercase()).put(hash))) {
+            assertThrows(IllegalArgumentException::class.java) {
+                parseClaim(app().put("signingHistory", bad))
+            }
+        }
+    }
+
+    @Test fun currentOnlySingleSignerStillRequiresThatCertificate() {
+        val claim = parseClaim(app().put("signingHistory", JSONArray().put(hash)))
+        assertEquals(BackupMatch.MATCH, BackupReadinessLogic.matches(claim, claim.pkg, 5L, listOf(hash), listOf(hash)))
+        val other = "ef".repeat(32)
+        assertEquals(BackupMatch.MISMATCH, BackupReadinessLogic.matches(claim, claim.pkg, 5L,
+            listOf(other), listOf(hash, other)))
+    }
+
+    @Test fun multipleSignersRequireAnEmptyHistoryAndCompleteCurrentSet() {
+        val other = "cd".repeat(32)
+        val item = app().put("signers", JSONArray().put(hash).put(other)).put("signingHistory", JSONArray())
+        val claim = parseClaim(item)
+        assertEquals(BackupMatch.MATCH, BackupReadinessLogic.matches(claim, claim.pkg, 5L,
+            listOf(other, hash), emptyList()))
+        assertEquals(BackupMatch.MISMATCH, BackupReadinessLogic.matches(claim, claim.pkg, 5L,
+            listOf(hash), listOf(hash)))
+        assertEquals(BackupMatch.UNKNOWN, BackupReadinessLogic.matches(claim, claim.pkg, 5L,
+            listOf(hash, other), listOf(hash)))
+        assertThrows(IllegalArgumentException::class.java) {
+            parseClaim(item.put("signingHistory", JSONArray().put(hash)))
+        }
+    }
+
+    @Test fun archiveRoundTripKeepsRotationHistorySeparateFromCurrentSigner() {
+        val previous = "cd".repeat(32)
+        val item = app().put("signingHistory", JSONArray().put(previous).put(hash))
+        val file = File.createTempFile("history", ".zip")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("manifest.json"))
+                zip.write(root(item).toString().toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry(ManagedAppLogic.entryName(0, 0)))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+            val claim = BackupReadinessLogic.verifyZip(file).apps.single()
+            assertEquals(listOf(previous, hash), claim.signingHistory)
+            assertEquals(setOf(hash), claim.signers)
+        } finally { file.delete() }
+    }
 }

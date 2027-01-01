@@ -62,18 +62,30 @@ object PublicCertificates {
         }.getOrNull()
     }
 
-    fun read(pi: PackageInfo?): List<PublicCertificateEvidence> {
-        val signing = pi?.signingInfo ?: return emptyList()
-        return runCatching {
-            val current = signing.apkContentsSigners.orEmpty().take(MAX_CERTIFICATES)
-                .mapNotNull { decode(it.toByteArray(), CertificateRole.CURRENT) }
-            val active = current.map { it.sha256 }.toSet()
-            val historical = if (signing.hasMultipleSigners()) emptyList() else
-                signing.signingCertificateHistory.orEmpty().take(MAX_CERTIFICATES)
-                    .mapNotNull { decode(it.toByteArray(), CertificateRole.HISTORICAL) }
-                    .filterNot { it.sha256 in active }
-            (current + historical).distinctBy { it.sha256 }.take(MAX_CERTIFICATES)
-        }.getOrDefault(emptyList())
+    fun read(pi: PackageInfo?): List<PublicCertificateEvidence> = fromSnapshot(signingSnapshot(pi))
+
+    internal fun fromSnapshot(snapshot: SigningSnapshot): List<PublicCertificateEvidence> =
+        decodeReport(snapshot.report) { index, role -> decode(snapshot.encoded[index], role) }
+
+    /** Keep the current signer first. Never offer a partial or inconsistent certificate bundle. */
+    internal fun decodeReport(
+        report: CertificateReport,
+        decodeAt: (Int, CertificateRole) -> PublicCertificateEvidence?,
+    ): List<PublicCertificateEvidence> {
+        val valid = SignerReference.validated(report) ?: return emptyList()
+        val hashes = if (valid.multipleSigners) valid.currentSigners else valid.rotationHistory
+        if (hashes.size > MAX_CERTIFICATES) return emptyList()
+        val order = if (valid.multipleSigners) hashes.indices.toList()
+                    else listOf(hashes.lastIndex) + (0 until hashes.lastIndex)
+        val result = ArrayList<PublicCertificateEvidence>(hashes.size)
+        for (index in order) {
+            val current = valid.multipleSigners || index == hashes.lastIndex
+            val role = if (current) CertificateRole.CURRENT else CertificateRole.HISTORICAL
+            val entry = decodeAt(index, role) ?: return emptyList()
+            if (entry.sha256 != hashes[index] || entry.role != role) return emptyList()
+            result.add(entry)
+        }
+        return result
     }
 
     /** Export only public X.509 certificates selected by the user; validity is metadata, not trust. */

@@ -19,7 +19,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class BackupClaimPart(val entry: String, val bytes: Long, val sha256: String, val split: String?, val revision: Int)
-data class BackupClaim(val pkg: String, val versionCode: Long, val signers: Set<String>, val parts: List<BackupClaimPart>)
+data class BackupClaim(
+    val pkg: String, val versionCode: Long, val signers: Set<String>, val parts: List<BackupClaimPart>,
+    val signingHistory: List<String>? = null,
+)
 data class VerifiedBackupContent(val sourceSdk: Int, val apps: List<BackupClaim>, val totalBytes: Long)
 enum class BackupMatch(val label: String) {
     MATCH("Observed base metadata matches the archive claim"),
@@ -79,6 +82,20 @@ object BackupReadinessLogic {
         }.toSet()
         require(result.size == array.length())
         return result
+    }
+
+    // Older manifests can omit history. A present claim must describe the current signer set.
+    private fun manifestHistory(row: JSONObject, signers: Set<String>): List<String>? {
+        if (!row.has("signingHistory")) return null
+        val array = row.get("signingHistory") as? JSONArray
+            ?: throw IllegalArgumentException("Invalid signing history.")
+        val history = (0 until array.length()).map { i ->
+            array.get(i) as? String ?: throw IllegalArgumentException("Invalid signing history entry.")
+        }
+        val report = CertificateReport(signers.toList(), history, signers.size > 1, unknown = false)
+        return requireNotNull(SignerReference.validated(report)) {
+            "Signing history is inconsistent with the current signers."
+        }.rotationHistory
     }
 
     /** Prevent recursive JSON parser exhaustion before constructing untrusted objects. */
@@ -146,7 +163,7 @@ object BackupReadinessLogic {
                     !split.any { it.isISOControl() } && splitNames.add(split))
                 BackupClaimPart(path, size, hash.lowercase(Locale.ROOT), split, strictNonnegativeInt(part, "revision"))
             }
-            BackupClaim(pkg, version, signers, entries)
+            BackupClaim(pkg, version, signers, entries, manifestHistory(row, signers))
         }
         return VerifiedBackupContent(sdk, claims, total)
     }
@@ -220,13 +237,21 @@ object BackupReadinessLogic {
         }
     }
 
-    fun matches(claim: BackupClaim, observedPkg: String?, observedVersion: Long?, observedSigners: List<String>?): BackupMatch {
+    fun matches(
+        claim: BackupClaim, observedPkg: String?, observedVersion: Long?, observedSigners: List<String>?,
+        observedHistory: List<String>? = null,
+    ): BackupMatch {
         if (observedPkg != null && observedPkg != claim.pkg || observedVersion != null && observedVersion != claim.versionCode)
             return BackupMatch.MISMATCH
         if (observedPkg == null || observedVersion == null || observedSigners.isNullOrEmpty()) return BackupMatch.UNKNOWN
         val normalized = observedSigners.map { normalizedDigest(it) }
         if (normalized.any { it == null } || normalized.toSet().size != observedSigners.size) return BackupMatch.UNKNOWN
-        return if (normalized.filterNotNull().toSet() == claim.signers) BackupMatch.MATCH else BackupMatch.MISMATCH
+        if (normalized.filterNotNull().toSet() != claim.signers) return BackupMatch.MISMATCH
+        val claimedHistory = claim.signingHistory ?: return BackupMatch.MATCH
+        val report = CertificateReport(observedSigners, observedHistory ?: return BackupMatch.UNKNOWN,
+            observedSigners.size > 1, unknown = false)
+        val actual = SignerReference.validated(report) ?: return BackupMatch.UNKNOWN
+        return if (actual.rotationHistory == claimedHistory) BackupMatch.MATCH else BackupMatch.MISMATCH
     }
 
     fun version(candidate: Long?, installed: Long?): BackupVersion = when {
@@ -280,7 +305,7 @@ class ManagedBackupVerificationRepository(context: Context) {
                     val observedVersion = observed?.let(AppScanner::longVersionCode)
                     val observedCert = certificateReport(observed)
                     val match = BackupReadinessLogic.matches(claim, observed?.packageName, observedVersion,
-                        if (observedCert.unknown) null else observedCert.currentSigners)
+                        if (observedCert.unknown) null else observedCert.currentSigners, observedCert.rotationHistory)
                     val min = observed?.applicationInfo?.minSdkVersion?.takeIf { it > 0 }
                     // Compare installed package only if base metadata identified the actual claimed package.
                     val installed = if (observed?.packageName == claim.pkg) try {

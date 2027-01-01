@@ -12,7 +12,9 @@ import org.junit.rules.TemporaryFolder
 /** Synthetic paths are metadata only. The candidate contains dummy bytes, never an APK. */
 class InstalledApksTest {
     @get:Rule val temp = TemporaryFolder()
-    private val editions = listOf("com.aadil.turboenhancer", "com.aadil.turboenhancer.full")
+    private val production = listOf("com.aadil.turboenhancer", "com.aadil.turboenhancer.full")
+    private val sandboxes = production.map { "$it.debug" }
+    private val editions = production + sandboxes
     private val base = "/fixture/base.apk"
     private val en = "/fixture/en.apk"
     private val hd = "/fixture/hd.apk"
@@ -78,12 +80,29 @@ class InstalledApksTest {
     }
 
     @Test fun bothXyperotaEditionsRequireACompleteInstalledSnapshot() {
-        for (pkg in editions) for (missing in listOf(null, app(pkg, null))) {
+        for (pkg in production) for (missing in listOf(null, app(pkg, null))) {
             assertThrows(IllegalArgumentException::class.java) {
                 UpdateReview.capture(pkg, missing, listOf(file()))
             }
         }
         for (old in listOf(null, app("other", null))) UpdateReview.capture("other", old, listOf(file()))
+    }
+
+    @Test fun installedSandboxCannotSkipLayoutCapture() {
+        for (pkg in sandboxes) {
+            assertThrows(IllegalArgumentException::class.java) {
+                UpdateReview.capture(pkg, app(pkg, null), listOf(file()))
+            }
+        }
+    }
+
+    @Test fun firstSandboxInstallStopsIfAnAppAppearsBeforeStaging() {
+        for (pkg in sandboxes) {
+            val review = UpdateReview.capture(pkg, null, listOf(file()))
+            assertThrows(IllegalStateException::class.java) {
+                review.stage({ app(pkg, single) }, { _, _ -> errorOutput() })
+            }
+        }
     }
 
     @Test fun changedBaseSplitRevisionOrMembershipStopsBeforeOpening() {
