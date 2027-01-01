@@ -27,7 +27,7 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putString("ui_style", v.name).apply()
 
     var accent: Accent
-        get() = runCatching { Accent.valueOf(prefs.getString("colour", null) ?: "") }.getOrDefault(Accent.HYPER)
+        get() = Accent.fromSetting(prefs.getString("colour", null))
         set(v) = prefs.edit().putString("colour", v.name).apply()
 
     /** Tools opened lately, newest first. */

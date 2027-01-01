@@ -120,27 +120,28 @@ fun GradientButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    brush: Brush = Nova.accentGradient,
+    brush: Brush? = null,
     height: Dp = 56.dp,
     onClick: () -> Unit,
 ) {
+    val ink = if (!enabled) Nova.TextFaint else if (brush == null) Nova.OnAccent else Color.White
     val shape = RoundedCornerShape(if (Nova.Hyper) 16.dp else height / 2)
     Row(
         modifier
             .heightIn(min = maxOf(height, if (Nova.Hyper) 52.dp else 48.dp))
             .clip(shape)
-            .background(if (enabled) brush else Brush.horizontalGradient(listOf(Nova.CardHigh, Nova.CardHigh)))
+            .background(if (enabled) (brush ?: Nova.accentGradient) else Brush.horizontalGradient(listOf(Nova.CardHigh, Nova.CardHigh)))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
         }
         Text(
-            text, color = if (enabled) Color.White else Nova.TextFaint, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            text, color = ink, fontWeight = FontWeight.Bold, fontSize = 16.sp,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -256,7 +255,7 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
                                     .clickable(enabled = enabled) { vm.setAccent(a) }
                                     .semantics { contentDescription = a.label },
                                 contentAlignment = Alignment.Center,
-                            ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+                            ) { if (on) Icon(Icons.Rounded.Check, null, tint = if (a == Accent.XYPER) Color(0xFF0F2A44) else Color.White, modifier = Modifier.size(18.dp)) }
                         }
                     }
                 }
@@ -336,7 +335,9 @@ fun SettingsScreen(vm: MainViewModel, onPickAnyApk: () -> Unit) {
 
             GroupTitle(stringResource(R.string.about))
             SettingsGroup {
-                SettingRow(Icons.Rounded.Bolt, Nova.Accent, "XyperOTA ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}", "Free and ad-free, " + com.aadil.novaupdater.core.Legal.TAGLINE,
+                SettingRow(null, Nova.Accent, "XyperOTA ${com.aadil.novaupdater.BuildConfig.VERSION_NAME}",
+                    "Free and ad-free, " + com.aadil.novaupdater.core.Legal.TAGLINE + "\nLogo by Mohamed (@mohaaraa099)",
+                    leading = { LogoMark(if (Nova.Hyper) 32.dp else 38.dp) },
                     onClick = {
                         if (devUnlocked) { showDev = true } else {
                             taps++
@@ -397,6 +398,7 @@ fun SettingRow(
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
     value: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val hyper = Nova.Hyper
@@ -408,13 +410,16 @@ fun SettingRow(
             .padding(horizontal = if (hyper) 18.dp else 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(if (hyper) 16.dp else 14.dp))
+        } else if (icon != null) {
             if (hyper) {
                 // HyperOS Settings: a small filled colour tile with a white icon.
                 Box(
                     Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(tint),
                     contentAlignment = Alignment.Center,
-                ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp)) }
+                ) { Icon(icon, null, tint = readableText(Color.White, listOf(tint), 3f), modifier = Modifier.size(19.dp)) }
                 Spacer(Modifier.width(16.dp))
             } else {
                 Box(
@@ -454,7 +459,7 @@ fun RadioMark(on: Boolean) {
             .background(if (on) Nova.Accent else Color.Transparent)
             .border(2.dp, if (on) Nova.Accent else Nova.TextFaint, CircleShape),
         contentAlignment = Alignment.Center,
-    ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+    ) { if (on) Icon(Icons.Rounded.Check, null, tint = Nova.OnAccent, modifier = Modifier.size(14.dp)) }
 }
 
 /** A small drawing of each look, so you can see it before picking. */

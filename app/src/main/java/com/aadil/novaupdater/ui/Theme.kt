@@ -40,6 +40,7 @@ enum class ThemeMode(val label: String, val description: String) {
 
 /** Colours you can pick in Settings. MONET takes them from your wallpaper (Android 12+). */
 enum class Accent(val label: String, val primary: Color, val secondary: Color) {
+    XYPER("XyperOTA", Color(0xFFFF7A1A), Color(0xFFFF9F33)),
     HYPER("HyperOS blue", Color(0xFF3482FF), Color(0xFF3482FF)),
     MONET("Monet", Color(0xFF3482FF), Color(0xFF3482FF)),
     TURBO("Violet", Color(0xFF4F8CFF), Color(0xFF8B5CFF)),
@@ -47,7 +48,11 @@ enum class Accent(val label: String, val primary: Color, val secondary: Color) {
     FLARE("Orange", Color(0xFFFF7A2F), Color(0xFFFF4F7B)),
     ROSE("Rose", Color(0xFFF2508F), Color(0xFFB45CFF)),
     AQUA("Aqua", Color(0xFF14A9E0), Color(0xFF4F8CFF)),
-    AMBER("Amber", Color(0xFFF5A700), Color(0xFFFF8A3D)),
+    AMBER("Amber", Color(0xFFF5A700), Color(0xFFFF8A3D));
+
+    companion object {
+        fun fromSetting(name: String?): Accent = entries.firstOrNull { it.name == name } ?: XYPER
+    }
 }
 
 @Immutable
@@ -123,6 +128,31 @@ val HyperAmoledPalette = HyperDarkPalette.copy(
     hero = listOf(Color(0xFF141414), Color(0xFF141414), Color(0xFF141414)),
 )
 
+/** Mohamed's XyperOTA colours. Keep AMOLED surfaces black in either layout. */
+internal fun xyperPalette(base: NovaPalette, amoled: Boolean): NovaPalette {
+    val light = base.light
+    val page = when {
+        amoled -> Color.Black
+        light -> Color(0xFFF4F6F9)
+        else -> Color(0xFF0B1B2E)
+    }
+    val card = if (amoled) base.card else if (light) Color.White else Color(0xFF14304D)
+    val raised = if (amoled) base.cardHigh else if (light) Color(0xFFEDF2F7) else Color(0xFF193753)
+    val dim = if (light) Color(0xFF4A5B6E) else Color(0xFFB4C2D3)
+    return base.copy(
+        bgTop = page, bgBottom = if (base.hyper || amoled) page else raised,
+        card = card, cardHigh = raised,
+        stroke = if (light) Color(0xFFDBE3EC) else Color(0xFF2C4761),
+        text = if (light) Color(0xFF0F2A44) else Color.White, textDim = dim, textFaint = dim,
+        accent = if (light) Color(0xFFB84A00) else Color(0xFFFF9F33),
+        accent2 = if (light) Color(0xFFA94000) else Color(0xFFFF7A1A),
+        hero = listOf(card, raised, card),
+    )
+}
+
+internal fun accentInk(primary: Color, secondary: Color): Color =
+    readableText(Color(0xFF0F2A44), listOf(primary, secondary))
+
 /** Builds the app's palette from Monet colours, keeping the status colours of the base palette. */
 fun paletteFrom(scheme: ColorScheme, base: NovaPalette, amoled: Boolean): NovaPalette = base.copy(
     bgTop = if (amoled) Color.Black else if (base.hyper) scheme.surfaceContainerLow else scheme.background,
@@ -149,6 +179,7 @@ object Nova {
     val CardHigh: Color @Composable @ReadOnlyComposable get() = LocalNova.current.cardHigh
     val Stroke: Color @Composable @ReadOnlyComposable get() = LocalNova.current.stroke
     val Accent: Color @Composable @ReadOnlyComposable get() = LocalNova.current.accent
+    val OnAccent: Color @Composable @ReadOnlyComposable get() = accentInk(Accent, if (Hyper) Accent else Accent2)
     val Accent2: Color @Composable @ReadOnlyComposable get() = LocalNova.current.accent2
     val Cyan: Color @Composable @ReadOnlyComposable get() = LocalNova.current.cyan
     val Green: Color @Composable @ReadOnlyComposable get() = LocalNova.current.green
@@ -228,6 +259,7 @@ fun NovaTheme(style: UiStyle, mode: ThemeMode, accent: Accent, content: @Composa
     val dynScheme = if (dynamic) (if (light) dynamicLightColorScheme(context) else dynamicDarkColorScheme(context)) else null
     val rawPalette = when {
         dynScheme != null -> paletteFrom(dynScheme, base, amoled)
+        accent == Accent.XYPER -> xyperPalette(base, amoled)
         accent == Accent.MONET -> base
         hyper && (accent == Accent.HYPER) -> base
         else -> base.copy(accent = accent.primary, accent2 = if (hyper) accent.primary else accent.secondary)
@@ -242,7 +274,7 @@ fun NovaTheme(style: UiStyle, mode: ThemeMode, accent: Accent, content: @Composa
     val scheme = (dynScheme ?: if (light) lightColorScheme() else darkColorScheme()).copy(
         primary = palette.accent, secondary = palette.accent2, tertiary = palette.cyan,
         background = palette.bgTop, surface = palette.card, surfaceVariant = palette.cardHigh,
-        onPrimary = readableText(Color.White, listOf(palette.accent), 4.5f), onBackground = palette.text, onSurface = palette.text,
+        onPrimary = accentInk(palette.accent, palette.accent), onSecondary = accentInk(palette.accent2, palette.accent2), onBackground = palette.text, onSurface = palette.text,
         onSurfaceVariant = palette.textDim, outline = palette.stroke, error = palette.red,
         surfaceContainer = palette.card, surfaceContainerHigh = palette.cardHigh,
         surfaceContainerHighest = palette.cardHigh, surfaceContainerLow = palette.card,

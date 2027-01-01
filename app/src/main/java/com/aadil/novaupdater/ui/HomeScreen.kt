@@ -31,7 +31,9 @@ import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Upcoming
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
@@ -60,7 +62,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,8 +101,8 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
     val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() } ?: fw?.deviceName ?: d.model
 
     Box(Modifier.fillMaxSize()) {
-    // A soft blue glow at the top, like HyperOS's About phone page.
-    Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(Nova.Accent.copy(alpha = if (Nova.Light) 0.16f else 0.32f), Color.Transparent))))
+    // Keep the selected accent behind the header.
+    Box(Modifier.fillMaxWidth().height(380.dp).background(Brush.verticalGradient(listOf(Nova.Accent.copy(alpha = if (Nova.Light) 0.08f else 0.11f), Color.Transparent))))
     LazyColumn(state = androidx.compose.foundation.lazy.rememberLazyListState(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -242,16 +243,13 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
     }
 }
 
-/** XyperOTA's wordmark: our own name and colours, not Xiaomi's logotype. */
+/** Use the designer's outlines, including the arrow and the correct contrast variant. */
 @Composable
 fun Wordmark(sizeSp: Int) {
-    val accent = Nova.Accent
-    Text(
-        androidx.compose.ui.text.buildAnnotatedString {
-            withStyle(androidx.compose.ui.text.SpanStyle(color = Nova.Text)) { append("Xyper") }
-            withStyle(androidx.compose.ui.text.SpanStyle(brush = Brush.linearGradient(listOf(accent, Color(0xFF7FB2FF))))) { append("OTA") }
-        },
-        fontSize = sizeSp.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp, maxLines = 1,
+    Image(
+        painter = painterResource(if (Nova.Light) R.drawable.xyperota_light else R.drawable.xyperota_dark),
+        contentDescription = "XyperOTA",
+        modifier = Modifier.widthIn(max = (sizeSp * 5.5f).dp).fillMaxWidth(),
     )
 }
 
@@ -605,15 +603,10 @@ private fun QuickAction(modifier: Modifier, icon: ImageVector, label: String, on
 /** The app's mark: a rounded square with a soft gradient and a lightning arrow. */
 @Composable
 fun LogoMark(size: androidx.compose.ui.unit.Dp) {
-    Box(
-        Modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 0.3f))
-            .background(Brush.linearGradient(listOf(Nova.Accent, Nova.Accent2))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Filled.Bolt, null, tint = Color.White, modifier = Modifier.size(size * 0.6f))
-    }
+    Image(
+        painterResource(R.drawable.ic_launcher), contentDescription = null,
+        modifier = Modifier.size(size).clip(RoundedCornerShape(size * 0.23f)),
+    )
 }
 
 @Composable

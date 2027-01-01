@@ -306,7 +306,7 @@ private fun BottomBar(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                     ) {
                         Icon(
                             if (on) t.selectedIcon else t.icon, stringResource(t.labelRes),
-                            tint = if (on) (if (hyper) Nova.Accent else Color.White) else Nova.TextDim, modifier = Modifier.size(if (hyper) 25.dp else 22.dp),
+                            tint = if (on) (if (hyper) Nova.Accent else Nova.OnAccent) else Nova.TextDim, modifier = Modifier.size(if (hyper) 25.dp else 22.dp),
                         )
                     }
                     if (t == Tab.SYSTEM && badge > 0) {
@@ -373,7 +373,7 @@ private fun SideRail(selected: Tab, badge: Int, onSelect: (Tab) -> Unit) {
                         Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(12.dp))
                             .background(if (on) (if (hyper) Brush.linearGradient(listOf(Nova.Accent.copy(alpha = 0.14f), Nova.Accent.copy(alpha = 0.14f))) else Nova.accentGradient) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(if (on) t.selectedIcon else t.icon, stringResource(t.labelRes), tint = if (on) (if (hyper) Nova.Accent else Color.White) else Nova.TextDim, modifier = Modifier.size(22.dp)) }
+                    ) { Icon(if (on) t.selectedIcon else t.icon, stringResource(t.labelRes), tint = if (on) (if (hyper) Nova.Accent else Nova.OnAccent) else Nova.TextDim, modifier = Modifier.size(22.dp)) }
                     if (t == Tab.SYSTEM && badge > 0) {
                         Box(
                             Modifier.align(Alignment.Center).offset(x = 16.dp, y = (-12).dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(Nova.Red),
