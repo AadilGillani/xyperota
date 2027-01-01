@@ -48,6 +48,7 @@ data class RomRow(val build: String, val regionText: String?, val date: String?,
     val rom: RomBuild get() = RomBuild(build.substringBefore(".PRE").substringBefore("-"))
     /** Region tab name: the page's own label, or the build's region code. */
     val region: String get() {
+        if (rom.isValid && rom.regionCode in RomBuild.REGION_NAMES) return rom.regionName
         val r = regionText?.removeSuffix(" Global")
         return if (r == null || r == "Unknown") (if (rom.isValid) rom.regionName else "Unknown") else r
     }
@@ -78,7 +79,10 @@ data class RomBuild(val raw: String) {
     /** Stable builds end with XM. Others (DC, etc.) are betas or special builds. */
     val isStable: Boolean get() = suffix.endsWith("XM")
 
-    fun isNewerThan(other: RomBuild): Boolean = compareNumbers(numbers, other.numbers) > 0
+    fun isNewerThan(other: RomBuild): Boolean =
+        isValid && other.isValid && isStable && other.isStable && deviceCode == other.deviceCode &&
+            regionCode == other.regionCode && (androidVersion ?: Int.MAX_VALUE) >= (other.androidVersion ?: 0) &&
+            FirmwareRules.order.compare(this, other) > 0
 
     companion object {
         val ROM_REGEX = Regex("""(OS|V)(\d+(?:\.\d+){2,3})\.([A-Z]{7})""")
@@ -240,7 +244,11 @@ object Parsers {
 
     /** Every ROM build string on a MobileOS Updates device page, newest first per branch. */
     fun parseFirmware(html: String): List<RomBuild> =
-        RomBuild.ROM_REGEX.findAll(html).map { RomBuild(it.value) }
+        RomBuild.ROM_REGEX.findAll(html).filter { match ->
+            val rest = html.substring(match.range.last + 1, minOf(html.length, match.range.last + 11))
+            !rest.startsWith(".PRE", true) && !rest.startsWith("-") && !rest.startsWith("_") &&
+                rest.firstOrNull()?.isLetterOrDigit() != true
+        }.map { RomBuild(it.value) }
             .filter { it.isValid }
             .distinctBy { it.raw }
             .toList()

@@ -54,7 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.core.RomRow
-import com.aadil.novaupdater.core.compareNumbers
+import com.aadil.novaupdater.core.FirmwareRules
 import com.aadil.novaupdater.data.MainViewModel
 
 private const val ROLLOUT = "Rollout"
@@ -99,13 +99,13 @@ fun RomBrowser(vm: MainViewModel) {
                         color = Nova.TextDim, fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                 }
-                val newestMajor = st.rows.maxOfOrNull { it.rom.numbers.take(2).let { n -> n.getOrElse(0) { 0 } * 100 + n.getOrElse(1) { 0 } } } ?: 0
-                val latest = byRegion.mapNotNull { (reg, rows) -> rows.filter { !it.beta }.ifEmpty { rows }.maxWithOrNull { a, b -> compareNumbers(a.rom.numbers, b.rom.numbers) }?.let { reg to it } }
-                    .sortedByDescending { it.second.rom.numbers.take(3).fold(0) { acc, n -> acc * 1000 + n } }
-                val newestLabel = st.rows.filter { it.rom.isValid }.maxWithOrNull { a, b -> compareNumbers(a.rom.numbers, b.rom.numbers) }?.rom?.osLabel
+                val latest = byRegion.mapNotNull { (reg, rows) ->
+                    rows.filter { !it.beta && it.rom.isStable && (!d.romBuild.isHyperOs || it.rom.isHyperOs) }
+                        .maxWithOrNull { a, b -> FirmwareRules.order.compare(a.rom, b.rom) }?.let { reg to it }
+                }.sortedWith { a, b -> FirmwareRules.order.compare(b.second.rom, a.second.rom) }
+                val newestLabel = latest.firstOrNull()?.second?.rom?.osLabel
                 items(latest.filter { it.first != "Other" }, key = { "r_" + it.first }) { (reg, row) ->
-                    val major = row.rom.numbers.let { it.getOrElse(0) { 0 } * 100 + it.getOrElse(1) { 0 } }
-                    val got = major >= newestMajor
+                    val got = row.rom.osLabel == newestLabel
                     GlassCard(modifier = Modifier.padding(vertical = 4.dp), padding = PaddingValues(14.dp), onClick = { detail = row }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -120,8 +120,8 @@ fun RomBrowser(vm: MainViewModel) {
                     }
                 }
             } else {
-                val rows = byRegion[tab].orEmpty().sortedWith { a, b -> compareNumbers(b.rom.numbers, a.rom.numbers) }
-                val latestStable = rows.firstOrNull { !it.beta }
+                val rows = byRegion[tab].orEmpty().sortedWith { a, b -> FirmwareRules.order.compare(b.rom, a.rom) }
+                val latestStable = rows.firstOrNull { !it.beta && it.rom.isStable && (!d.romBuild.isHyperOs || it.rom.isHyperOs) }
                 if (tab == "Other") item {
                     NoteBox("These builds have no region code. They're usually factory, test or carrier builds that a normal phone never gets, so you can ignore them.", Nova.Accent)
                     Spacer(Modifier.height(8.dp))

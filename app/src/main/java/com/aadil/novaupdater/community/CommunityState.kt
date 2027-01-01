@@ -16,7 +16,7 @@ import kotlinx.coroutines.CancellationException
 class CommunityViewModel(app: Application) : AndroidViewModel(app) {
 
     val device: DeviceInfo? = runCatching { DeviceInfoReader.read() }.getOrNull()
-    val codename: String get() = device?.codename.orEmpty()
+    val codename: String get() = device?.firmwareCodename.orEmpty()
     val phoneName: String get() = device?.marketName.orEmpty()
     /** This phone's ROM build, filled in on new posts so others know what you're running. */
     val build: String get() = device?.romBuild?.raw.orEmpty()

@@ -31,7 +31,7 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         runCatching { BatteryLog.record(applicationContext) }
         val d = DeviceInfoReader.read()
-        val st = runCatching { Repository(applicationContext).checkFirmware(d.codename, d.romBuild, force = true) }
+        val st = runCatching { Repository(applicationContext).checkFirmware(d.firmwareCodename, d.romBuild, force = true) }
             .getOrElse { return Result.retry() }
         val prefs = applicationContext.getSharedPreferences("build_watch", Context.MODE_PRIVATE)
         val newest = st.builds.filter { it.isStable }.map { it.raw }.toSet()
@@ -40,11 +40,8 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
         if (seen == null) return Result.success() // first run only records what exists
         val fresh = newest - seen
         val mine = st.latestForMyBranch?.raw
-        if (fresh.isNotEmpty()) {
-            val build = if (mine != null && mine in fresh) mine else fresh.first()
-            val text = if (build == mine && st.updateAvailable) "New build for your phone: $build"
-            else "New build listed for ${d.codename}: $build"
-            notify(applicationContext, text)
+        if (st.updateAvailable && mine != null && mine in fresh) {
+            notify(applicationContext, "New build for your phone: $mine")
         }
         return Result.success()
     }

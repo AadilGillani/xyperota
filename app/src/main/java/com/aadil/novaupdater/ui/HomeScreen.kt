@@ -150,7 +150,7 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
                     system.error != null -> Triple("Couldn't check", system.error ?: "", Nova.Amber)
                     updateAvailable -> Triple(stringResource(R.string.new_version), "${latest?.osLabel} · ${latest?.raw}", Nova.Accent)
                     latest != null -> Triple(stringResource(R.string.up_to_date), "No newer ${d.romBuild.regionName} stable build yet", Nova.Green)
-                    else -> Triple("No data for your branch", "Open All builds to look manually", Nova.Amber)
+                    else -> Triple("No matching stable build", "Check All builds for ${d.firmwareCodename} · ${d.romBuild.regionName}", Nova.Amber)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (system.loading) CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
@@ -514,7 +514,7 @@ private fun SystemUpdateCard(
         error != null -> Triple("Couldn't check", error, Nova.Amber)
         updateAvailable -> Triple("System update available", "${latest?.raw} for your ${current.regionName} branch", Nova.Accent)
         latest != null -> Triple("Your system is up to date", "No newer ${current.regionName} stable build yet", Nova.Green)
-        else -> Triple("No data for your branch", "Open the ROM page to look manually", Nova.Amber)
+        else -> Triple("No matching stable build", "Check the device and region in All builds", Nova.Amber)
     }
     GlassCard(brush = if (updateAvailable) Nova.heroGradient else if (error == null && !loading) Nova.greenGradient else null) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -154,7 +154,7 @@ fun toolGroups(): List<ToolGroup> {
     return listOf(
         ToolGroup(stringResource(R.string.updates), listOf(
             ToolEntry(ToolPage.ROMS, "All builds for your phone", "Every region, with changelogs and ROM files", Icons.Rounded.SystemUpdate, blue, "rom recovery fastboot ota firmware changelog"),
-            ToolEntry(ToolPage.UPCOMING, "Upcoming updates", "HyperOS 4, Android 17 and tracker alerts", Icons.Rounded.Upcoming, purple, "hyperos 4 android 17"),
+            ToolEntry(ToolPage.UPCOMING, "Upcoming updates", "HyperOS 3, 4 and 4.1, Android 16 and 17", Icons.Rounded.Upcoming, purple, "hyperos 4 android 17"),
             ToolEntry(ToolPage.ROLLOUT, "Rollout alerts by region", "A notification when a build reaches the regions you pick", Icons.Rounded.Public, teal, "notification region"),
             ToolEntry(ToolPage.DOCTOR, "Update doctor", "Why you don't have the update yet", Icons.Rounded.MedicalServices, green),
             ToolEntry(ToolPage.BEFORE, "Before you update", "Backup and battery checklist", Icons.Rounded.Checklist, orange, "backup"),
@@ -416,7 +416,7 @@ private fun DeviceCheckPage(vm: MainViewModel) {
     val good = rated.count { it.level == CheckLevel.GOOD }
     val warn = rated.size - good
     val score = DeviceCheck.score(list)
-    val name = system.firmware?.deviceName ?: vm.device.marketName
+    val name = vm.device.marketName
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -676,6 +676,7 @@ private fun SettingTile(s: Shortcut, fav: Boolean, modifier: Modifier, onFav: ()
 
 @Composable
 private fun UpcomingPage(vm: MainViewModel) {
+    val context = LocalContext.current
     val elig by vm.eligibility.collectAsState()
     val alerts by vm.alerts.collectAsState()
     val system by vm.system.collectAsState()
@@ -688,39 +689,41 @@ private fun UpcomingPage(vm: MainViewModel) {
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             GlassCard {
-                Text(fw?.deviceName ?: d.marketName, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(d.marketName, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(d.codename, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
                 Spacer(Modifier.height(8.dp))
                 BuildLine("Installed", d.romBuild.raw.ifEmpty { "Unknown" }, d.romBuild.takeIf { it.isValid }?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
                 val mine = fw?.latestForMyBranch
-                BuildLine("Newest for your region", mine?.raw ?: "Checking…",
+                BuildLine("Newest for your region", mine?.raw ?: if (elig.isEmpty()) "Checking…" else "No matching build",
                     mine?.let { if (it.raw == d.romBuild.raw) "You're on it" else "${it.osLabel} · Android ${it.androidVersion ?: "?"}" })
                 val any = fw?.newestAnywhere
-                BuildLine("Newest anywhere", any?.raw ?: "Checking…", any?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
+                BuildLine("Newest anywhere", any?.raw ?: if (elig.isEmpty()) "Checking…" else "No matching build", any?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
             }
             SectionHeader("Update lists")
             GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                if (elig.isEmpty()) Text("Checking the published lists…", color = Nova.TextDim, modifier = Modifier.padding(vertical = 12.dp))
+                if (elig.isEmpty()) {
+                    listOf("HyperOS 3", "HyperOS 4.0", "HyperOS 4.1", "Android 16", "Android 17").forEach {
+                        InfoRow(it, "Checking…")
+                    }
+                }
                 elig.forEachIndexed { i, e ->
                     if (i > 0) ThinDivider()
                     val (value, color) = when {
-                        e.publishedBuild != null -> "Out in ${e.publishedBuild.regionName}" to Nova.Green
-                        e.listed == true -> "Listed, not out yet" to Nova.Accent
-                        e.listed == false -> "Not listed yet" to Nova.TextDim
-                        else -> "Couldn't check" to Nova.Amber
+                        e.installed -> "Installed" to Nova.Green
+                        e.publishedBuild != null -> "Published · ${e.publishedBuild.regionName}" to Nova.Green
+                        e.listed == true -> "On tracker list" to Nova.Accent
+                        e.listed == false -> "Absent from tracker list" to Nova.TextDim
+                        e.source == null -> "No verified listing" to Nova.TextDim
+                        else -> "List unavailable" to Nova.TextDim
                     }
-                    Column(Modifier.padding(vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(e.label, color = Nova.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(value, color = color, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.widthIn(max = 170.dp))
-                        }
-                        e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono) }
-                    }
+                    InfoRow(e.label, value, if (Nova.Light) Nova.Text else color)
+                    e.publishedBuild?.let { Text(it.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono) }
+                    e.source?.let { url -> TextButton(onClick = { openUrl(context, url) }) { Text("Open ${e.label} tracker") } }
                 }
             }
-            Text("Android 17 arrives with HyperOS 4, so they usually show up together. \"Out\" means a build for your phone is published somewhere, often China first.",
-                color = Nova.TextFaint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+            Text("A build in another region does not confirm an update for yours. Missing tracker data leaves eligibility open.",
+                color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+            if (elig.isNotEmpty()) OutlineButton("Refresh update lists", Modifier.fillMaxWidth()) { vm.loadEligibility(true) }
             Spacer(Modifier.height(12.dp))
             GlassCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {

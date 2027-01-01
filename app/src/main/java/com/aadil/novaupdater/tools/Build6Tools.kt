@@ -204,7 +204,7 @@ class RolloutWatchWorker(context: Context, params: WorkerParameters) : Coroutine
         }
         if (selected.isEmpty()) return@withContext Result.success()
         val rows = try {
-            Repository(applicationContext).romRows(DeviceInfoReader.read().codename, force = true)
+            DeviceInfoReader.read().let { Repository(applicationContext).romRows(it.firmwareCodename, true, it.romBuild) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {

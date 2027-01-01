@@ -17,6 +17,8 @@ data class DeviceInfo(
     val buildId: String = "",
     val osVersionName: String,
 ) {
+    val firmwareCodename: String get() = FirmwareRules.lookupCode(codename, model, romBuild)
+
     val isXiaomiFamily: Boolean
         get() = manufacturer.equals("Xiaomi", true) || manufacturer.equals("Redmi", true) ||
             manufacturer.equals("POCO", true)
@@ -41,7 +43,7 @@ object DeviceInfoReader {
         val market = listOf(
             "ro.product.marketname", "ro.product.vendor.marketname", "ro.product.odm.marketname",
             "ro.product.system.marketname", "ro.product.product.marketname", "ro.vendor.product.marketname",
-        ).map { sysProp(it) }.firstOrNull { it.isNotBlank() && !it.equals(code, true) && !it.equals(Build.DEVICE, true) }
+        ).mapNotNull { FirmwareRules.usableName(sysProp(it)) }.firstOrNull { it.isNotBlank() && !it.equals(code, true) && !it.equals(Build.DEVICE, true) }
             ?: listOf(Build.MANUFACTURER, Build.MODEL).filter { !it.isNullOrBlank() }.joinToString(" ")
 
         return DeviceInfo(

@@ -2,7 +2,7 @@ name: XyperOTA 2.0 DEBUG sandbox APKs
 
 on:
   push:
-    branches: [dot/v20-alpha-integration]
+    branches: [fix/v20-alpha12-device-feedback]
     paths:
       - '.github/workflows/dot-v20-debug-sandbox.yml'
       - 'app/**'
@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 25
     env:
       LIVE: '0'
-      CODE: '30'
+      CODE: '31'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -54,18 +54,18 @@ jobs:
             test "$(grep -cE '^Signer #[0-9]+ certificate SHA-256 digest:' "$RUNNER_TEMP/$edition-cert")" = 1
             "$bt/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/$edition-badging"
             pkg=com.aadil.turboenhancer.debug
-            ver=2.0.0-alpha.11-play-debug
+            ver=2.0.0-alpha.12-play-debug
             label='XyperOTA Play DEBUG'
             if [[ "$edition" == full ]]; then
               pkg=com.aadil.turboenhancer.full.debug
-              ver=2.0.0-alpha.11-debug
+              ver=2.0.0-alpha.12-debug
               label='XyperOTA Full DEBUG'
             fi
             grep -F "package: name='$pkg' versionCode='$CODE' versionName='$ver'" "$RUNNER_TEMP/$edition-badging"
             grep -F "application-label:'$label'" "$RUNNER_TEMP/$edition-badging"
             grep -Fx 'application-debuggable' "$RUNNER_TEMP/$edition-badging"
             "$analyzer" manifest print "$apk" > "sandbox/$edition-manifest.xml"
-            cp "$apk" "sandbox/XyperOTA-$edition-2.0.0-alpha.11-DEBUG-SANDBOX.apk"
+            cp "$apk" "sandbox/XyperOTA-$edition-2.0.0-alpha.12-DEBUG-SANDBOX.apk"
           done
           python3 - <<'PY'
           from pathlib import Path
@@ -78,8 +78,8 @@ jobs:
               pkg = "com.aadil.turboenhancer" + (".full" if full else "") + ".debug"
               root = ET.parse(f"sandbox/{edition}-manifest.xml").getroot()
               assert root.tag == "manifest" and root.get("package") == pkg
-              assert root.get(A + "versionCode") == "30" and root.get(A + "versionCodeMajor", "0") == "0"
-              assert root.get(A + "versionName") == "2.0.0-alpha.11" + ("" if full else "-play") + "-debug"
+              assert root.get(A + "versionCode") == "31" and root.get(A + "versionCodeMajor", "0") == "0"
+              assert root.get(A + "versionName") == "2.0.0-alpha.12" + ("" if full else "-play") + "-debug"
               assert A + "sharedUserId" not in root.attrib and "split" not in root.attrib
               apps = root.findall("application")
               assert len(apps) == 1
@@ -109,7 +109,7 @@ jobs:
               cases = [(c.get("classname"), c.get("name")) for s in suites for c in s.findall("testcase")]
               assert total >= 341 and len(cases) == len(set(cases)) == total
               assert omitted == [("com.aadil.novaupdater.LiveSourcesTest", "liveCheck")]
-              for name, count in (("community.FeedFlairTest", 4), ("InspectorPhase2Test", 9), ("core.ManagedAppsTest", 12), ("community.DraftTemplateTest", 4), ("community.HiddenPostPolicyTest", 4), ("core.ManagedEvidenceTest", 20), ("community.RoomReadSchemaTest", 8), ("WorkspaceHexAndIndexTest", 5), ("WorkspaceSqlitePolicyTest", 5), ("WorkspaceReadOnlyTest", 6), ("WorkspaceBatchTest", 7), ("WorkspaceSafetyTest", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 8), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5)):
+              for name, count in (("FirmwareRegressionTest", 7), ("community.FeedFlairTest", 4), ("InspectorPhase2Test", 9), ("core.ManagedAppsTest", 12), ("community.DraftTemplateTest", 4), ("community.HiddenPostPolicyTest", 4), ("core.ManagedEvidenceTest", 20), ("community.RoomReadSchemaTest", 8), ("WorkspaceHexAndIndexTest", 5), ("WorkspaceSqlitePolicyTest", 5), ("WorkspaceReadOnlyTest", 6), ("WorkspaceBatchTest", 7), ("WorkspaceSafetyTest", 9), ("PhoneReportsTest", 15), ("community.CommunityCatalogTest", 8), ("community.RoomDraftTest", 8), ("community.UuidRoomPublisherTest", 4), ("BatteryDiagnosticsTest", 11), ("ManifestArchiveInspectorTest", 4), ("ThemeContrastTest", 3), ("FileAuditLogicTest", 5)):
                   test = [s for s in suites if s.get("name") == "com.aadil.novaupdater." + name]
                   assert len(test) == 1 and int(test[0].get("tests")) >= count and int(test[0].get("skipped", 0)) == 0
                   print(f"{edition}: {name} passed {test[0].get('tests')} cases")
@@ -124,20 +124,23 @@ jobs:
           (cd sandbox && sha256sum *.apk) | tee sandbox/SHA256SUMS
           cat sandbox/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Full DEBUG sandbox APK (raw file)
+        if: contains(github.event.head_commit.message, '[candidate]')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: sandbox/XyperOTA-full-2.0.0-alpha.11-DEBUG-SANDBOX.apk
+          path: sandbox/XyperOTA-full-2.0.0-alpha.12-DEBUG-SANDBOX.apk
           archive: false
           retention-days: 7
           if-no-files-found: error
       - name: Upload Play DEBUG sandbox APK (raw file)
+        if: contains(github.event.head_commit.message, '[candidate]')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: sandbox/XyperOTA-play-2.0.0-alpha.11-DEBUG-SANDBOX.apk
+          path: sandbox/XyperOTA-play-2.0.0-alpha.12-DEBUG-SANDBOX.apk
           archive: false
           retention-days: 7
           if-no-files-found: error
       - name: Upload APK hashes and decoded manifests
+        if: contains(github.event.head_commit.message, '[candidate]')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: XyperOTA-2.0-alpha-DEBUG-verification

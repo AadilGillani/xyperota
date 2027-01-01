@@ -282,13 +282,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _system.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { repo.checkFirmware(device.codename, device.romBuild, force) }
+                runCatching { repo.checkFirmware(device.firmwareCodename, device.romBuild, force) }
             }
             _system.value = result.fold(
                 onSuccess = {
                     runCatching {
                         com.aadil.novaupdater.tools.StatusWidget.save(getApplication(),
-                            update = if (it.updateAvailable) "Update: ${it.latestForMyBranch?.raw}" else "System is up to date")
+                            update = when {
+                                it.updateAvailable -> "Update: ${it.latestForMyBranch?.raw}"
+                                it.latestForMyBranch == null -> "No matching stable build found"
+                                else -> "No newer build listed"
+                            })
                     }
                     SystemUiState(firmware = it)
                 },
@@ -734,7 +738,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_roms.value.loading) return
         _roms.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { repo.romRows(device.codename, force) } }
+            val r = withContext(Dispatchers.IO) { runCatching { repo.romRows(device.firmwareCodename, force, device.romBuild) } }
             _roms.value = r.fold({ RomUiState(rows = it) }, { RomUiState(error = it.message ?: "Couldn't load builds") })
         }
     }
@@ -746,7 +750,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_lifecycle.value != null) return
         viewModelScope.launch {
             val names = listOfNotNull(_system.value.firmware?.deviceName, device.marketName)
-            _lifecycle.value = withContext(Dispatchers.IO) { runCatching { repo.lifecycle(device.codename, names) }.getOrNull() }
+            _lifecycle.value = withContext(Dispatchers.IO) { runCatching { repo.lifecycle(device.firmwareCodename, names) }.getOrNull() }
             _lifecycle.value?.eolDate?.let { runCatching { com.aadil.novaupdater.tools.StatusWidget.save(getApplication(), eol = it) } }
         }
     }
@@ -906,7 +910,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun batteryLog() = com.aadil.novaupdater.tools.BatteryLog.read(getApplication())
 
     suspend fun specSheet() = withContext(Dispatchers.IO) {
-        runCatching { com.aadil.novaupdater.tools.SpecSheet.read(getApplication(), device.copy(marketName = _system.value.firmware?.deviceName ?: device.marketName)) }
+        runCatching { com.aadil.novaupdater.tools.SpecSheet.read(getApplication(), device) }
             .getOrDefault(emptyList())
     }
 
@@ -965,13 +969,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _eligibility = MutableStateFlow<List<Eligibility>>(emptyList())
     val eligibility: StateFlow<List<Eligibility>> = _eligibility.asStateFlow()
 
-    fun loadEligibility() {
-        viewModelScope.launch {
-            val fw = _system.value.firmware ?: withContext(Dispatchers.IO) {
-                runCatching { repo.checkFirmware(device.codename, device.romBuild, false) }.getOrNull()
-            }?.also { f -> _system.update { it.copy(firmware = f) } }
-            val name = fw?.deviceName ?: device.marketName
-            _eligibility.value = withContext(Dispatchers.IO) { repo.eligibility(device.codename, name, fw?.builds.orEmpty()) }
+    private var eligibilityJob: kotlinx.coroutines.Job? = null
+    fun loadEligibility(force: Boolean = false) {
+        if (eligibilityJob?.isActive == true) return
+        eligibilityJob = viewModelScope.launch {
+            val code = device.firmwareCodename
+            val installed = device.romBuild
+            val old = _system.value.firmware
+            _eligibility.value = emptyList()
+            val fw = if (!force && old != null) old else withContext(Dispatchers.IO) {
+                runCatching { repo.checkFirmware(code, installed, force) }.getOrNull()
+            }?.also { f -> _system.update { it.copy(firmware = f, error = null) } }
+            _eligibility.value = withContext(Dispatchers.IO) {
+                repo.eligibility(code, fw?.builds.orEmpty(), installed, force)
+            }
         }
     }
 

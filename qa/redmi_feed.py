@@ -21,3 +21,7 @@ for path in ("hyperos/moon", "hyperos/sapphire", "hyperos-4-devices", "hyperos-4
         print("Matching names", set(re.findall(r"\b(?:sapphire|moon|emerald)\b", page)))
         print("Public list references", sorted(set(re.findall(
             r"""['"]([/a-zA-Z0-9_.:-]{1,120}(?:\.json|\.js|\.php))['"]""", page)))[:20])
+        if "hyperos" in path:
+            for line in page.splitlines():
+                if re.search(r'fetch\(|\.json\b|\.csv\b|\.tsv\b|\.getJSON\(|/api/|\.json\?', line):
+                    print("Tracker data reference", re.sub(r'\?.*', '', line.strip())[:160])
