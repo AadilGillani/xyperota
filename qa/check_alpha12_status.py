@@ -62,7 +62,7 @@ def check_results(profile):
             variant = f"{edition}{mode}"
             rows = cases(Path(f"app/build/test-results/test{variant}UnitTest"))
             for suite, count in [("FirmwareVerdictTest", 11), ("XyperBrandTest", 3),
-                                 ("ThemeContrastTest", 3), ("ScreenDataTest", 2),
+                                 ("BuildLookupTest", 6), ("RegionalWatchTest", 7), ("ThemeContrastTest", 3), ("ScreenDataTest", 2),
                                  ("XyperUpgradeTest", 22), ("core.ManagedEvidenceTest", 26)]:
                 tested = [row for (cls, _), row in rows.items() if cls == BASE + suite]
                 require(len(tested) >= count and all(row.find("skipped") is None for row in tested),

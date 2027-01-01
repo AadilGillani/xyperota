@@ -64,6 +64,7 @@ data class BuildCheckResult(
     val matches: List<RomBuild>,
     val newestInBranch: RomBuild?,
     val branchCount: Int,
+    val deviceScoped: Boolean = true,
 )
 
 data class FirmwareStatus(
@@ -237,7 +238,7 @@ class Repository(context: Context) {
     }
 
     fun romRows(codename: String, force: Boolean, current: RomBuild? = null): List<com.aadil.novaupdater.core.RomRow> {
-        val html = http.get("${Parsers.MOBILEOS_BASE}/hyperos/${codename.lowercase()}", force = force)
+        val html = http.get("${Parsers.MOBILEOS_BASE}/hyperos/${codename.lowercase()}", force = force, allowStale = false)
         return Parsers.parseRomRows(html, codename).filter {
             current == null || !current.isValid || !it.rom.isValid || it.rom.deviceCode == current.deviceCode
         }.sortedWith { a, b -> FirmwareRules.order.compare(b.rom, a.rom) }
@@ -264,17 +265,8 @@ class Repository(context: Context) {
      * Reads published data only; it never asks Xiaomi's servers or guesses download links.
      */
     fun findBuild(codename: String, version: String, android: Int?, region: String): BuildCheckResult {
-        val page = "${Parsers.MOBILEOS_BASE}/hyperos/${codename.trim().lowercase()}"
-        val builds = FirmwareRules.listing(http.get(page), codename.trim().lowercase()).builds
-        val wanted = versionNumbers(version)
-        val reg = region.trim().uppercase()
-        val androidLetter = android?.let { a -> RomBuild.ANDROID_LETTERS.entries.firstOrNull { it.value == a }?.key }
-        val inBranch = builds.filter { b ->
-            (reg.isEmpty() || b.regionCode == reg) && (androidLetter == null || b.androidLetter == androidLetter)
-        }
-        val exact = inBranch.filter { wanted.isNotEmpty() && compareNumbers(it.numbers, wanted) == 0 }
-        val newest = inBranch.filter { it.isStable }.maxWithOrNull(FirmwareRules.order)
-        return BuildCheckResult(page, builds.size, exact, newest, inBranch.size)
+        val query = requireNotNull(BuildLookup.create(codename, version, android?.toString().orEmpty(), region))
+        return query.read(http.get(query.page, force = true, allowStale = false))
     }
 
     /**

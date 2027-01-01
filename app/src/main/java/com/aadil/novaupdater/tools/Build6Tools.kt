@@ -203,20 +203,21 @@ class RolloutWatchWorker(context: Context, params: WorkerParameters) : Coroutine
             regions(applicationContext) to prefs.getLong(REVISION, 0)
         }
         if (selected.isEmpty()) return@withContext Result.success()
-        val rows = try {
-            DeviceInfoReader.read().let { Repository(applicationContext).romRows(it.firmwareCodename, true, it.romBuild) }
+        val current = try {
+            val device = DeviceInfoReader.read()
+            val rows = Repository(applicationContext).romRows(device.firmwareCodename, true, device.romBuild)
+            RegionHistory.snapshot(RegionHistory.stableByRegion(rows, device.romBuild), selected)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
             return@withContext Result.retry()
         }
-        val current = rows.filter { it.region in selected && it.build.isNotBlank() }
-            .mapTo(hashSetOf()) { "${it.region}|${it.build}" }
-        if (rows.isEmpty()) return@withContext Result.retry()
+        // A listing without evidence for any selected region cannot confirm the check.
+        if (current.isEmpty()) return@withContext Result.retry()
         synchronized(lock) {
             if (isStopped || revision != prefs.getLong(REVISION, 0)) return@synchronized Result.success()
             val seen = prefs.getStringSet(KEY_SEEN, null).orEmpty()
-            val fresh = RegionHistory.additions(seen, current)
+            val fresh = RegionHistory.advances(seen, current)
             if (fresh.isNotEmpty()) {
                 val first = fresh.first()
                 val more = if (fresh.size > 1) " and ${fresh.size - 1} more" else ""

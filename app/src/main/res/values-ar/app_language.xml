@@ -327,11 +327,18 @@
     <string name="test_apk_unknown">بصمة الملف غير معروفة. تشابه الاسم أو الحجم لا يكفي لتحديد النسخة.</string>
     <string name="watch_saved">المناطق المحفوظة · %1$d</string>
     <string name="watch_explain">اختر مناطق للفحص كل ساعة. قد يؤخره أندرويد. يسجل الفحص الأول الإصدارات الحالية لكل منطقة.</string>
-    <string name="watch_wait">بانتظار أول فحص</string>
-    <string name="watch_last">آخر فحص · %1$s</string>
+    <string name="watch_wait">بانتظار أول تحقق في الخلفية</string>
+    <string name="watch_last">آخر تحقق في الخلفية · %1$s</string>
+    <string name="watch_manual_time">آخر تحديث للقائمة · %1$s</string>
     <string name="watch_block">تم حفظ المناطق. اسمح بإشعارات التتبع من الإعدادات.</string>
     <string name="watch_settings">إعدادات الإشعارات</string>
-    <string name="watch_none">لا توجد مناطق. أعد فتح الصفحة عند الاتصال.</string>
+    <string name="watch_none">لم تُعثر على مناطق. أعد التحقق.</string>
+    <string name="watch_check_now">تحقق الآن</string>
+    <string name="watch_all">تحديد الكل</string>
+    <string name="watch_clear">إلغاء التحديد</string>
+    <string name="watch_available">مناطق بإصدارات مستقرة · %1$d</string>
+    <string name="watch_coverage">تتوفر إصدارات مستقرة في %1$d من أصل %2$d من المناطق المحددة</string>
+    <string name="watch_missing">لا يوجد إصدار مستقر مؤكّد</string>
     <string name="watch_action">حفظ التحديد · %1$d</string>
     <string name="watch_off">إيقاف التنبيهات</string>
     <string name="watch_failed">تعذرت الجدولة. أعد المحاولة.</string>
@@ -358,4 +365,6 @@
     <string name="extra_explain">افحص التطبيقات الشائعة المطابقة لهذه الجلسة. يرى APKMirror كل طلب وقد تُحفظ النتائج 6 ساعات.</string>
     <string name="scan_other">تطبيقات مرئية أخرى</string>
     <string name="scan_store">فتح Google Play</string>
+    <string name="fw_android_optional">أندرويد (اختياري)</string>
+    <string name="fw_query_hint">تحقق من الاسم الرمزي والإصدار. أدخل 3.0.305.0 أو المعرّف الكامل لإصدار مستقر. اترك حقلي أندرويد والمنطقة فارغين للبحث في جميع الإصدارات والمناطق.</string>
 </resources>

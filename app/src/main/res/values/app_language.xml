@@ -327,11 +327,18 @@
     <string name="test_apk_unknown">Unknown file hash. A similar name or size cannot identify this build.</string>
     <string name="watch_saved">Saved regions · %1$d</string>
     <string name="watch_explain">Choose regions for hourly checks. Android may delay them. The first check in each region records existing builds.</string>
-    <string name="watch_wait">Waiting for the first check</string>
-    <string name="watch_last">Last check · %1$s</string>
+    <string name="watch_wait">Waiting for the first background check</string>
+    <string name="watch_last">Last background check · %1$s</string>
+    <string name="watch_manual_time">List refreshed · %1$s</string>
     <string name="watch_block">Regions saved. Allow tracker notifications in Settings.</string>
     <string name="watch_settings">Notification settings</string>
-    <string name="watch_none">No regions available. Reopen this page when online.</string>
+    <string name="watch_none">No regions returned. Try checking again.</string>
+    <string name="watch_check_now">Check now</string>
+    <string name="watch_all">Select all</string>
+    <string name="watch_clear">Clear selection</string>
+    <string name="watch_available">Regions with stable builds · %1$d</string>
+    <string name="watch_coverage">Stable builds found in %1$d of %2$d selected regions</string>
+    <string name="watch_missing">No verified stable build</string>
     <string name="watch_action">Save selection · %1$d</string>
     <string name="watch_off">Turn off alerts</string>
     <string name="watch_failed">Could not schedule this change. Retry.</string>
@@ -358,4 +365,6 @@
     <string name="extra_explain">For this session, also check matching popular apps. APKMirror can see each requested feed. Results may be cached for 6 hours.</string>
     <string name="scan_other">Other visible apps</string>
     <string name="scan_store">Check Google Play</string>
+    <string name="fw_android_optional">Android (optional)</string>
+    <string name="fw_query_hint">Check the codename and version. Use 3.0.305.0 or a complete stable build ID. Leave Android and region blank to search across them.</string>
 </resources>

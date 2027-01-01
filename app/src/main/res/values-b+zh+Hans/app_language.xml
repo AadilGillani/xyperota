@@ -327,11 +327,18 @@
     <string name="test_apk_unknown">文件哈希未知。仅凭相似的名称或大小无法识别此构建。</string>
     <string name="watch_saved">已保存的地区 · %1$d</string>
     <string name="watch_explain">选择每小时检查的地区。Android 可能延迟检查。每个地区首次检查时只记录已有版本。</string>
-    <string name="watch_wait">正在等待首次检查</string>
-    <string name="watch_last">上次检查 · %1$s</string>
+    <string name="watch_wait">等待首次后台检查</string>
+    <string name="watch_last">上次后台检查 · %1$s</string>
+    <string name="watch_manual_time">列表刷新时间 · %1$s</string>
     <string name="watch_block">地区已保存。请在设置中允许跟踪通知。</string>
     <string name="watch_settings">通知设置</string>
-    <string name="watch_none">暂无地区。联网后请重新打开。</string>
+    <string name="watch_none">未找到地区，请重试。</string>
+    <string name="watch_check_now">立即检查</string>
+    <string name="watch_all">全选</string>
+    <string name="watch_clear">清空选择</string>
+    <string name="watch_available">有稳定版的地区 · %1$d</string>
+    <string name="watch_coverage">已选 %2$d 个地区，其中 %1$d 个有稳定版</string>
+    <string name="watch_missing">暂无确认的稳定版</string>
     <string name="watch_action">保存所选地区 · %1$d</string>
     <string name="watch_off">关闭提醒</string>
     <string name="watch_failed">未能安排检查。请重试。</string>
@@ -358,4 +365,6 @@
     <string name="extra_explain">本次会话也检查匹配的热门应用。APKMirror 可看到所请求的来源。结果可能缓存 6 小时。</string>
     <string name="scan_other">其他可见应用</string>
     <string name="scan_store">在 Google Play 查看</string>
+    <string name="fw_android_optional">Android（可选）</string>
+    <string name="fw_query_hint">请检查代号及版本号。请输入 3.0.305.0 或完整的稳定版编号。将 Android 和地区留空即可搜索所有版本和地区。</string>
 </resources>

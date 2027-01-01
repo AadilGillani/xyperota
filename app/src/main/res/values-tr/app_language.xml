@@ -327,11 +327,18 @@
     <string name="test_apk_unknown">Dosya özeti bilinmiyor. Benzer bir ad veya boyut derlemeyi tanımlamaya yetmez.</string>
     <string name="watch_saved">Kayıtlı bölge · %1$d</string>
     <string name="watch_explain">Saatlik kontrol için bölgeleri seçin. Android geciktirebilir. İlk kontrolde mevcut sürümler kaydedilir.</string>
-    <string name="watch_wait">İlk kontrol bekleniyor</string>
-    <string name="watch_last">Son kontrol · %1$s</string>
+    <string name="watch_wait">İlk arka plan kontrolü bekleniyor</string>
+    <string name="watch_last">Son arka plan kontrolü · %1$s</string>
+    <string name="watch_manual_time">Liste yenilendi · %1$s</string>
     <string name="watch_block">Bölgeler kaydedildi. Ayarlardan takip bildirimlerini açın.</string>
     <string name="watch_settings">Bildirim ayarları</string>
-    <string name="watch_none">Bölge bulunamadı. Çevrimiçi olunca tekrar açın.</string>
+    <string name="watch_none">Bölge bulunamadı. Tekrar kontrol edin.</string>
+    <string name="watch_check_now">Şimdi kontrol et</string>
+    <string name="watch_all">Tümünü seç</string>
+    <string name="watch_clear">Seçimi temizle</string>
+    <string name="watch_available">Kararlı sürümü olan bölgeler · %1$d</string>
+    <string name="watch_coverage">Seçilen %2$d bölgenin %1$d tanesinde kararlı sürüm bulundu</string>
+    <string name="watch_missing">Doğrulanmış kararlı sürüm yok</string>
     <string name="watch_action">Seçimi kaydet · %1$d</string>
     <string name="watch_off">Uyarıları kapat</string>
     <string name="watch_failed">Planlanamadı. Tekrar deneyin.</string>
@@ -358,4 +365,6 @@
     <string name="extra_explain">Bu oturumda eşleşen popüler uygulamaları da denetle. APKMirror istenen akışı görür. Sonuçlar 6 saat saklanabilir.</string>
     <string name="scan_other">Diğer görünen uygulamalar</string>
     <string name="scan_store">Google Play’de kontrol et</string>
+    <string name="fw_android_optional">Android (isteğe bağlı)</string>
+    <string name="fw_query_hint">Kod adını ve sürümü kontrol edin. 3.0.305.0 veya kararlı sürümün tam kimliğini girin. Tümünde aramak için Android ve bölge alanlarını boş bırakın.</string>
 </resources>

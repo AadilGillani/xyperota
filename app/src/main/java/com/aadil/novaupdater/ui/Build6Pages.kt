@@ -96,6 +96,7 @@ import com.aadil.novaupdater.tools.HeatTest
 import com.aadil.novaupdater.tools.PublishedRoms
 import com.aadil.novaupdater.tools.RollbackState
 import com.aadil.novaupdater.tools.RolloutWatchWorker
+import com.aadil.novaupdater.tools.RegionHistory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -641,6 +642,8 @@ fun RolloutAlertsPage(vm: MainViewModel) {
         enabled = BuildWatchWorker.enabled(app)
     }
     val rows = roms.rows
+    val stable = remember(rows, vm.device.romBuild) { RegionHistory.stableByRegion(rows, vm.device.romBuild) }
+    val covered = stable.keys.count { it in picked }
     // A previously watched region must still be removable while the tracker is offline.
     val regions = (rows.map { it.region }.filter { it.isNotBlank() && it != "Unknown" } + saved + picked).distinct().sorted()
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
@@ -671,31 +674,63 @@ fun RolloutAlertsPage(vm: MainViewModel) {
             }
         }
         GlassCard {
-            if (regions.isEmpty()) {
-                Text(if (roms.loading) stringResource(R.string.loading) else stringResource(R.string.watch_none),
-                    color = Nova.TextDim)
+            Text(when {
+                roms.loading -> stringResource(R.string.checking_updates)
+                roms.error != null -> stringResource(R.string.fw_check_failed)
+                rows.isEmpty() -> stringResource(R.string.watch_none)
+                picked.isEmpty() -> stringResource(R.string.watch_available, stable.size)
+                else -> stringResource(R.string.watch_coverage, covered, picked.size)
+            }, color = Nova.Text, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (!roms.loading) roms.checkedAt?.let { time ->
+                Text(stringResource(R.string.watch_manual_time, java.text.DateFormat.getTimeInstance(
+                    java.text.DateFormat.MEDIUM).format(java.util.Date(time))), color = Nova.TextDim, fontSize = 12.sp)
+            }
+            if (roms.loading) {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp),
+                    color = Nova.Accent)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.TextButton(
+                    enabled = !saving && !roms.loading,
+                    onClick = { vm.loadRoms(force = true) },
+                ) { Text(stringResource(R.string.watch_check_now)) }
+                if (regions.isNotEmpty()) androidx.compose.material3.TextButton(
+                    enabled = !saving,
+                    onClick = {
+                        selection = if (picked.size == regions.size) arrayListOf() else ArrayList(regions)
+                        confirmed = false
+                        error = false
+                    },
+                ) {
+                    Text(stringResource(if (picked.size == regions.size) R.string.watch_clear else R.string.watch_all))
+                }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 regions.forEach { r ->
                     val on = r in picked
-                    val newest = rows.filter { it.region == r && !it.beta }.maxByOrNull { it.date ?: "" }?.build
+                    val newest = stable[r]?.takeUnless { roms.loading || roms.error != null }
                     Column(Modifier.clip(RoundedCornerShape(14.dp)).background(if (on) Nova.Accent else Nova.CardHigh)
                         .toggleable(value = on, enabled = !saving, role = Role.Checkbox) { select ->
                             selection = ArrayList(if (select) picked + r else picked - r)
                             confirmed = false
                             error = false
                         }.padding(horizontal = 12.dp, vertical = 13.dp)) {
-                        Text(if (on) "✓  $r" else r, color = if (on) Color.White else Nova.Text, fontWeight = FontWeight.SemiBold)
-                        newest?.let { Text(it, color = if (on) Color.White else Nova.TextDim, fontSize = 11.sp, fontFamily = Nova.Mono) }
+                        Text(if (on) "✓  $r" else r, color = if (on) Nova.OnAccent else Nova.Text, fontWeight = FontWeight.SemiBold)
+                        if (!roms.loading) Text(newest ?: stringResource(R.string.watch_missing),
+                            color = if (on) Nova.OnAccent else Nova.TextDim, fontSize = 12.sp,
+                            fontFamily = if (newest != null) Nova.Mono else androidx.compose.ui.text.font.FontFamily.Default)
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
             GradientButton(when {
                 saving -> stringResource(R.string.loading)
+                picked.isEmpty() && saved.isEmpty() -> stringResource(R.string.watch_disabled)
                 picked.isEmpty() -> stringResource(R.string.watch_off)
+                picked == saved && !error -> stringResource(R.string.watch_ok, saved.size)
                 else -> stringResource(R.string.watch_action, picked.size)
-            }, Modifier.fillMaxWidth(), enabled = !saving && (saved.isNotEmpty() || picked.isNotEmpty())) {
+            }, Modifier.fillMaxWidth(), enabled = !saving && (saved != picked || error) && (saved.isNotEmpty() || picked.isNotEmpty())) {
                 saving = true
                 confirmed = false
                 error = false
@@ -716,7 +751,7 @@ fun RolloutAlertsPage(vm: MainViewModel) {
                 error -> stringResource(R.string.watch_failed)
                 confirmed && saved.isEmpty() -> stringResource(R.string.watch_disabled)
                 confirmed && !enabled -> stringResource(R.string.watch_block)
-                confirmed -> stringResource(R.string.watch_ok, saved.size)
+                confirmed -> stringResource(R.string.watch_saved, saved.size)
                 picked != saved -> stringResource(R.string.watch_dirty)
                 else -> ""
             }, color = if (error || (confirmed && !enabled && saved.isNotEmpty())) Nova.Amber else Nova.Text,

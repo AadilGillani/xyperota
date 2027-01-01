@@ -314,19 +314,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var buildCheckJob: Job? = null
     private val _buildCheck = MutableStateFlow<Pair<Boolean, Result<BuildCheckResult>?>>(false to null)
     /** first = loading, second = last result */
     val buildCheck: StateFlow<Pair<Boolean, Result<BuildCheckResult>?>> = _buildCheck.asStateFlow()
 
     fun checkBuild(codename: String, version: String, android: Int?, region: String) {
+        buildCheckJob?.cancel()
         _buildCheck.value = true to null
-        viewModelScope.launch {
+        buildCheckJob = viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { repo.findBuild(codename, version, android, region) } }
             _buildCheck.value = false to r
         }
     }
 
     fun clearBuildCheck() {
+        buildCheckJob?.cancel()
         _buildCheck.value = false to null
     }
 
@@ -747,7 +750,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- System update builds and support dates ----------
 
-    data class RomUiState(val loading: Boolean = false, val rows: List<com.aadil.novaupdater.core.RomRow> = emptyList(), val error: String? = null)
+    data class RomUiState(
+        val loading: Boolean = false,
+        val rows: List<com.aadil.novaupdater.core.RomRow> = emptyList(),
+        val error: String? = null,
+        val checkedAt: Long? = null,
+    )
 
     private val _roms = MutableStateFlow(RomUiState())
     val roms: StateFlow<RomUiState> = _roms.asStateFlow()
@@ -757,7 +765,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _roms.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { repo.romRows(device.firmwareCodename, force, device.romBuild) } }
-            _roms.value = r.fold({ RomUiState(rows = it) }, { RomUiState(error = it.message ?: "Couldn't load builds") })
+            _roms.value = r.fold(
+                { RomUiState(rows = it, checkedAt = if (force && it.isNotEmpty()) System.currentTimeMillis() else null) },
+                { RomUiState(error = it.message ?: "Couldn’t load builds") },
+            )
         }
     }
 

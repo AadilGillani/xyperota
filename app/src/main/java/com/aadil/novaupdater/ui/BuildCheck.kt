@@ -32,6 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.aadil.novaupdater.R
+import com.aadil.novaupdater.data.BuildLookup
 import com.aadil.novaupdater.data.MainViewModel
 
 /**
@@ -43,9 +46,11 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     val d = vm.device
     var codename by remember { mutableStateOf(d.firmwareCodename) }
     var version by remember { mutableStateOf(d.romBuild.numbers.joinToString(".")) }
-    var android by remember { mutableStateOf((d.romBuild.androidVersion ?: d.androidRelease.substringBefore('.').toIntOrNull())?.toString() ?: "") }
+    // Filtering to the installed Android by default hides OS upgrades on the same branch.
+    var android by remember { mutableStateOf("") }
     var region by remember { mutableStateOf(d.romBuild.regionCode) }
     val state by vm.buildCheck.collectAsState()
+    val valid = BuildLookup.create(codename, version, android, region) != null
     val context = LocalContext.current
 
     AlertDialog(
@@ -58,11 +63,11 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                     .heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Field("Device codename", codename) { codename = it }
-                Field("System version (e.g. 3.0.305.0)", version) { version = it }
+                Field("Device codename", codename) { vm.clearBuildCheck(); codename = it.take(80) }
+                Field("System version (e.g. 3.0.305.0)", version) { vm.clearBuildCheck(); version = it.take(64) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(Modifier.weight(1f)) { Field("Android", android, KeyboardType.Number) { android = it } }
-                    Column(Modifier.weight(1f)) { Field("Region code", region) { region = it.uppercase().take(2) } }
+                    Column(Modifier.weight(1f)) { Field(stringResource(R.string.fw_android_optional), android, KeyboardType.Number) { vm.clearBuildCheck(); android = it } }
+                    Column(Modifier.weight(1f)) { Field("Region code", region) { vm.clearBuildCheck(); region = it.uppercase() } }
                 }
                 Text(
                     "Region codes: MI Global, EU EEA, IN India, CN China, RU Russia, ID Indonesia, TR Turkey, TW Taiwan, JP Japan.",
@@ -76,10 +81,14 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                         Spacer(Modifier.width(10.dp))
                         Text("Checking the published build list…", color = Nova.TextDim)
                     }
+                    !valid -> WarningBox(stringResource(R.string.fw_query_hint), Nova.Amber)
                     result == null -> {}
                     result.isFailure -> WarningBox(
                         "Couldn't read the build list for \"$codename\". Check the codename and your connection.",
                         Nova.Amber,
+                    )
+                    !result.getOrThrow().deviceScoped -> WarningBox(
+                        stringResource(R.string.fw_device_missing, codename), Nova.Amber,
                     )
                     else -> {
                         val r = result.getOrThrow()
@@ -92,7 +101,7 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                                 )
                             }
                         } else {
-                            Text("Not listed yet", color = Nova.Amber, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.fw_no_match), color = Nova.Amber, fontWeight = FontWeight.Bold)
                             Text(
                                 "No published build matches that version, Android and region. It may not be out yet, " +
                                     "or it hasn't been added to the list.",
@@ -105,7 +114,11 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                         }
                         InfoRow("Builds listed for this phone", r.totalBuilds.toString())
                         Spacer(Modifier.height(8.dp))
-                        OutlineButton("Open on xyperota.com", Modifier.fillMaxWidth()) { openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "build", "build" to (r.matches.firstOrNull()?.raw ?: r.newestInBranch?.raw ?: ""))) }
+                        r.matches.singleOrNull()?.let { match ->
+                            OutlineButton("Open on xyperota.com", Modifier.fillMaxWidth()) {
+                                openSite(context, vm, com.aadil.novaupdater.tools.Site.url(context, "build", "build" to match.raw))
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -117,8 +130,8 @@ fun BuildCheckDialog(vm: MainViewModel, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                onClick = { vm.checkBuild(codename, version, android.toIntOrNull(), region) },
-                enabled = codename.isNotBlank() && !state.first,
+                onClick = { vm.checkBuild(codename, version, android.trim().toIntOrNull(), region) },
+                enabled = valid && !state.first,
             ) { Text("Check", fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = { vm.clearBuildCheck(); onDismiss() }) { Text("Close") } },
@@ -135,7 +148,7 @@ private fun Field(label: String, value: String, type: KeyboardType = KeyboardTyp
         keyboardOptions = KeyboardOptions(keyboardType = type),
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp),
+            .heightIn(min = 64.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Nova.Text, unfocusedTextColor = Nova.Text,
             focusedBorderColor = Nova.Accent, unfocusedBorderColor = Nova.Stroke,

@@ -19,11 +19,16 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.aadil.novaupdater.MainActivity
 import com.aadil.novaupdater.core.DeviceInfoReader
+import com.aadil.novaupdater.core.WatchStep
 import com.aadil.novaupdater.data.Repository
 import java.util.concurrent.TimeUnit
 
+/** Keep pending alerts eligible on the next check when Android blocks delivery. */
+internal fun WatchStep.afterDelivery(delivered: Boolean?): Set<String>? =
+    remember.takeIf { alertBuild == null || delivered == true }
+
 /**
- * Tracker alerts: every 30 minutes, reads the public build tracker (MobileOS Updates) for this phone for this phone and tells you
+ * Tracker alerts: every 30 minutes, reads the public build tracker (MobileOS Updates) for this phone and tells you
  * when a newer build appears for your branch. It never contacts Xiaomi's servers or guesses links.
  */
 class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -40,8 +45,9 @@ class BuildWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val step = com.aadil.novaupdater.core.FirmwareRules.watchStep(
             seen, newest, st.latestForMyBranch?.raw, st.updateAvailable, fresh = true,
         )
-        step.remember?.let { prefs.edit().putStringSet("seen", it).apply() }
-        step.alertBuild?.let { notify(applicationContext, "New build for your phone: $it") }
+        if (isStopped) return Result.success()
+        val delivered = step.alertBuild?.let { notify(applicationContext, "New build for your phone: $it") }
+        step.afterDelivery(delivered)?.let { prefs.edit().putStringSet("seen", it).apply() }
         return Result.success()
     }
 

@@ -327,11 +327,18 @@
     <string name="test_apk_unknown">फ़ाइल का हैश अज्ञात है। मिलते हुए नाम या आकार से बिल्ड की पहचान नहीं हो सकती।</string>
     <string name="watch_saved">सहेजे गए क्षेत्र · %1$d</string>
     <string name="watch_explain">हर घंटे जाँच के लिए क्षेत्र चुनें। Android देरी कर सकता है। पहली जाँच मौजूदा बिल्ड दर्ज करती है।</string>
-    <string name="watch_wait">पहली जाँच की प्रतीक्षा</string>
-    <string name="watch_last">पिछली जाँच · %1$s</string>
+    <string name="watch_wait">पहली बैकग्राउंड जाँच का इंतज़ार है</string>
+    <string name="watch_last">पिछली बैकग्राउंड जाँच · %1$s</string>
+    <string name="watch_manual_time">सूची रीफ़्रेश हुई · %1$s</string>
     <string name="watch_block">क्षेत्र सहेजे गए। सेटिंग में ट्रैकर के नोटिफ़िकेशन चालू करें।</string>
     <string name="watch_settings">नोटिफ़िकेशन सेटिंग</string>
-    <string name="watch_none">कोई क्षेत्र उपलब्ध नहीं है। ऑनलाइन होने पर फिर खोलें।</string>
+    <string name="watch_none">कोई क्षेत्र नहीं मिला। फिर जाँचें।</string>
+    <string name="watch_check_now">अभी जाँचें</string>
+    <string name="watch_all">सभी चुनें</string>
+    <string name="watch_clear">चयन हटाएँ</string>
+    <string name="watch_available">स्थिर बिल्ड वाले क्षेत्र · %1$d</string>
+    <string name="watch_coverage">चुने गए %2$d में से %1$d क्षेत्रों में स्थिर बिल्ड मिले</string>
+    <string name="watch_missing">स्थिर बिल्ड की पुष्टि नहीं हुई</string>
     <string name="watch_action">चयन सहेजें · %1$d</string>
     <string name="watch_off">अलर्ट बंद करें</string>
     <string name="watch_failed">शेड्यूल नहीं हो सका। फिर कोशिश करें।</string>
@@ -358,4 +365,6 @@
     <string name="extra_explain">इस सत्र में लोकप्रिय ऐप भी जाँचें। APKMirror अनुरोधित फ़ीड देख सकता है। परिणाम 6 घंटे कैश हो सकते हैं।</string>
     <string name="scan_other">अन्य दिखने वाले ऐप</string>
     <string name="scan_store">Google Play पर देखें</string>
+    <string name="fw_android_optional">Android (वैकल्पिक)</string>
+    <string name="fw_query_hint">कोडनेम और वर्ज़न जाँचें। 3.0.305.0 या स्थिर बिल्ड की पूरी आईडी डालें। सभी में खोजने के लिए Android और क्षेत्र खाली छोड़ दें।</string>
 </resources>

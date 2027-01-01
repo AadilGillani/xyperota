@@ -327,11 +327,18 @@
     <string name="test_apk_unknown">فائل کا ہیش نامعلوم ہے۔ صرف نام یا سائز ملنے سے بلڈ کی شناخت نہیں ہوتی۔</string>
     <string name="watch_saved">محفوظ علاقے · %1$d</string>
     <string name="watch_explain">ہر گھنٹے جانچ کے لیے علاقے چنیں۔ اینڈرائیڈ تاخیر کر سکتا ہے۔ پہلی جانچ موجودہ بلڈز محفوظ کرتی ہے۔</string>
-    <string name="watch_wait">پہلی جانچ کا انتظار ہے</string>
-    <string name="watch_last">آخری جانچ · %1$s</string>
+    <string name="watch_wait">پس منظر میں پہلی جانچ کا انتظار ہے</string>
+    <string name="watch_last">آخری پس منظر کی جانچ · %1$s</string>
+    <string name="watch_manual_time">فہرست ریفریش ہوئی · %1$s</string>
     <string name="watch_block">علاقے محفوظ ہیں۔ ترتیبات میں ٹریکر کی اطلاعات کی اجازت دیں۔</string>
     <string name="watch_settings">اطلاعات کی ترتیبات</string>
-    <string name="watch_none">کوئی علاقہ دستیاب نہیں۔ آن لائن ہو کر دوبارہ کھولیں۔</string>
+    <string name="watch_none">کوئی ریجن نہیں ملا۔ دوبارہ چیک کریں۔</string>
+    <string name="watch_check_now">ابھی چیک کریں</string>
+    <string name="watch_all">سب منتخب کریں</string>
+    <string name="watch_clear">انتخاب ختم کریں</string>
+    <string name="watch_available">مستحکم بلڈ والے ریجن · %1$d</string>
+    <string name="watch_coverage">منتخب ریجنز میں مستحکم بلڈ ملے · %1$d از %2$d</string>
+    <string name="watch_missing">مستحکم بلڈ کی تصدیق نہیں ہوئی</string>
     <string name="watch_action">انتخاب محفوظ کریں · %1$d</string>
     <string name="watch_off">اطلاعات بند کریں</string>
     <string name="watch_failed">شیڈول محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔</string>
@@ -358,4 +365,6 @@
     <string name="extra_explain">اس نشست میں عام ایپس بھی جانچیں۔ APKMirror کو مطلوبہ فیڈز نظر آتی ہیں۔ نتائج 6 گھنٹے محفوظ رہ سکتے ہیں۔</string>
     <string name="scan_other">دیگر نظر آنے والی ایپس</string>
     <string name="scan_store">Google Play پر دیکھیں</string>
+    <string name="fw_android_optional">اینڈرائیڈ (اختیاری)</string>
+    <string name="fw_query_hint">کوڈ نیم اور ورژن چیک کریں۔ 3.0.305.0 یا مستحکم بلڈ کی مکمل آئی ڈی لکھیں۔ تمام ورژنز اور ریجنز کی تلاش کے لیے اینڈرائیڈ اور ریجن خالی چھوڑ دیں۔</string>
 </resources>
