@@ -18,12 +18,19 @@ for path in ("hyperos/moon", "hyperos/sapphire", "hyperos-4-devices", "hyperos-4
         rows = re.findall("/" + path + r"/version/([A-Za-z0-9._-]+)", page)
         print(len(rows), "rows", [r for r in rows if r.endswith("MIXM")][:5])
     else:
-        print("Matching names", set(re.findall(r"\b(?:sapphire|moon|emerald)\b", page)))
-        print("Public list references", sorted(set(re.findall(
-            r"""['"]([/a-zA-Z0-9_.:-]{1,120}(?:\.json|\.js|\.php))['"]""", page)))[:20])
-        if "hyperos" in path:
-            for line in page.splitlines():
-                if re.search(r'fetch\(|\.json\b|\.csv\b|\.tsv\b|\.getJSON\(|/api/|\.json\?', line):
-                    print("Tracker data reference", re.sub(r'\?.*', '', line.strip())[:160])
-            for match in re.finditer(r"""["']?apiUrl["']?\s*[:=]\s*["']([^"']{1,300})["']""", page):
-                print("Public tracker data path", path, match[1].split("?")[0][:160])
+        import html
+        import json
+        from urllib.parse import urlsplit
+        urls = re.findall(r"""["']?apiUrl["']?\s*[:=]\s*["']([^"']{1,300})["']""", page)
+        for address in set(urls):
+            address = html.unescape(address.replace("\\/", "/").replace("\\u0026", "&"))
+            parts = urlsplit(address)
+            if (parts.scheme, parts.netloc, parts.path) != (
+                "https", "mobileosupdates.com", "/wp-content/themes/hos2025/api_hyperos_devices.php"
+            ) or not re.fullmatch(r"[a-zA-Z0-9&=_.-]{0,80}", parts.query):
+                continue
+            print("Public tracker", path, parts.query)
+            sleep(1)
+            with urlopen(Request(address, headers={"User-Agent": "XyperOTA/2.0 (public update checker)"}), timeout=15) as result:
+                data = json.loads(result.read(4000000))
+            print("Rollout list shape", str(data)[:650])
