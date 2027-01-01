@@ -43,6 +43,8 @@ data class AppsUiState(
 
 data class AllAppsUiState(
     val inventoryLoading: Boolean = true,
+    val inventoryRead: Int = 0,
+    val inventorySize: Int = 0,
     val sources: Map<String, String> = emptyMap(),
     val extended: Boolean = false,
     val attempted: Int = 0,
@@ -392,11 +394,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun inventory(scan: Boolean, force: Boolean) {
         stopAllScan()
         val state = _all.value
-        _all.update { it.copy(inventoryLoading = true, scanning = scan, progress = 0f,
+        _all.update { it.copy(inventoryLoading = true, scanning = scan, progress = 0f, inventoryRead = 0, inventorySize = 0,
             results = emptyMap(), attempted = 0, notice = null) }
         inventoryJob = viewModelScope.launch {
             val list = try {
-                withContext(Dispatchers.IO) { repo.allApps(state.includeSystem).distinctBy { it.packageName } }
+                withContext(Dispatchers.IO) {
+                    val task = coroutineContext[Job]!!
+                    repo.allApps(state.includeSystem) { done, count ->
+                        _all.update { if (!task.isActive) it else it.copy(inventoryRead = done, inventorySize = count) }
+                    }
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -405,7 +412,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val paths = repo.paths(list, _all.value.extended)
-            _all.update { it.copy(apps = list, sources = paths, inventoryLoading = false) }
+            _all.update { it.copy(apps = list, sources = paths, inventoryLoading = false, inventoryRead = list.size, inventorySize = list.size) }
             if (scan) checkSources(_all.value, force)
         }
     }

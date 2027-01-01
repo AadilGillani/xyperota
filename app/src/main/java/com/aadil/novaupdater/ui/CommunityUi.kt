@@ -107,6 +107,7 @@ sealed class CPage {
     data object Inbox : CPage()
     data object Directory : CPage()
     data object Drafts : CPage()
+    data object ReadFeed : CPage()
     data object Search : CPage()
     data object MyAccount : CPage()
     data object ModTools : CPage()
@@ -151,7 +152,7 @@ fun CommunityScreen(cvm: CommunityViewModel = viewModel()) {
     Box(Modifier.fillMaxSize()) {
         val directory by cvm.directory.collectAsState()
         if (!Supa.configured) BrowseGroups(Directory.Browse(emptyList(), Directory.Failure.UNAVAILABLE), cvm, nav) else when (val data = directory) {
-            Directory.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Nova.Accent)
+            Directory.Loading -> BrowseGroups(Directory.Browse(emptyList()), cvm, nav)
             Directory.Standard -> CommunityHome(cvm, nav)
             is Directory.Browse -> BrowseGroups(data, cvm, nav)
         }
@@ -329,13 +330,13 @@ fun SortMenu(sort: Sort, onPick: (Sort) -> Unit) {
 private fun PhoneCard(c: Community, joined: Boolean, onOpen: () -> Unit, onJoin: () -> Unit) {
     GlassCard(brush = Nova.heroGradient, onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.PhoneAndroid, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Icon(Icons.Rounded.PhoneAndroid, null, tint = Nova.Text, modifier = Modifier.size(30.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Your phone", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                Text(c.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Your phone", color = Nova.TextDim, fontSize = 12.sp)
+                Text(c.name, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val counts = listOfNotNull(c.members?.let { "$it members" }, c.posts?.let { "$it posts" })
-                if (counts.isNotEmpty()) Text(counts.joinToString(" · "), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                if (counts.isNotEmpty()) Text(counts.joinToString(" · "), color = Nova.TextDim, fontSize = 12.sp)
             }
             if (!joined) PillButton("Join", onJoin)
         }
@@ -666,6 +667,7 @@ private fun CommunityPageHost(page: CPage, cvm: CommunityViewModel, nav: CNav) {
         CPage.Inbox -> InboxPage(cvm, nav)
         CPage.Directory -> DirectoryPage(cvm, nav)
         CPage.Drafts -> DraftCenterPage(cvm, nav)
+        CPage.ReadFeed -> ReaderFeed(cvm, nav)
         CPage.Search -> SearchPage(cvm, nav)
         CPage.MyAccount -> AccountPage(cvm, nav)
         CPage.ModTools -> ModToolsPage(cvm, nav)

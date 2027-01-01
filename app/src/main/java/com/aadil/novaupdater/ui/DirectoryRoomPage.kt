@@ -34,8 +34,14 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
     val user = if (active) Supa.session?.userId else null
     var result by remember(id, data, user, refresh) { mutableStateOf<RoomRead>(RoomRead.Loading) }
     var mediaVerified by remember(id, data, user, refresh) { mutableStateOf(false) }
+    LaunchedEffect(id, data, user, refresh, result) {
+        if (result == RoomRead.Loading) {
+            kotlinx.coroutines.delay(12_000)
+            if (result == RoomRead.Loading) result = RoomRead.Unavailable
+        }
+    }
     LaunchedEffect(id, data, user, refresh) {
-        result = if (isLocal && room != null) RoomRead.Local else if (data != null && room != null) {
+        val loadedResult = if (isLocal && room != null) RoomRead.Local else if (data != null && room != null) {
             mediaVerified = UuidRoomPublisher.available(data, id)
             val loaded = loadRoom(data, id, verifiedMedia = mediaVerified)
             if (mediaVerified && loaded in setOf(RoomRead.Unavailable, RoomRead.SchemaMismatch)) {
@@ -43,20 +49,22 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
                 loadRoom(data, id)
             } else loaded
         } else RoomRead.Unavailable
+        if (result == RoomRead.Loading) result = loadedResult
     }
     val posts = (result as? RoomRead.Ready)?.posts.orEmpty()
-    val visible = posts.filter { query.isBlank() || it.title.contains(query, true) || it.body.contains(query, true) }
+    var oldest by rememberSaveable(id) { mutableStateOf(false) }
+    val visible = (if (oldest) posts.asReversed() else posts).filter { query.isBlank() || it.title.contains(query, true) || it.body.contains(query, true) }
     val canSignIn = SignInOptions.google || SignInOptions.apple || SignInOptions.email || SignInOptions.phone || SignInOptions.usernameOnly
     FullPage(room?.name ?: stringResource(R.string.communities), { nav.back() }) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (room != null) item {
                 GlassCard(brush = Nova.heroGradient, padding = PaddingValues(18.dp)) {
-                    Text(room.name, color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(room.codename ?: room.slug, fontFamily = Nova.Mono, color = Color.White.copy(alpha = 0.85f))
+                    Text(room.name, color = Nova.Text, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(room.codename ?: room.slug, fontFamily = Nova.Mono, color = Nova.TextDim)
                     Spacer(Modifier.height(8.dp))
                     Text(if (isLocal) "Catalog preview · no confirmed server room" else "Server room · publishing capability checked in composer",
-                        color = Color.White, fontSize = 12.sp)
+                        color = Nova.Text, fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(10.dp))
                 room.description?.take(1000)?.let { Text(it, color = Nova.TextDim, fontSize = 13.sp) }
@@ -95,7 +103,8 @@ internal fun DirectoryRoomPage(id: String, cvm: CommunityViewModel, nav: CNav) {
                 if (posts.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(query, { query = it.take(100) }, label = { Text("Search loaded posts") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Text("${visible.size} of ${posts.size} recent loaded posts (up to 30)", color = Nova.TextDim, fontSize = 12.sp)
+                    Text("${visible.size} of ${posts.size} recent posts", color = Nova.TextDim, fontSize = 12.sp)
+                    TextButton(onClick = { oldest = !oldest }) { Text(if (oldest) "Oldest first" else "Newest first") }
                 }
             }
             items(visible, key = { it.id }) { post ->

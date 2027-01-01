@@ -48,20 +48,25 @@ object AppScanner {
     }
 
     /** Every installed app for the All apps section. System apps only if asked. */
-    fun allApps(pm: PackageManager, includeSystem: Boolean, selfPackage: String): List<InstalledApp> {
+    fun allApps(pm: PackageManager, includeSystem: Boolean, selfPackage: String,
+                onProgress: (Int, Int) -> Unit = { _, _ -> }): List<InstalledApp> {
         val pkgs: List<PackageInfo> = if (Build.VERSION.SDK_INT >= 33) {
             pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
         } else {
             @Suppress("DEPRECATION")
             pm.getInstalledPackages(0)
         }
-        return pkgs.mapNotNull { pi ->
-            val ai = pi.applicationInfo ?: return@mapNotNull null
-            if (pi.packageName == selfPackage) return@mapNotNull null
+        val visible = pkgs.filter { p ->
+            val flags = p.applicationInfo?.flags ?: return@filter false
+            p.packageName != selfPackage && (includeSystem ||
+                flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0)
+        }.distinctBy { it.packageName }
+        onProgress(0, visible.size)
+        return visible.mapIndexed { index, pi ->
+            val ai = requireNotNull(pi.applicationInfo)
             val isSystem = ai.flags and ApplicationInfo.FLAG_SYSTEM != 0
             val updated = ai.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
-            if (!includeSystem && (isSystem || updated)) return@mapNotNull null
-            InstalledApp(
+            val record = InstalledApp(
                 packageName = pi.packageName,
                 label = runCatching { ai.loadLabel(pm).toString() }.getOrDefault(pi.packageName),
                 versionName = pi.versionName ?: "",
@@ -69,6 +74,8 @@ object AppScanner {
                 isSystem = isSystem,
                 isUpdatedSystem = updated,
             )
+            if ((index + 1) % 8 == 0 || index + 1 == visible.size) onProgress(index + 1, visible.size)
+            record
         }.sortedBy { it.label.lowercase() }
     }
 

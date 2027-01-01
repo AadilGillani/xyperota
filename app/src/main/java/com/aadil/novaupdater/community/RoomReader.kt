@@ -4,7 +4,7 @@ import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 
 internal data class RoomPost(val id: String, val title: String, val body: String, val date: String,
-                             val imagePaths: List<String> = emptyList())
+                             val imagePaths: List<String> = emptyList(), val timestamp: String = date)
 
 internal sealed interface RoomRead {
     data object Loading : RoomRead
@@ -65,7 +65,7 @@ internal suspend fun loadRoom(
                     path
                 }.also { require(it.distinct().size == it.size) }
             } else emptyList()
-            RoomPost(postId.toString(), title, body, date.take(10), imagePaths)
+            RoomPost(postId.toString(), title, body, date.take(10), imagePaths, date)
         }
         require(posts.distinctBy { it.id }.size == posts.size)
         RoomRead.Ready(posts)

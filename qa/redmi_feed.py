@@ -33,4 +33,7 @@ for path in ("hyperos/moon", "hyperos/sapphire", "hyperos-4-devices", "hyperos-4
             sleep(1)
             with urlopen(Request(address, headers={"User-Agent": "XyperOTA/2.0 (public update checker)"}), timeout=15) as result:
                 data = json.loads(result.read(4000000))
-            print("Rollout list shape", str(data)[:650])
+            codes = {row.get("base_codename"): row.get("is_eligible") for row in data}
+            print("Live entries", len(data), "codes", len(codes),
+                  "invalid", sum(1 for c in codes if not re.fullmatch("[a-z0-9_-]{2,60}", str(c))),
+                  {c: codes.get(c) for c in ("moon", "sapphire", "emerald")})

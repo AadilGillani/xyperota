@@ -49,6 +49,6 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putBoolean("betas", v).apply()
 
     var allAppsIncludeSystem: Boolean
-        get() = prefs.getBoolean("all_include_system", false)
+        get() = prefs.getBoolean("all_include_system", true)
         set(v) = prefs.edit().putBoolean("all_include_system", v).apply()
 }

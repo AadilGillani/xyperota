@@ -48,6 +48,7 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     private val _directory = MutableStateFlow<Directory>(Directory.Loading)
     internal val directory: StateFlow<Directory> = _directory
     private var refreshJob: Job? = null
+    private var refreshNumber = 0
 
     init {
         Supa.init(app)
@@ -86,12 +87,16 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
             _directory.value = Directory.Browse(emptyList(), Directory.Failure.UNAVAILABLE)
             return
         }
+        val number = ++refreshNumber
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             _loading.value = true
             try {
                 if (_directory.value != Directory.Standard) {
-                    val result = loadDirectory()
+                    val result = kotlinx.coroutines.withTimeoutOrNull(12_000) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loadDirectory() }
+                    } ?: Directory.Browse(bundledGroups, Directory.Failure.UNAVAILABLE)
+                    if (number != refreshNumber) return@launch
                     _directory.value = result
                     if (result != Directory.Standard) {
                         _profile.value = null
@@ -119,9 +124,13 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                say(e.message)
+                if (number == refreshNumber) say(e.message)
             } finally {
-                _loading.value = false
+                if (number == refreshNumber) {
+                    if (_directory.value == Directory.Loading)
+                        _directory.value = Directory.Browse(bundledGroups, Directory.Failure.UNAVAILABLE)
+                    _loading.value = false
+                }
             }
         }
     }

@@ -114,8 +114,8 @@ object Supa {
         if (!configured) throw ApiError(0, "Communities aren't set up yet")
         val conn = (URL(url + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
-            connectTimeout = 15_000
-            readTimeout = 25_000
+            connectTimeout = if (method == "GET") 5_000 else 15_000
+            readTimeout = if (method == "GET") 8_000 else 25_000
             setCommunityAuthHeaders(key, bearer)
             setRequestProperty("Accept", "application/json")
             prefer?.let { setRequestProperty("Prefer", it) }

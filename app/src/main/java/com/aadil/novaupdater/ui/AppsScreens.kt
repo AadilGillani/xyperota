@@ -197,26 +197,38 @@ fun AllAppsScreen(vm: MainViewModel) {
                 count = s.updates.size,
                 loading = s.scanning || s.inventoryLoading,
                 headline = when {
-                    s.inventoryLoading -> stringResource(R.string.loading)
-                    s.scanning -> stringResource(R.string.linked_checking)
+                    s.inventoryLoading -> "Reading apps on this phone"
+                    s.scanning -> "${s.apps.size} apps scanned locally"
                     s.sources.isEmpty() -> stringResource(R.string.no_feeds)
                     checked.isEmpty() -> stringResource(R.string.unchecked)
                     compared == 0 -> stringResource(R.string.scan_inconclusive)
                     s.updates.isEmpty() -> stringResource(R.string.linked_current)
                     else -> stringResource(R.string.scan_candidates, s.updates.size)
                 },
-                detail = if (s.scanning && !s.inventoryLoading && s.sources.isNotEmpty())
-                    stringResource(R.string.scan_progress, (s.attempted + 1).coerceAtMost(s.sources.size), s.sources.size, s.progressLabel)
-                else stringResource(R.string.scan_totals, s.apps.size, s.sources.size, missing),
-                progress = if (s.scanning) s.progress else null,
+                detail = when {
+                    s.inventoryLoading && s.inventorySize == 0 -> "Getting the visible app list…"
+                    s.inventoryLoading -> "${s.inventoryRead} of ${s.inventorySize} apps"
+                    else -> stringResource(R.string.scan_totals, s.apps.size, s.sources.size, missing)
+                },
+                progress = if (s.inventoryLoading && s.inventorySize > 0) s.inventoryRead.toFloat() / s.inventorySize else null,
                 actionLabel = null,
                 onAction = {},
             )
             Spacer(Modifier.height(10.dp))
             GlassCard(padding = PaddingValues(14.dp)) {
-                Text(stringResource(R.string.scan_counts, compared, unavailable, s.sources.size - checked.size),
+                if (!s.inventoryLoading) {
+                    Text("${s.apps.size} visible apps · ${s.apps.count { !it.isSystem && !it.isUpdatedSystem }} user apps",
+                        color = Nova.Text, fontWeight = FontWeight.SemiBold)
+                    Text(if (s.includeSystem) "Includes visible system packages" else "System packages excluded", color = Nova.TextDim, fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Online sources · ${checked.size} of ${s.sources.size} checked", color = Nova.Text, fontWeight = FontWeight.Bold)
+                if (s.scanning && !s.inventoryLoading && s.sources.isNotEmpty()) {
+                    LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    Text(s.progressLabel, color = Nova.TextDim, fontSize = 13.sp)
+                }
+                Text(stringResource(R.string.scan_counts, compared, unavailable, (s.sources.size - checked.size).coerceAtLeast(0)),
                     color = Nova.Text, fontWeight = FontWeight.SemiBold)
-                if (s.scanning) Text(stringResource(R.string.scan_totals, s.apps.size, s.sources.size, missing), color = Nova.TextDim)
                 Text(stringResource(R.string.scan_coverage), color = Nova.TextDim, fontSize = 13.sp)
                 if (missing > 0) androidx.compose.material3.TextButton(onClick = { onlyMissing = !onlyMissing }) {
                     Text(if (onlyMissing) stringResource(R.string.all) else stringResource(R.string.scan_missing, missing),
@@ -231,7 +243,7 @@ fun AllAppsScreen(vm: MainViewModel) {
             if (s.scanning) {
                 OutlineButton(stringResource(R.string.stop_scan), Modifier.fillMaxWidth(), Icons.Filled.Stop) { vm.stopAllScan() }
             } else {
-                GradientButton(stringResource(R.string.scan_linked), Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !s.inventoryLoading) { vm.scanAllApps(force = false) }
+                GradientButton("Scan visible apps", Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !s.inventoryLoading) { vm.scanAllApps(force = false) }
             }
             Spacer(Modifier.height(10.dp))
             ToggleRow(stringResource(R.string.extra_feeds), s.extended) { vm.setExtendedSources(it) }
@@ -319,7 +331,7 @@ fun SummaryCard(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(headline, color = Nova.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(detail, color = Nova.TextDim, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(detail, color = Nova.TextDim, fontSize = 12.sp)
             }
         }
         if (progress != null) {

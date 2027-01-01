@@ -18,7 +18,8 @@ internal object CommunityCatalog {
     const val EOL_URL = "https://trust.mi.com/misrc/updates/phone?tab=eol"
     const val CHECKED = "2026-12-31"
 
-    private fun normalize(s: String) = s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+    private val spaces = Regex("\\s+")
+    private fun normalize(s: String) = s.trim().lowercase(Locale.ROOT).replace(spaces, " ")
     // Exact marketed model only, with official security support month. A month that has passed
     // is not automatically vendor-declared EOL: wait for the EOL list or show uncertainty.
     private val active = mapOf(
@@ -105,7 +106,7 @@ internal object CommunityCatalog {
     }
     val curated: List<DirectoryGroup> = combine(featured, CommunityDeviceRegistry.groups)
     /** Preserve verified server IDs. Add unmatched local catalog entries, never synthesize a server ID. */
-    fun merge(live: List<DirectoryGroup>): List<DirectoryGroup> = combine(live, curated)
+    fun merge(live: List<DirectoryGroup>): List<DirectoryGroup> = if (live.isEmpty()) curated else combine(live, curated)
 
     fun brandMatches(group: DirectoryGroup, brand: String): Boolean {
         if (brand == "All") return true

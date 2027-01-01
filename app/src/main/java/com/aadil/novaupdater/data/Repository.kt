@@ -184,8 +184,15 @@ class Repository(context: Context) {
             val published = builds.filter { it.isStable && matches(it) }.maxWithOrNull(FirmwareRules.order)
             val url = path?.let { "${Parsers.MOBILEOS_BASE}/$it" }
             val listed = if (published != null || url == null) null else runCatching {
-                FirmwareRules.listed(http.get(url, maxAgeMs = 12 * 60 * 60 * 1000L,
-                    force = force, allowStale = false), codename)
+                val revision = when (path) {
+                    "hyperos-4-devices" -> "4.0"
+                    "hyperos-4-1-devices" -> "4.1"
+                    else -> null
+                }
+                val endpoint = if (revision == null) url else
+                    "${Parsers.MOBILEOS_BASE}/wp-content/themes/hos2025/api_hyperos_devices.php?version=$revision"
+                val page = http.get(endpoint, maxAgeMs = 12 * 60 * 60 * 1000L, force = force, allowStale = false)
+                if (revision != null) FirmwareRules.rolloutListing(page, codename) else FirmwareRules.listed(page, codename)
             }.getOrNull()
             return Eligibility(label, listed, published, url, current.isValid && matches(current))
         }
@@ -292,8 +299,8 @@ class Repository(context: Context) {
 
     private fun saveMap() = runCatching { mapFile.outputStream().use { map.store(it, "pkg=appPath|time") } }
 
-    fun allApps(includeSystem: Boolean): List<InstalledApp> =
-        AppScanner.allApps(app.packageManager, includeSystem, app.packageName)
+    fun allApps(includeSystem: Boolean, report: (Int, Int) -> Unit = { _, _ -> }): List<InstalledApp> =
+        AppScanner.allApps(app.packageManager, includeSystem, app.packageName, report)
 
     /**
      * The APKMirror app page for a package, if known: built-in for some Xiaomi apps, or linked by

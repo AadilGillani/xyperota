@@ -41,6 +41,23 @@ internal object FirmwareRules {
     }
 
     /** A script-only template is not negative evidence. Match exact links, never partial model names. */
+    fun rolloutListing(payload: String, code: String): Boolean? = runCatching {
+        val rows = org.json.JSONArray(payload)
+        require(rows.length() in 1..5000)
+        val entries = (0 until rows.length()).map { i ->
+            val item = rows.getJSONObject(i)
+            val id = item.getString("base_codename").trim().lowercase()
+            require(id.matches(Regex("[a-z0-9_-]{2,60}")))
+            id to (item.opt("is_eligible") as? Boolean)
+        }
+        val matches = entries.filter { it.first == code.trim().lowercase() }.map { it.second }.distinct()
+        when {
+            matches.isNotEmpty() -> matches.singleOrNull()
+            entries.size >= 10 && entries.any { it.second == true } -> false
+            else -> null
+        }
+    }.getOrNull()
+
     fun listed(html: String, code: String): Boolean? {
         val codes = Regex("""(?i)href=["'][^"']*/hyperos/([a-z0-9_]+)/?["']""")
             .findAll(html).map { it.groupValues[1].lowercase() }.toSet()
