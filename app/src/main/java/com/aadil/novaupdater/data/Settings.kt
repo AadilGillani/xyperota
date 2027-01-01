@@ -13,6 +13,10 @@ class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("nova_settings", Context.MODE_PRIVATE)
 
     // New keys in 0.9, so everyone starts on the HyperOS look.
+    var easyReading: Boolean
+        get() = prefs.getBoolean("easy_reading", false)
+        set(v) = prefs.edit().putBoolean("easy_reading", v).apply()
+
     var theme: ThemeMode
         get() = runCatching { ThemeMode.valueOf(prefs.getString("theme_mode", null) ?: "") }.getOrDefault(ThemeMode.SYSTEM)
         set(v) = prefs.edit().putString("theme_mode", v.name).apply()

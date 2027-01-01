@@ -132,7 +132,7 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.device_name), color = Nova.TextDim, fontSize = 13.sp)
                         Text(name, color = Nova.Text, fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2)
-                        Text("${d.codename} · ${d.model}", color = Nova.TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${d.codename} · ${d.model}", color = Nova.TextDim, fontSize = 12.sp, maxLines = if (roomyText()) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = Nova.TextFaint)
                 }
@@ -258,14 +258,8 @@ fun Wordmark(sizeSp: Int) {
 /** One label and value line, like HyperOS's About phone page. */
 @Composable
 private fun AboutRow(label: String, value: String, onClick: (() -> Unit)? = null) {
-    Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 18.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = Nova.Text, fontSize = 16.sp, modifier = Modifier.padding(end = 12.dp))
-        Text(value, color = Nova.TextDim, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 2, modifier = Modifier.weight(1f))
-        if (onClick != null) Icon(Icons.Filled.ChevronRight, null, tint = Nova.TextFaint)
-    }
+    ReadingPair(label, value, Modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        .padding(horizontal = 18.dp, vertical = 12.dp))
 }
 
 /** Used and total internal storage, like "203.9 GB / 256 GB". */
@@ -343,7 +337,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
                         val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() }
                             ?: system.firmware?.deviceName ?: d.model
                         Text(name, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                        Text("${d.codename}  ·  ${d.model}", color = Nova.TextDim, fontSize = 13.sp, fontFamily = Nova.Mono, maxLines = 1)
+                        Text("${d.codename}  ·  ${d.model}", color = Nova.TextDim, fontSize = 13.sp, fontFamily = Nova.Mono, maxLines = if (roomyText()) Int.MAX_VALUE else 1)
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             StatusChip("Android ${d.androidRelease}", Nova.Green)

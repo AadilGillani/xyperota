@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -126,11 +127,11 @@ fun GradientButton(
     val shape = RoundedCornerShape(if (Nova.Hyper) 16.dp else height / 2)
     Row(
         modifier
-            .height(if (Nova.Hyper) maxOf(height, 52.dp) else height)
+            .heightIn(min = maxOf(height, if (Nova.Hyper) 52.dp else 48.dp))
             .clip(shape)
             .background(if (enabled) brush else Brush.horizontalGradient(listOf(Nova.CardHigh, Nova.CardHigh)))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -140,7 +141,7 @@ fun GradientButton(
         }
         Text(
             text, color = if (enabled) Color.White else Nova.TextFaint, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }
@@ -150,12 +151,12 @@ fun OutlineButton(text: String, modifier: Modifier = Modifier, icon: ImageVector
     val shape = RoundedCornerShape(50)
     Row(
         modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .then(if (Nova.Hyper) Modifier else Modifier.border(1.dp, Nova.Stroke, shape))
             .background(Nova.CardHigh)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -163,7 +164,7 @@ fun OutlineButton(text: String, modifier: Modifier = Modifier, icon: ImageVector
             Icon(icon, null, tint = Nova.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -227,21 +228,7 @@ fun <T> SegmentedToggle(options: List<T>, selected: T, label: (T) -> String, onS
 
 @Composable
 fun InfoRow(label: String, value: String, valueColor: Color = Nova.Text) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The label keeps its own width (up to 45% of the row) and the value takes the rest, so a long value
-        // can never squeeze the label down to one letter per line.
-        Text(label, color = Nova.TextDim, fontSize = 14.sp, modifier = Modifier.fillMaxWidth(0.45f).padding(end = 12.dp))
-        Text(
-            value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
-            modifier = Modifier.weight(1f),
-        )
-    }
+    ReadingPair(label, value, Modifier.padding(vertical = 8.dp), valueColor)
 }
 
 /** The installed app's own icon, loaded from the phone. */

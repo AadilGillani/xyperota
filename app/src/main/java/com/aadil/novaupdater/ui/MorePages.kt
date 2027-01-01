@@ -385,6 +385,7 @@ fun BatteryPage2(vm: MainViewModel) {
             ?: BatteryStats.healthViaShell(context)
     }
     val n = "Not reported"
+    var showDetails by remember { mutableStateOf(false) }
     val recent = entries.filter { it.time > System.currentTimeMillis() - 36 * 3600 * 1000L }
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
@@ -393,26 +394,23 @@ fun BatteryPage2(vm: MainViewModel) {
                 Text(live?.level?.let { "$it%" } ?: "—", color = Nova.Text, fontSize = 36.sp, fontWeight = FontWeight.Bold)
                 Text(live?.status ?: "Reading Android battery state…", color = Nova.TextDim, fontSize = 14.sp)
                 Spacer(Modifier.height(8.dp))
-                InfoRow("Capacity health", health?.first?.let { "$it%" } ?: n)
-                health?.let {
-                    Text(it.second + ". OEM Settings may report a different value.", color = Nova.TextDim, fontSize = 12.sp)
-                }
-                if (health == null) {
-                    Text(if (ShellBridge.SUPPORTED) "Capacity health is not shared by Android's ordinary battery API. Connect Shizuku / wireless ADB below to try a read-only driver measurement." else
-                        "Capacity health is not shared by Android's ordinary battery API. If your phone supports it, check Settings > Battery > Battery protection.",
-                        color = Nova.TextDim, fontSize = 12.sp)
-                }
-                InfoRow("Battery condition", live?.condition ?: n)
-                Text("Battery condition (e.g. Good or Overheating) is an Android status, not a capacity-health percentage.",
-                    color = Nova.TextDim, fontSize = 11.sp)
+                InfoRow("Battery health", health?.first?.let { "$it%" } ?: "Unavailable")
+                InfoRow("Condition", live?.condition ?: n)
                 InfoRow("Temperature", live?.temperatureC?.let { "%.1f °C".format(it) } ?: n,
                     if ((live?.temperatureC ?: 0f) >= 40) Nova.Amber else Nova.Text)
-                InfoRow("Cycle count", live?.cycleCount?.toString() ?: n)
-                InfoRow("Observed charge starts today", if (entries.isEmpty()) "No history" else BatteryStats.chargesToday(entries).toString())
-                Text("The count is based on recordings, not every physical charging session. Missing samples can miss charge starts.",
-                    color = Nova.TextDim, fontSize = 11.sp)
+                InfoRow("Cycles", live?.cycleCount?.toString() ?: n)
+                InfoRow("Recorded starts today", if (entries.isEmpty()) "No history" else BatteryStats.chargesToday(entries).toString())
+                androidx.compose.material3.TextButton(onClick = { showDetails = !showDetails }) {
+                    Text(if (showDetails) "Hide details" else "How to read these numbers", color = Nova.Text)
+                }
+                if (showDetails) {
+                    val source = health?.second ?: "Android hasn’t shared the remaining full-charge capacity. Check Battery settings for a health reading."
+                    Text(source, color = Nova.TextDim, fontSize = 13.sp)
+                    Text("Condition describes the battery right now. Recorded starts only count charging events seen by the app.",
+                        color = Nova.TextDim, fontSize = 13.sp)
+                }
                 Spacer(Modifier.height(8.dp))
-                OutlineButton("Refresh health and record sample", Modifier.fillMaxWidth()) {
+                OutlineButton("Refresh battery", Modifier.fillMaxWidth()) {
                     scope.launch { vm.recordBattery(); vm.refreshShizuku(); refresh++ }
                 }
             }

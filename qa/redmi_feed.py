@@ -25,3 +25,5 @@ for path in ("hyperos/moon", "hyperos/sapphire", "hyperos-4-devices", "hyperos-4
             for line in page.splitlines():
                 if re.search(r'fetch\(|\.json\b|\.csv\b|\.tsv\b|\.getJSON\(|/api/|\.json\?', line):
                     print("Tracker data reference", re.sub(r'\?.*', '', line.strip())[:160])
+            for match in re.finditer(r"""["']?apiUrl["']?\s*[:=]\s*["']([^"']{1,300})["']""", page):
+                print("Public tracker data path", path, match[1].split("?")[0][:160])

@@ -100,6 +100,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -430,7 +431,9 @@ private fun DeviceCheckPage(vm: MainViewModel) {
             GlassCard(brush = Nova.heroGradient) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     val ringColor = when { score >= 80 -> Nova.Green; score >= 60 -> Nova.Amber; else -> Nova.Red }
-                    ProgressRing(score / 100f, 180.dp, ringColor, stroke = 14.dp) {
+                    if (roomyText()) {
+                        Text("$score / 100", color = Nova.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    } else ProgressRing(score / 100f, 180.dp, ringColor, stroke = 14.dp) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text("$score", color = Nova.Text, fontSize = 52.sp, fontWeight = FontWeight.Bold)
@@ -443,7 +446,10 @@ private fun DeviceCheckPage(vm: MainViewModel) {
                     Spacer(Modifier.height(12.dp))
                     Text("$good of ${rated.size} checks passed", color = Nova.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (roomyText()) {
+                        InfoRow("Healthy", good.toString())
+                        InfoRow("Review", warn.toString())
+                    } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CountPill(Icons.Rounded.CheckCircle, "$good", "Healthy", Nova.Green, Modifier.weight(1f))
                         CountPill(Icons.Rounded.Error, "$warn", "To look at", Nova.Amber, Modifier.weight(1f))
                     }
@@ -464,7 +470,7 @@ private fun DeviceCheckPage(vm: MainViewModel) {
             if (rows.isEmpty()) return@forEach
             item(key = cat) {
                 SectionHeader(cat, color = Nova.Cyan)
-                if (cat == "Storage & memory") {
+                if (cat == "Storage & memory" && !roomyText()) {
                     GlassCard {
                         Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                             rows.forEach { r ->
@@ -510,6 +516,11 @@ private fun CountPill(icon: ImageVector, count: String, label: String, color: Co
 @Composable
 private fun CheckRow(r: CheckItem, icon: ImageVector) {
     val c = levelColor(r.level)
+    if (roomyText()) {
+        InfoRow(r.title, r.value, if (Nova.Light) Nova.Text else c)
+        r.note?.let { Text(it, color = Nova.TextDim, fontSize = 12.sp) }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBubble(icon, c, 36)
         Spacer(Modifier.width(12.dp))
@@ -984,99 +995,6 @@ private fun DialerPage(vm: MainViewModel) {
             }
             Text("You can always pick the phone app yourself under Default apps.", color = Nova.TextFaint, fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp))
-        }
-    }
-}
-
-// ---------------------------------------------------------------- Spec sheet
-
-@Composable
-private fun SpecsPage(vm: MainViewModel) {
-    val context = LocalContext.current
-    val read by produceState<List<SpecGroup>?>(null) { value = vm.specSheet() }
-    val life by vm.lifecycle.collectAsState()
-    LaunchedEffect(Unit) { vm.loadLifecycle() }
-    val known = remember { com.aadil.novaupdater.tools.Phones.load(context).firstOrNull { it.code.equals(vm.device.codename, true) } }
-    // Merge the phone's own readings with the shared spec data, GSMArena-style groups.
-    val groups = remember(read, known) {
-        val g = read?.associate { it.title to it.rows }?.toMutableMap() ?: return@remember null
-        fun add(title: String, rows: List<Pair<String, String?>>, first: Boolean = false) {
-            val extra = rows.mapNotNull { (k, v) -> v?.let { k to it } }
-            if (extra.isEmpty()) return
-            val old = g[title].orEmpty().filter { o -> extra.none { it.first == o.first } }
-            g[title] = if (first) extra + old else old + extra
-        }
-        known?.let { k ->
-            add("Launch & body", listOf("Announced" to k.launch, "Shipped with" to k.os), first = false)
-            add("Display", listOf("Type" to k.panel?.let { p -> p + (k.hz?.let { ", $it Hz" } ?: "") }, "Size (maker)" to k.size?.let { "$it inches" }, "Resolution (maker)" to k.res), first = true)
-            add("Platform", listOf("Chipset (maker)" to k.chip))
-            add("Camera", listOf("Main (maker)" to k.main, "Telephoto (maker)" to k.tele, "Ultrawide (maker)" to k.uw))
-            add("Battery", listOf("Capacity (maker)" to k.battery?.let { "$it mAh" }, "Wired charging" to k.wired?.let { "${it}W" },
-                "Wireless charging" to k.wireless?.let { if (it == 0) "No" else "${it}W" }))
-            add("Updates", listOf("OS upgrades" to k.upgrades?.let { "$it" }, "Security updates" to k.security?.let { "$it years" }))
-        }
-        life?.eolDate?.let { add("Updates", listOf("Support ends" to it)) }
-        val order = listOf("Launch & body", "Network", "Platform", "Memory", "Display", "Camera", "Battery", "Connectivity", "Features", "Updates")
-        order.mapNotNull { t -> g[t]?.let { SpecGroup(t, it) } } + g.filterKeys { it !in order }.map { SpecGroup(it.key, it.value) }
-    }
-    LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
-        item {
-            GlassCard(brush = Nova.heroGradient, padding = PaddingValues(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    life?.photo?.let { url ->
-                        RemoteImage(url, { vm.screenshotBytes(it) }, Modifier.width(84.dp).height(120.dp), androidx.compose.ui.layout.ContentScale.Fit)
-                        Spacer(Modifier.width(14.dp))
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(vm.device.marketName, color = Nova.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("${vm.device.model} · ${vm.device.codename}", color = Nova.TextDim, fontSize = 13.sp)
-                        Text(vm.device.romBuild.raw, color = Nova.TextDim, fontSize = 12.sp, fontFamily = Nova.Mono)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                // Quick specs, like the strip at the top of a spec site's page.
-                val flat = read?.flatMap { it.rows }?.toMap().orEmpty()
-                val quick = listOf(
-                    "Display" to (known?.size?.let { "$it\"" } ?: flat["Size"]?.substringAfter("about ")?.substringBefore(" inches")?.let { "$it\"" } ?: "?"),
-                    "Camera" to (known?.main ?: flat.entries.firstOrNull { it.key.startsWith("Back") }?.value?.substringBefore(",") ?: "?"),
-                    "Memory" to (flat["RAM"] ?: "?"),
-                    "Battery" to (known?.battery?.let { "$it mAh" } ?: "?"),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    quick.forEach { (k, v) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Nova.Card.copy(alpha = 0.6f)).padding(vertical = 10.dp, horizontal = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            // Number and unit on separate lines, so "5000 mAh" always fits in full.
-                            val num = v.substringBefore(' '); val unit = v.substringAfter(' ', "")
-                            Text(num, color = Nova.Text, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, softWrap = false)
-                            Text(unit.ifEmpty { " " }, color = Nova.Text, fontSize = 12.sp, maxLines = 1, softWrap = false)
-                            Text(k, color = Nova.TextDim, fontSize = 11.sp, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
-            Text("Rows marked (maker) come from Xiaomi's published specs; the rest are read from this phone.",
-                color = Nova.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-        }
-        val g = groups
-        if (g == null) item { Text("Reading…", color = Nova.TextDim) }
-        else items(g, key = { it.title }) { grp ->
-            // GSMArena-style table: the group name in a left column, its rows on the right.
-            GlassCard(modifier = Modifier.padding(top = 10.dp), padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                Row {
-                    Text(grp.title, color = Nova.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                        modifier = Modifier.width(78.dp).padding(top = 8.dp, end = 6.dp))
-                    Column(Modifier.weight(1f)) {
-                        grp.rows.forEachIndexed { i, (k, v) ->
-                            if (i > 0) ThinDivider()
-                            Row(Modifier.padding(vertical = 8.dp)) {
-                                Text(k, color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(0.42f).padding(end = 8.dp))
-                                Text(v, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

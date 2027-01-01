@@ -41,7 +41,10 @@ class MainActivity : AppCompatActivity() {
                     navigationBarStyle = if (light) SystemBarStyle.light(t, t) else SystemBarStyle.dark(t),
                 )
             }
-            NovaTheme(style, theme, accent) { NovaApp(vm) }
+            val easyReading by vm.easyReading.collectAsState()
+            com.aadil.novaupdater.ui.ReadingLayout(easyReading) {
+                NovaTheme(style, theme, accent) { NovaApp(vm) }
+            }
         }
         handleCommunitySignIn(intent)
     }

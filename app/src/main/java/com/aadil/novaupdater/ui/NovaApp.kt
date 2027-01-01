@@ -63,6 +63,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -120,7 +122,7 @@ fun NovaApp(vm: MainViewModel) {
             title = { Text("Welcome to XyperOTA", color = Nova.Text) },
             text = {
                 Text("A free, ad-free app and ROM update checker " + com.aadil.novaupdater.core.Legal.TAGLINE + ".\n\n" +
-                    com.aadil.novaupdater.core.Legal.NOTICE, color = Nova.TextDim)
+                    com.aadil.novaupdater.core.Legal.NOTICE, color = Nova.TextDim, modifier = Modifier.verticalScroll(rememberScrollState()))
             },
             confirmButton = {
                 TextButton(onClick = { notices.edit().putBoolean("notice_seen", true).apply(); showNotice = false }) { Text(stringResource(R.string.continue_action)) }
@@ -140,7 +142,9 @@ fun NovaApp(vm: MainViewModel) {
             .fillMaxSize()
             .background(Nova.background),
     ) {
-        val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        val simpleMenu = roomyText() || config.screenHeightDp < 490
+        val wide = config.screenWidthDp >= 600 && !simpleMenu
         Row(Modifier.fillMaxSize()) {
         if (wide) SideRail(selected = tab, badge = apps.updates.size) { tab = it }
         Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -170,7 +174,8 @@ fun NovaApp(vm: MainViewModel) {
                 }
                 }
             }
-            if (!wide) BottomBar(selected = tab, badge = apps.updates.size) { tab = it }
+            if (simpleMenu) ReadableNav(tab, apps.updates.size) { tab = it }
+            else if (!wide) BottomBar(selected = tab, badge = apps.updates.size) { tab = it }
         }
         }
 

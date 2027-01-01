@@ -122,6 +122,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val device: DeviceInfo = DeviceInfoReader.read()
 
+    private val _easyReading = MutableStateFlow(settings.easyReading)
+    val easyReading: StateFlow<Boolean> = _easyReading.asStateFlow()
+    fun setEasyReading(value: Boolean) {
+        settings.easyReading = value
+        _easyReading.value = value
+    }
+
     private val _theme = MutableStateFlow(settings.theme)
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
