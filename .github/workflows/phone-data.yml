@@ -1,0 +1,16 @@
+name: Check public firmware data for Redmi 13 and Note 13
+on:
+  push:
+    branches: [fix/v20-alpha12-device-feedback]
+    paths: ['.github/workflows/phone-data.yml', 'qa/redmi_feed.py']
+permissions:
+  contents: read
+jobs:
+  tracker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: python3 qa/redmi_feed.py
