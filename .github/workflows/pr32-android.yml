@@ -1,0 +1,102 @@
+name: PR 32 · offline Android and upgrade checks (unsigned)
+
+on:
+  push:
+    branches: [qa/pr32-android-evidence]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [regular, sandbox]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LIVE: '0'
+      PROFILE: ${{ matrix.profile }}
+      CODE: '19'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.keystore
+            !*.jks
+      - name: Require the exact PR 32 Android tree after the brace correction
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "2c36bdd92dcdf806f54b80200c0f03c1e751c8f6"
+          test "$(git rev-parse HEAD:app)" = "bd5541678c3ea52fa6db7aff53fee1c338ca076e"
+          test -z "$(find app -name '*.keystore' -print -quit)"
+          git diff --exit-code --quiet HEAD^ HEAD -- app backend scripts .github/workflows/v15-release-test.yml
+          python3 -B qa/check_v15_inputs.py "$(git rev-parse HEAD^)" "$GITHUB_SHA"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Disable every signing configuration and reject signing tasks
+        run: |
+          cat > "$RUNNER_TEMP/unsigned.gradle" <<'END'
+          beforeProject { p ->
+              p.pluginManager.withPlugin("com.android.application") {
+                  p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
+                      dsl.buildTypes.each { it.signingConfig = null }
+                  }
+              }
+          }
+          gradle.taskGraph.whenReady { graph ->
+              if (graph.allTasks.any { it.name.startsWith("validateSigning") || it.name.startsWith("sign") }) {
+                  throw new GradleException("This check must not run signing tasks")
+              }
+          }
+          END
+      - name: Check helper scripts and compiled manifest controls
+        if: matrix.profile == 'regular'
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
+          python3 -B -m unittest discover -s qa -p 'test_v15_inputs.py'
+          python3 -B qa/check_compiled_permissions.py
+      - name: Build and test Full and Play without signing
+        run: |
+          set -euo pipefail
+          args=(:app:assembleFullDebug :app:assemblePlayDebug :app:testFullDebugUnitTest :app:testPlayDebugUnitTest)
+          if [[ "$PROFILE" == sandbox ]]; then
+            args+=(-PxyVersionCode=31 -PxyAlphaPreview=true -PxyDebugSandbox=true)
+          else
+            args+=(-PxyVersionCode="$CODE" :app:assembleFullRelease :app:assemblePlayRelease :app:testFullReleaseUnitTest :app:testPlayReleaseUnitTest)
+          fi
+          bash gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" -PxyReleaseSigning=false "${args[@]}"
+      - name: Verify manifests, execution counts and package separation
+        run: |
+          set -euo pipefail
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          modes=(debug)
+          if [[ "$PROFILE" == regular ]]; then modes+=(release); fi
+          for mode in "${modes[@]}"; do
+            for edition in full play; do
+              apk="app/build/outputs/apk/$edition/$mode/app-$edition-$mode-unsigned.apk"
+              test -s "$apk"
+              "$tools/zipalign" -c -P 16 4 "$apk"
+              "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/$edition.xml"
+            done
+            python3 -B qa/check_managed_usage_permissions.py "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+            if [[ "$PROFILE" == regular ]]; then
+              python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+            fi
+          done
+          if [[ "$PROFILE" == regular ]]; then
+            python3 -B qa/rehearse_v15_manifests.py "$tools/aapt" app/build/outputs/apk "$CODE"
+          fi
+          python3 -B qa/verify_pr32.py "$PROFILE" "$RUNNER_TEMP"
