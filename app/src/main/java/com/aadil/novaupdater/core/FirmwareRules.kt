@@ -87,7 +87,6 @@ internal object FirmwareRules {
 
     private val DEVICE_LINKS = Regex("""(?i)/hyperos/([a-z0-9_]+)/version/""")
     private val SCRIPT_BLOCK = Regex("(?is)<script\\b[^>]*>.*?</script>")
-    }
 
     /** A script-only template is not negative evidence. Match exact links, never partial model names. */
     fun rolloutListing(payload: String, code: String): Boolean? = runCatching {
