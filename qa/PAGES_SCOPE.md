@@ -35,3 +35,18 @@ Count the first recorded UTC day of each distinct stable version. Multiple packa
 Run `node --test qa/rom-channel.test.cjs` and `node qa/phone-history-browser.cjs` for synthetic checks. The browser test uses the phone card, a local copy of the deferred script and mocked feed data at 360 and 1280 pixels. No website, firmware host or ad service is contacted.
 
 The site inventory adds `phones/history.js`. Projecting the branch files over the reviewed archive gave 138 files and 1,520 resolved references across 102 HTML pages. Projecting the old archive alone will now report the new script missing. Require a freshly built archive to verify the generated site before deployment.
+
+### Offline Pages build review
+
+On `review/pages-offline-build`, use the Pages image digest from run 53029016596
+with the network disabled. The root feed matches `gh-pages@4b986ac`.
+The build stages 137 tracked site inputs, CNAME and the reviewed configuration.
+For every other tracked path it creates an inert marker instead of copying project
+content. The builder sees those paths, so failures to exclude them can be detected
+without passing Android files or signing material to the container.
+
+The check requires the exact 138 output paths including the generated stylesheet,
+three byte-identical feeds and no unresolved static routes. It builds a temporary
+archive in memory for the same route checker used on retained Pages artifacts.
+No output is uploaded or deployed. Before integration, repeat the check on the
+then-current feeds and inspect the actual hosting artifact separately.

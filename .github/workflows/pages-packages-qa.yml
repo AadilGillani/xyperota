@@ -1,7 +1,7 @@
-name: Check phone estimates, device links and packages offline
+name: Build Pages offline and check site paths, routes and phone cards
 on:
   push:
-    branches: [review/pages-update-history]
+    branches: [review/pages-offline-build]
 
 permissions:
   contents: read
@@ -14,10 +14,36 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/app/
+            !/backend/
+            !/gradle/
+            !/docs/
+            !/scripts/
+            !*.keystore
+            !*.jks
       - name: Check static routes
         run: python3 -B -m unittest discover -s qa -p 'test_pages*.py'
       - name: Check feed filters, package links and catalogue values
         run: node --test qa/rom-channel.test.cjs
+      - name: Build the site in a network-isolated Pages container and check its output
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          python3 -B qa/pages_build.py stage "$work/src"
+          mkdir "$work/out"
+          # Same public builder digest as Pages run 53029016596. No credentials or deployment step.
+          image=ghcr.io/actions/jekyll-build-pages@sha256:6791ebfd912185ed59bfb5fb102664fa872496b79f87ff8b9cfba292a7345041
+          docker pull "$image"
+          docker run --rm --network=none --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" -v "$work:/work" -e HOME=/tmp \
+            -e GITHUB_WORKSPACE=/work -e GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            -e GITHUB_API_URL=https://api.github.com -e INPUT_BUILD_REVISION="$GITHUB_SHA" \
+            -e INPUT_SOURCE=src -e INPUT_DESTINATION=out -e INPUT_FUTURE=false -e INPUT_VERBOSE=false "$image"
+          python3 -B qa/pages_build.py verify "$work/out"
       - name: Render local package panels at mobile and desktop widths
         run: |
           google-chrome --version
