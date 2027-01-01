@@ -121,4 +121,15 @@
     <string name="cancel">Cancel</string>
     <string name="retry">Try again</string>
     <string name="another">Inspect another</string>
+    <string name="apk_blocked">Cannot install this file</string>
+    <string name="apk_check_signers">Check signing certificates</string>
+    <string name="apk_review">Review APK</string>
+    <string name="apk_public_test">This APK uses a public test certificate. It cannot confirm who published the file.</string>
+    <string name="apk_review_note">Check the source before continuing. If the update fails, keep the installed app and its data.</string>
+    <string name="local_upgrade_baseline">Cannot compare this edition with an installed copy. Keep your current app and its data.</string>
+    <string name="local_upgrade_single">Choose a single XyperOTA APK for this edition. Split packages cannot be checked here.</string>
+    <string name="local_upgrade_unknown">Cannot read both sets of current signing certificates. Keep the installed app.</string>
+    <string name="local_upgrade_changed">Current signers differ. A shared past certificate is insufficient for this update. Keep the installed app.</string>
+    <string name="local_upgrade_code">Choose a higher version code for this XyperOTA edition.</string>
+    <string name="local_upgrade_match">The current signers match and the version code is higher. This comparison cannot verify the publisher or guarantee installation.</string>
 </resources>

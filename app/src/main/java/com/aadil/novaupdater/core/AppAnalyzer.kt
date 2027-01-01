@@ -77,7 +77,7 @@ data class DiffSection(val title: String, val added: List<String>, val removed: 
 
 object AppAnalyzer {
 
-    private val COMPONENT_FLAGS = PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or
+    internal val COMPONENT_FLAGS = PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or
         PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS
 
     fun analyzeInstalled(pm: PackageManager, pkg: String): AppAnalysis? {
@@ -91,6 +91,11 @@ object AppAnalyzer {
         } catch (_: Exception) {
             return null
         }
+        return analyzeInstalled(pi)
+    }
+
+    /** Inspect components and APKs from the same package record as the certificate and grants. */
+    internal fun analyzeInstalled(pi: PackageInfo): AppAnalysis {
         val apks = buildList {
             pi.applicationInfo?.sourceDir?.let { add(File(it)) }
             pi.applicationInfo?.splitSourceDirs?.forEach { add(File(it)) }

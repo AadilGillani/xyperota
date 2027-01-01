@@ -1,0 +1,74 @@
+"""Check a pinned v1.5 dialog control and its isolated signer backport. No phone or key."""
+from pathlib import Path
+import sys
+from xml.etree import ElementTree as ET
+
+
+TEST = "app/src/test/java/com/aadil/novaupdater/CandidateDecisionTest.kt"
+PACKAGE = "com.aadil.novaupdater."
+CHANGED = {"former", "forward", "siblings", "partial", "equalCode", "extraPart", "missingBaseline"}
+STABLE = {"exactCurrent", "exactMultiple", "unrelated", "downgrade"}
+
+
+def require(ok, why):
+    if not ok:
+        raise SystemExit(why)
+
+
+def prepare(folder):
+    # Use the same metadata, preliminary problems and assertions in a fresh, disposable
+    # copy of the original source. Adapt only the constructor and expected old behaviour.
+    original = folder / TEST
+    require(not original.exists() and (folder / "app/src/main").is_dir(), "Expected a fresh control")
+    code = (Path(__file__).resolve().parents[1] / TEST).read_text()
+    for left, right in (
+        ("signerRelation = InspectorLogic.signerRelation(file, installed), publicTestSigner = false,",
+         "signerComparison = InspectorLogic.compareSigners(file, installed),"),
+        ("private val acceptAmbiguous = false", "private val acceptAmbiguous = true"),
+    ):
+        require(code.count(left) == 1, "Unexpected decision fixture")
+        code = code.replace(left, right)
+    with original.open("x") as out:
+        out.write(code)
+
+
+def report(folder, scope):
+    before = scope == "control"
+    variants = ["FullDebug"] if before else ["FullDebug", "PlayDebug", "FullRelease", "PlayRelease"]
+    for variant in variants:
+        results = folder / f"app/build/test-results/test{variant}UnitTest"
+        suites = {}
+        skipped = []
+        for file in results.glob("TEST-*.xml"):
+            xml = ET.parse(file).getroot()
+            name = xml.attrib["name"]
+            require(name not in suites, "Duplicate test suite")
+            cases = xml.findall("testcase")
+            require(len(cases) == int(xml.attrib["tests"]) and
+                    not any(xml.findall(".//" + tag) for tag in ("error", "failure")), "Failed test")
+            suites[name] = set()
+            for case in cases:
+                if case.find("skipped") is not None:
+                    skipped.append(name)
+                else:
+                    suites[name].add(case.attrib["name"])
+        require(suites.get(PACKAGE + "CandidateDecisionTest") == CHANGED | STABLE, "Incomplete dialog cases")
+        if before:
+            require(not skipped, "Unexpected skipped control")
+        else:
+            require(skipped == [PACKAGE + "LiveSourcesTest"], "Unexpected skipped test")
+            for suite, count in {"SignerMatrixTest": 7, "XyperUpgradeTest": 22, "InspectionStateTest": 16,
+                                 "UpdateReviewTest": 13, "InstalledApksTest": 14}.items():
+                require(len(suites.get(PACKAGE + suite, ())) >= count, "Incomplete " + suite)
+        print(variant, sum(map(len, suites.values())), "passed,", len(skipped), "skipped.")
+        print("Both package IDs, seven synthetic decisions", "allowed" if before else "blocked",
+              "per ID, four controls unchanged per ID. No device tested.")
+
+
+if __name__ == "__main__":
+    scope, root = sys.argv[1:]
+    require(scope in ("control", "backport", "prepare"), "Unexpected mode")
+    if scope == "prepare":
+        prepare(Path(root))
+    else:
+        report(Path(root), scope)

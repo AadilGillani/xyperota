@@ -121,4 +121,15 @@
     <string name="cancel">إلغاء</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="another">فحص تطبيق آخر</string>
+    <string name="apk_blocked">تعذّر تثبيت هذا الملف</string>
+    <string name="apk_check_signers">تحقّق من شهادات التوقيع</string>
+    <string name="apk_review">مراجعة ملف APK</string>
+    <string name="apk_public_test">يستخدم ملف APK هذا شهادة اختبار عامة لا تؤكد هوية ناشر الملف.</string>
+    <string name="apk_review_note">تحقّق من مصدر الملف قبل المتابعة. إذا فشل التحديث، احتفظ بالتطبيق المثبّت وبياناته.</string>
+    <string name="local_upgrade_baseline">تعذرت مقارنة هذه النسخة بنسخة مثبّتة. احتفظ بالتطبيق الحالي وبياناته.</string>
+    <string name="local_upgrade_single">اختر ملف APK واحدًا لإصدار XyperOTA هذا. يتعذر فحص الحزم المقسمة هنا.</string>
+    <string name="local_upgrade_unknown">تعذرت قراءة شهادات التوقيع الحالية لكلتا النسختين. احتفظ بالتطبيق المثبّت.</string>
+    <string name="local_upgrade_changed">الموقّعون الحاليون مختلفون. لا تكفي شهادة سابقة مشتركة لهذا التحديث. احتفظ بالتطبيق المثبّت.</string>
+    <string name="local_upgrade_code">اختر رمز إصدار أعلى لنسخة XyperOTA هذه.</string>
+    <string name="local_upgrade_match">الموقّعون الحاليون متطابقون ورمز الإصدار أعلى. هذه المقارنة لا تثبت هوية الناشر ولا تضمن التثبيت.</string>
 </resources>

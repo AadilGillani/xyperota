@@ -181,7 +181,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** True when the checked APK should be handed to Xiaomi's File Manager (HyperOS system apps). */
     private val _viaFileManager = MutableStateFlow(false)
     val viaFileManager: StateFlow<Boolean> = _viaFileManager.asStateFlow()
-    private var lastCheckedFile: java.io.File? = null
     private var queue: List<AppStatus> = emptyList()
     private var queueIndex = -1
     private val _updateAll = MutableStateFlow<List<QueueItem>>(emptyList())
@@ -613,7 +612,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             notify.done(r.isSuccess)
             r.onSuccess { check ->
-                lastCheckedFile = dest
                 _download.value = null
                 learnCompat(check)
                 _viaFileManager.value = com.aadil.novaupdater.core.PublicDownloads.needsFileManager(device.isXiaomiFamily, d.app)
@@ -650,12 +648,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Saves the checked APK to Downloads/XyperOTA and opens it in Xiaomi's File Manager. */
     fun installWithFileManager(check: ApkCheck) {
+        if (!INSTALL_ENABLED || !check.canInstall) return
         _apkCheck.value = null
         ApkInstaller.reset()
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val src = check.files.firstOrNull() ?: lastCheckedFile
-            if (src == null || check.files.size > 1) {
+            if (check.files.size != 1) {
                 _message.value = "File Manager can only install single APK files, not bundles."
                 advanceQueue(QueueState.FAILED, "Bundle: File Manager can't install it")
                 return@launch
@@ -663,7 +661,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
                     val name = "${check.label}-${check.newVersionName}.apk".replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    com.aadil.novaupdater.core.PublicDownloads.saveToDownloads(app, src, name)
+                    com.aadil.novaupdater.core.PublicDownloads.saveToDownloads(app, check, name)
                 }
             }
             r.onSuccess { uri ->
@@ -821,7 +819,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             notify.done(r.isSuccess)
-            r.onSuccess { lastCheckedFile = dest; _apkCheck.value = it }
+            r.onSuccess {
+                _viaFileManager.value = false
+                _apkCheckReports.value = null
+                _apkCheck.value = it
+            }
                 .onFailure { _message.value = "Couldn't download the update: ${it.message}" }
             done()
         }
@@ -1046,7 +1048,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching { ApkInstaller.inspect(getApplication(), uri, expectedPackage) }
             }
             r.onSuccess { check ->
-                lastCheckedFile = check.files.firstOrNull()
                 learnCompat(check)
                 val installed = _apps.value.statuses.firstOrNull { it.app.packageName == check.packageName }?.app
                     ?: _apps.value.untracked.firstOrNull { it.packageName == check.packageName }
@@ -1069,6 +1070,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun install(check: ApkCheck) {
+        if (!INSTALL_ENABLED || !check.canInstall) return
         _apkCheck.value = null
         if (ROOT_INSTALLER_ENABLED && _installer.value == InstallerChoice.ROOT && _rootAvailable.value) {
             ApkInstaller.reset()
@@ -1097,14 +1099,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** After HyperOS refused an install, hand the same file to File Manager. */
-    fun retryWithFileManager() {
-        val f = lastCheckedFile ?: return
-        ApkInstaller.reset()
-        viewModelScope.launch {
-            val check = withContext(Dispatchers.IO) {
-                runCatching { ApkInstaller.inspectDownloaded(getApplication(), f, null) }.getOrNull()
-            }
-            if (check != null) installWithFileManager(check)
-        }
+    fun retryWithFileManager(failure: InstallState) {
+        if (failure !== ApkInstaller.state.value) return
+        val reviewed = (failure as? InstallState.Failed)?.retry ?: return
+        installWithFileManager(reviewed)
     }
 }

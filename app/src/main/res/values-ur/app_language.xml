@@ -121,4 +121,15 @@
     <string name="cancel">منسوخ کریں</string>
     <string name="retry">دوبارہ کوشش کریں</string>
     <string name="another">دوسری ایپ چیک کریں</string>
+    <string name="apk_blocked">یہ فائل انسٹال نہیں ہو سکتی</string>
+    <string name="apk_check_signers">دستخط کے سرٹیفکیٹس چیک کریں</string>
+    <string name="apk_review">APK کا جائزہ لیں</string>
+    <string name="apk_public_test">اس APK پر عوامی ٹیسٹ سرٹیفکیٹ سے دستخط کیے گئے ہیں۔ اس سے تصدیق نہیں ہوتی کہ فائل کس نے جاری کی ہے۔</string>
+    <string name="apk_review_note">آگے بڑھنے سے پہلے فائل کا ماخذ چیک کریں۔ اگر اپ ڈیٹ ناکام ہو تو انسٹال شدہ ایپ اور اس کا ڈیٹا حذف نہ کریں۔</string>
+    <string name="local_upgrade_baseline">اس ایڈیشن کا انسٹال شدہ کاپی سے موازنہ ممکن نہیں۔ اپنی موجودہ ایپ اور اس کا ڈیٹا برقرار رکھیں۔</string>
+    <string name="local_upgrade_single">اس ایڈیشن کی ایک XyperOTA APK منتخب کریں۔ یہاں تقسیم شدہ پیکیج کی جانچ نہیں ہو سکتی۔</string>
+    <string name="local_upgrade_unknown">دونوں کاپیوں کے موجودہ دستخطی سرٹیفکیٹ پڑھنا ممکن نہیں۔ انسٹال شدہ ایپ برقرار رکھیں۔</string>
+    <string name="local_upgrade_changed">موجودہ دستخط مختلف ہیں۔ پرانا مشترکہ سرٹیفکیٹ اس اپ ڈیٹ کے لیے کافی نہیں۔ انسٹال شدہ ایپ برقرار رکھیں۔</string>
+    <string name="local_upgrade_code">اس XyperOTA ایڈیشن کے لیے زیادہ ورژن کوڈ والی فائل منتخب کریں۔</string>
+    <string name="local_upgrade_match">موجودہ دستخط یکساں اور ورژن کوڈ زیادہ ہے۔ یہ موازنہ ناشر کی تصدیق یا انسٹالیشن کی ضمانت نہیں دیتا۔</string>
 </resources>

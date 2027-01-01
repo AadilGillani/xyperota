@@ -1,0 +1,99 @@
+name: XyperOTA 1.5 candidate signer decisions (unsigned)
+
+on:
+  push:
+    branches: [qa/v15-candidate-current-signers]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [control, backport]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LIVE: '0'
+      SCOPE: ${{ matrix.scope }}
+      BASE: 22acb296025658261c223bed211642d673e98cb6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.keystore
+            !*.jks
+      - name: Keep candidate packaging and signing files unchanged
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts scripts backend .github/workflows/v15-release-test.yml
+          test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
+          if [[ "$SCOPE" == control ]]; then
+            work="$RUNNER_TEMP/previous"
+            mkdir "$work"
+            git archive "$BASE" -- app/src app/build.gradle.kts gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts | tar -x -C "$work"
+            python3 -B qa/candidate_decisions.py prepare "$work"
+          else
+            work="$GITHUB_WORKSPACE"
+            python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
+          fi
+          echo "WORK=$work" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-disabled: true
+      - name: Forbid signing tasks and disable all signing configurations
+        run: |
+          cat > "$RUNNER_TEMP/unsigned.gradle" <<'END'
+          beforeProject { p ->
+              p.pluginManager.withPlugin("com.android.application") {
+                  p.extensions.getByName("androidComponents").finalizeDsl { dsl ->
+                      dsl.buildTypes.each { it.signingConfig = null }
+                  }
+              }
+          }
+          gradle.taskGraph.whenReady { graph ->
+              if (graph.allTasks.any { it.name.startsWith("validateSigning") || it.name.startsWith("sign") }) {
+                  throw new GradleException("This check must not run signing tasks")
+              }
+          }
+          END
+      - name: Exercise the original decision or build and test the backport
+        run: |
+          set -euo pipefail
+          cd "$WORK"
+          test -z "$(find app \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
+          if [[ "$SCOPE" == control ]]; then
+            args=(:app:testFullDebugUnitTest --tests com.aadil.novaupdater.CandidateDecisionTest)
+          else
+            args=()
+            for variant in FullDebug PlayDebug FullRelease PlayRelease; do
+              args+=(":app:assemble$variant" ":app:test${variant}UnitTest")
+            done
+          fi
+          bash gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" -PxyReleaseSigning=false "${args[@]}"
+          python3 -B "$GITHUB_WORKSPACE/qa/candidate_decisions.py" "$SCOPE" "$WORK"
+      - name: Check both editions from compiled unsigned manifests
+        if: matrix.scope == 'backport'
+        run: |
+          set -euo pipefail
+          for mode in debug release; do
+            for edition in full play; do
+              apk="app/build/outputs/apk/$edition/$mode/app-$edition-$mode-unsigned.apk"
+              test -s "$apk"
+              "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
+              "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > "$RUNNER_TEMP/$edition.xml"
+            done
+            python3 -B scripts/check_v15_packages.py "$mode" "$RUNNER_TEMP/full.xml" "$RUNNER_TEMP/play.xml"
+          done
