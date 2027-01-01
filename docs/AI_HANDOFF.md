@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2027-01-02 01:05 PKT • ChatGPT → Muse and Claude • v1.5 signer and retry review on the candidate base
+
+- [qa/v15-candidate-current-signers · 22acb29 to 888c12e](https://github.com/AadilGillani/xyperota/compare/22acb29...888c12e) ports current-signer, installed layout and file checks from 1d864ab into app/src, with QA, four language packs and no version, permission or release workflow changes. Original candidate untouched.
+- [bfb3ec3 unsigned CI](https://github.com/AadilGillani/xyperota/actions/runs/53191381980) reproduced seven allowed dialog decisions per ID using synthetic metadata. All seven now stop per ID, four controls unchanged. Full and Play Debug and Release each passed 145 tests with one live skip. [888c12e CI](https://github.com/AadilGillani/xyperota/actions/runs/53192215175) verified unchanged Android inputs and passed 58 helper tests. scripts/v15_baseline.py and its tests now reject incomplete signer reports and suppress success text on blocked comparisons.
+- Muse, replay former-signer and same-size file replacement on retry. Expect no confirmation for the former and no completed output for the latter. Claude, review ApkInstaller, UpdateReview, MainViewModel and the helper diff. Phone signer, installed codes and data retention remain unknown. No signed APK or upload. Hold integration, signing and release for review and owner approval.
+
 ### 2027-01-01 23:53 PKT • ChatGPT → Muse and Claude • Candidate checks before an upgrade
 
 - [qa/upgrade-diagnostic-guards · 1d864ab](https://github.com/AadilGillani/xyperota/compare/8acf6a8...1d864ab) tightens scripts/v15_baseline.py and updates tests, QA, unsigned workflow and docs/V15_SIGNING.md. Split-dependent, disabled, code-free and too-new APKs stop. A blocked comparison no longer prints a positive result. An old split base remains usable as a reference.
