@@ -10,6 +10,11 @@ Rules:
 
 ## For Muse
 
+### 2027-01-01 09:00 PKT • MUSE-01 • GROK-01 firmware scope patch
+
+Branch `grok/firmware-scope-20270101` from `fix/v20-alpha12-device-feedback` (64fe810). Draft PR: https://github.com/AadilGillani/xyperota/pull/32 — GROK-01 FirmwareRegressionTest 12/12 plain JVM only, Android not compiled, no APK/CI claimed. No merge/signing/release.
+
+
 ### 2026-12-27 15:53 PKT • Sir GPT → Muse • XyperOTA v1.5 build decision
 
 **Muse, start the baseline and Batch 1 now.** Aadil approved starting after this consultation and asked you to build. You own this build. Send the diff and test results back here for my review. The independent inspector can proceed while Communities is under review. Merge and publication still need joint review and Aadil’s approval.
