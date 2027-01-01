@@ -74,7 +74,15 @@
     <string name="device_name">ڈیوائس کا نام</string>
     <string name="checking_updates">اپ ڈیٹس کی جانچ جاری ہے…</string>
     <string name="new_version">نیا ورژن دستیاب ہے</string>
-    <string name="up_to_date">سسٹم اپ ٹو ڈیٹ ہے</string>
+    <string name="up_to_date">انسٹال شدہ بلڈ ٹریکر کے مطابق ہے</string>
+    <string name="fw_check_failed">اپ ڈیٹس چیک نہیں ہو سکیں</string>
+    <string name="fw_unverified">فرم ویئر کی تصدیق نہیں ہو سکی</string>
+    <string name="fw_unknown_branch">انسٹال شدہ بلڈ کا موازنہ ممکن نہیں</string>
+    <string name="fw_no_match">اس ریجن کے لیے مستحکم بلڈ نہیں ملا</string>
+    <string name="fw_behind">آپ کے فون پر زیادہ نیا بلڈ ہے</string>
+    <string name="fw_listed_version">فہرست کا تازہ ترین بلڈ · %1$s</string>
+    <string name="fw_retry">اپنا انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔</string>
+    <string name="fw_device_missing">%1$s کے لیے تصدیق شدہ فہرست نہیں ملی</string>
     <string name="check_again">دوبارہ جانچیں</string>
     <string name="checking">جانچ جاری ہے…</string>
     <string name="check_updates">اپ ڈیٹس چیک کریں</string>

@@ -74,7 +74,15 @@
     <string name="device_name">اسم الجهاز</string>
     <string name="checking_updates">جارٍ البحث عن تحديثات…</string>
     <string name="new_version">إصدار جديد متاح</string>
-    <string name="up_to_date">النظام محدّث</string>
+    <string name="up_to_date">الإصدار المثبّت يطابق سجل التحديثات</string>
+    <string name="fw_check_failed">تعذّر التحقق من التحديثات</string>
+    <string name="fw_unverified">تعذّر التحقق من البرنامج الثابت</string>
+    <string name="fw_unknown_branch">لا يمكن مقارنة الإصدار المثبّت</string>
+    <string name="fw_no_match">لم يُدرج إصدار مستقر مطابق</string>
+    <string name="fw_behind">على هاتفك إصدار أحدث</string>
+    <string name="fw_listed_version">أحدث إصدار مُدرج · %1$s</string>
+    <string name="fw_retry">تحقّق من اتصالك وحاول مجددًا.</string>
+    <string name="fw_device_missing">لا يوجد سجل موثّق للجهاز %1$s</string>
     <string name="check_again">إعادة الفحص</string>
     <string name="checking">جارٍ الفحص…</string>
     <string name="check_updates">البحث عن تحديثات</string>

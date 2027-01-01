@@ -77,7 +77,8 @@ data class FirmwareStatus(
     val evidenceComplete: Boolean = true,
 ) {
     val updateAvailable: Boolean
-        get() = evidenceComplete && latestForMyBranch != null && current.isValid && latestForMyBranch.isNewerThan(current)
+        get() = evidenceComplete && latestForMyBranch != null && latestForMyBranch in builds &&
+            latestForMyBranch.isNewerThan(current)
 }
 
 data class ApkMirrorStatus(
@@ -168,7 +169,8 @@ class Repository(context: Context) {
 
     fun checkFirmware(codename: String, current: RomBuild, force: Boolean): FirmwareStatus {
         val page = "${Parsers.MOBILEOS_BASE}/hyperos/$codename"
-        val html = http.get(page, force = force)
+        // A failed network read cannot confirm that this phone has the latest build.
+        val html = http.get(page, force = force, allowStale = false)
         // Device pages also list builds of related phones; keep only this phone's device code.
         val listing = FirmwareRules.listing(html, codename)
         val all = listing.builds
@@ -178,7 +180,8 @@ class Repository(context: Context) {
         val latestMine = FirmwareRules.latest(builds, current, regional = true)
         val newestAny = FirmwareRules.latest(builds, current, regional = false)
         return FirmwareStatus(current, latestMine, newestAny, builds.sortedWith(FirmwareRules.order.reversed()), page,
-            FirmwareRules.usableName(Parsers.parseDeviceName(html)), evidenceComplete = listing.deviceScoped)
+            if (listing.deviceScoped) FirmwareRules.usableName(Parsers.parseDeviceName(html)) else null,
+            evidenceComplete = listing.deviceScoped)
     }
 
     /** A published device build, a tracker entry and an unavailable source are different states. */

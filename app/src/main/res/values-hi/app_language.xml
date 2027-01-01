@@ -74,7 +74,15 @@
     <string name="device_name">डिवाइस का नाम</string>
     <string name="checking_updates">अपडेट जाँचे जा रहे हैं…</string>
     <string name="new_version">नया संस्करण उपलब्ध है</string>
-    <string name="up_to_date">सिस्टम अप टू डेट है</string>
+    <string name="up_to_date">इंस्टॉल किया गया बिल्ड ट्रैकर से मेल खाता है</string>
+    <string name="fw_check_failed">अपडेट की जाँच नहीं हो सकी</string>
+    <string name="fw_unverified">फ़र्मवेयर की पुष्टि नहीं हो सकी</string>
+    <string name="fw_unknown_branch">इस बिल्ड की तुलना नहीं हो सकती</string>
+    <string name="fw_no_match">इस क्षेत्र के लिए स्थिर बिल्ड नहीं मिला</string>
+    <string name="fw_behind">आपके फ़ोन पर नया बिल्ड है</string>
+    <string name="fw_listed_version">सूची में सबसे नया बिल्ड · %1$s</string>
+    <string name="fw_retry">इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="fw_device_missing">%1$s के लिए पुष्टि की गई सूची नहीं मिली</string>
     <string name="check_again">फिर से जाँचें</string>
     <string name="checking">जाँच जारी है…</string>
     <string name="check_updates">अपडेट देखें</string>

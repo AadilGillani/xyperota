@@ -36,6 +36,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import com.aadil.novaupdater.data.FirmwareVerdict
+import com.aadil.novaupdater.data.SystemUiState
+import com.aadil.novaupdater.data.confirmedFirmware
+import com.aadil.novaupdater.data.verdict
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -94,10 +99,10 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
     if (showBuildCheck) BuildCheckDialog(vm) { showBuildCheck = false }
     if (showBackup) BackupChecklist(onClose = { showBackup = false }) { showBackup = false; openSystemUpdater(context) }
 
-    val fw = system.firmware
+    val fw = system.confirmedFirmware
     val latest = fw?.latestForMyBranch
     val newest = fw?.newestAnywhere
-    val updateAvailable = fw?.updateAvailable == true
+    val updateAvailable = system.verdict == FirmwareVerdict.UPDATE
     val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() } ?: fw?.deviceName ?: d.model
 
     Box(Modifier.fillMaxSize()) {
@@ -146,16 +151,10 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
         }
         item {
             Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val (title, sub, color) = when {
-                    system.loading -> Triple(stringResource(R.string.checking_updates), "Reading the latest builds for your phone", Nova.Accent)
-                    system.error != null -> Triple("Couldn't check", system.error ?: "", Nova.Amber)
-                    updateAvailable -> Triple(stringResource(R.string.new_version), "${latest?.osLabel} · ${latest?.raw}", Nova.Accent)
-                    latest != null -> Triple(stringResource(R.string.up_to_date), "No newer ${d.romBuild.regionName} stable build yet", Nova.Green)
-                    else -> Triple("No matching stable build", "Check All builds for ${d.firmwareCodename} · ${d.romBuild.regionName}", Nova.Amber)
-                }
+                val (title, sub, color) = firmwareMessage(system, d.romBuild, d.firmwareCodename)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (system.loading) CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    else Icon(if (updateAvailable) Icons.Filled.SystemUpdate else Icons.Filled.CheckCircle, null, tint = color, modifier = Modifier.size(18.dp))
+                    else Icon(statusIcon(system.verdict), null, tint = color, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(title, color = Nova.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 }
@@ -186,7 +185,7 @@ private fun HyperHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile: (
             SectionHeader(stringResource(R.string.system_updates))
             SettingsGroup {
                 SettingRow(Icons.Filled.Language, Color(0xFF3482FF), if (d.romBuild.isValid) "Latest for ${d.romBuild.regionName}" else "Latest for your branch",
-                    latest?.raw ?: "Not known yet", value = latest?.osLabel?.removePrefix("HyperOS ")?.let { "HyperOS $it" },
+                    latest?.raw ?: "Not known yet", value = latest?.osLabel,
                     onClick = { onOpenTool(ToolPage.ROMS) })
                 if (newest != null && newest.raw != latest?.raw) {
                     SettingRow(Icons.Filled.Upcoming, Color(0xFF8A5CF6), "Newest anywhere", "${newest.raw} · ${newest.regionName}",
@@ -333,7 +332,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
                         Text("THIS PHONE", color = Nova.TextDim, fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
                         val name = d.marketName.takeUnless { it.equals(d.codename, true) || it.isBlank() }
-                            ?: system.firmware?.deviceName ?: d.model
+                            ?: system.confirmedFirmware?.deviceName ?: d.model
                         Text(name, color = Nova.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                         Text("${d.codename}  ·  ${d.model}", color = Nova.TextDim, fontSize = 13.sp, fontFamily = Nova.Mono, maxLines = if (roomyText()) Int.MAX_VALUE else 1)
                         Spacer(Modifier.height(12.dp))
@@ -358,14 +357,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
         // System update card
         item {
             Spacer(Modifier.height(14.dp))
-            SystemUpdateCard(
-                loading = system.loading,
-                current = d.romBuild,
-                latest = system.firmware?.latestForMyBranch,
-                newest = system.firmware?.newestAnywhere,
-                updateAvailable = system.firmware?.updateAvailable == true,
-                error = system.error,
-            )
+            SystemUpdateCard(system, d.romBuild, d.firmwareCodename)
             Spacer(Modifier.height(14.dp))
             GradientButton(
                 stringResource(R.string.check_system),
@@ -453,7 +445,7 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
         }
 
         // All branches
-        val builds = system.firmware?.builds.orEmpty()
+        val builds = system.confirmedFirmware?.builds.orEmpty()
         if (builds.isNotEmpty()) {
             item {
                 SectionHeader("All builds for ${d.codename}", builds.size, Nova.Cyan)
@@ -492,23 +484,45 @@ private fun ClassicHome(vm: MainViewModel, onOpenTab: (Tab) -> Unit, onPickFile:
     }
 }
 
+private fun statusIcon(verdict: FirmwareVerdict) = when (verdict) {
+    FirmwareVerdict.UPDATE -> Icons.Filled.SystemUpdate
+    FirmwareVerdict.CURRENT -> Icons.Filled.CheckCircle
+    else -> Icons.Filled.Info
+}
+
 @Composable
-private fun SystemUpdateCard(
-    loading: Boolean,
-    current: RomBuild,
-    latest: RomBuild?,
-    newest: RomBuild?,
-    updateAvailable: Boolean,
-    error: String?,
-) {
-    val (title, subtitle, color) = when {
-        loading -> Triple("Checking for updates…", "Reading the latest builds for your phone", Nova.Accent)
-        error != null -> Triple("Couldn't check", error, Nova.Amber)
-        updateAvailable -> Triple("System update available", "${latest?.raw} for your ${current.regionName} branch", Nova.Accent)
-        latest != null -> Triple("Your system is up to date", "No newer ${current.regionName} stable build yet", Nova.Green)
-        else -> Triple("No matching stable build", "Check the device and region in All builds", Nova.Amber)
+private fun firmwareMessage(state: SystemUiState, current: RomBuild, code: String): Triple<String, String, Color> {
+    val verdict = state.verdict
+    val latest = state.confirmedFirmware?.latestForMyBranch
+    val detail = when (verdict) {
+        FirmwareVerdict.UPDATE, FirmwareVerdict.CURRENT -> "${latest?.raw} · ${current.regionName}"
+        FirmwareVerdict.BEHIND_PHONE -> stringResource(R.string.fw_listed_version, latest?.raw.orEmpty())
+        FirmwareVerdict.FAILED -> stringResource(R.string.fw_retry)
+        FirmwareVerdict.UNKNOWN_BRANCH -> current.raw.ifBlank { code }
+        FirmwareVerdict.UNVERIFIED -> stringResource(R.string.fw_device_missing, code)
+        else -> "$code · ${current.regionName}"
     }
-    GlassCard(brush = if (updateAvailable) Nova.heroGradient else if (error == null && !loading) Nova.greenGradient else null) {
+    val tint = when (verdict) {
+        FirmwareVerdict.CURRENT -> Nova.Green
+        FirmwareVerdict.UPDATE, FirmwareVerdict.CHECKING, FirmwareVerdict.IDLE -> Nova.Accent
+        else -> Nova.Amber
+    }
+    return Triple(stringResource(verdict.titleRes), detail, tint)
+}
+
+@Composable
+private fun SystemUpdateCard(system: SystemUiState, current: RomBuild, code: String) {
+    val (title, subtitle, color) = firmwareMessage(system, current, code)
+    val loading = system.loading
+    val latest = system.confirmedFirmware?.latestForMyBranch
+    val newest = system.confirmedFirmware?.newestAnywhere
+    val ink = readableText(Color.White, listOf(color), 3f)
+    val surface = when (system.verdict) {
+        FirmwareVerdict.UPDATE -> Nova.heroGradient
+        FirmwareVerdict.CURRENT -> Nova.greenGradient
+        else -> null
+    }
+    GlassCard(brush = surface) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
@@ -518,11 +532,11 @@ private fun SystemUpdateCard(
                 contentAlignment = Alignment.Center,
             ) {
                 if (loading) {
-                    CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(26.dp))
+                    CircularProgressIndicator(color = ink, strokeWidth = 3.dp, modifier = Modifier.size(26.dp))
                 } else {
                     Icon(
-                        if (updateAvailable) Icons.Filled.SystemUpdate else Icons.Filled.CheckCircle,
-                        null, tint = Color.White, modifier = Modifier.size(28.dp),
+                        statusIcon(system.verdict),
+                        null, tint = ink, modifier = Modifier.size(28.dp),
                     )
                 }
             }
@@ -532,10 +546,11 @@ private fun SystemUpdateCard(
                 Text(subtitle, color = Nova.TextDim, fontSize = 13.sp)
             }
         }
+        if (latest == null && newest == null) return@GlassCard
         Spacer(Modifier.height(18.dp))
         Timeline(
             listOf(
-                Triple("Current", current.osLabel, current.numbers.joinToString(".").ifEmpty { "?" }),
+                Triple("Current", current.osLabel, current.numbers.joinToString(".").ifEmpty { "–" }),
                 Triple("Latest here", latest?.osLabel ?: "–", latest?.numbers?.joinToString(".") ?: "–"),
                 Triple("Newest seen", newest?.osLabel ?: "–", newest?.regionName ?: "–"),
             ),
@@ -563,7 +578,7 @@ private fun Timeline(points: List<Triple<String, String, String>>, color: Color)
                             .background(color),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Filled.CheckCircle, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(Nova.Card))
                     }
                     Box(
                         Modifier

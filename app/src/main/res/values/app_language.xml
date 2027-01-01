@@ -74,7 +74,15 @@
     <string name="device_name">Device name</string>
     <string name="checking_updates">Checking for updates…</string>
     <string name="new_version">New version available</string>
-    <string name="up_to_date">Your system is up to date</string>
+    <string name="up_to_date">Installed build matches the tracker</string>
+    <string name="fw_check_failed">Could not check for updates</string>
+    <string name="fw_unverified">Firmware could not be verified</string>
+    <string name="fw_unknown_branch">Cannot compare this installed build</string>
+    <string name="fw_no_match">No matching stable build listed</string>
+    <string name="fw_behind">Your phone has a newer build</string>
+    <string name="fw_listed_version">Latest listed build · %1$s</string>
+    <string name="fw_retry">Check your connection and try again.</string>
+    <string name="fw_device_missing">No verified listing for %1$s</string>
     <string name="check_again">Check again</string>
     <string name="checking">Checking…</string>
     <string name="check_updates">Check for updates</string>

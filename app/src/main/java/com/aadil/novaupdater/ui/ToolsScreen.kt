@@ -125,6 +125,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aadil.novaupdater.core.AppInfoText
 import com.aadil.novaupdater.data.MainViewModel
+import com.aadil.novaupdater.data.confirmedFirmware
+import com.aadil.novaupdater.data.verdict
 import com.aadil.novaupdater.tools.BatteryEntry
 import com.aadil.novaupdater.tools.CheckItem
 import com.aadil.novaupdater.tools.CheckLevel
@@ -697,7 +699,7 @@ private fun UpcomingPage(vm: MainViewModel) {
     }
     LaunchedEffect(Unit) { vm.loadEligibility() }
     val d = vm.device
-    val fw = system.firmware
+    val fw = system.confirmedFirmware
     LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp)) {
         item {
             GlassCard {
@@ -706,7 +708,7 @@ private fun UpcomingPage(vm: MainViewModel) {
                 Spacer(Modifier.height(8.dp))
                 BuildLine("Installed", d.romBuild.raw.ifEmpty { "Unknown" }, d.romBuild.takeIf { it.isValid }?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })
                 val mine = fw?.latestForMyBranch
-                BuildLine("Newest for your region", mine?.raw ?: if (elig.isEmpty()) "Checking…" else "No matching build",
+                BuildLine("Newest for your region", mine?.raw ?: stringResource(system.verdict.titleRes),
                     mine?.let { if (it.raw == d.romBuild.raw) "You're on it" else "${it.osLabel} · Android ${it.androidVersion ?: "?"}" })
                 val any = fw?.newestAnywhere
                 BuildLine("Newest anywhere", any?.raw ?: if (elig.isEmpty()) "Checking…" else "No matching build", any?.let { "${it.osLabel} · ${it.regionName} · Android ${it.androidVersion ?: "?"}" })

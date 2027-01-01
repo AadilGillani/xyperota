@@ -204,6 +204,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     val installState = ApkInstaller.state
 
+    private var systemJob: Job? = null
     private var scanJob: Job? = null
     private var allJob: Job? = null
     private var inventoryJob: Job? = null
@@ -283,36 +284,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanApps(force = true)
     }
 
+    private fun showFirmware(state: SystemUiState) {
+        _system.value = state
+        runCatching {
+            val app = getApplication<Application>()
+            val label = app.getString(state.verdict.titleRes)
+            val build = if (state.verdict == FirmwareVerdict.UPDATE) state.firmware?.latestForMyBranch?.raw else null
+            com.aadil.novaupdater.tools.StatusWidget.save(app, update = build?.let { "$label · $it" } ?: label)
+        }
+    }
+
     fun checkSystem(force: Boolean) {
+        if (!force && systemJob?.isActive == true) return
+        systemJob?.cancel()
         if (!device.romBuild.isValid && !device.isXiaomiFamily) {
-            _system.value = SystemUiState(error = "This doesn't look like a Xiaomi, Redmi or POCO phone.")
+            showFirmware(SystemUiState(error = "This doesn't look like a Xiaomi, Redmi or POCO phone."))
             return
         }
-        _system.update { it.copy(loading = true, error = null) }
-        viewModelScope.launch {
+        // Revoke the previous action immediately. A cancelled IO result cannot replace a newer check.
+        showFirmware(SystemUiState(loading = true))
+        systemJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { repo.checkFirmware(device.firmwareCodename, device.romBuild, force) }
             }
-            _system.value = result.fold(
-                onSuccess = {
-                    runCatching {
-                        com.aadil.novaupdater.tools.StatusWidget.save(getApplication(),
-                            update = when {
-                                !it.evidenceComplete -> "Firmware page did not match this phone"
-                                it.updateAvailable -> "Update: ${it.latestForMyBranch?.raw}"
-                                it.latestForMyBranch == null -> "No matching stable build found"
-                                else -> "No newer build listed"
-                            })
-                    }
-                    SystemUiState(firmware = it)
-                },
-                onFailure = { e ->
-                    _system.update { prev ->
-                        prev.copy(loading = false, error = "Couldn't refresh MobileOS Updates: ${e.message}")
-                    }
-                    return@launch
-                },
-            )
+            showFirmware(result.fold(
+                onSuccess = { SystemUiState(firmware = it) },
+                onFailure = { SystemUiState(error = "MobileOS Updates") },
+            ))
         }
     }
 
@@ -995,11 +993,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         eligibilityJob = viewModelScope.launch {
             val code = device.firmwareCodename
             val installed = device.romBuild
-            val old = _system.value.firmware
             _eligibility.value = emptyList()
-            val fw = if (!force && old != null) old else withContext(Dispatchers.IO) {
-                runCatching { repo.checkFirmware(code, installed, force) }.getOrNull()
-            }?.also { f -> _system.update { it.copy(firmware = f, error = null) } }
+            // Eligibility and Home share one device read. Never write a second, slower result to Home.
+            if (force || _system.value.firmware == null) checkSystem(force)
+            do {
+                val pending = systemJob
+                pending?.join()
+            } while (pending !== systemJob)
+            val fw = _system.value.confirmedFirmware
             _eligibility.value = withContext(Dispatchers.IO) {
                 repo.eligibility(code, fw?.builds.orEmpty(), installed, force)
             }

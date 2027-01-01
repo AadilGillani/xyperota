@@ -74,7 +74,15 @@
     <string name="device_name">Cihaz adı</string>
     <string name="checking_updates">Güncellemeler denetleniyor…</string>
     <string name="new_version">Yeni sürüm mevcut</string>
-    <string name="up_to_date">Sistem güncel</string>
+    <string name="up_to_date">Yüklü sürüm takip kaydıyla eşleşiyor</string>
+    <string name="fw_check_failed">Güncellemeler kontrol edilemedi</string>
+    <string name="fw_unverified">Ürün yazılımı doğrulanamadı</string>
+    <string name="fw_unknown_branch">Bu yüklü sürüm karşılaştırılamıyor</string>
+    <string name="fw_no_match">Eşleşen kararlı sürüm listelenmiyor</string>
+    <string name="fw_behind">Telefonunuzdaki sürüm daha yeni</string>
+    <string name="fw_listed_version">Listelenen son sürüm · %1$s</string>
+    <string name="fw_retry">Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="fw_device_missing">%1$s için doğrulanmış kayıt yok</string>
     <string name="check_again">Tekrar denetle</string>
     <string name="checking">Denetleniyor…</string>
     <string name="check_updates">Güncellemeleri denetle</string>
