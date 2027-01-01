@@ -1,0 +1,30 @@
+name: Verify archived APK inputs
+on:
+  push:
+    branches: [release/actions-apk-archive-20270101]
+    paths: ['.github/workflows/apk-archive.yml', 'release-archive/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inputs:
+    if: github.repository == 'AadilGillani/xyperota'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check old ZIP and new raw APK downloads against recorded GitHub digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          { head -n 1 release-archive/inputs.txt; tail -n 3 release-archive/inputs.txt; } |
+          while read -r run sha id digest size name; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/input"
+            echo "$digest  $RUNNER_TEMP/input" | sha256sum --check
+            test "$(stat -c%s "$RUNNER_TEMP/input")" = "$size"
+            unzip -Z1 "$RUNNER_TEMP/input" | grep -E '(^AndroidManifest.xml$|\.apk$)'
+            echo "Verified $name for Actions run $run"
+          done
