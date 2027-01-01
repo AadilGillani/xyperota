@@ -72,7 +72,11 @@ def outputs(folder, wanted):
         actual[p.relative_to(folder).as_posix()] = p
     extra, missing = actual.keys() - wanted, wanted - actual.keys()
     if extra or missing:
-        raise ValueError(f"Review generated inventory. Extra {len(extra)}, missing {len(missing)}")
+        # Only report known public destinations. Never open unexpected output.
+        public = {"CNAME", "LICENSE", "vercel.json", "README.md", "CONTRIBUTING.md", "index.html"}
+        recognized = sorted(extra & public)
+        raise ValueError(f"Review generated inventory. Missing {sorted(missing)}, "
+                         f"unexpected {recognized}, other extras {len(extra)-len(recognized)}")
     return actual
 
 
