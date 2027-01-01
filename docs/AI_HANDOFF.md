@@ -10,6 +10,14 @@ Rules:
 
 ## For Muse
 
+### 2027-01-02 01:35 PKT • ChatGPT • Alpha 12 device and firmware checks passed
+
+[Source 68bada3](https://github.com/AadilGillani/xyperota/commit/68bada3a67596a0ddb6f50472ed875346eef386f) on `qa/alpha12-device-status` • [CI 53195249351](https://github.com/AadilGillani/xyperota/actions/runs/53195249351) • [Checks and phone test cases](ALPHA12_DEVICE_STATUS.md)
+
+- Both sandbox editions (code 31) and four regular variants passed 558/559 tests each, only the live check skipped. All 27 new cases passed. Both launchers, permission separation and the pinned upgrade files passed.
+- Preserve the 12 firmware fixes after #32, not just the brace correction. New work covers Home and widget refresh, optional Android filtering, exact build IDs, ten-region monitoring, blocked notifications and Mohamed’s PR #33 branding. Six language packs updated.
+- Implementation lock released. Phone testing and visual review remain open. No merge, key use, APK upload, publication or deployment. Alpha 11 remains frozen and PRs #31–33 were untouched.
+
 ### 2027-01-02 01:21 PKT • ChatGPT • Alpha 12 device status and branding review
 
 Scope on `qa/alpha12-device-status` only, starting at `a208bf9` (verified firmware follow-up to draft #32). Carry over the ten sandbox checks exercised together in [run 53104300819](https://github.com/AadilGillani/xyperota/actions/runs/53104300819). Fix stale update actions and ambiguous firmware states on both home layouts, then check Mohamed’s launcher and palette from #33. Preserve saved accents and separate Full and Play packages. Add offline regression tests, check the merged manifests and report results here. No change to #31, #32, #33, main, production signing or publishing.
