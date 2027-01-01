@@ -1,7 +1,7 @@
-name: Build Pages offline and check site paths, routes and phone cards
+name: Check ROM index contrast, filters and the offline Pages build
 on:
   push:
-    branches: [review/pages-offline-build]
+    branches: [review/pages-dumps-contrast]
 
 permissions:
   contents: read
@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          fetch-depth: 2
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -50,3 +51,21 @@ jobs:
           node qa/rom-package-browser.cjs
           node qa/rom-device-browser.cjs
           node qa/phone-history-browser.cjs
+
+      - name: Get only the published index for an offline comparison
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 6d186ba102e0446fa3cf777908c8b704b233e115
+          path: qa/previous-index
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /dumps/index.html
+      - name: Measure header, row and link contrast and exercise the filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^:dumps/index.html)" = "cf1232817ca00ead029abb97d457d547127f75ee"
+          test "$(git hash-object qa/previous-index/dumps/index.html)" = "63e563e78292ac8c02091507ab3577adf212a763"
+          git show HEAD^:dumps/index.html > "$RUNNER_TEMP/older-index.html"
+          node qa/dumps-browser.cjs "$RUNNER_TEMP/older-index.html" qa/previous-index/dumps/index.html

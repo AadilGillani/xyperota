@@ -6,18 +6,39 @@
 <title>xyperota / dumps — ROM dump index</title>
 <meta name="description" content="Index of Xiaomi, Redmi and POCO ROM dumps tracked by xyperota. Metadata only; no ROM binaries are hosted here.">
 <style>
-:root{color-scheme:light dark}
-body{margin:0;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff;color:#111}
-@media(prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}a{color:#58a6ff}th{background:#161b22}th,td{border-color:#30363d}tr:hover td{background:#161b22}.bar{background:#161b22;border-color:#30363d}input{background:#0d1117;color:#e6edf3;border-color:#30363d}}
-.bar{padding:10px 16px;background:#f6f8fa;border-bottom:1px solid #d0d7de}
-.bar b{font-size:16px}.path,.mut{color:#777}
+:root {
+  color-scheme: light dark;
+  --paper: #fff;
+  --ink: #111;
+  --surface: #f6f8fa;
+  --rule: #d0d7de;
+  --link: #075cb8;
+  --secondary: #525d68;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0d1117;
+    --ink: #e6edf3;
+    --surface: #161b22;
+    --rule: #30363d;
+    --link: #70b7ff;
+    --secondary: #a0adbc;
+  }
+}
+body{margin:0;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--paper);color:var(--ink)}
+.bar{padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--rule)}
+.bar b{font-size:16px}
+.path,.mut,.note{color:var(--secondary)}
 main{max-width:960px;margin:0 auto;padding:16px}
-a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}
-.tabs{margin:12px 0;border-bottom:1px solid #d0d7de;padding-bottom:6px}.tabs span{margin-right:16px}.on{font-weight:700}
-input{width:100%;max-width:420px;padding:6px 8px;border:1px solid #d0d7de;border-radius:4px;font:inherit;margin:8px 0 14px}
-table{width:100%;border-collapse:collapse}th{text-align:left;background:#f6f8fa}
-th,td{padding:6px 10px;border-bottom:1px solid #d0d7de;white-space:nowrap}tr:hover td{background:#f6f8fa}
-.note{margin-top:16px;color:#666}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+.tabs{margin:12px 0;border-bottom:1px solid var(--rule);padding-bottom:6px}.tabs span{margin-right:16px}.on{font-weight:700}
+input{box-sizing:border-box;width:100%;max-width:420px;padding:6px 8px;border:1px solid var(--secondary);border-radius:4px;font:inherit;margin:8px 0 14px;background:var(--paper);color:var(--ink)}
+input::placeholder{color:var(--secondary);opacity:1}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;background:var(--surface);color:var(--ink)}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+tr:hover td{background:var(--surface)}
+.note{margin-top:16px}
 @media(max-width:640px){.hide{display:none}th,td{padding:6px}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-77GQB8C3F0"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-77GQB8C3F0');</script></head>
