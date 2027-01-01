@@ -29,6 +29,8 @@ internal fun WorkspacePaneCard(
     active: WorkspaceSide,
     busy: Boolean,
     onActivate: () -> Unit,
+    onHome: () -> Unit,
+    onMirror: () -> Unit,
     onPick: () -> Unit,
     onOpen: (WorkspaceFolder) -> Unit,
     onUp: () -> Unit,
@@ -49,12 +51,16 @@ internal fun WorkspacePaneCard(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("${side.label} pane${if (side == active) " · Active" else ""}", color = Nova.Text, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
-            TextButton(onClick = onActivate, enabled = !busy && active != side) { Text("Activate") }
+            if (active != side) TextButton(onClick = onActivate, enabled = !busy) { Text("Use pane") }
         }
-        if (!busy) OutlineButton("Choose ${side.label.lowercase()} folder", Modifier.fillMaxWidth(), onClick = onPick)
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            TextButton(onClick = onHome, enabled = !busy) { Text("Internal storage") }
+            TextButton(onClick = onMirror, enabled = !busy) { Text("Show in other pane") }
+            TextButton(onClick = onPick, enabled = !busy) { Text("Change folder") }
+        }
         val current = pane.current
         if (current == null) {
-            Text("No folder selected.", color = Nova.TextDim, fontSize = 12.sp)
+            Text("Internal storage", color = Nova.TextDim, fontSize = 12.sp)
         } else {
             Text(pane.path.joinToString(" / ") { it.name }, color = Nova.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(if (WorkspaceDocuments.canCreate(pane.folderDetail)) "Provider reports create access" else "Create access unavailable",

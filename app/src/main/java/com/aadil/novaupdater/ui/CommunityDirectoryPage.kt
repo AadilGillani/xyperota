@@ -101,7 +101,7 @@ internal fun HubDirectory(
             Text(status, color = Nova.TextDim, fontSize = 13.sp)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Nova.Accent)
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(query, { query = it.take(100) }, placeholder = { Text("Search communities") },
+            OutlinedTextField(query, { query = it.take(100) }, placeholder = { Text(stringResource(R.string.phone_search)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } })
             Spacer(Modifier.height(8.dp))
@@ -150,7 +150,7 @@ internal fun HubDirectory(
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("${visible.size} results", color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text("${visible.size} results · ${stringResource(R.string.phones)} ${visible.count { it.phone }}", color = Nova.TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { compact = !compact; prefs.edit().putBoolean("compact", compact).apply() }) {
                     Text(if (compact) "Comfortable" else "Compact")
                 }
@@ -166,7 +166,7 @@ internal fun HubDirectory(
         if (visible.isEmpty()) item {
             GlassCard {
                 Text(if (loading) "Loading communities…" else stringResource(R.string.no_matching), fontWeight = FontWeight.SemiBold, color = Nova.Text)
-                Text("Try another search or clear your filters.", color = Nova.TextDim, fontSize = 13.sp)
+                Text(stringResource(R.string.explore), color = Nova.TextDim, fontSize = 13.sp)
                 TextButton(onClick = { query = ""; sort = "For you"; liveOnly = false; brand = "All"; selected = HubSection.ALL.name }) { Text("Clear filters") }
             }
         }

@@ -225,7 +225,8 @@ fun AllAppsScreen(vm: MainViewModel) {
                 Text("Online sources · ${checked.size} of ${s.sources.size} checked", color = Nova.Text, fontWeight = FontWeight.Bold)
                 if (s.scanning && !s.inventoryLoading && s.sources.isNotEmpty()) {
                     LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                    Text(s.progressLabel, color = Nova.TextDim, fontSize = 13.sp)
+                    Text(stringResource(R.string.linked_checking), color = Nova.TextDim, fontSize = 12.sp)
+                    Text(stringResource(R.string.scan_progress, (s.attempted + 1).coerceAtMost(s.sources.size), s.sources.size, s.progressLabel), color = Nova.TextDim, fontSize = 13.sp)
                 }
                 Text(stringResource(R.string.scan_counts, compared, unavailable, (s.sources.size - checked.size).coerceAtLeast(0)),
                     color = Nova.Text, fontWeight = FontWeight.SemiBold)
@@ -243,7 +244,7 @@ fun AllAppsScreen(vm: MainViewModel) {
             if (s.scanning) {
                 OutlineButton(stringResource(R.string.stop_scan), Modifier.fillMaxWidth(), Icons.Filled.Stop) { vm.stopAllScan() }
             } else {
-                GradientButton("Scan visible apps", Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !s.inventoryLoading) { vm.scanAllApps(force = false) }
+                GradientButton(stringResource(R.string.scan_linked), Modifier.fillMaxWidth(), Icons.Filled.Search, enabled = !s.inventoryLoading) { vm.scanAllApps(force = false) }
             }
             Spacer(Modifier.height(10.dp))
             ToggleRow(stringResource(R.string.extra_feeds), s.extended) { vm.setExtendedSources(it) }

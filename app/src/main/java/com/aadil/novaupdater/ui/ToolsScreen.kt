@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -356,7 +357,7 @@ fun ToolRow(e: ToolEntry, onClick: () -> Unit) = SettingRow(e.icon, e.tint, e.ti
 private fun ToolSearchField(value: String, onChange: (String) -> Unit) {
     val shape = RoundedCornerShape(if (Nova.Hyper) 14.dp else 18.dp)
     Row(
-        Modifier.fillMaxWidth().height(48.dp).clip(shape).background(if (Nova.Hyper) Nova.CardHigh else Nova.Card)
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(if (Nova.Hyper) Nova.CardHigh else Nova.Card)
             .then(if (Nova.Hyper) Modifier else Modifier.border(1.dp, Nova.Stroke, shape)).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
