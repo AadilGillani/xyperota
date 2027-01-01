@@ -1,8 +1,8 @@
-name: PR 32 · offline Android and upgrade checks (unsigned)
+name: Firmware boundaries and isolated sandbox upgrade compatibility (unsigned)
 
 on:
   push:
-    branches: [qa/pr32-android-evidence]
+    branches: [qa/pr32-firmware-boundaries]
 
 permissions:
   contents: read
@@ -29,14 +29,26 @@ jobs:
             /*
             !*.keystore
             !*.jks
-      - name: Require the exact PR 32 Android tree after the brace correction
+      - name: Check parent Android sources and limit the firmware patch
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "2c36bdd92dcdf806f54b80200c0f03c1e751c8f6"
-          test "$(git rev-parse HEAD:app)" = "bd5541678c3ea52fa6db7aff53fee1c338ca076e"
+          test "$(git rev-parse HEAD^)" = "b4797da012140bcc572aacd2affcef5db62fc644"
+          test "$(git rev-parse HEAD^:app)" = "bd5541678c3ea52fa6db7aff53fee1c338ca076e"
           test -z "$(find app -name '*.keystore' -print -quit)"
-          git diff --exit-code --quiet HEAD^ HEAD -- app backend scripts .github/workflows/v15-release-test.yml
-          python3 -B qa/check_v15_inputs.py "$(git rev-parse HEAD^)" "$GITHUB_SHA"
+          git diff --exit-code --quiet HEAD^ HEAD -- app/build.gradle.kts backend scripts .github/workflows/v15-release-test.yml
+          python3 -B - <<'PY'
+          import hashlib, os
+          from qa.check_v15_inputs import read, compare
+          before = read("b4797da012140bcc572aacd2affcef5db62fc644")
+          after = read(os.environ["GITHUB_SHA"])
+          data = b"".join(mode + b" " + blob + b"\t" + path + b"\0"
+                          for path, (mode, blob) in sorted(after.items()))
+          if len(after) != 250 or hashlib.sha256(data).hexdigest() != "82c57030daee4fc9871af2bf59621b8a22a61089a36acd6f61257c8efe03eddd":
+              raise SystemExit("Unexpected Android inputs")
+          if compare(before, after) != {"main sources": 3, "app tests": 1}:
+              raise SystemExit("Unexpected changes to production inputs")
+          print("250 inputs checked. Three source files and one test changed.")
+          PY
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -67,6 +79,72 @@ jobs:
           python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
           python3 -B -m unittest discover -s qa -p 'test_v15_inputs.py'
           python3 -B qa/check_compiled_permissions.py
+      - name: Reproduce the firmware cases on the original Android tree
+        if: matrix.profile == 'sandbox'
+        run: |
+          set -euo pipefail
+          old="$(mktemp -d)"
+          cp -R app gradle gradle.properties build.gradle.kts settings.gradle.kts gradlew "$old/"
+          while read -r path; do
+            git show "HEAD^:$path" > "$old/$path"
+          done < <(git diff --name-only HEAD^ HEAD -- app/src/main)
+          (cd "$old" && bash gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" -PxyReleaseSigning=false -PxyVersionCode=31 -PxyAlphaPreview=true -PxyDebugSandbox=true :app:testFullDebugUnitTest --tests '*.FirmwareBoundaryTest') > "$old/probe.log" 2>&1 && exit 1
+          python3 -B qa/verify_pr32.py parent "$old/app/build/test-results/testFullDebugUnitTest"
+      - name: Read only the ten reviewed signer files for a disposable compatibility test
+        if: matrix.profile == 'sandbox'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 8bab743cdc1357517af1ae40413bc0f1e3613310
+          path: qa/compatibility
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/src/main/java/com/aadil/novaupdater/core/ApkInspector.kt
+            /app/src/main/java/com/aadil/novaupdater/core/ApkInstaller.kt
+            /app/src/main/java/com/aadil/novaupdater/core/ManagedBackupVerification.kt
+            /app/src/main/java/com/aadil/novaupdater/core/PublicCertificates.kt
+            /app/src/main/java/com/aadil/novaupdater/core/UpdateReview.kt
+            /app/src/main/java/com/aadil/novaupdater/core/XyperUpgrade.kt
+            /app/src/test/java/com/aadil/novaupdater/InspectorPhase2Test.kt
+            /app/src/test/java/com/aadil/novaupdater/InstalledApksTest.kt
+            /app/src/test/java/com/aadil/novaupdater/XyperUpgradeTest.kt
+            /app/src/test/java/com/aadil/novaupdater/core/ManagedEvidenceTest.kt
+      - name: Exercise signer history and backup checks in the sandbox job only
+        if: matrix.profile == 'sandbox'
+        run: |
+          set -euo pipefail
+          test "$(git -C qa/compatibility rev-parse HEAD)" = "8bab743cdc1357517af1ae40413bc0f1e3613310"
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import hashlib, os, subprocess
+          from qa.check_v15_inputs import read
+          files = {
+              "app/src/main/java/com/aadil/novaupdater/core/ApkInspector.kt": "656bdff047a468199842330f6833c9bb1801ce76",
+              "app/src/main/java/com/aadil/novaupdater/core/ApkInstaller.kt": "9317a6de1efb04cf0e09838a8608fc007c7b4423",
+              "app/src/main/java/com/aadil/novaupdater/core/ManagedBackupVerification.kt": "d07c94e6697fb5a47ed055b4d2ea8ebb59aee698",
+              "app/src/main/java/com/aadil/novaupdater/core/PublicCertificates.kt": "3cc24bdab812afd40bac1fcc8c6676b73e0dc912",
+              "app/src/main/java/com/aadil/novaupdater/core/UpdateReview.kt": "524645a80d365fc483000e78514327a6744736ae",
+              "app/src/main/java/com/aadil/novaupdater/core/XyperUpgrade.kt": "b3e804ade8f311c5efcd6f1fa114e438a4b69fd4",
+              "app/src/test/java/com/aadil/novaupdater/InspectorPhase2Test.kt": "c634e0c2f892814238ab2590d696022cb37485bc",
+              "app/src/test/java/com/aadil/novaupdater/InstalledApksTest.kt": "fbb9c3a07adb8b5b8c65a400ae1a6fddbca7dd62",
+              "app/src/test/java/com/aadil/novaupdater/XyperUpgradeTest.kt": "4336457487be687da8c1029eb665dc6a4d892088",
+              "app/src/test/java/com/aadil/novaupdater/core/ManagedEvidenceTest.kt": "d1a250ea81f2967ac9cf527b4241b5ac30f94019",
+          }
+          inputs = read(os.environ["GITHUB_SHA"])
+          for path, digest in files.items():
+              source = Path("qa/compatibility", path)
+              if source.is_symlink() or not source.is_file() or source.resolve() != source.absolute():
+                  raise SystemExit("Unexpected signer checkout")
+              if subprocess.check_output(["git", "hash-object", "--", source]).decode().strip() != digest:
+                  raise SystemExit("Signer source changed")
+              Path(path).write_bytes(source.read_bytes())
+              inputs[path.encode()] = (b"100644", digest.encode())
+          data = b"".join(mode + b" " + blob + b"\t" + path + b"\0"
+                          for path, (mode, blob) in sorted(inputs.items()))
+          if hashlib.sha256(data).hexdigest() != "972da61e87d36ec0fb0b93ca0d352eddff1f4ecab36673a07d50058db1822356":
+              raise SystemExit("Unexpected combined inputs")
+          print("Verified ten pinned signer files for this local build only")
+          PY
       - name: Build and test Full and Play without signing
         run: |
           set -euo pipefail

@@ -1,10 +1,12 @@
-"""Read only local test reports and the manifest of each unsigned debug sandbox."""
+"""Check local Android results for the isolated firmware and signer review."""
 from pathlib import Path
 import sys
 from xml.etree import ElementTree as ET
 
 BASE = "com.aadil.novaupdater."
 LIVE = (BASE + "LiveSourcesTest", "liveCheck")
+
+
 def require(ok, reason):
     if not ok:
         raise SystemExit(reason)
@@ -24,6 +26,42 @@ def cases(directory):
     return entries
 
 
+def parent_probe(folder):
+    regressions = {
+        "scriptCannotSupplyAPhoneLink",
+        "commentAndTemplateAreInert",
+        "foreignHostAndQueryTextAreNotBuildLinks",
+        "attributesAndPlainPathsCannotImpersonateDeviceRows",
+        "blankOrMalformedRowsCannotConfirmThePhone",
+        "plainTextRemainsDiagnosticOnly",
+        "anotherDevicesBetaCannotHideStable",
+        "conflictingChannelsCannotPromoteBetaInEitherOrder",
+        "footerCannotChangeTheLastTableRow",
+        "emptyFirstReadDoesNotSeedAReplay",
+        "previouslySavedEmptySetNeedsAnInitialSnapshot",
+        "incompleteCardNeverAnnouncesAnUpdate",
+    }
+    controls = {
+        "stableDeviceRowsRemainActionable",
+        "previewAndBetaAreVisibleButIneligible",
+        "missingThenRestoredListingDoesNotNotifyTwice",
+        "staleReadDoesNotConsumeANewAlert",
+    }
+    rows = cases(folder)
+    require(set(rows) == {(BASE + "FirmwareBoundaryTest", n) for n in regressions | controls},
+            "Unexpected controls or missing cases on the original PR")
+    for (_, name), row in rows.items():
+        failure = row.find("failure")
+        require(row.find("skipped") is None, "Skipped probe " + name)
+        if name in controls:
+            require(failure is None, "Unexpected control failure " + name)
+            print("Control passed", name)
+        else:
+            require(failure is not None and failure.get("type") == "java.lang.AssertionError",
+                    "Review parent observation " + name)
+            print("Reproduced on PR 32", name)
+
+
 def verify_tests(profile):
     reference = None
     for mode in (["Debug"] if profile == "sandbox" else ["Debug", "Release"]):
@@ -35,13 +73,16 @@ def verify_tests(profile):
                     "Only the live-source check may be skipped")
             require(reference is None or reference == set(rows), "Test list differs between variants")
             reference = set(rows)
-            require(len(rows) >= 499, "Incomplete PR 32 coverage")
+            require(len(rows) >= (532 if profile == "sandbox" else 515), "Incomplete PR 32 coverage")
             counts = {}
-            for suite, minimum in (("SignerMatrixTest", 7), ("XyperUpgradeTest", 19),
-                                   ("InstalledApksTest", 12), ("InspectorPhase2Test", 9),
-                                   ("core.ManagedEvidenceTest", 20), ("SelfUpdateTest", 16),
-                                   ("UpdateReviewTest", 13), ("community.CommunityCatalogTest", 8),
-                                   ("FirmwareRegressionTest", 12)):
+            expected = {"SignerMatrixTest": 7, "XyperUpgradeTest": 19, "InstalledApksTest": 12,
+                        "InspectorPhase2Test": 9, "core.ManagedEvidenceTest": 20, "SelfUpdateTest": 16,
+                        "UpdateReviewTest": 13, "community.CommunityCatalogTest": 8,
+                        "FirmwareRegressionTest": 12, "FirmwareBoundaryTest": 16}
+            if profile == "sandbox":
+                expected.update({"XyperUpgradeTest": 22, "InstalledApksTest": 14,
+                                 "InspectorPhase2Test": 15, "core.ManagedEvidenceTest": 26})
+            for suite, minimum in expected.items():
                 counts[suite] = sum(name == BASE + suite for name, _ in rows)
                 require(counts[suite] >= minimum, "Missing " + suite)
             print("Executed suites", counts)
@@ -75,6 +116,9 @@ def sandbox_manifests(folder):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
+    if mode == "parent":
+        parent_probe(Path(sys.argv[2]))
+        raise SystemExit(0)
     if mode not in ("regular", "sandbox"):
         raise SystemExit("Expected regular or sandbox")
     verify_tests(mode)

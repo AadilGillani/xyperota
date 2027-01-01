@@ -73,11 +73,11 @@ data class FirmwareStatus(
     val builds: List<RomBuild>,
     val pageUrl: String,
     val deviceName: String? = null,
-    /** False when the page only links a different device. Do not alert or clear history from it. */
+    /** False when no valid row identifies this device. Do not alert or clear history from it. */
     val evidenceComplete: Boolean = true,
 ) {
     val updateAvailable: Boolean
-        get() = latestForMyBranch != null && current.isValid && latestForMyBranch.isNewerThan(current)
+        get() = evidenceComplete && latestForMyBranch != null && current.isValid && latestForMyBranch.isNewerThan(current)
 }
 
 data class ApkMirrorStatus(
@@ -262,7 +262,7 @@ class Repository(context: Context) {
      */
     fun findBuild(codename: String, version: String, android: Int?, region: String): BuildCheckResult {
         val page = "${Parsers.MOBILEOS_BASE}/hyperos/${codename.trim().lowercase()}"
-        val builds = FirmwareRules.firmware(http.get(page), codename.trim().lowercase())
+        val builds = FirmwareRules.listing(http.get(page), codename.trim().lowercase()).builds
         val wanted = versionNumbers(version)
         val reg = region.trim().uppercase()
         val androidLetter = android?.let { a -> RomBuild.ANDROID_LETTERS.entries.firstOrNull { it.value == a }?.key }

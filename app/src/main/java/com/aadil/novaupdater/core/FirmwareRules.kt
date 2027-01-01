@@ -37,23 +37,17 @@ internal object FirmwareRules {
         }.maxWithOrNull(order)
     }
 
-    fun firmware(html: String, code: String): List<RomBuild> = listing(html, code).builds
+    // Keep the original diagnostic fallback. Only listing() can establish update evidence.
+    fun firmware(html: String, code: String): List<RomBuild> {
+        val result = listing(html, code)
+        return if (result.deviceScoped || code.isBlank()) result.builds else Parsers.plainFirmware(html)
+    }
 
-    /**
-     * Device pages link each build at /hyperos/{codename}/version/{build}.
-     * A replay of another phone's page, or the site's script examples, is not evidence.
-     * Unscoped text is used only when the document has no device links at all.
-     */
+    /** No catalogue row for the requested phone means no confirmed firmware or rollout. */
     fun listing(html: String, code: String): FirmwareListing {
-        val wanted = code.trim().lowercase()
-        val linked = DEVICE_LINKS.findAll(html).map { it.groupValues[1].lowercase() }.toSet()
-        val rows = if (wanted.isEmpty()) emptyList() else Parsers.parseRomRows(html, wanted)
-        if (linked.isNotEmpty()) {
-            val builds = rows.filter { !it.beta && it.rom.isValid }.map { it.rom }.distinctBy { it.raw }
-            return FirmwareListing(builds, deviceScoped = wanted in linked)
-        }
-        val plain = html.replace(SCRIPT_BLOCK, " ")
-        return FirmwareListing(Parsers.parseFirmware(plain), deviceScoped = true)
+        val rows = Parsers.parseRomRows(html, code).filter { it.rom.isValid }
+        val builds = rows.filter { !it.beta && it.rom.isStable }.map { it.rom }.distinctBy { it.raw }
+        return FirmwareListing(builds, deviceScoped = rows.isNotEmpty())
     }
 
     /** A non-2xx response is never a fresh read. Forced refresh must pass allowStale = false. */
@@ -74,8 +68,9 @@ internal object FirmwareRules {
         updateAvailable: Boolean,
         fresh: Boolean,
     ): WatchStep {
-        if (!fresh || (previous != null && current.isEmpty())) return WatchStep(previous, null)
-        if (previous == null) return WatchStep(current, null)
+        if (!fresh || current.isEmpty()) return WatchStep(previous, null)
+        // Older versions could save an empty initial snapshot. Seed on the first usable read.
+        if (previous.isNullOrEmpty()) return WatchStep(current, null)
         val alert = candidate?.takeIf { updateAvailable && it in (current - previous) }
         return WatchStep(previous + current, alert)
     }
@@ -84,9 +79,6 @@ internal object FirmwareRules {
     fun rolloutPick(rows: List<RomRow>, requireHyperOs: Boolean): RomRow? =
         rows.filter { !it.beta && it.rom.isValid && it.rom.isStable && (!requireHyperOs || it.rom.isHyperOs) }
         .maxWithOrNull { a, b -> order.compare(a.rom, b.rom) }
-
-    private val DEVICE_LINKS = Regex("""(?i)/hyperos/([a-z0-9_]+)/version/""")
-    private val SCRIPT_BLOCK = Regex("(?is)<script\\b[^>]*>.*?</script>")
 
     /** A script-only template is not negative evidence. Match exact links, never partial model names. */
     fun rolloutListing(payload: String, code: String): Boolean? = runCatching {
