@@ -6,7 +6,10 @@ exclude:
   - "CONTRIBUTING.md"
   - "LICENSE"
   - "README.md"
-  - "app"
+  # Custom exclusions replace the Pages default for CNAME.
+  - "CNAME"
+  # Jekyll also treats a literal app entry as a prefix of app-tools.html.
+  - "app/**"
   - "backend"
   - "build.gradle.kts"
   - "docs"
