@@ -173,4 +173,13 @@
     <string name="pr_declared">Requested in this file. Grant status is unknown.</string>
     <string name="pr_flag_yes">Android reports the grant flag as set.</string>
     <string name="pr_flag_no">Android reports the grant flag as unset.</string>
+    <string name="test_apk_sandbox">This file matches the separate test app from run %1$s. It cannot update your original app. Keep the original installed.</string>
+    <string name="test_apk_match">File and version match the test build from GitHub Actions (%1$s). This does not confirm the signer on your phone.</string>
+    <string name="test_apk_log">File hash matches the upload log for run %1$s. The reference APK manifest was unavailable. Keep the installed copy.</string>
+    <string name="test_apk_conflict">The hash matches a test file, but its package, size or version differs from the record. Keep the installed copy.</string>
+    <string name="test_apk_unknown">Unknown file hash. A similar name or size cannot identify this build.</string>
+    <string name="test_apk_archived">This hash matches a test APK listing. Check the installed version and signing certificate separately.</string>
+    <string name="test_apk_separate">This hash matches a sandbox listing. A sandbox cannot update the original app. Keep it installed.</string>
+    <string name="test_apk_unsigned">Listed as unsigned. Do not install this file. Keep your current app.</string>
+    <string name="test_apk_listings">%1$d listings share this file. Its hash cannot tell you which one you downloaded.</string>
 </resources>

@@ -1,0 +1,1517 @@
+{
+  "repository": "AadilGillani/xyperota",
+  "date": "2027-01-02",
+  "files": {
+    "009d734f7f7f7692b71b3124e2331c869f4f074f3a5972d918af727399a2fabf": {
+      "bytes": 78002677,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52472203260",
+          "id": 981438292,
+          "name": "XyperOTA-0.9.1-test-72.apk"
+        },
+        {
+          "tag": "ci-52465972906",
+          "id": 981436868,
+          "name": "XyperOTA-0.9.1-test-71.apk"
+        },
+        {
+          "tag": "ci-52442605529",
+          "id": 981436313,
+          "name": "XyperOTA-0.9.1-test-70.apk"
+        },
+        {
+          "tag": "ci-52433322774",
+          "id": 981434986,
+          "name": "XyperOTA-0.9.1-test-69.apk"
+        },
+        {
+          "tag": "ci-52432895595",
+          "id": 981434360,
+          "name": "XyperOTA-0.9.1-test-68.apk"
+        },
+        {
+          "tag": "ci-52430084585",
+          "id": 981433702,
+          "name": "XyperOTA-0.9.1-test-67.apk"
+        },
+        {
+          "tag": "ci-52422077625",
+          "id": 981432233,
+          "name": "XyperOTA-0.9.1-test-66.apk"
+        },
+        {
+          "tag": "ci-52420360634",
+          "id": 981431164,
+          "name": "XyperOTA-0.9.1-test-65.apk"
+        },
+        {
+          "tag": "ci-52416840447",
+          "id": 981430624,
+          "name": "XyperOTA-0.9.1-test-64.apk"
+        },
+        {
+          "tag": "ci-52415155414",
+          "id": 981429381,
+          "name": "XyperOTA-0.9.1-test-62.apk"
+        },
+        {
+          "tag": "ci-52266871543",
+          "id": 981427971,
+          "name": "XyperOTA-0.9.1-test-61.apk"
+        },
+        {
+          "tag": "ci-52201199080",
+          "id": 981426610,
+          "name": "XyperOTA-0.9.1-test-60.apk"
+        },
+        {
+          "tag": "ci-52187694861",
+          "id": 981425907,
+          "name": "XyperOTA-0.9.1-test-59.apk"
+        },
+        {
+          "tag": "ci-52186891128",
+          "id": 981424841,
+          "name": "XyperOTA-0.9.1-test-58.apk"
+        },
+        {
+          "tag": "ci-52173480654",
+          "id": 981424192,
+          "name": "XyperOTA-0.9.1-test-57.apk"
+        },
+        {
+          "tag": "ci-52172933761",
+          "id": 981422743,
+          "name": "XyperOTA-0.9.1-test-56.apk"
+        },
+        {
+          "tag": "ci-52172301400",
+          "id": 981419956,
+          "name": "XyperOTA-0.9.1-test-55.apk"
+        },
+        {
+          "tag": "ci-52170602975",
+          "id": 981415781,
+          "name": "XyperOTA-0.9.1-test-52.apk"
+        },
+        {
+          "tag": "ci-52168796759",
+          "id": 981414613,
+          "name": "XyperOTA-0.9.1-test-50.apk"
+        },
+        {
+          "tag": "ci-52108084478",
+          "id": 981413008,
+          "name": "XyperOTA-0.9.1-test-48.apk"
+        },
+        {
+          "tag": "ci-52030237435",
+          "id": 981408952,
+          "name": "XyperOTA-0.9.1-test-47.apk"
+        },
+        {
+          "tag": "ci-52025249579",
+          "id": 981407662,
+          "name": "XyperOTA-0.9.1-test-46.apk"
+        },
+        {
+          "tag": "ci-52019359622",
+          "id": 981407006,
+          "name": "XyperOTA-0.9.1-test-45.apk"
+        },
+        {
+          "tag": "ci-52010423372",
+          "id": 981405513,
+          "name": "XyperOTA-0.9.1-test-43.apk"
+        },
+        {
+          "tag": "ci-51977786181",
+          "id": 981404096,
+          "name": "XyperOTA-0.9.1-test-42.apk"
+        },
+        {
+          "tag": "ci-51976257753",
+          "id": 981402295,
+          "name": "XyperOTA-0.9.1-test-39.apk"
+        },
+        {
+          "tag": "ci-51969522737",
+          "id": 981398666,
+          "name": "XyperOTA-0.9.1-test-35.apk"
+        },
+        {
+          "tag": "test-build",
+          "id": 963536459,
+          "name": "XyperOTA-0.9.1-test-72.apk"
+        }
+      ]
+    },
+    "00cdfe900e1e4db5b1eb0ee221a517fe51bc4fcd56e77c6381f44e9daa86773e": {
+      "bytes": 61672844,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52100326699",
+          "id": 981410405,
+          "name": "app-play-debug.apk"
+        }
+      ]
+    },
+    "049ca211697c7f10821ef6c78aba02b46aa0ad423a68603530f88506bdf4bb9f": {
+      "bytes": 82839856,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52861962868",
+          "id": 981466965,
+          "name": "XyperOTA-full-2.0.0-alpha.11-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "0b38b789f003e49fe565dcb95e1f5b868a49c02ba05082a9b4b3fea25557ff4d": {
+      "bytes": 61525089,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51968487710",
+          "id": 981397281,
+          "name": "XyperOTA-0.9-play-test-34.apk"
+        },
+        {
+          "tag": "ci-51965152820",
+          "id": 981396010,
+          "name": "XyperOTA-0.9-play-test-33.apk"
+        }
+      ]
+    },
+    "0c5afa488f89399227546ea081c4cf0803b9fa76e712eb343c422c6b3dbc6508": {
+      "bytes": 65392370,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52856090473",
+          "id": 981446908,
+          "name": "XyperOTA-full-2.0.0-alpha.2-UNSIGNED.apk"
+        }
+      ]
+    },
+    "0cc1000897b31040679d1c24d541f904dafb7184ba46069a8b0349916f278be2": {
+      "bytes": 66670962,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52861962839",
+          "id": 981466314,
+          "name": "XyperOTA-full-2.0.0-alpha.11-UNSIGNED.apk"
+        }
+      ]
+    },
+    "119ae15c71d3689870d0575c15a61004062879f092d43a5de4bdce2a3105cfcc": {
+      "bytes": 49096896,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52851900256",
+          "id": 981442493,
+          "name": "XyperOTA-play-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "12b14645edfd3ccc87dc9500e94926397ed98d2f56009575470684d716bfa397": {
+      "bytes": 64756297,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52855477301",
+          "id": 981444582,
+          "name": "XyperOTA-play-2.0.0-alpha.1-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "1afb36d3762457447226714a7c337d75947c6e40ed818afdb3e5fe16329be2e6": {
+      "bytes": 61607305,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52472203260",
+          "id": 981438299,
+          "name": "XyperOTA-0.9.1-play-test-72.apk"
+        },
+        {
+          "tag": "ci-52465972906",
+          "id": 981436873,
+          "name": "XyperOTA-0.9.1-play-test-71.apk"
+        },
+        {
+          "tag": "ci-52442605529",
+          "id": 981436306,
+          "name": "XyperOTA-0.9.1-play-test-70.apk"
+        },
+        {
+          "tag": "ci-52433322774",
+          "id": 981434985,
+          "name": "XyperOTA-0.9.1-play-test-69.apk"
+        },
+        {
+          "tag": "ci-52432895595",
+          "id": 981434356,
+          "name": "XyperOTA-0.9.1-play-test-68.apk"
+        },
+        {
+          "tag": "ci-52430084585",
+          "id": 981433704,
+          "name": "XyperOTA-0.9.1-play-test-67.apk"
+        },
+        {
+          "tag": "ci-52422077625",
+          "id": 981432225,
+          "name": "XyperOTA-0.9.1-play-test-66.apk"
+        },
+        {
+          "tag": "ci-52420360634",
+          "id": 981431165,
+          "name": "XyperOTA-0.9.1-play-test-65.apk"
+        },
+        {
+          "tag": "ci-52416840447",
+          "id": 981430630,
+          "name": "XyperOTA-0.9.1-play-test-64.apk"
+        },
+        {
+          "tag": "ci-52415155414",
+          "id": 981429382,
+          "name": "XyperOTA-0.9.1-play-test-62.apk"
+        },
+        {
+          "tag": "ci-52266871543",
+          "id": 981427969,
+          "name": "XyperOTA-0.9.1-play-test-61.apk"
+        },
+        {
+          "tag": "ci-52201199080",
+          "id": 981426604,
+          "name": "XyperOTA-0.9.1-play-test-60.apk"
+        },
+        {
+          "tag": "ci-52187694861",
+          "id": 981425902,
+          "name": "XyperOTA-0.9.1-play-test-59.apk"
+        },
+        {
+          "tag": "ci-52186891128",
+          "id": 981424850,
+          "name": "XyperOTA-0.9.1-play-test-58.apk"
+        },
+        {
+          "tag": "ci-52173480654",
+          "id": 981424184,
+          "name": "XyperOTA-0.9.1-play-test-57.apk"
+        },
+        {
+          "tag": "ci-52172933761",
+          "id": 981422742,
+          "name": "XyperOTA-0.9.1-play-test-56.apk"
+        },
+        {
+          "tag": "ci-52172301400",
+          "id": 981419954,
+          "name": "XyperOTA-0.9.1-play-test-55.apk"
+        },
+        {
+          "tag": "ci-52170602975",
+          "id": 981415783,
+          "name": "XyperOTA-0.9.1-play-test-52.apk"
+        },
+        {
+          "tag": "ci-52168796759",
+          "id": 981414612,
+          "name": "XyperOTA-0.9.1-play-test-50.apk"
+        },
+        {
+          "tag": "ci-52108084478",
+          "id": 981413001,
+          "name": "XyperOTA-0.9.1-play-test-48.apk"
+        },
+        {
+          "tag": "ci-52030237435",
+          "id": 981408950,
+          "name": "XyperOTA-0.9.1-play-test-47.apk"
+        },
+        {
+          "tag": "ci-52025249579",
+          "id": 981407658,
+          "name": "XyperOTA-0.9.1-play-test-46.apk"
+        },
+        {
+          "tag": "ci-52019359622",
+          "id": 981407005,
+          "name": "XyperOTA-0.9.1-play-test-45.apk"
+        },
+        {
+          "tag": "ci-52010423372",
+          "id": 981405514,
+          "name": "XyperOTA-0.9.1-play-test-43.apk"
+        },
+        {
+          "tag": "ci-51977786181",
+          "id": 981404094,
+          "name": "XyperOTA-0.9.1-play-test-42.apk"
+        },
+        {
+          "tag": "ci-51976257753",
+          "id": 981402280,
+          "name": "XyperOTA-0.9.1-play-test-39.apk"
+        },
+        {
+          "tag": "ci-51969522737",
+          "id": 981398670,
+          "name": "XyperOTA-0.9.1-play-test-35.apk"
+        },
+        {
+          "tag": "test-build",
+          "id": 963536461,
+          "name": "XyperOTA-0.9.1-play-test-72.apk"
+        }
+      ]
+    },
+    "1b7c9a29795e4d3580e5ae9f45f8b0c03e0742039b9c48fc96d34380551559fd": {
+      "bytes": 66440946,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52859802984",
+          "id": 981460254,
+          "name": "XyperOTA-full-2.0.0-alpha.8-UNSIGNED.apk"
+        }
+      ]
+    },
+    "1c905af7f9ec0087649b8e38335ff6c45b35299340691dbc46527506ab3f7dac": {
+      "bytes": 56397287,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51896427134",
+          "id": 981370645,
+          "name": "TurboEnhancer-0.3-play-test-9.apk"
+        },
+        {
+          "tag": "ci-51895894312",
+          "id": 981370088,
+          "name": "TurboEnhancer-0.2-play-test-8.apk"
+        }
+      ]
+    },
+    "1f6948b456f1c46dc13f5e9e01209209cbe1be53321fc721566d5dbd0afc3388": {
+      "bytes": 49621180,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52857432897",
+          "id": 981449041,
+          "name": "XyperOTA-play-2.0.0-alpha.3-UNSIGNED.apk"
+        }
+      ]
+    },
+    "2017a30881ca179d989448175e86e1294b12879ed0fb39dd2efaf55db915aab2": {
+      "bytes": 77920445,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51968487710",
+          "id": 981397278,
+          "name": "XyperOTA-0.9-test-34.apk"
+        },
+        {
+          "tag": "ci-51965152820",
+          "id": 981396015,
+          "name": "XyperOTA-0.9-test-33.apk"
+        }
+      ]
+    },
+    "206ee11c7afc1508e4dc27881e7214306b8d656da4f75f728228a7c6bed1d07d": {
+      "bytes": 74067137,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51943444184",
+          "id": 981377550,
+          "name": "TurboEnhancer-0.6-test-18.apk"
+        }
+      ]
+    },
+    "213a842c1cbf3abe022c8d109ee4d6e98236b0aea78199caeb81d023f23de882": {
+      "bytes": 74596569,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51957145220",
+          "id": 981393662,
+          "name": "TurboEnhancer-0.8-test-31.apk"
+        },
+        {
+          "tag": "ci-51956555892",
+          "id": 981392360,
+          "name": "TurboEnhancer-0.8-test-30.apk"
+        }
+      ]
+    },
+    "22107073c8f0d1f5b331f3813519203bb08bc88cbf95a5eb924e17070456523e": {
+      "bytes": 73834339,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51915481884",
+          "id": 981376991,
+          "name": "TurboEnhancer-0.5.1-test-17.apk"
+        }
+      ]
+    },
+    "224a14b2adcceee4c2534451aeb9486a2f919111fe2accf10631ad293959376f": {
+      "bytes": 54984680,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51888992756",
+          "id": 981367854,
+          "name": "NovaUpdater-0.1-test-6.apk"
+        }
+      ]
+    },
+    "257b4a16515449da6e73ebe5449c37e225745c59824326d5cfffdb902b994928": {
+      "bytes": 81168033,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52855477301",
+          "id": 981444579,
+          "name": "XyperOTA-full-2.0.0-alpha.1-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "25fa27f66ced43973020881a5b8fb7772923a768863026bb834adbb0b95bd2e9": {
+      "bytes": 54902760,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51886090939",
+          "id": 981363239,
+          "name": "app-debug.apk"
+        }
+      ]
+    },
+    "26175705c4d4456a919108c77b702dccfd284036628ca1b5bc8f35cbad59e39b": {
+      "bytes": 56905187,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51900261494",
+          "id": 981371888,
+          "name": "TurboEnhancer-0.4-play-test-12.apk"
+        }
+      ]
+    },
+    "26eb6edb7f0bf3a6a537845df93d39745d5c7116876795e69f8a5297955842d4": {
+      "bytes": 74397768,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51954269054",
+          "id": 981391126,
+          "name": "TurboEnhancer-0.7-test-25.apk"
+        }
+      ]
+    },
+    "28b9930de528b76dd1b6d4bc5ffb3c6c27c7c914902ff076b116d87a3495e6bb": {
+      "bytes": 74101279,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51952125693",
+          "id": 981389798,
+          "name": "TurboEnhancer-0.6.2-test-23.apk"
+        }
+      ]
+    },
+    "2a5aa7832527c8613a28b23cb93c7116454e6c02ca730282e22c36a101dfd56a": {
+      "bytes": 50440380,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52860138635",
+          "id": 981462917,
+          "name": "XyperOTA-play-2.0.0-alpha.9-UNSIGNED.apk"
+        }
+      ]
+    },
+    "2d8d3d3bd03df69f733f355e65104c24c3b3ff2c3783e839e4270fe3d18d0016": {
+      "bytes": 54902760,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51887181971",
+          "id": 981365873,
+          "name": "NovaUpdater-0.1-test-4.apk"
+        }
+      ]
+    },
+    "2fe9375146578ad244c269f6fd954323483997519f983943eb7888fcc0fed434": {
+      "bytes": 50588460,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52861962839",
+          "id": 981466312,
+          "name": "XyperOTA-play-2.0.0-alpha.11-UNSIGNED.apk"
+        }
+      ]
+    },
+    "33b8b09227f5f2dfcc659dce802632c87b137d2a72818bbfd21fb3fda128f089": {
+      "bytes": 49506492,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52856090473",
+          "id": 981446909,
+          "name": "XyperOTA-play-2.0.0-alpha.2-UNSIGNED.apk"
+        }
+      ]
+    },
+    "34f58dc12ca3553e65c33addb829d7fed7580c20e54aaedc77be033071c3dc4d": {
+      "bytes": 64966386,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52846395549",
+          "id": 981440484,
+          "name": "XyperOTA-full-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "35dff5767c9dda8b6ed5201aff5e50eea85c27b187aed6b3a024db8f2e5b45f0": {
+      "bytes": 82380459,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52858913037",
+          "id": 981456124,
+          "name": "XyperOTA-full-2.0.0-alpha.6-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "3abfe7f04334797924578c71feb6a33eb673f55a5b086c58d56f085c48d67772": {
+      "bytes": 73528218,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51901552124",
+          "id": 981373715,
+          "name": "TurboEnhancer-0.4-test-14.apk"
+        }
+      ]
+    },
+    "406300805bb5af14cf26d08446264301ac9c965a1b849fb1a6f412b9912b2fa3": {
+      "bytes": 81790632,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52857822013",
+          "id": 981450910,
+          "name": "XyperOTA-full-2.0.0-alpha.4-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "41b56a5e517b40264ffff1954d14f90f6b0b0e41dc919811e3be232a2ec23912": {
+      "bytes": 57838468,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51954269054",
+          "id": 981391123,
+          "name": "TurboEnhancer-0.7-play-test-25.apk"
+        }
+      ]
+    },
+    "450654b5306556adbbfdda4d0c779550341fb76be731c8ee83a497b2623c5f99": {
+      "bytes": 61607313,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51973733927",
+          "id": 981400539,
+          "name": "XyperOTA-0.9.1-play-test-36.apk"
+        }
+      ]
+    },
+    "4bdad8530a4173c7cc7add4c720ba1cbe26b0e3b7bb89e1fbfddd0b008c1be94": {
+      "bytes": 50473768,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52861027776",
+          "id": 981463536,
+          "name": "XyperOTA-play-2.0.0-alpha.10-UNSIGNED.apk"
+        }
+      ]
+    },
+    "50dca92bb253416b77b7f689ebf004a5ccf65de03383d578b58d70fbed77d497": {
+      "bytes": 55115696,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51890022419",
+          "id": 981369169,
+          "name": "TurboEnhancer-0.2-test-7.apk"
+        }
+      ]
+    },
+    "53b0014b1492628580d1c22259962a2e63560d1a6959fde229b10b03aaf2736a": {
+      "bytes": 66556250,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52861027776",
+          "id": 981463538,
+          "name": "XyperOTA-full-2.0.0-alpha.10-UNSIGNED.apk"
+        }
+      ]
+    },
+    "54e9ee9b104a85c43fa458a53a20ed75fe5560f5892ad9e2d483963a294bec27": {
+      "bytes": 64966386,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52851900256",
+          "id": 981442496,
+          "name": "XyperOTA-full-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "550cf6f523c7e2d8806aaed836a6fd8ba453c484f0b936abe263beedab904370": {
+      "bytes": 74101425,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51948560608",
+          "id": 981388209,
+          "name": "TurboEnhancer-0.6.1-test-22.apk"
+        },
+        {
+          "tag": "ci-51947740525",
+          "id": 981386752,
+          "name": "TurboEnhancer-0.6.1-test-21.apk"
+        },
+        {
+          "tag": "ci-51945973486",
+          "id": 981385214,
+          "name": "TurboEnhancer-0.6.1-test-20.apk"
+        },
+        {
+          "tag": "ci-51944197384",
+          "id": 981384428,
+          "name": "TurboEnhancer-0.6.1-test-19.apk"
+        }
+      ]
+    },
+    "552fcddfebfdf559b92a94abe87ccb0b6ef6a537b7d0e185f7a267ca7fdd482d": {
+      "bytes": 56987107,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51901095520",
+          "id": 981372416,
+          "name": "TurboEnhancer-0.4-play-test-13.apk"
+        }
+      ]
+    },
+    "5771c0d769987a6e1e61683da00cdfceaf943c0ee9d59e9341a431c7c12cce9e": {
+      "bytes": 66309874,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52858912978",
+          "id": 981455278,
+          "name": "XyperOTA-full-2.0.0-alpha.6-UNSIGNED.apk"
+        }
+      ]
+    },
+    "5a5e0ce1abf49acba32cd1b0741b641421cf45983a8b58bb7de665616f369a92": {
+      "bytes": 57558602,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51948560608",
+          "id": 981388207,
+          "name": "TurboEnhancer-0.6.1-play-test-22.apk"
+        },
+        {
+          "tag": "ci-51947740525",
+          "id": 981386754,
+          "name": "TurboEnhancer-0.6.1-play-test-21.apk"
+        },
+        {
+          "tag": "ci-51945973486",
+          "id": 981385217,
+          "name": "TurboEnhancer-0.6.1-play-test-20.apk"
+        },
+        {
+          "tag": "ci-51944197384",
+          "id": 981384424,
+          "name": "TurboEnhancer-0.6.1-play-test-19.apk"
+        }
+      ]
+    },
+    "6031b03484e29c0cf4e69fb71587c83062cde655a401efb703bb194dc606a6d5": {
+      "bytes": 49817788,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52857822024",
+          "id": 981451644,
+          "name": "XyperOTA-play-2.0.0-alpha.4-UNSIGNED.apk"
+        }
+      ]
+    },
+    "6131c76d2ae00d9f609c50b966b76fc3ed604c605680b9f4925a34e063ae652a": {
+      "bytes": 79776745,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52622123236",
+          "id": 981439687,
+          "name": "XyperOTA-full-DEBUG-TEST-ONLY.apk"
+        }
+      ]
+    },
+    "61a6ed85cc3c46f5e000027a2746093922b4bf349f03ac3f5662db54294d9eb8": {
+      "bytes": 77545011,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51958330245",
+          "id": 981394326,
+          "name": "TurboEnhancer-0.7-test-32.apk"
+        }
+      ]
+    },
+    "669f8ef35f1e278a55a71fdc6ea318c3ab9d1e8dfe665c1b9e05481d38360427": {
+      "bytes": 57524332,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51943444184",
+          "id": 981377554,
+          "name": "TurboEnhancer-0.6-play-test-18.apk"
+        }
+      ]
+    },
+    "6734e78bb65fe20ffeda498f529830297d85bf637d829fde4c4aa4c6ea6fe1da": {
+      "bytes": 50342076,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52859577480",
+          "id": 981458057,
+          "name": "XyperOTA-play-2.0.0-alpha.7-UNSIGNED.apk"
+        }
+      ]
+    },
+    "6ce059c626b79a2bf7f101e7894d540fa97dc06b6a397744c9fa68b1ee159010": {
+      "bytes": 57558476,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51952125693",
+          "id": 981389793,
+          "name": "TurboEnhancer-0.6.2-play-test-23.apk"
+        }
+      ]
+    },
+    "6e8da86b01e5346f68c3f80463ef2dc10dc66845eab6d304b7067fd8f92cc00c": {
+      "bytes": 50260156,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52858912978",
+          "id": 981455276,
+          "name": "XyperOTA-play-2.0.0-alpha.6-UNSIGNED.apk"
+        }
+      ]
+    },
+    "73078acf3f15546ee912a0ba1875748365cd22ea8dbb8934fe2f418286ecd34b": {
+      "bytes": 82495145,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52859577412",
+          "id": 981456855,
+          "name": "XyperOTA-full-2.0.0-alpha.7-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "75fc7dc7f9f064d9d275c89b6d35e27656690d0f4e697730715ea99b348a0292": {
+      "bytes": 82675993,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52861028473",
+          "id": 981464915,
+          "name": "XyperOTA-full-2.0.0-alpha.10-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "76ffae02aa3ace93b4338055374b15e0bf0dbabfbc3925ba508e8b0a63c1cb0e": {
+      "bytes": 61672853,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52172252615",
+          "id": 981418343,
+          "name": "app-play-debug.apk"
+        },
+        {
+          "tag": "ci-52172236710",
+          "id": 981417532,
+          "name": "app-play-debug.apk"
+        }
+      ]
+    },
+    "77b895bbee549d70890ec69329733458555c66caba094bfedd37f8e72069f851": {
+      "bytes": 63364997,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52622123236",
+          "id": 981439685,
+          "name": "XyperOTA-play-DEBUG-TEST-ONLY.apk"
+        }
+      ]
+    },
+    "78afb0bc4412487c36aa1f67d2e320ac280671ed99f1d21a498b087d36ad9723": {
+      "bytes": 66280627,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52861028473",
+          "id": 981464916,
+          "name": "XyperOTA-play-2.0.0-alpha.10-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "80a6b0b1e8c4024202ee2348615d633fce9b4ebafd03376701e29d6fee586f25": {
+      "bytes": 65083971,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52856090551",
+          "id": 981448148,
+          "name": "XyperOTA-play-2.0.0-alpha.2-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "8255afe4e4928947bc4d7a70706957a6c2f08e20e3aa1c0289b6b73f83dfeb87": {
+      "bytes": 65591879,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52858564427",
+          "id": 981453799,
+          "name": "XyperOTA-play-2.0.0-alpha.5-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "82f1eb2a8c965d9156ca3a695eb4006cff18698e7887c1f20a3f4aadb79f59d6": {
+      "bytes": 65982194,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52858564407",
+          "id": 981453060,
+          "name": "XyperOTA-full-2.0.0-alpha.5-UNSIGNED.apk"
+        }
+      ]
+    },
+    "85e2feff6bb3e3af664fbd2a472a93fa7d64e90454cfaf478e055943a9266594": {
+      "bytes": 65703666,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52857432897",
+          "id": 981449044,
+          "name": "XyperOTA-full-2.0.0-alpha.3-UNSIGNED.apk"
+        }
+      ]
+    },
+    "876f7c8cebb9703dcfd13041e0ca350cc26f954db6b1eadc5aff528f19cf3365": {
+      "bytes": 73528218,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51901095520",
+          "id": 981372420,
+          "name": "TurboEnhancer-0.4-test-13.apk"
+        }
+      ]
+    },
+    "89b4d59ced58d6118004bbac1dfa2027bfb7fa238de3d9406d2c2c8861696293": {
+      "bytes": 65985097,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52858913037",
+          "id": 981456123,
+          "name": "XyperOTA-play-2.0.0-alpha.6-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "901dca101b5726bcc8478739b8278c903b15c167c2539fcf07e3543534b7e1d1": {
+      "bytes": 74397757,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51955882399",
+          "id": 981391825,
+          "name": "TurboEnhancer-0.7-test-28.apk"
+        }
+      ]
+    },
+    "903409e85a3a1a9f5d4f381c8b3467ea5878ffc04dbf198ca3f857016531db4e": {
+      "bytes": 55115652,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51890022419",
+          "id": 981369170,
+          "name": "TurboEnhancer-0.2-play-test-7.apk"
+        }
+      ]
+    },
+    "90a2569ca666a8efc42d8cf662532be18aee46c41cade8fa9b66149d57ef1625": {
+      "bytes": 54984640,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51888450097",
+          "id": 981366390,
+          "name": "NovaUpdater-0.1-play-test-5.apk"
+        }
+      ]
+    },
+    "90c90f3c29dcf952111579402a743b39d2c8da9e73ba1e8f73b92b74e3b39f83": {
+      "bytes": 80938653,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52851900369",
+          "id": 981443828,
+          "name": "XyperOTA-full-2.0.0-alpha.1-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "92ad6ac16d30678b15753427d51179c0872bcf39be03b85ed94ce3feb9acc1b2": {
+      "bytes": 58037245,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51957145220",
+          "id": 981393665,
+          "name": "TurboEnhancer-0.8-play-test-31.apk"
+        },
+        {
+          "tag": "ci-51956555892",
+          "id": 981392361,
+          "name": "TurboEnhancer-0.8-play-test-30.apk"
+        }
+      ]
+    },
+    "951b34ff33766c2cf10c8183204297e577b5ce2a67e21a3aa7bc8689a20959e7": {
+      "bytes": 74363636,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51953206163",
+          "id": 981390483,
+          "name": "TurboEnhancer-0.7-test-24.apk"
+        }
+      ]
+    },
+    "9880066ad5c953d886b42d458dd1233bce55aecb3264b3f3ca55b2a3c06da0f1": {
+      "bytes": 49260736,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52855477307",
+          "id": 981445926,
+          "name": "XyperOTA-play-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "99c62c0c0cdc1249caa990bb4a87b94d0ae99766c0a78f338c4ab8c21d5deed8": {
+      "bytes": 61689242,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52172426953",
+          "id": 981420877,
+          "name": "app-play-debug.apk"
+        }
+      ]
+    },
+    "99ee0e4d01bce3b018ad36ae3f89904d130ed7aa993feeb3fe185aa8872618b5": {
+      "bytes": 49965244,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52858564407",
+          "id": 981453055,
+          "name": "XyperOTA-play-2.0.0-alpha.5-UNSIGNED.apk"
+        }
+      ]
+    },
+    "9baa5add2fd57630d4a105b2aeffca640039f385776626c86d8b4704fa0df8c6": {
+      "bytes": 78002674,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51973733927",
+          "id": 981400545,
+          "name": "XyperOTA-0.9.1-test-36.apk"
+        }
+      ]
+    },
+    "9bc6f7b5402cb0c2e180bd9d2bfef7e3bfe4066c8f567654b43fab695591cdfa": {
+      "bytes": 64966386,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52851215565",
+          "id": 981442029,
+          "name": "XyperOTA-full-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "9d771824131c077074aa1eb07cacecd47c47b3dbfbac88bd199f6e81fc7bbbc6": {
+      "bytes": 81987226,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52858564427",
+          "id": 981453795,
+          "name": "XyperOTA-full-2.0.0-alpha.5-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "a52e7a8f1d6371e7b2f8806f9531f805384de35341c163037147b88df08c1fc7": {
+      "bytes": 56987107,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51901552124",
+          "id": 981373716,
+          "name": "TurboEnhancer-0.4-play-test-14.apk"
+        }
+      ]
+    },
+    "a6d6185d763f6ca613ff46ae8c519fd016686603819d2f69ffcd96835df4b0d3": {
+      "bytes": 81626781,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52857432920",
+          "id": 981450192,
+          "name": "XyperOTA-full-2.0.0-alpha.3-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "a72f3874ee588f6391efae8df58f31d9815309dd8a45b48478c6481c1b7b3ed1": {
+      "bytes": 49096896,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52851215565",
+          "id": 981442034,
+          "name": "XyperOTA-play-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "a73a204d5cfd95d5367b2622e303bb261306eed1db19ffa3bff2fd95493d307e": {
+      "bytes": 54984640,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51888992756",
+          "id": 981367857,
+          "name": "NovaUpdater-0.1-play-test-6.apk"
+        }
+      ]
+    },
+    "a8541c3dc15a131a0ba49e66ac3ade8900b25968c328853c34d4a2bc6ac2d412": {
+      "bytes": 82642591,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52860138613",
+          "id": 981461712,
+          "name": "XyperOTA-full-2.0.0-alpha.9-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "a9f19a2d90de32dfe091a94d5478b1b5c7670f7ca1159765aafbd2d43284f6ee": {
+      "bytes": 66522866,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52860138635",
+          "id": 981462915,
+          "name": "XyperOTA-full-2.0.0-alpha.9-UNSIGNED.apk"
+        }
+      ]
+    },
+    "b00ef351a194288893060595529443de9b5947ceddf685e61401b921530d35a7": {
+      "bytes": 57279566,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51904041097",
+          "id": 981375482,
+          "name": "TurboEnhancer-0.5-play-test-16.apk"
+        }
+      ]
+    },
+    "b03d506316e2349b3e4fbe69c7602652167b6e2d5e86bd51337e7fa118a35b3b": {
+      "bytes": 73584572,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51902575613",
+          "id": 981374972,
+          "name": "TurboEnhancer-0.4.1-test-15.apk"
+        }
+      ]
+    },
+    "b1785e819ab37dce1ff4a3dac5fa4d4a5c8306284751dae427007e492e5b11eb": {
+      "bytes": 54902760,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51886776756",
+          "id": 981365325,
+          "name": "NovaUpdater-0.1-test-3.apk"
+        },
+        {
+          "tag": "ci-51886722657",
+          "id": 981363765,
+          "name": "NovaUpdater-0.1-test-2.apk"
+        }
+      ]
+    },
+    "b4040d4b7bc63e6682997256868d4c461b1e92e88758ddc84d0a3c7b03f58a5d": {
+      "bytes": 61672855,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52101149610",
+          "id": 981411760,
+          "name": "app-play-debug.apk"
+        }
+      ]
+    },
+    "b5f4e95af7064b7d1df394b9d793ad58aa86398f0fbc3daa64b77111354698b2": {
+      "bytes": 57820709,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51953206163",
+          "id": 981390480,
+          "name": "TurboEnhancer-0.7-play-test-24.apk"
+        }
+      ]
+    },
+    "b8e39b1d133646227aaf78842592726485581f534270e35e5045bec1deb47770": {
+      "bytes": 66083402,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52859577412",
+          "id": 981456853,
+          "name": "XyperOTA-play-2.0.0-alpha.7-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "bf63931b9c91e9b7cda9ad99043dff5878eb8a99a0f36fcd279e96da8774b7af": {
+      "bytes": 66230844,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52860138613",
+          "id": 981461713,
+          "name": "XyperOTA-play-2.0.0-alpha.9-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "c28e7759e0a2dee36e9ed818b21c29557dd4f820876a23913c43dce09e0418cc": {
+      "bytes": 49096896,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52846395549",
+          "id": 981440488,
+          "name": "XyperOTA-play-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "c2a3c561e9a23b184a7711b63559857aa22f2b9e46ec482cd86a5878c8c0400d": {
+      "bytes": 56463051,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51896427134",
+          "id": 981370643,
+          "name": "TurboEnhancer-0.3-test-9.apk"
+        },
+        {
+          "tag": "ci-51895894312",
+          "id": 981370090,
+          "name": "TurboEnhancer-0.2-test-8.apk"
+        }
+      ]
+    },
+    "cb1307d20669e8ad522d172b2db910a3bc698399156ca001e9173da640ed5122": {
+      "bytes": 73446298,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51900261494",
+          "id": 981371887,
+          "name": "TurboEnhancer-0.4-test-12.apk"
+        }
+      ]
+    },
+    "cfd534d00f5413e839c9023b702dff735129d517d1cb16a6d37b210c735c834e": {
+      "bytes": 66411691,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52861962868",
+          "id": 981466967,
+          "name": "XyperOTA-play-2.0.0-alpha.11-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "d1a19feff2e74e5a847bfd0d188a7cf9fca242ebdd296ddf4786f8d5038c29c1": {
+      "bytes": 61149662,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51958330245",
+          "id": 981394320,
+          "name": "TurboEnhancer-0.7-play-test-32.apk"
+        }
+      ]
+    },
+    "d1e46c91ba3d677b51a8180e0cb88f1c70ce50c5fd65b5ceb6da956e8a6df1af": {
+      "bytes": 78068206,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52172252615",
+          "id": 981418345,
+          "name": "app-full-debug.apk"
+        },
+        {
+          "tag": "ci-52172236710",
+          "id": 981417540,
+          "name": "app-full-debug.apk"
+        }
+      ]
+    },
+    "d2025694f2dd800b5367be6ddf3368021a44ae940aeb6867e01b804604883ba8": {
+      "bytes": 65395268,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52857822013",
+          "id": 981450915,
+          "name": "XyperOTA-play-2.0.0-alpha.4-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "d3e581c62652a747793d4e04bf128a4d9ce8be5c951b8c802a06d0016d502dd3": {
+      "bytes": 54984680,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51888450097",
+          "id": 981366392,
+          "name": "NovaUpdater-0.1-test-5.apk"
+        }
+      ]
+    },
+    "d64a37977cd97ed65645e9de8acfa0b5d3580c82118c193be2dc2e78d4a6eda9": {
+      "bytes": 65834738,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52857822024",
+          "id": 981451635,
+          "name": "XyperOTA-full-2.0.0-alpha.4-UNSIGNED.apk"
+        }
+      ]
+    },
+    "da0e9af1809b4f5e486b1069690d69fbf09121e21a3f5c8c87331bd220c38e3a": {
+      "bytes": 65162994,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52855477307",
+          "id": 981445927,
+          "name": "XyperOTA-full-2.0.0-alpha.1-UNSIGNED.apk"
+        }
+      ]
+    },
+    "db480d18ed6035b056a5ba82883830dd83541ab02b22d4ebb87dc04d4ff73814": {
+      "bytes": 81495708,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52856090551",
+          "id": 981448145,
+          "name": "XyperOTA-full-2.0.0-alpha.2-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "db66ef683499bf3308e26d7607fec1385242021f09348d0996d57d96dc669db3": {
+      "bytes": 57043465,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51902575613",
+          "id": 981374968,
+          "name": "TurboEnhancer-0.4.1-play-test-15.apk"
+        }
+      ]
+    },
+    "e18586da007a4ac02135a0a63d9541e0b409faebedf23a31857575d45589e9d1": {
+      "bytes": 73820665,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51904041097",
+          "id": 981375486,
+          "name": "TurboEnhancer-0.5-test-16.apk"
+        }
+      ]
+    },
+    "e34e8bb33f173e11884426a8b432f321d641943a6d37fb3ccb1f3f3d7208f01d": {
+      "bytes": 82560675,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52859802933",
+          "id": 981459195,
+          "name": "XyperOTA-full-2.0.0-alpha.8-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "e38f3180bf73fef56cd0bdefc9d63264f16f12f96113723ea2185503e10e3926": {
+      "bytes": 64543308,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52851900369",
+          "id": 981443829,
+          "name": "XyperOTA-play-2.0.0-alpha.1-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "e4f0564befdf4221fce3b411087f464c41f09bb4c6667055a233805e9e8d4ce2": {
+      "bytes": 66165320,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52859802933",
+          "id": 981459193,
+          "name": "XyperOTA-play-2.0.0-alpha.8-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "e93b58a909ff4d08562396d8b88e8433188b832bbb5cf25a64d1e31278e13fee": {
+      "bytes": 65231439,
+      "kind": "sandbox",
+      "assets": [
+        {
+          "tag": "ci-52857432920",
+          "id": 981450193,
+          "name": "XyperOTA-play-2.0.0-alpha.3-DEBUG-SANDBOX.apk"
+        }
+      ]
+    },
+    "f27bf7c41b13d1648adb293d1609fcb393f29cbd375bf466b1267b01224ce39a": {
+      "bytes": 50391228,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52859802984",
+          "id": 981460248,
+          "name": "XyperOTA-play-2.0.0-alpha.8-UNSIGNED.apk"
+        }
+      ]
+    },
+    "f82d5f972d4e0617e683defe55255f3964a3f41e352f9a1c720a3a4af16cd647": {
+      "bytes": 66391794,
+      "kind": "unsigned",
+      "assets": [
+        {
+          "tag": "ci-52859577480",
+          "id": 981458053,
+          "name": "XyperOTA-full-2.0.0-alpha.7-UNSIGNED.apk"
+        }
+      ]
+    },
+    "f8ee23180cfa9405f7832f5806a6cfac4218f3c00aa2f96d592e0e84f55b37a9": {
+      "bytes": 78084595,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52172426953",
+          "id": 981420878,
+          "name": "app-full-debug.apk"
+        }
+      ]
+    },
+    "fac75177819ea2a3aeda55e5cdaa8662da6c56ff10be97f86bfe77b71ffdb658": {
+      "bytes": 78068209,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-52100326699",
+          "id": 981410409,
+          "name": "app-full-debug.apk"
+        }
+      ]
+    },
+    "faec087aa73f3e8ae627fd86105cf8164de9b3d94603f847e2e2e09d5a0b7e14": {
+      "bytes": 57291535,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51915481884",
+          "id": 981376994,
+          "name": "TurboEnhancer-0.5.1-play-test-17.apk"
+        }
+      ]
+    },
+    "fcd36066ddde8d8db01cd2ee232d40fb79982a352583bc52d3fede90ebb9e669": {
+      "bytes": 57838449,
+      "kind": "test",
+      "assets": [
+        {
+          "tag": "ci-51955882399",
+          "id": 981391819,
+          "name": "TurboEnhancer-0.7-play-test-28.apk"
+        }
+      ]
+    }
+  }
+}

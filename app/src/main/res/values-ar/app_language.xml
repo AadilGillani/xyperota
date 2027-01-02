@@ -173,4 +173,13 @@
     <string name="pr_declared">مطلوب في الملف. حالة المنح غير معروفة.</string>
     <string name="pr_flag_yes">يُظهر Android أن علامة المنح مفعّلة.</string>
     <string name="pr_flag_no">يُظهر Android أن علامة المنح غير مفعّلة.</string>
+    <string name="test_apk_sandbox">يطابق هذا الملف تطبيق الاختبار المنفصل من التشغيل %1$s. لا يمكنه تحديث تطبيقك الأصلي. أبقِ التطبيق الأصلي مثبّتًا.</string>
+    <string name="test_apk_match">يتطابق الملف والإصدار مع النسخة التجريبية من GitHub Actions ‏(%1$s). لا يؤكد ذلك هوية موقّع التطبيق المثبّت على هاتفك.</string>
+    <string name="test_apk_log">تتطابق بصمة الملف مع سجل الرفع للتشغيل %1$s. لم يتوفر ملف بيان حزمة APK المرجعية. احتفظ بالنسخة المثبّتة.</string>
+    <string name="test_apk_conflict">تتطابق البصمة مع ملف تجريبي، لكن الحزمة أو الحجم أو الإصدار يختلف عن السجل. احتفظ بالنسخة المثبّتة.</string>
+    <string name="test_apk_unknown">بصمة الملف غير معروفة. تشابه الاسم أو الحجم لا يكفي لتحديد النسخة.</string>
+    <string name="test_apk_archived">تطابق البصمة ملف APK تجريبيًا مدرجًا. تحقق بصورة منفصلة من الإصدار المثبت وشهادة التوقيع.</string>
+    <string name="test_apk_separate">تطابق البصمة نسخة اختبار منفصلة. لا يمكنها تحديث التطبيق الأصلي. أبقِ التطبيق الأصلي مثبتًا.</string>
+    <string name="test_apk_unsigned">الملف مُدرج على أنه غير موقّع. لا تثبّته واحتفظ بالتطبيق الحالي.</string>
+    <string name="test_apk_listings">عدد الإدخالات التي تشترك في هذا الملف هو %1$d. لا تحدد البصمة من أين نزّلت الملف.</string>
 </resources>

@@ -17,9 +17,19 @@ python scripts/identify_v15.py "app-full-debug (1).apk"
 python scripts/identify_v15.py --sha256 "FULL_FILE_SHA256_HERE"
 ```
 
-The list covers 12 distinct APK hashes and two ZIPs from seven GitHub Actions runs. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
+The optional fourth file, [archived_apks.json](../scripts/archived_apks.json), adds a snapshot from [GitHub Releases](https://github.com/AadilGillani/xyperota/releases) on 2 January 2027. It covers 175 uploaded APK assets across 90 test releases, representing 106 distinct SHA-256 values. Thirteen also appear in the Actions table. The combined lookup recognizes 109 distinct APK hashes and three ZIPs. Each snapshot entry records the release tag, asset ID, name and size. A tag can change later. The two test build 72 digests each match 28 assets, including earlier labels. The checker lists every matching source.
+
+The snapshot uses GitHub's asset metadata. It does not execute downloads, read a phone or authenticate signing certificates. A file listed as unsigned QA must stay out of the installer. A sandbox APK has a separate identity. Never uninstall the original to make a test build fit.
+
+The Actions list covers 16 APKs and three ZIPs, including the PR #30 preview and separate PR #31 sandboxes. Each entry records the source run, artifact ID and commit. For an archive, compare the child APK separately. Some identical files appeared in two runs. The unavailable Batch 1 Full APK has an upload hash and source version only. A matching file never establishes the installed signer, installed version or safe upgrade eligibility.
 
 Three Full APKs round to 78.07 MB in decimal units. The [early Batch 2a build](https://github.com/AadilGillani/xyperota/actions/runs/52172252615) is 78,068,206 bytes, just three bytes smaller than the earlier Batch 1 download. Compare the full file SHA-256 before identifying any build. Unknown files stay unknown.
+
+## Identify a selected file in the v1.5 inspector
+
+On the isolated QA branch, opening a single XyperOTA APK in the inspector compares the existing file hash and byte count locally. The 16 Actions entries also compare the package, version name and code. The source version of the log-only upload remains unverified. The other 93 hashes carry release labels only. When several listings share a file, the digest cannot identify the download source. No match grants trust or changes an installation decision. Continue to check current signers and the installed version separately. Keep the existing app installed.
+
+The compact Kotlin table omits URLs and release filenames. To refresh it after checking the public snapshot and updating the corresponding pins and tests, run `python3 qa/render_test_index.py` and review the diff. Use `--check` for a read-only comparison. No APK downloads are needed.
 
 ## Identify the two Batch 1 Full downloads
 

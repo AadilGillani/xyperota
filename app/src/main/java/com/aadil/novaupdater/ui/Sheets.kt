@@ -66,6 +66,7 @@ import com.aadil.novaupdater.core.InstallState
 import com.aadil.novaupdater.core.InspectorLogic
 import com.aadil.novaupdater.core.InspectorReport
 import com.aadil.novaupdater.core.SignerReference
+import com.aadil.novaupdater.core.TestApkIndex
 import com.aadil.novaupdater.core.VersionComparison
 import com.aadil.novaupdater.data.AppStatus
 import com.aadil.novaupdater.data.DetailUiState
@@ -416,6 +417,7 @@ fun InspectorReportView(report: InspectorReport) {
             InfoRow("Exact bytes", report.totalBytes.toString())
             Text("APK file SHA-256", color = Nova.TextDim, fontSize = 12.sp)
             Fingerprint(picked.fileSha256)
+            TestApkIndex.identify(report)?.let { TestDownloadNote(it) }
             Spacer(Modifier.height(10.dp))
             Text("Installed copy", color = Nova.Text, fontWeight = FontWeight.SemiBold)
             picked.installed?.let { installed ->
@@ -586,6 +588,26 @@ fun WarningBox(text: String, color: Color) {
 }
 
 // ---------------------------------------------------------------- APK check (before install)
+
+@Composable
+private fun TestDownloadNote(result: TestApkIndex.Result) {
+    // Keep GitHub run numbers in source order when the surrounding text is RTL.
+    val runs = "\u2066${result.runs}\u2069"
+    Spacer(Modifier.height(6.dp))
+    when (result.evidence) {
+        TestApkIndex.Evidence.ARCHIVED_TEST -> NoteBox(stringResource(R.string.test_apk_archived), Nova.Amber)
+        TestApkIndex.Evidence.ARCHIVED_SANDBOX -> NoteBox(stringResource(R.string.test_apk_separate), Nova.Amber)
+        TestApkIndex.Evidence.ARCHIVED_UNSIGNED -> WarningBox(stringResource(R.string.test_apk_unsigned), Nova.Red)
+        TestApkIndex.Evidence.SANDBOX -> NoteBox(stringResource(R.string.test_apk_sandbox, runs), Nova.Amber)
+        TestApkIndex.Evidence.MANIFEST -> NoteBox(stringResource(R.string.test_apk_match, runs), Nova.Amber)
+        TestApkIndex.Evidence.UPLOAD_ONLY -> NoteBox(stringResource(R.string.test_apk_log, runs), Nova.Amber)
+        TestApkIndex.Evidence.CONFLICT -> WarningBox(stringResource(R.string.test_apk_conflict), Nova.Red)
+        TestApkIndex.Evidence.UNLISTED -> NoteBox(stringResource(R.string.test_apk_unknown), Nova.TextDim)
+    }
+    if (result.listings > 1) {
+        Text(stringResource(R.string.test_apk_listings, result.listings), color = Nova.TextDim, fontSize = 12.sp)
+    }
+}
 
 @Composable
 private fun UpgradeNote(result: XyperUpgrade) {

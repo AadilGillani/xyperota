@@ -71,7 +71,9 @@ def report(folder, scope):
             for suite, total in community.items():
                 require(len(suites.get(PACKAGE + "community." + suite, ())) == total, "Incomplete " + suite)
             print(variant, sum(community.values()), "Communities checks passed, including 8 phone membership and 6 login cases.")
-            require(sum(map(len, suites.values())) >= 237, "Missing existing v1.5 tests")
+            require(len(suites.get(PACKAGE + "TestApkIndexTest", ())) == 16, "Incomplete file identity checks")
+            print(variant, "16 test download checks passed, including 175 archive listings.")
+            require(sum(map(len, suites.values())) >= 253, "Missing existing v1.5 tests")
             print(variant, "19 self-update, 11 permission history and 15 privacy checks passed.")
         print(variant, sum(map(len, suites.values())), "passed,", len(skipped), "skipped.")
         print("Both package IDs, seven synthetic decisions", "allowed" if before else "blocked",

@@ -1,8 +1,8 @@
-name: XyperOTA v1.5 candidate Communities checks (unsigned)
+name: XyperOTA v1.5 candidate file identification (unsigned)
 
 on:
   push:
-    branches: [qa/v15-candidate-communities]
+    branches: [qa/v15-candidate-file-identity]
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 30
     env:
       LIVE: '0'
-      BASE: 4046e77a0ada76e1efaa5fee4761b397ea62e800
+      BASE: b51764f2efaa5010067184f518a140ad8ec01f78
       CODE: '18'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -44,27 +44,26 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$BASE" HEAD
-          git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts backend scripts .github/workflows/v15-release-test.yml
+          git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts backend scripts/v15_baseline.py scripts/check_v15_packages.py .github/workflows/v15-release-test.yml
           python3 -B - <<'PY'
           import subprocess, os
           allowed = set("""
           .github/workflows/candidate-signers.yml
-          app/src/main/java/com/aadil/novaupdater/community/CommunityDirectory.kt
-          app/src/main/java/com/aadil/novaupdater/community/CommunityRepo.kt
-          app/src/main/java/com/aadil/novaupdater/community/CommunityState.kt
-          app/src/main/java/com/aadil/novaupdater/community/MembershipJoin.kt
-          app/src/main/java/com/aadil/novaupdater/community/Models.kt
-          app/src/main/java/com/aadil/novaupdater/community/SessionRefresh.kt
-          app/src/main/java/com/aadil/novaupdater/community/Supa.kt
-          app/src/main/java/com/aadil/novaupdater/ui/CommunityDirectoryPage.kt
-          app/src/test/java/com/aadil/novaupdater/community/CommunityIdentityTest.kt
-          app/src/test/java/com/aadil/novaupdater/community/DirectoryRefreshTest.kt
-          app/src/test/java/com/aadil/novaupdater/community/DirectoryTest.kt
-          app/src/test/java/com/aadil/novaupdater/community/LoginRequestTest.kt
-          app/src/test/java/com/aadil/novaupdater/community/MembershipJoinTest.kt
-          app/src/test/java/com/aadil/novaupdater/community/PhoneMembershipTest.kt
-          app/src/test/java/com/aadil/novaupdater/community/SupaRefreshTest.kt
+          app/src/main/java/com/aadil/novaupdater/core/RecordedApks.kt
+          app/src/main/java/com/aadil/novaupdater/core/TestApkIndex.kt
+          app/src/main/java/com/aadil/novaupdater/ui/Sheets.kt
+          app/src/main/res/values-ar/app_language.xml
+          app/src/main/res/values-hi/app_language.xml
+          app/src/main/res/values-ur/app_language.xml
+          app/src/main/res/values/app_language.xml
+          app/src/test/java/com/aadil/novaupdater/TestApkIndexTest.kt
+          docs/V15_SIGNING.md
           qa/candidate_decisions.py
+          qa/render_test_index.py
+          scripts/archived_apks.json
+          scripts/identify_v15.py
+          scripts/test_v15_downloads.py
+          scripts/v15_downloads.json
           vercel.json
           """.split())
           changed = set(subprocess.check_output(["git", "diff", "--name-only", os.environ["BASE"], "HEAD"], text=True).splitlines())
@@ -73,6 +72,7 @@ jobs:
           print("Verified scope for", len(changed), "paths. Packaging, signing, backend and phone helper unchanged.")
           PY
           test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
+          python3 -B qa/render_test_index.py --check
           python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
