@@ -273,4 +273,6 @@
     <string name="join_saved">PNG saved.</string>
     <string name="join_limit">Choose 2–10 different images. Try smaller pictures if needed.</string>
     <string name="join_error">Could not read or save the image. Check the files and try again.</string>
+    <string name="install_waiting">Waiting for Android confirmation…</string>
+    <string name="install_no_confirmation">Could not open Android confirmation. Review the update again.</string>
 </resources>

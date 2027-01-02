@@ -13,6 +13,7 @@ import com.aadil.novaupdater.core.DeviceInfo
 import com.aadil.novaupdater.core.DeviceInfoReader
 import com.aadil.novaupdater.core.FeedItem
 import com.aadil.novaupdater.core.InstallState
+import com.aadil.novaupdater.core.InstallQueue
 import com.aadil.novaupdater.core.InstalledApp
 import com.aadil.novaupdater.core.RootInstaller
 import com.aadil.novaupdater.core.SnapshotStore
@@ -181,6 +182,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var queue: List<AppStatus> = emptyList()
     private var queueIndex = -1
+    private val installQueue = InstallQueue()
     private val _updateAll = MutableStateFlow<List<QueueItem>>(emptyList())
     val updateAll: StateFlow<List<QueueItem>> = _updateAll.asStateFlow()
 
@@ -524,6 +526,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Update all: walks through every compatible update one by one. Android or File Manager confirms each. */
     fun startUpdateAll() {
+        installQueue.clear()
         queue = _apps.value.updates
         queueIndex = -1
         _updateAll.value = queue.map { QueueItem(it.app.packageName, it.app.label, it.latest?.versionName ?: "", QueueState.WAITING) }
@@ -549,9 +552,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val done = _updateAll.value.count { it.state == QueueState.DONE }
             _message.value = "Update all finished: $done of ${queue.size} handed to the installer."
             queue = emptyList(); queueIndex = -1
+            installQueue.clear()
             scanApps(force = false)
             return
         }
+        installQueue.next(queue[queueIndex].app.packageName)
         markQueue(QueueState.ACTIVE, "Opening the download page")
         startDownload(queue[queueIndex])
     }
@@ -568,6 +573,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _updateAll.update { l -> l.map { if (it.state == QueueState.WAITING) it.copy(state = QueueState.SKIPPED, note = "Stopped") else it } }
         }
         queue = emptyList(); queueIndex = -1
+        installQueue.clear()
     }
 
     fun clearUpdateAll() {
@@ -652,14 +658,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Saves the checked APK to Downloads/XyperOTA and opens it in Xiaomi's File Manager. */
-    private fun installWithFileManager(check: ApkCheck) {
+    private fun installWithFileManager(check: ApkCheck, item: InstallQueue.Item?) {
         if (!INSTALL_ENABLED || !check.canInstall) return
-        ApkInstaller.reset()
         viewModelScope.launch {
             val app = getApplication<Application>()
             if (check.files.size != 1) {
                 _message.value = "File Manager can only install single APK files, not bundles."
-                advanceQueue(QueueState.FAILED, "Bundle: File Manager can't install it")
+                if (installQueue.owns(item)) advanceQueue(QueueState.FAILED, "Bundle: File Manager can't install it")
                 return@launch
             }
             val r = withContext(Dispatchers.IO) {
@@ -668,6 +673,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     com.aadil.novaupdater.core.PublicDownloads.saveToDownloads(app, check, name)
                 }
             }
+            if (item != null && !installQueue.owns(item)) return@launch
             r.onSuccess { uri ->
                 val opened = com.aadil.novaupdater.core.PublicDownloads.openInFileManager(app, uri)
                 _message.value = if (opened) {
@@ -676,7 +682,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "Saved to Downloads/XyperOTA. Open it in File Manager and tap Install."
                 }
             }.onFailure { _message.value = "Couldn't save the file: ${it.message}" }
-            advanceQueue(
+            if (installQueue.owns(item)) advanceQueue(
                 if (r.isSuccess) QueueState.DONE else QueueState.FAILED,
                 if (r.isSuccess) "Opened in File Manager" else "Couldn't save the file",
             )
@@ -1082,29 +1088,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     internal fun confirmApk(shown: ApkReview) {
-        if (!INSTALL_ENABLED || !selection.accept(shown)) return
+        if (!INSTALL_ENABLED || ApkInstaller.state.value !== InstallState.Idle || !selection.accept(shown)) return
         closeDetail()
         val check = shown.check
-        if (shown.viaFileManager) return installWithFileManager(check)
+        if (shown.viaFileManager) return installWithFileManager(check, installQueue.itemFor(check.packageName))
         if (ROOT_INSTALLER_ENABLED && _installer.value == InstallerChoice.ROOT && _rootAvailable.value) {
-            ApkInstaller.reset()
             viewModelScope.launch {
                 val r = withContext(Dispatchers.IO) { RootInstaller.install(check) }
                 _message.value = r.fold({ "${check.label} updated with root." }, { "Root install failed: ${it.message}" })
                 scanApps(force = false)
             }
         } else {
-            viewModelScope.launch(Dispatchers.IO) { ApkInstaller.install(getApplication(), check) }
+            installQueue.submit(check.packageName)
+            viewModelScope.launch { ApkInstaller.install(getApplication(), check) }
         }
     }
 
     fun clearInstallState(st: InstallState) {
-        if (st !== ApkInstaller.state.value || st is InstallState.Working || st is InstallState.Idle) return
-        ApkInstaller.reset()
+        if (!ApkInstaller.dismiss(st)) return
+        val owner = installQueue.take()
         if (st is InstallState.Done) {
             if (queue.isEmpty()) scanApps(force = false)
             scanChanges()
         }
+        if (owner == null) return
         when (st) {
             is InstallState.Done -> advanceQueue(QueueState.DONE, "Installed")
             is InstallState.Failed -> advanceQueue(QueueState.FAILED, st.message)
@@ -1114,8 +1121,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** After HyperOS refused an install, hand the same file to File Manager. */
     fun retryWithFileManager(failure: InstallState) {
-        if (failure !== ApkInstaller.state.value) return
         val reviewed = (failure as? InstallState.Failed)?.retry ?: return
-        installWithFileManager(reviewed)
+        if (!ApkInstaller.dismiss(failure)) return
+        installWithFileManager(reviewed, installQueue.take())
     }
 }

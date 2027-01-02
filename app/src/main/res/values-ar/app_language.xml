@@ -273,4 +273,6 @@
     <string name="join_saved">تم حفظ PNG.</string>
     <string name="join_limit">اختر من صورتين إلى عشر صور مختلفة. جرّب صورًا أصغر عند الحاجة.</string>
     <string name="join_error">تعذّرت قراءة الصورة أو حفظها. تحقّق من الملفات وحاول مجددًا.</string>
+    <string name="install_waiting">في انتظار تأكيد أندرويد…</string>
+    <string name="install_no_confirmation">تعذّر فتح شاشة التأكيد في أندرويد. راجع التحديث مرة أخرى.</string>
 </resources>

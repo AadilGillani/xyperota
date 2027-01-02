@@ -7,7 +7,8 @@
       "qa/v15-candidate-communities": false,
       "qa/v15-candidate-file-identity": false,
       "qa/v15-candidate-review-order": false,
-      "qa/v15-candidate-offline-tools": false
+      "qa/v15-candidate-offline-tools": false,
+      "qa/v15-candidate-install-results": false
     }
   }
 }

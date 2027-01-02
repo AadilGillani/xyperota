@@ -83,7 +83,9 @@ def report(folder, scope):
             for suite, total in tools.items():
                 require(len(suites.get(PACKAGE + suite, ())) == total, "Incomplete " + suite)
             print(variant, sum(tools.values()), "offline utility and app export checks passed.")
-            require(sum(map(len, suites.values())) >= 345, "Missing existing v1.5 tests")
+            require(len(suites.get(PACKAGE + "InstallCallbacksTest", ())) == 19, "Incomplete callback checks")
+            print(variant, "19 installer callback checks passed.")
+            require(sum(map(len, suites.values())) >= 364, "Missing existing v1.5 tests")
             print(variant, "19 self-update, 11 permission history and 15 privacy checks passed.")
         print(variant, sum(map(len, suites.values())), "passed,", len(skipped), "skipped.")
         print("Both package IDs, seven synthetic decisions", "allowed" if before else "blocked",

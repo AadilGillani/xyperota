@@ -9,7 +9,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.aadil.novaupdater.core.ApkInstaller
 import com.aadil.novaupdater.community.BrowserSignIn
 import com.aadil.novaupdater.community.CommunityViewModel
 import kotlinx.coroutines.launch
@@ -42,6 +45,15 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             NovaTheme(style, theme, accent) { NovaApp(vm) }
+        }
+        if (BuildConfig.INSTALL_ENABLED) {
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    ApkInstaller.callbacks.confirmations.collect { prompt ->
+                        if (prompt != null) ApkInstaller.present(this@MainActivity, prompt)
+                    }
+                }
+            }
         }
         handleCommunitySignIn(intent)
     }

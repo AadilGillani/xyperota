@@ -9,10 +9,11 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import com.aadil.novaupdater.R
 import java.io.File
 import java.util.zip.ZipFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** What we found when checking a downloaded APK (or APK bundle) against the installed app. */
 data class ApkCheck(
@@ -75,15 +76,23 @@ internal fun installedIdentity(info: PackageInfo?): UpdateReview.Installed? = in
 internal fun ApkCheck.installedNow(pm: PackageManager) =
     installedIdentity(AppScanner.installed(pm, packageName, withSignatures = true))
 
+private class PendingInstall(context: Context) : InstallReceipt {
+    private val prefs = context.applicationContext.getSharedPreferences("installer_callback", Context.MODE_PRIVATE)
+    override fun read(): String? = prefs.getString("pending", null)
+    override fun save(marker: String) = prefs.edit().putString("pending", marker).commit()
+    override fun clear() { prefs.edit().remove("pending").apply() }
+}
+
 object ApkInstaller {
-    internal val retry = InstallRetry()
+    internal val callbacks = InstallCallbacks<Intent>()
+    val state = callbacks.state
 
+    fun dismiss(shown: InstallState) = callbacks.dismiss(shown)
 
-    private val _state = MutableStateFlow<InstallState>(InstallState.Idle)
-    val state: StateFlow<InstallState> = _state
-
-    fun reset() {
-        _state.value = InstallState.Idle
+    internal fun present(activity: android.app.Activity, prompt: InstallCallbacks.Prompt<Intent>) {
+        callbacks.present(prompt, PendingInstall(activity), activity.getString(R.string.install_no_confirmation)) {
+            activity.startActivity(it)
+        }
     }
 
     /**
@@ -254,98 +263,103 @@ object ApkInstaller {
      * Hands the checked APK(s) to Android's package installer. Android shows its own
      * confirmation screen, and the user must approve every install.
      */
-    fun install(context: Context, check: ApkCheck) {
-        _state.value = InstallState.Working("Preparing ${check.label}...")
+    internal suspend fun install(context: Context, check: ApkCheck) {
+        val receipt = PendingInstall(context)
+        val ticket = callbacks.begin("Preparing ${check.label}...") ?: return
+        var submitted = false
         try {
-            val review = check.requireReview()
-            val installer = context.packageManager.packageInstaller
-            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-                setAppPackageName(check.packageName)
-                if (Build.VERSION.SDK_INT >= 31) {
-                    setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+            withContext(Dispatchers.IO) {
+                val review = check.requireReview()
+                val installer = context.packageManager.packageInstaller
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+                    setAppPackageName(check.packageName)
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+                    }
                 }
-            }
-            val sessionId = installer.createSession(params)
-            finishPending(discard = {
-                retry.finish(sessionId, check.packageName)
-                installer.abandonSession(sessionId)
-            }) {
-                installer.openSession(sessionId).use { session ->
-                    review.stage(
-                        current = { check.installedNow(context.packageManager) },
-                        open = { i, size -> session.openWrite("part$i.apk", 0, size) },
-                        sync = { session.fsync(it) },
-                    )
-                    val intent = Intent(context, InstallResultReceiver::class.java)
-                        .putExtra(InstallResultReceiver.EXTRA_PKG, check.packageName)
-                        .putExtra(InstallResultReceiver.EXTRA_REVIEW_ID, sessionId)
-                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-                        (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-                    val pi = PendingIntent.getBroadcast(context, sessionId, intent, flags)
-                    _state.value = InstallState.Working("Waiting for your confirmation...")
-                    retry.remember(sessionId, check)
-                    session.commit(pi.intentSender)
+                val sessionId = installer.createSession(params)
+                finishPending(discard = {
+                    installer.abandonSession(sessionId)
+                }) {
+                    installer.openSession(sessionId).use { session ->
+                        review.stage(
+                            current = { check.installedNow(context.packageManager) },
+                            open = { i, size -> session.openWrite("part$i.apk", 0, size) },
+                            sync = { session.fsync(it) },
+                        )
+                        val intent = Intent(context, InstallResultReceiver::class.java)
+                            .putExtra(InstallResultReceiver.EXTRA_PKG, check.packageName)
+                            .putExtra(InstallResultReceiver.EXTRA_REVIEW_ID, sessionId)
+                        val flags = PendingIntent.FLAG_CANCEL_CURRENT or
+                            (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                        val pi = PendingIntent.getBroadcast(context, sessionId, intent, flags)
+                        callbacks.register(ticket, sessionId, check, receipt, context.getString(R.string.install_waiting))
+                        session.commit(pi.intentSender)
+                        submitted = true
+                    }
                 }
             }
         } catch (t: Exception) {
-            _state.value = InstallState.Failed(t.message ?: "Install failed")
+            // Leaving the Activity after commit must not discard a pending Android result.
+            if (!submitted) callbacks.failed(ticket, receipt, t.message ?: "Install failed")
+            if (t is kotlinx.coroutines.CancellationException) throw t
         }
-    }
-
-    internal fun report(state: InstallState) {
-        _state.value = state
     }
 }
 
 class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val pkg = intent.getStringExtra(EXTRA_PKG) ?: ""
+        val id = InstallId.from(
+            intent.getIntExtra(EXTRA_REVIEW_ID, -1),
+            intent.getStringExtra(EXTRA_PKG),
+            if (intent.hasExtra(PackageInstaller.EXTRA_SESSION_ID))
+                intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) else null,
+            intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME),
+        ) ?: return
+        val receipt = PendingInstall(context)
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        val retry = if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) null else
-            ApkInstaller.retry.finish(intent.getIntExtra(EXTRA_REVIEW_ID, -1), pkg)
-        when (status) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            val confirm: Intent? = try {
+                if (Build.VERSION.SDK_INT >= 33) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 } else {
                     @Suppress("DEPRECATION")
                     intent.getParcelableExtra(Intent.EXTRA_INTENT)
                 }
-                if (confirm != null) {
-                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(confirm)
-                }
+            } catch (_: RuntimeException) {
+                null
             }
-            PackageInstaller.STATUS_SUCCESS -> ApkInstaller.report(InstallState.Done(pkg))
-            else -> {
-                val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                if (PublicDownloads.isIsolationError(msg) && retry != null) {
-                    ApkInstaller.report(
-                        InstallState.Failed(
-                            "On HyperOS, system apps update through File Manager. Tap Open in File Manager, then Install.",
-                            retry = retry,
-                        ),
-                    )
-                    return
-                }
-                ApkInstaller.report(
-                    InstallState.Failed(
-                        when (status) {
-                            PackageInstaller.STATUS_FAILURE_ABORTED -> "Install cancelled."
-                            PackageInstaller.STATUS_FAILURE_CONFLICT -> "Android refused it: it conflicts with the installed app (usually a signing key mismatch)."
-                            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "This APK isn't compatible with your phone."
-                            PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage."
-                            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Install was blocked by the system."
-                            else -> msg ?: "Install failed (code $status)."
-                        },
-                    ),
-                )
-            }
+            ApkInstaller.callbacks.request(id, receipt, confirm, context.getString(R.string.install_waiting),
+                context.getString(R.string.install_no_confirmation))
+            return
         }
+        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+        ApkInstaller.callbacks.complete(id, receipt) { retry -> installResult(id, status, message, retry) }
     }
 
     companion object {
         const val EXTRA_REVIEW_ID = "review_session"
         const val EXTRA_PKG = "pkg"
     }
+}
+
+internal fun installResult(id: InstallId, status: Int, msg: String?, retry: ApkCheck?): InstallState {
+    if (status == PackageInstaller.STATUS_SUCCESS) return InstallState.Done(id.pkg)
+    if (status == PackageInstaller.STATUS_FAILURE_ABORTED) return InstallState.Failed("Install cancelled.")
+    if ((status == PackageInstaller.STATUS_FAILURE || status == PackageInstaller.STATUS_FAILURE_BLOCKED) &&
+        PublicDownloads.isIsolationError(msg) && retry != null) {
+        return InstallState.Failed(
+            "On HyperOS, system apps update through File Manager. Tap Open in File Manager, then Install.",
+            retry = retry,
+        )
+    }
+    return InstallState.Failed(
+        when (status) {
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> "Android refused it: it conflicts with the installed app (usually a signing key mismatch)."
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "This APK isn't compatible with your phone."
+            PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage."
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Install was blocked by the system."
+            else -> msg ?: "Install failed (code $status)."
+        },
+    )
 }
