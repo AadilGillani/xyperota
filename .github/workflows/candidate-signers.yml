@@ -1,8 +1,8 @@
-name: XyperOTA v1.5 candidate phone checks (unsigned)
+name: XyperOTA v1.5 candidate update and privacy checks (unsigned)
 
 on:
   push:
-    branches: [qa/v15-candidate-phone-recheck]
+    branches: [qa/v15-candidate-upgrade-privacy]
 
 permissions:
   contents: read
@@ -27,13 +27,13 @@ jobs:
     timeout-minutes: 30
     env:
       LIVE: '0'
-      BASE: 888c12e5f899995ac0a19106efb3dc7a90ca32d6
+      BASE: 3ba0b7f67db96ac6ea74496dec60328bd2618ae6
       CODE: '18'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -44,7 +44,38 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$BASE" HEAD
-          git diff --exit-code --quiet "$BASE" HEAD -- app gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts backend .github/workflows/v15-release-test.yml
+          git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts backend scripts .github/workflows/v15-release-test.yml
+          python3 -B - <<'PY'
+          import subprocess, os
+          allowed = set("""
+          app/src/main/java/com/aadil/novaupdater/core/ApkInspector.kt
+          app/src/main/java/com/aadil/novaupdater/core/Downloader.kt
+          app/src/main/java/com/aadil/novaupdater/core/PrivacyReview.kt
+          app/src/main/java/com/aadil/novaupdater/core/UpdateReview.kt
+          app/src/main/java/com/aadil/novaupdater/data/MainViewModel.kt
+          app/src/main/java/com/aadil/novaupdater/tools/Build8Tools.kt
+          app/src/main/java/com/aadil/novaupdater/tools/PermissionAudit.kt
+          app/src/main/java/com/aadil/novaupdater/tools/PermissionHistory.kt
+          app/src/main/java/com/aadil/novaupdater/ui/Build8Pages.kt
+          app/src/main/java/com/aadil/novaupdater/ui/PermissionHistoryCard.kt
+          app/src/main/java/com/aadil/novaupdater/ui/PrivacyReviewCard.kt
+          app/src/main/java/com/aadil/novaupdater/ui/Sheets.kt
+          app/src/main/res/values-ar/app_language.xml
+          app/src/main/res/values-hi/app_language.xml
+          app/src/main/res/values-ur/app_language.xml
+          app/src/main/res/values/app_language.xml
+          app/src/test/java/com/aadil/novaupdater/PermissionHistoryTest.kt
+          app/src/test/java/com/aadil/novaupdater/PrivacyReviewTest.kt
+          app/src/test/java/com/aadil/novaupdater/SelfUpdateTest.kt
+          .github/workflows/candidate-signers.yml
+          qa/candidate_decisions.py
+          vercel.json
+          """.split())
+          changed = set(subprocess.check_output(["git", "diff", "--name-only", os.environ["BASE"], "HEAD"], text=True).splitlines())
+          if changed != allowed:
+              raise SystemExit("Unexpected candidate diff")
+          print("Verified scope for", len(changed), "paths. Packaging, signing, backend and phone helper unchanged.")
+          PY
           test -z "$(find . \( -name '*.keystore' -o -name '*.jks' \) -print -quit)"
           python3 -B -m unittest discover -s scripts -p 'test_v15_*.py'
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5

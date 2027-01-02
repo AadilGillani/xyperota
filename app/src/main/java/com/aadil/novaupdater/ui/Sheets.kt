@@ -165,6 +165,8 @@ fun AppDetailSheet(
                     color = Nova.TextFaint, fontSize = 12.sp)
             }
 
+            PermissionHistoryCard(d.app.packageName)
+
             // Screenshots
             if (d.screenshots.isNotEmpty()) {
                 SectionHeader("Screenshots", d.screenshots.size, Nova.Cyan)
@@ -442,22 +444,25 @@ private fun Fingerprint(value: String) {
 
 @Composable
 private fun InspectorExtrasView(report: InspectorReport) {
+    PrivacyReviewCard(report)
+    Spacer(Modifier.height(10.dp))
     // Permission Risk Report
     GlassCard {
         Text("Permission risk", color = Nova.Text, fontWeight = FontWeight.Bold)
         if (report.permissionRisks.isEmpty()) {
-            Text("No sensitive permissions requested.", color = Nova.Green, fontSize = 13.sp)
+            Text(stringResource(R.string.pr_empty), color = Nova.TextDim, fontSize = 13.sp)
         } else {
             report.permissionRisks.forEach { risk ->
                 Spacer(Modifier.height(8.dp))
                 Text(risk.title, color = Nova.Amber, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(risk.explanation, color = Nova.TextDim, fontSize = 12.sp)
                 Text(
-                    when (risk.granted) {
-                        true -> "Requested and granted now."
-                        false -> "Requested, but not granted now."
-                        null -> "Requested in the file. Grants only exist after install, so grant state is unknown here."
-                    },
+                    stringResource(when {
+                        report.picked != null -> R.string.pr_declared
+                        risk.granted == null -> R.string.pr_unavailable
+                        risk.granted -> R.string.pr_flag_yes
+                        else -> R.string.pr_flag_no
+                    }),
                     color = Nova.TextFaint, fontSize = 11.sp,
                 )
                 Text(risk.permission, color = Nova.TextFaint, fontSize = 11.sp, fontFamily = Nova.Mono)
@@ -608,7 +613,7 @@ fun ApkCheckDialog(
     onInstall: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var confirmedWarning by remember(check, reports?.shouldWarn) { mutableStateOf(false) }
+    var confirmedWarning by remember(check.review, reports?.shouldWarn) { mutableStateOf(false) }
     val needsExtraConfirm = check.publicTestSigner || reports?.shouldWarn == true || check.diff?.addedTrackers?.isNotEmpty() == true
     AlertDialog(
         onDismissRequest = onDismiss,

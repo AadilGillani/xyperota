@@ -810,19 +810,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun selfUpdate(rel: com.aadil.novaupdater.tools.AppRelease, done: () -> Unit) {
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val dest = java.io.File(app.cacheDir, "dl/self-${rel.version}.apk")
+            val dest = java.io.File(app.cacheDir, "dl/self-${rel.sha256}.apk")
             val notify = com.aadil.novaupdater.tools.DownloadNotice(app, "XyperOTA ${rel.version}")
             val r = withContext(Dispatchers.IO) {
                 runCatching {
-                    com.aadil.novaupdater.core.Downloader.download(rel.apkUrl, dest, emptyMap()) { p -> notify.progress(p) }
-                    ApkInstaller.inspectDownloaded(app, dest, app.packageName)
+                    rel.requireFull(app.packageName, com.aadil.novaupdater.BuildConfig.INSTALL_ENABLED)
+                    val expected = com.aadil.novaupdater.core.ReleaseBytes(rel.bytes, rel.sha256)
+                    try {
+                        com.aadil.novaupdater.core.Downloader.downloadChecked(rel.apkUrl, dest, emptyMap(), expected) {
+                            notify.progress(it)
+                        }
+                        // The inspector makes its own private copy for review and staging.
+                        ApkInstaller.inspectDownloaded(app, dest, app.packageName).also {
+                            rel.verifyCandidate(it, app.packageName)
+                        }
+                    } finally {
+                        dest.delete()
+                    }
                 }
             }
             notify.done(r.isSuccess)
-            r.onSuccess {
-                _viaFileManager.value = false
+            r.onSuccess { check ->
                 _apkCheckReports.value = null
-                _apkCheck.value = it
+                _viaFileManager.value = false
+                _apkCheck.value = check
             }
                 .onFailure { _message.value = "Couldn't download the update: ${it.message}" }
             done()

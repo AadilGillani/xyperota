@@ -1,6 +1,10 @@
 package com.aadil.novaupdater.tools
 
 import android.content.Context
+import com.aadil.novaupdater.core.ApkCheck
+import com.aadil.novaupdater.core.InspectorLogic
+import com.aadil.novaupdater.core.SignerRelation
+import com.aadil.novaupdater.core.requireReview
 import com.aadil.novaupdater.core.RomBuild
 import com.aadil.novaupdater.core.RomRow
 import kotlinx.coroutines.Dispatchers
@@ -165,38 +169,110 @@ object NextUpdate {
 
 // ---------------------------------------------------------------- In-app updates
 
-data class AppRelease(val version: String, val apkUrl: String, val name: String, val notes: String)
+data class AppRelease(
+    val version: String,
+    val apkUrl: String,
+    val name: String,
+    val notes: String,
+    val play: Boolean,
+    val bytes: Long,
+    val sha256: String,
+) {
+    internal fun requireFull(packageName: String, enabled: Boolean) {
+        check(enabled && !play && packageName == "com.aadil.turboenhancer.full") {
+            "This update is for a different edition."
+        }
+    }
 
-/** Checks the project's GitHub release for a newer XyperOTA. Works while the release is public. */
+    /** Only an in-place Full update can reach the review dialog. Keep the test-key warning. */
+    internal fun verifyCandidate(candidate: ApkCheck, packageName: String) {
+        requireFull(packageName, true)
+        check(candidate.packageName == packageName && candidate.newVersionName == version) {
+            "The package or version differs from the selected update."
+        }
+        val oldCode = candidate.installedVersionCode
+        check(oldCode != null && candidate.newVersionCode > oldCode) {
+            "The update must have a higher version code than the installed app."
+        }
+        check(candidate.signerRelation == SignerRelation.SAME) {
+            "The current signing certificates do not match. Keep the installed app."
+        }
+        check(candidate.requireReview().matchesRelease(bytes, sha256)) {
+            "The reviewed file differs from the selected release. Check for updates again."
+        }
+    }
+}
+
+/** Read the project's test channel. A replaceable tag alone cannot identify a download. */
 object AppUpdater {
-    const val RELEASE_API = "https://api.github.com/repos/AadilGillani/nova-updater/releases/tags/test-build"
+    const val RELEASE_API = "https://api.github.com/repos/AadilGillani/xyperota/releases/tags/test-build"
+    private const val DOWNLOAD = "https://github.com/AadilGillani/xyperota/releases/download/test-build/"
+    private const val NUMBER = "(0|[1-9][0-9]*)"
+    private val versionPattern = Regex("$NUMBER[.]$NUMBER[.]$NUMBER(?:-test[.]([1-9][0-9]*))?")
+    private val titlePattern = Regex("XyperOTA ([^ ]+) [(]test build ([1-9][0-9]*)[)]")
+    private val digestPattern = Regex("sha256:([a-f0-9]{64})")
+    private const val INVALID = "The test release is incomplete or inconsistent. Check again later."
 
     suspend fun latest(play: Boolean): Result<AppRelease> = withContext(Dispatchers.IO) {
         runCatching {
             val c = URL(RELEASE_API).openConnection() as HttpURLConnection
-            c.connectTimeout = 10000; c.readTimeout = 15000
-            c.setRequestProperty("Accept", "application/vnd.github+json")
-            c.setRequestProperty("User-Agent", com.aadil.novaupdater.core.Http.USER_AGENT)
-            check(c.responseCode == 200) { if (c.responseCode == 404) "The app's release page isn't public yet." else "GitHub answered ${c.responseCode}." }
-            val o = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-            val assets = o.getJSONArray("assets")
-            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .first { a -> val n = a.getString("name"); n.endsWith(".apk") && (n.contains("-play-") == play) }
-            val name = apk.getString("name")
-            val version = Regex("""XyperOTA-([0-9][0-9.]*)""").find(name)?.groupValues?.get(1) ?: error("Unknown version")
-            AppRelease(version, apk.getString("browser_download_url"), name, o.optString("body"))
+            try {
+                c.connectTimeout = 10000
+                c.readTimeout = 15000
+                c.instanceFollowRedirects = false
+                c.setRequestProperty("Accept", "application/vnd.github+json")
+                c.setRequestProperty("User-Agent", com.aadil.novaupdater.core.Http.USER_AGENT)
+                check(c.responseCode == 200) { "GitHub answered ${c.responseCode}." }
+                parse(JSONObject(c.inputStream.bufferedReader().use { it.readText() }), play)
+            } finally {
+                c.disconnect()
+            }
         }
     }
 
-    /** True when [remote] is newer than [local] (dotted numbers). */
-    fun newer(remote: String, local: String): Boolean {
-        val a = remote.split('.').map { it.toIntOrNull() ?: 0 }
-        val b = local.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(a.size, b.size)) {
-            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
-            if (x != y) return x > y
+    internal fun parse(o: JSONObject, play: Boolean): AppRelease {
+        check(o.opt("tag_name") == "test-build" && o.opt("draft") == false && o.opt("prerelease") == true) { INVALID }
+        val (version, build) = titlePattern.matchEntire(o.getString("name"))?.destructured ?: error(INVALID)
+        check(order(version) != null) { INVALID }
+        val assets = o.getJSONArray("assets")
+        val apks = (0 until assets.length()).map { assets.getJSONObject(it) }
+            .filter { it.getString("name").endsWith(".apk", ignoreCase = true) }
+        check(apks.size == 2) { INVALID }
+
+        fun edition(isPlay: Boolean): AppRelease {
+            val suffix = if (isPlay) "-play" else ""
+            val name = "XyperOTA-$version$suffix-test-$build.apk"
+            val apk = apks.singleOrNull { it.opt("name") == name } ?: error(INVALID)
+            val url = DOWNLOAD + name
+            check(apk.opt("browser_download_url") == url && apk.opt("state") == "uploaded") { INVALID }
+            val size = when (val raw = apk.opt("size")) {
+                is Int -> raw.toLong()
+                is Long -> raw
+                else -> error(INVALID)
+            }
+            check(size in 1024L..InspectorLogic.MAX_APK_BYTES) { INVALID }
+            val hash = digestPattern.matchEntire(apk.optString("digest"))?.groupValues?.get(1) ?: error(INVALID)
+            return AppRelease(version, url, name, o.optString("body"), isPlay, size, hash)
         }
-        return false
+        val full = edition(false)
+        val store = edition(true)
+        check(full.sha256 != store.sha256) { INVALID }
+        return if (play) store else full
+    }
+
+    // A final version sorts after all numbered tests with the same three components.
+    private fun order(version: String): List<Long>? {
+        val groups = versionPattern.matchEntire(version)?.groupValues ?: return null
+        return (1..4).map { i ->
+            if (i == 4 && groups[i].isEmpty()) Long.MAX_VALUE
+            else groups[i].toIntOrNull()?.toLong() ?: return null
+        }
+    }
+
+    fun newer(remote: String, local: String): Boolean {
+        val a = order(remote) ?: return false
+        val b = order(local.removeSuffix("-play")) ?: return false
+        return a.indices.firstOrNull { a[it] != b[it] }?.let { a[it] > b[it] } ?: false
     }
 }
 

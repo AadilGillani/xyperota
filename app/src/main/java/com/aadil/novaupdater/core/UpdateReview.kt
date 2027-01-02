@@ -26,6 +26,12 @@ class UpdateReview private constructor(
     internal fun matches(packageName: String, files: List<File>): Boolean =
         pkg == packageName && parts.map { it.file } == files
 
+    /** Compare the original selection with the exact snapshot used again while staging. */
+    internal fun matchesRelease(bytes: Long, sha256: String): Boolean {
+        val part = parts.singleOrNull() ?: return false
+        return part.size == bytes && part.digest.toHex() == sha256
+    }
+
     /**
      * Only write to an uncommitted session or a pending Downloads row. A failure must
      * discard that destination. Hash the actual stream written, never a separate preflight.

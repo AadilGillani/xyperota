@@ -304,13 +304,21 @@ internal fun inspectionState(pi: PackageInfo) = InspectionState(
     requireNotNull(installedIdentity(pi)), pi.versionName, grantedMap(pi),
 )
 
-private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? {
-    val requested = pi?.requestedPermissions ?: return null
-    val flags = pi.requestedPermissionsFlags ?: return null
-    if (flags.size != requested.size) return null
-    return requested.indices.associate { i ->
-        requested[i] to ((flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0)
+private fun grantedMap(pi: PackageInfo?): Map<String, Boolean>? =
+    permissionGrantFlags(pi?.requestedPermissions, pi?.requestedPermissionsFlags)
+
+/** Do not turn conflicting or unpaired Android flags into a grant or a denial. */
+internal fun permissionGrantFlags(
+    names: Array<out String?>?, flags: IntArray?,
+): Map<String, Boolean>? {
+    if (names == null || flags == null || flags.size != names.size) return null
+    val result = linkedMapOf<String, Boolean>()
+    for (i in names.indices) {
+        val name = names[i]
+        if (name.isNullOrBlank() || name in result) return null
+        result[name] = flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED != 0
     }
+    return result
 }
 
 internal fun readInspectionPackage(pm: PackageManager, pkg: String): PackageInfo? {

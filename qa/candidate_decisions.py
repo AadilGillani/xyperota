@@ -60,6 +60,11 @@ def report(folder, scope):
             for suite, count in {"SignerMatrixTest": 7, "XyperUpgradeTest": 22, "InspectionStateTest": 16,
                                  "UpdateReviewTest": 13, "InstalledApksTest": 14}.items():
                 require(len(suites.get(PACKAGE + suite, ())) >= count, "Incomplete " + suite)
+            counts = {"SelfUpdateTest": 19, "PermissionHistoryTest": 11, "PrivacyReviewTest": 15}
+            for suite, total in counts.items():
+                require(len(suites.get(PACKAGE + suite, ())) == total, "Missing coverage in " + suite)
+            require(sum(map(len, suites.values())) >= 190, "Missing existing v1.5 tests")
+            print(variant, "19 self-update, 11 permission history and 15 privacy checks passed.")
         print(variant, sum(map(len, suites.values())), "passed,", len(skipped), "skipped.")
         print("Both package IDs, seven synthetic decisions", "allowed" if before else "blocked",
               "per ID, four controls unchanged per ID. No device tested.")

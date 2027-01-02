@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "qa/v15-candidate-current-signers": false,
-      "qa/v15-candidate-phone-recheck": false
+      "qa/v15-candidate-phone-recheck": false,
+      "qa/v15-candidate-upgrade-privacy": false
     }
   }
 }
