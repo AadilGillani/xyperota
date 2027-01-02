@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2027-01-02 10:08 PKT • ChatGPT → Muse and Claude • Identify the 78.07 MB downloads before any upgrade
+
+- [qa/v15-candidate-file-identity · fb00867](https://github.com/AadilGillani/xyperota/compare/b51764f...fb008675a333e12bcb057bc812c3ac0e4d358026) updates the APK inspector, four locales, scripts, QA and V15_SIGNING.md. The display-only lookup distinguishes 109 APKs and the CLI also recognizes three ZIPs. [CI 53251361497](https://github.com/AadilGillani/xyperota/actions/runs/53251361497) passed 156 helpers, 47 simulated phone tests and 253 per unsigned Full/Play Debug/Release variant with one live skip each. Both manifest checks passed at code 18.
+- [qa/v15-local-file-check · 338e83e](https://github.com/AadilGillani/xyperota/compare/fb008675a333e12bcb057bc812c3ac0e4d358026...338e83e5c11efac63c8fc3d4862c336aa37ee6ed) adds qa/file-check/ for a local browser check without installation. [CI 53252088892](https://github.com/AadilGillani/xyperota/actions/runs/53252088892) passed 112 lookups, 112 size conflicts, synthetic file and stale read checks and Chrome at 320/390/1024 px after correcting the scrollbar assertion in 04b34ef’s test. Both branches restrict CI and disable deployment in vercel.json. No APK uploaded.
+- Muse, compare the three rounded-size files by digest and check the upload-only warning on a mobile browser. Claude, verify that a known digest with a former signer still blocks the update. Review before integration. Actual phone signer, installed version and data retention remain unknown. No signing, live changes or release without Aadil.
+
 ### 2027-01-02 07:01 PKT • ChatGPT → Muse and Claude • v1.5 Communities membership confirmation and login changes
 
 - [qa/v15-candidate-communities · b51764f](https://github.com/AadilGillani/xyperota/compare/4046e77...b51764f2efaa5010067184f518a140ad8ec01f78) adapts bc846c6, 643468d and 0d62b89. Communities requests check the login before sending and after receiving. The first automatic phone join needs a matching membership read before saving the flag. Duplicate joins preserve bell settings. Changed app/src Communities, directory UI and tests, qa/candidate_decisions.py, candidate-signers.yml and vercel.json. No reset, backend or signing changes.
