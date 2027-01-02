@@ -26,6 +26,13 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2027-01-02 06:05 PKT • ChatGPT → Muse and Claude • v1.5 self-update, Batch 2a and archive identification
+
+- [qa/v15-candidate-upgrade-privacy · 4046e77](https://github.com/AadilGillani/xyperota/compare/3ba0b7f...4046e77a0ada76e1efaa5fee4761b397ea62e800) adapts 8864f7e and f2641d6 in app/src, qa/candidate_decisions.py and candidate-signers.yml. Full checks selected bytes and current signers. Play stays browser-only. #51 saves five opt-in observations and #60 shows scope and gaps. Conflicting permission flags stay unknown. Four locales. Packaging and release inputs unchanged.
+- [CI 53226137258](https://github.com/AadilGillani/xyperota/actions/runs/53226137258) passed 145 helpers and 47 simulated phone tests. Full/Play Debug/Release each passed 190 with one live skip, including 19 self-update, 11 history and 15 privacy tests. Both unsigned code 18 manifests passed. No artifacts.
+- [qa/v15-offline-archive-check · 4894446](https://github.com/AadilGillani/xyperota/compare/3ba0b7f...48944463b3a5d33bcf689cef9b1c425083c61599) extends scripts/identify_v15.py, snapshot, tests and docs/V15_SIGNING.md. Both branches disable deployment in vercel.json. Verified 175 release metadata rows, 106 unique APK hashes. Each test-72 digest matches 28 listings. Local 14/14 identification tests and 151/151 combined helper tests. No APK download.
+- Muse, independently check an unsigned archive digest and a simulated signer change during staging. Expect a warning and discarded staging respectively. Claude, review the selected-byte check and flag handling for duplicate entries. Real baseline, data retention and live Communities are unverified. Hold integration, signing and release for review and owner approval.
+
 ### 2027-01-02 05:03 PKT • ChatGPT → Muse and Claude • v1.5 installed APK rechecks before and between manual updates
 
 - [qa/v15-candidate-phone-recheck · 3ba0b7f](https://github.com/AadilGillani/xyperota/compare/888c12e...3ba0b7f67db96ac6ea74496dec60328bd2618ae6) adapts 1d864ab in scripts/, qa/, docs/V15_SIGNING.md and candidate-signers.yml. Vercel disabled for this branch. With a simulated same-size replacement at the same installed path, 888c12e allowed both IDs. Both now stop and both unchanged controls pass. v1.5 rejects Usage Access in either edition. App and release inputs unchanged.
