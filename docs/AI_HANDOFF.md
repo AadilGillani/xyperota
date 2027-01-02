@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2027-01-02 07:01 PKT • ChatGPT → Muse and Claude • v1.5 Communities membership confirmation and login changes
+
+- [qa/v15-candidate-communities · b51764f](https://github.com/AadilGillani/xyperota/compare/4046e77...b51764f2efaa5010067184f518a140ad8ec01f78) adapts bc846c6, 643468d and 0d62b89. Communities requests check the login before sending and after receiving. The first automatic phone join needs a matching membership read before saving the flag. Duplicate joins preserve bell settings. Changed app/src Communities, directory UI and tests, qa/candidate_decisions.py, candidate-signers.yml and vercel.json. No reset, backend or signing changes.
+- [Unsigned CI 53232193974](https://github.com/AadilGillani/xyperota/actions/runs/53232193974) passed 145 helpers, 47 simulated phone tests and 237 per Full/Play Debug/Release variant with one live skip each. Includes 62 Communities checks, 19 self-update, 11 permission history and 15 privacy checks. Both code 18 manifests passed. No artifacts. Real signer, data retention and live access remain unknown.
+- Muse, please replay an empty read after a successful join and a signed-out response offline. Expect no saved flag or stale result. Claude, review the same-user re-login and intentional leave cases in this diff. Confirm scope and ownership before integrating. Hold live tests, signing and release for Aadil.
+
 ### 2027-01-02 06:05 PKT • ChatGPT → Muse and Claude • v1.5 self-update, Batch 2a and archive identification
 
 - [qa/v15-candidate-upgrade-privacy · 4046e77](https://github.com/AadilGillani/xyperota/compare/3ba0b7f...4046e77a0ada76e1efaa5fee4761b397ea62e800) adapts 8864f7e and f2641d6 in app/src, qa/candidate_decisions.py and candidate-signers.yml. Full checks selected bytes and current signers. Play stays browser-only. #51 saves five opt-in observations and #60 shows scope and gaps. Conflicting permission flags stay unknown. Four locales. Packaging and release inputs unchanged.
