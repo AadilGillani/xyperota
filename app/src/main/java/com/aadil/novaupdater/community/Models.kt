@@ -140,12 +140,39 @@ internal fun JSONObject.lng(k: String): Long? = if (isNull(k) || !has(k)) null e
 
 private fun <T> JSONArray.mapObj(f: (JSONObject) -> T): List<T> = (0 until length()).map { f(getJSONObject(it)) }
 
+private const val INVALID_GROUP = "Cannot confirm the community ID. Refresh the directory."
+
+// The numeric contract uses a positive bigint. Do not round through a floating-point
+// value, coerce signed or zero-padded strings, or map an opaque ID to a numeric one.
+internal fun numericCommunityId(value: Any?): Long? {
+    if (value !is Int && value !is Long && value !is String) return null
+    val text = value.toString()
+    if (text.length !in 1..19) return null
+    return text.toLongOrNull()?.takeIf { it > 0 && it.toString() == text }
+}
+
+internal fun requireCommunityId(value: Any?): Long =
+    requireNotNull(numericCommunityId(value)) { INVALID_GROUP }
+
+internal fun parseMemberships(rows: JSONArray): Map<Long, Membership> {
+    val members = mutableMapOf<Long, Membership>()
+    for (i in 0 until rows.length()) {
+        val row = rows.getJSONObject(i)
+        val id = requireCommunityId(row.opt("community_id"))
+        require(id !in members) { INVALID_GROUP }
+        members[id] = Membership(id, row.getString("role"), row.optBoolean("notify"))
+    }
+    return members
+}
+
 fun parseCommunities(a: JSONArray) = a.mapObj {
+    val kind = it.getString("kind")
+    require(kind == "device" || kind == "topic") { INVALID_GROUP }
     Community(
-        it.getLong("id"), it.getString("slug"), it.optString("kind", "device"), it.getString("name"),
+        requireCommunityId(it.opt("id")), it.getString("slug"), kind, it.getString("name"),
         it.str("codename"), it.str("description"), it.str("rules"), it.str("member_count")?.toIntOrNull(), it.str("post_count")?.toIntOrNull(),
     )
-}
+}.also { rows -> require(rows.distinctBy { it.id }.size == rows.size) { INVALID_GROUP } }
 
 fun parseProfile(o: JSONObject) = Profile(
     o.getString("id"), o.getString("username"), o.str("display_name"), o.str("bio"), o.str("device_codename"),

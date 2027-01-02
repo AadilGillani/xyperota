@@ -7,9 +7,12 @@ import com.aadil.novaupdater.core.DeviceInfo
 import com.aadil.novaupdater.core.DeviceInfoReader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** Who you are in Communities and what you've joined, shared by every Communities screen. */
 class CommunityViewModel(app: Application) : AndroidViewModel(app) {
@@ -20,8 +23,7 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     /** This phone's ROM build, filled in on new posts so others know what you're running. */
     val build: String get() = device?.romBuild?.raw.orEmpty()
 
-    private val _signedIn = MutableStateFlow(false)
-    val signedIn: StateFlow<Boolean> = _signedIn
+    val signedIn: StateFlow<Boolean> = Supa.signedIn
 
     private val _profile = MutableStateFlow<Profile?>(null)
     val profile: StateFlow<Profile?> = _profile
@@ -48,9 +50,20 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     private val _directory = MutableStateFlow<Directory>(Directory.Loading)
     internal val directory: StateFlow<Directory> = _directory
     private var refreshJob: Job? = null
+    private var refreshNumber = 0
 
     init {
         Supa.init(app)
+        viewModelScope.launch {
+            signedIn.collect { active ->
+                if (!active) {
+                    _profile.value = null
+                    _members.value = emptyMap()
+                    _needsUsername.value = false
+                    _unread.value = 0
+                }
+            }
+        }
         refresh()
     }
 
@@ -63,6 +76,8 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
                 block()
                 if (success != null) say(success)
                 then()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 say(e.message ?: "Something went wrong")
             }
@@ -71,13 +86,20 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() {
         if (!Supa.configured) return
+        val number = ++refreshNumber
+        val sameLogin = Supa.loginCheck()
+        val current = { number == refreshNumber && sameLogin() }
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             _loading.value = true
             try {
-                _signedIn.value = Supa.session != null
                 if (_directory.value != Directory.Standard) {
                     val result = loadDirectory()
+                    if (number != refreshNumber) return@launch
+                    // A rejected refresh may sign us out. Keep the read-only access message in that case.
+                    val rejected = Supa.session == null && result is Directory.Browse &&
+                        result.failure == Directory.Failure.ACCESS
+                    if (!sameLogin() && !rejected) return@launch
                     _directory.value = result
                     if (result != Directory.Standard) {
                         _profile.value = null
@@ -87,27 +109,43 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 val p = if (Supa.session != null) CommunityRepo.myProfile() else null
+                if (!current() || (p != null && p.id != Supa.session?.userId)) return@launch
                 _profile.value = p
                 _needsUsername.value = Supa.session != null && p == null
-                _members.value = if (p != null) CommunityRepo.memberships() else emptyMap()
-                if (codename.isNotBlank()) {
-                    _myPhone.value = runCatching { CommunityRepo.deviceCommunity(codename, phoneName) }.getOrNull()
-                }
-                _unread.value = if (p != null) runCatching { CommunityRepo.unreadCount() }.getOrDefault(0) else 0
-                // Your phone's community is joined for you the first time you sign in.
-                val phone = _myPhone.value
+                val members = if (p != null) CommunityRepo.memberships() else emptyMap()
+                if (!current()) return@launch
+                _members.value = members
+                val phone = if (codename.isNotBlank()) {
+                    runCatching { CommunityRepo.deviceCommunity(codename, phoneName) }.getOrNull()
+                } else null
+                currentCoroutineContext().ensureActive()
+                if (!current()) return@launch
+                _myPhone.value = phone
+                val unread = if (p != null) runCatching { CommunityRepo.unreadCount() }.getOrDefault(0) else 0
+                currentCoroutineContext().ensureActive()
+                if (!current()) return@launch
+                _unread.value = unread
                 if (p != null && phone != null) {
-                    rememberPhoneMembership(autoJoinDone(p.id), phone.id in _members.value, join = {
-                        CommunityRepo.join(phone.id)
-                        _members.value = CommunityRepo.memberships()
-                    }, remember = { markAutoJoined(p.id) })
+                    rememberPhoneMembership(
+                        done = autoJoinDone(p.id), phoneId = phone.id, members = _members.value,
+                        current = { current() && !autoJoinDone(p.id) },
+                        join = { CommunityRepo.join(phone.id) },
+                        read = { CommunityRepo.memberships() },
+                    ) { confirmed ->
+                        _members.value = confirmed
+                        markAutoJoined(p.id)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                say(e.message)
+                if (current()) say(e.message)
             } finally {
-                _loading.value = false
+                if (number == refreshNumber) {
+                    if (_directory.value == Directory.Loading)
+                        _directory.value = Directory.Browse(bundledGroups, Directory.Failure.UNAVAILABLE)
+                    _loading.value = false
+                }
             }
         }
     }
@@ -154,6 +192,10 @@ class CommunityViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshUnread() = viewModelScope.launch {
-        if (_profile.value != null) _unread.value = runCatching { CommunityRepo.unreadCount() }.getOrDefault(_unread.value)
+        val current = Supa.loginCheck()
+        val profile = _profile.value ?: return@launch
+        val count = runCatching { CommunityRepo.unreadCount() }.getOrNull()
+        currentCoroutineContext().ensureActive()
+        if (count != null && current() && _profile.value === profile) _unread.value = count
     }
 }

@@ -1,6 +1,8 @@
 package com.aadil.novaupdater.community
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 
 /** Read the public fields both deployments support. Never synthesize numeric IDs for UUID groups. */
@@ -26,15 +28,28 @@ internal data class DirectoryGroup(
 internal sealed interface Directory {
     data object Loading : Directory
     data object Standard : Directory
-    data class Browse(val rows: List<DirectoryGroup>, val failure: Failure? = null) : Directory
+    enum class AccountAction { SIGN_IN, SIGN_OUT, NONE }
+
+    data class Browse(val rows: List<DirectoryGroup>, val failure: Failure? = null) : Directory {
+        // A denied directory read doesn't establish whether login will succeed.
+        // Offer the existing account screen only. This never enables membership or posting.
+        fun accountAction(signedIn: Boolean, googleConfigured: Boolean): AccountAction = when {
+            signedIn -> AccountAction.SIGN_OUT
+            googleConfigured && failure != Failure.UNAVAILABLE -> AccountAction.SIGN_IN
+            else -> AccountAction.NONE
+        }
+    }
+
     enum class Failure { ACCESS, UNAVAILABLE }
 }
 
 internal fun parseDirectory(data: JSONArray): Directory {
     val rows = (0 until data.length()).map { index ->
         val o = data.getJSONObject(index)
-        val id = o.get("id").toString()
-        require(!o.isNull("id") && id.isNotBlank())
+        val raw = o.get("id")
+        require(raw is String || raw is Int || raw is Long)
+        val id = raw.toString()
+        require(id.isNotBlank())
         val kind = o.getString("kind")
         require(kind in setOf("topic", "phone", "device"))
         DirectoryGroup(id, o.getString("slug"), o.getString("name"), kind != "topic",
@@ -42,7 +57,7 @@ internal fun parseDirectory(data: JSONArray): Directory {
     }
     require(rows.distinctBy { it.id }.size == rows.size)
     // Only the numeric contract supports the legacy membership, rules and moderation calls.
-    if (rows.isNotEmpty() && rows.all { it.id.toLongOrNull() != null } &&
+    if (rows.isNotEmpty() && rows.all { numericCommunityId(it.id) != null } &&
         (0 until data.length()).none { data.getJSONObject(it).getString("kind") == "phone" }) {
         return Directory.Standard
     }
@@ -56,20 +71,32 @@ internal suspend fun loadDirectory(
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    val denied = e is Supa.ApiError && (e.status == 401 || e.status == 403)
+    // A structured refresh rejection can also arrive with 400. An ordinary
+    // schema error or a throttle is not evidence that a guest needs to sign in.
+    val denied = e is Supa.ApiError && (e.status == 401 || e.status == 403 || e.endsSession())
     Directory.Browse(bundledGroups, if (denied) Directory.Failure.ACCESS else Directory.Failure.UNAVAILABLE)
 }
 
-/** Called only after reading memberships. Record success or a prior membership, never a failed join. */
+/** A successful insert with return=minimal does not prove that this phone is in the user's list. */
 internal suspend fun rememberPhoneMembership(
     done: Boolean,
-    joined: Boolean,
+    phoneId: Long,
+    members: Map<Long, Membership>,
+    current: () -> Boolean,
     join: suspend () -> Unit,
-    remember: () -> Unit,
+    read: suspend () -> Map<Long, Membership>,
+    remember: (Map<Long, Membership>) -> Unit,
 ) {
-    if (done) return
-    if (!joined) join()
-    remember()
+    currentCoroutineContext().ensureActive()
+    if (done || phoneId <= 0 || !current()) return
+    val confirmed = if (phoneId in members) members else {
+        join()
+        currentCoroutineContext().ensureActive()
+        if (!current()) return
+        read()
+    }
+    currentCoroutineContext().ensureActive()
+    if (current() && confirmed[phoneId]?.communityId == phoneId) remember(confirmed)
 }
 
 // Public directory from backend/supabase/schema.sql. Fallback entries have no server ID or actions.

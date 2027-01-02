@@ -151,23 +151,21 @@ object CommunityRepo {
     suspend fun deviceCommunity(codename: String, name: String): Community? {
         val existing = parseCommunities(Supa.select("communities", "codename=eq.${Supa.enc(codename.lowercase())}&select=*")).firstOrNull()
         if (existing != null || Supa.session == null) return existing
-        val id = Supa.rpc("ensure_device_community", JSONObject().put("p_codename", codename).put("p_name", name)).trim().toLong()
-        return community(id)
+        val value = Supa.rpc("ensure_device_community", JSONObject().put("p_codename", codename).put("p_name", name))
+        return community(requireCommunityId(value.trim()))
     }
 
     suspend fun memberships(): Map<Long, Membership> {
         val s = Supa.session ?: return emptyMap()
         val a = Supa.select("community_members", "user_id=eq.${s.userId}&select=community_id,role,notify")
-        return (0 until a.length()).associate { i ->
-            val o = a.getJSONObject(i)
-            o.getLong("community_id") to Membership(o.getLong("community_id"), o.getString("role"), o.optBoolean("notify"))
-        }
+        return parseMemberships(a)
     }
 
     suspend fun join(communityId: Long, notify: Boolean = false) {
         val s = Supa.session ?: throw Supa.ApiError(401, "Please sign in first")
-        Supa.upsert("community_members", JSONObject().put("community_id", communityId).put("user_id", s.userId).put("notify", notify),
-            "community_id,user_id")
+        submitMembership(communityId, s.userId, notify) { path, body, preference ->
+            Supa.call("POST", path, body, prefer = preference)
+        }
     }
 
     suspend fun leave(communityId: Long) {
