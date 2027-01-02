@@ -182,4 +182,5 @@
     <string name="test_apk_separate">تطابق البصمة نسخة اختبار منفصلة. لا يمكنها تحديث التطبيق الأصلي. أبقِ التطبيق الأصلي مثبتًا.</string>
     <string name="test_apk_unsigned">الملف مُدرج على أنه غير موقّع. لا تثبّته واحتفظ بالتطبيق الحالي.</string>
     <string name="test_apk_listings">عدد الإدخالات التي تشترك في هذا الملف هو %1$d. لا تحدد البصمة من أين نزّلت الملف.</string>
+    <string name="download_review">اكتمل التنزيل. راجع الملف في XyperOTA.</string>
 </resources>

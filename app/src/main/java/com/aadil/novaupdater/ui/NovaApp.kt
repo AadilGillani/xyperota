@@ -99,10 +99,8 @@ fun NovaApp(vm: MainViewModel) {
     // Each tab keeps its own saved state (scroll position, search text) while you visit other tabs.
     val tabStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val detail by vm.detail.collectAsState()
-    val apkCheck by vm.apkCheck.collectAsState()
-    val apkCheckReports by vm.apkCheckReports.collectAsState()
+    val apkReview by vm.apkReview.collectAsState()
     val installState by vm.installState.collectAsState()
-    val viaFileManager by vm.viaFileManager.collectAsState()
     val download by vm.download.collectAsState()
     val message by vm.message.collectAsState()
     val apps by vm.apps.collectAsState()
@@ -240,33 +238,32 @@ fun NovaApp(vm: MainViewModel) {
 
     download?.let { dl ->
         // A new page for every app, so Update all never shows the previous app's page.
-        androidx.compose.runtime.key(dl.pageUrl) { DownloadPage(
+        androidx.compose.runtime.key(dl.pageId) { DownloadPage(
             state = dl,
-            onDownload = { url, ua, cookies -> vm.onWebDownload(url, ua, cookies) },
-            onUnsupported = { vm.onWebDownloadUnsupported() },
-            onSkip = { vm.skipQueueItem() },
-            onClose = { vm.cancelDownload() },
+            onDownload = { url, ua, cookies -> vm.onWebDownload(dl.pageId, url, ua, cookies) },
+            onUnsupported = { vm.onWebDownloadUnsupported(dl.pageId) },
+            onSkip = { vm.skipQueueItem(dl.pageId) },
+            onClose = { vm.cancelDownload(dl.pageId) },
         ) }
     }
 
-    apkCheck?.let { c ->
-        ApkCheckDialog(
-            check = c,
-            reports = apkCheckReports,
-            viaFileManager = viaFileManager,
-            onInstall = {
-                vm.closeDetail()
-                if (viaFileManager) vm.installWithFileManager(c) else vm.install(c)
-            },
-            onDismiss = { vm.dismissApkCheck() },
-        )
+    apkReview?.let { shown ->
+        androidx.compose.runtime.key(shown.check.review) {
+            ApkCheckDialog(
+                check = shown.check,
+                reports = shown.reports,
+                viaFileManager = shown.viaFileManager,
+                onInstall = { vm.confirmApk(shown) },
+                onDismiss = { vm.dismissApkCheck(shown) },
+            )
+        }
     }
 
     val displayedInstall = installState
     InstallStateDialog(
         state = displayedInstall,
         onFileManager = { vm.retryWithFileManager(displayedInstall) },
-        onDismiss = { vm.clearInstallState() },
+        onDismiss = { vm.clearInstallState(displayedInstall) },
     )
 }
 

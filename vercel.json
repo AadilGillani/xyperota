@@ -5,7 +5,8 @@
       "qa/v15-candidate-phone-recheck": false,
       "qa/v15-candidate-upgrade-privacy": false,
       "qa/v15-candidate-communities": false,
-      "qa/v15-candidate-file-identity": false
+      "qa/v15-candidate-file-identity": false,
+      "qa/v15-candidate-review-order": false
     }
   }
 }

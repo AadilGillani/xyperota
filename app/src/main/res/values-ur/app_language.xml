@@ -182,4 +182,5 @@
     <string name="test_apk_separate">یہ ہیش الگ ٹیسٹ ایپ کی فہرست سے ملتا ہے۔ اس سے اصل ایپ اپ ڈیٹ نہیں ہو سکتی۔ اصل ایپ نصب رہنے دیں۔</string>
     <string name="test_apk_unsigned">فہرست کے مطابق اس فائل پر دستخط نہیں ہیں۔ اسے انسٹال نہ کریں۔ موجودہ ایپ برقرار رکھیں۔</string>
     <string name="test_apk_listings">یہی فائل %1$d اندراجات میں ہے۔ ہیش سے معلوم نہیں ہوتا کہ آپ نے اسے کہاں سے ڈاؤن لوڈ کیا تھا۔</string>
+    <string name="download_review">ڈاؤن لوڈ مکمل ہو گیا۔ XyperOTA میں فائل کا جائزہ لیں۔</string>
 </resources>

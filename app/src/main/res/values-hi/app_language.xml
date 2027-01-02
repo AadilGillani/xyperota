@@ -182,4 +182,5 @@
     <string name="test_apk_separate">यह हैश सैंडबॉक्स की सूची से मेल खाता है। इससे मूल ऐप अपडेट नहीं हो सकता। मूल ऐप को इंस्टॉल रहने दें।</string>
     <string name="test_apk_unsigned">सूची के अनुसार इस फ़ाइल पर हस्ताक्षर नहीं हैं। इसे इंस्टॉल न करें। मौजूदा ऐप को रखें।</string>
     <string name="test_apk_listings">%1$d प्रविष्टियों में यही फ़ाइल है। हैश से यह पता नहीं चलता कि आपने इसे कहाँ से डाउनलोड किया।</string>
+    <string name="download_review">डाउनलोड पूरा हुआ। XyperOTA में फ़ाइल की जाँच करें।</string>
 </resources>

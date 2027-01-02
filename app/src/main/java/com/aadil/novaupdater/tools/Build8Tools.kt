@@ -311,7 +311,15 @@ class DownloadNotice(private val context: Context, private val label: String) {
         return androidx.core.app.NotificationCompat.Builder(context, "downloads").setContentTitle(label).setOnlyAlertOnce(true)
     }
 
-    fun progress(p: Float) {
+    private var cancelled = false
+
+    @Synchronized fun cancel() {
+        cancelled = true
+        if (last >= 0) runCatching { androidx.core.app.NotificationManagerCompat.from(context).cancel(id) }
+    }
+
+    @Synchronized fun progress(p: Float) {
+        if (cancelled) return
         val pct = (p * 100).toInt()
         if (!allowed() || pct == last || (pct - last < 2 && pct != 100 && last >= 0)) return
         last = pct
@@ -320,10 +328,10 @@ class DownloadNotice(private val context: Context, private val label: String) {
         runCatching { androidx.core.app.NotificationManagerCompat.from(context).notify(id, n) }
     }
 
-    fun done(ok: Boolean) {
-        if (!allowed()) return
+    @Synchronized fun done(ok: Boolean) {
+        if (cancelled || !allowed()) return
         val n = builder().setSmallIcon(if (ok) android.R.drawable.stat_sys_download_done else android.R.drawable.stat_notify_error)
-            .setContentText(if (ok) "Downloaded. Checking and installing in XyperOTA." else "Download failed. Open XyperOTA to try again.")
+            .setContentText(if (ok) context.getString(com.aadil.novaupdater.R.string.download_review) else "Download failed. Open XyperOTA to try again.")
             .setAutoCancel(true).build()
         runCatching { androidx.core.app.NotificationManagerCompat.from(context).notify(id, n) }
     }

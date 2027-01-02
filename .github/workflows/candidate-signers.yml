@@ -1,8 +1,8 @@
-name: XyperOTA v1.5 candidate file identification (unsigned)
+name: XyperOTA v1.5 candidate APK review order (unsigned)
 
 on:
   push:
-    branches: [qa/v15-candidate-file-identity]
+    branches: [qa/v15-candidate-review-order]
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 30
     env:
       LIVE: '0'
-      BASE: b51764f2efaa5010067184f518a140ad8ec01f78
+      BASE: fb008675a333e12bcb057bc812c3ac0e4d358026
       CODE: '18'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -49,21 +49,17 @@ jobs:
           import subprocess, os
           allowed = set("""
           .github/workflows/candidate-signers.yml
-          app/src/main/java/com/aadil/novaupdater/core/RecordedApks.kt
-          app/src/main/java/com/aadil/novaupdater/core/TestApkIndex.kt
-          app/src/main/java/com/aadil/novaupdater/ui/Sheets.kt
+          app/src/main/java/com/aadil/novaupdater/core/ApkInstaller.kt
+          app/src/main/java/com/aadil/novaupdater/data/ApkSelection.kt
+          app/src/main/java/com/aadil/novaupdater/data/MainViewModel.kt
+          app/src/main/java/com/aadil/novaupdater/tools/Build8Tools.kt
+          app/src/main/java/com/aadil/novaupdater/ui/NovaApp.kt
           app/src/main/res/values-ar/app_language.xml
           app/src/main/res/values-hi/app_language.xml
           app/src/main/res/values-ur/app_language.xml
           app/src/main/res/values/app_language.xml
-          app/src/test/java/com/aadil/novaupdater/TestApkIndexTest.kt
-          docs/V15_SIGNING.md
+          app/src/test/java/com/aadil/novaupdater/ApkSelectionTest.kt
           qa/candidate_decisions.py
-          qa/render_test_index.py
-          scripts/archived_apks.json
-          scripts/identify_v15.py
-          scripts/test_v15_downloads.py
-          scripts/v15_downloads.json
           vercel.json
           """.split())
           changed = set(subprocess.check_output(["git", "diff", "--name-only", os.environ["BASE"], "HEAD"], text=True).splitlines())

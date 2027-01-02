@@ -92,7 +92,8 @@ object ApkInstaller {
      * and supported Android version. Nothing is installed here.
      */
     @Synchronized
-    fun inspect(context: Context, uri: Uri, expectedPackage: String?): ApkCheck {
+    fun inspect(context: Context, uri: Uri, expectedPackage: String?, ensureCurrent: () -> Unit = {}): ApkCheck {
+        ensureCurrent()
         val work = File(context.cacheDir, "incoming").apply { deleteRecursively(); mkdirs() }
         val raw = File(work, "picked.bin")
         context.contentResolver.openInputStream(uri).use { input ->
@@ -104,8 +105,10 @@ object ApkInstaller {
 
     /** Same checks for a file XyperOTA downloaded itself. */
     @Synchronized
-    fun inspectDownloaded(context: Context, file: File, expectedPackage: String?): ApkCheck {
-        val work = File(context.cacheDir, "incoming_" + file.nameWithoutExtension).apply { deleteRecursively(); mkdirs() }
+    fun inspectDownloaded(context: Context, file: File, expectedPackage: String?, ensureCurrent: () -> Unit): ApkCheck {
+        // Check inside the inspector lock, before replacing the bounded review workspace.
+        ensureCurrent()
+        val work = File(context.cacheDir, "incoming_download").apply { deleteRecursively(); mkdirs() }
         val raw = File(work, "picked.bin")
         file.copyTo(raw, overwrite = true)
         return inspectFile(context, raw, work, expectedPackage)

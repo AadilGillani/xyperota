@@ -65,6 +65,7 @@ data class DownloadUiState(
     val error: String? = null,
     val queuePosition: Int = 0,
     val queueSize: Int = 0,
+    internal val pageId: Any = Any(),
 )
 
 data class SystemUiState(
@@ -169,18 +170,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _detail = MutableStateFlow<DetailUiState?>(null)
     val detail: StateFlow<DetailUiState?> = _detail.asStateFlow()
 
-    private val _apkCheck = MutableStateFlow<ApkCheck?>(null)
-    val apkCheck: StateFlow<ApkCheck?> = _apkCheck.asStateFlow()
+    private val selection = ApkSelection()
+    internal val apkReview = selection.review
+    val download = selection.download
 
-    private val _apkCheckReports = MutableStateFlow<ReportSummary?>(null)
-    val apkCheckReports: StateFlow<ReportSummary?> = _apkCheckReports.asStateFlow()
+    override fun onCleared() {
+        selection.clear()
+        super.onCleared()
+    }
 
-    private val _download = MutableStateFlow<DownloadUiState?>(null)
-    val download: StateFlow<DownloadUiState?> = _download.asStateFlow()
-
-    /** True when the checked APK should be handed to Xiaomi's File Manager (HyperOS system apps). */
-    private val _viaFileManager = MutableStateFlow(false)
-    val viaFileManager: StateFlow<Boolean> = _viaFileManager.asStateFlow()
     private var queue: List<AppStatus> = emptyList()
     private var queueIndex = -1
     private val _updateAll = MutableStateFlow<List<QueueItem>>(emptyList())
@@ -518,10 +516,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startDownload(status: AppStatus) {
         val rel = status.latest ?: return
         closeDetail()
-        _download.value = DownloadUiState(
+        selection.open(DownloadUiState(
             app = status.app, pageUrl = rel.pageUrl, versionName = rel.versionName, versionCode = rel.versionCode,
             queuePosition = if (queueIndex >= 0) queueIndex + 1 else 0, queueSize = queue.size,
-        )
+        ))
     }
 
     /** Update all: walks through every compatible update one by one. Android or File Manager confirms each. */
@@ -558,13 +556,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         startDownload(queue[queueIndex])
     }
 
-    fun skipQueueItem() {
-        _download.value = null
+    fun skipQueueItem(pageId: Any) {
+        if (!selection.close(pageId)) return
         advanceQueue(QueueState.SKIPPED, "Skipped")
     }
 
-    fun cancelDownload() {
-        _download.value = null
+    fun cancelDownload(pageId: Any) {
+        if (!selection.close(pageId)) return
         if (queue.isNotEmpty()) {
             markQueue(QueueState.SKIPPED, "Stopped")
             _updateAll.update { l -> l.map { if (it.state == QueueState.WAITING) it.copy(state = QueueState.SKIPPED, note = "Stopped") else it } }
@@ -579,23 +577,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Opens the download page for one specific version from the app page's version history. */
     fun installVersion(app: InstalledApp, release: com.aadil.novaupdater.core.RemoteRelease) {
         closeDetail()
-        _download.value = DownloadUiState(app = app, pageUrl = release.pageUrl, versionName = release.versionName, versionCode = release.versionCode)
+        selection.open(DownloadUiState(app = app, pageUrl = release.pageUrl,
+            versionName = release.versionName, versionCode = release.versionCode))
     }
 
-    fun onWebDownloadUnsupported() {
-        _download.update { it?.copy(downloading = false, error = "The page made the file in a way the app can't receive. Tap the menu to open the page in your browser.") }
+    fun onWebDownloadUnsupported(pageId: Any) {
+        selection.unsupported(pageId, "The page made the file in a way the app can't receive. Tap the menu to open the page in your browser.")
     }
 
     /** Called when you tap the site's own download button in the in-app page. */
-    fun onWebDownload(url: String, userAgent: String?, cookies: String?) {
-        val d = _download.value ?: return
-        if (d.downloading) return
-        _download.value = d.copy(downloading = true, progress = 0f, error = null)
+    fun onWebDownload(pageId: Any, url: String, userAgent: String?, cookies: String?) {
+        val d = download.value ?: return
         val notify = com.aadil.novaupdater.tools.DownloadNotice(getApplication(), d.app.label)
+        val attempt = selection.startDownload(pageId, notify::cancel) ?: return
         if (queue.isNotEmpty()) markQueue(QueueState.ACTIVE, "Downloading")
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val dest = java.io.File(app.cacheDir, "dl/${d.app.packageName}-${d.versionCode}.apk")
             val headers = buildMap {
                 userAgent?.let { put("User-Agent", it) }
                 cookies?.let { put("Cookie", it) }
@@ -603,29 +600,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val r = withContext(Dispatchers.IO) {
                 runCatching {
-                    com.aadil.novaupdater.core.Downloader.download(url, dest, headers) { p ->
-                        _download.update { it?.copy(progress = p) }
-                        notify.progress(p)
+                    withApkDownload(app.cacheDir) { dest ->
+                        attempt.ensureCurrent()
+                        com.aadil.novaupdater.core.Downloader.download(url, dest, headers) { p ->
+                            attempt.progress(p)
+                            notify.progress(p)
+                        }
+                        ApkInstaller.inspectDownloaded(app, dest, d.app.packageName, attempt::ensureCurrent)
                     }
-                    ApkInstaller.inspectDownloaded(app, dest, d.app.packageName)
                 }
             }
-            notify.done(r.isSuccess)
             r.onSuccess { check ->
-                _download.value = null
+                val viaManager = com.aadil.novaupdater.core.PublicDownloads.needsFileManager(device.isXiaomiFamily, d.app)
+                val shown = selection.present(attempt, check, viaManager) ?: return@launch
+                notify.done(true)
                 learnCompat(check)
-                _viaFileManager.value = com.aadil.novaupdater.core.PublicDownloads.needsFileManager(device.isXiaomiFamily, d.app)
-                _apkCheck.value = check
-                if (ReportsConfig.enabled) {
-                    _apkCheckReports.value = withContext(Dispatchers.IO) {
-                        runCatching { reports.summary(check.packageName, check.newVersionCode) }.getOrNull()
-                    }
-                }
+                loadReports(shown)
             }.onFailure { e ->
+                if (!selection.fail(attempt, e.message ?: "Download failed")) return@launch
+                notify.done(false)
                 if (queue.isNotEmpty()) markQueue(QueueState.ACTIVE, "Download failed. Try again or tap Skip.")
-                _download.update { it?.copy(downloading = false, error = e.message ?: "Download failed") }
             }
         }
+    }
+
+    private suspend fun loadReports(shown: ApkReview) {
+        if (!ReportsConfig.enabled) return
+        val check = shown.check
+        val summary = withContext(Dispatchers.IO) {
+            runCatching { reports.summary(check.packageName, check.newVersionCode) }.getOrNull()
+        }
+        if (summary != null) selection.addReports(shown, summary)
     }
 
     /** If a file needs a newer Android than this phone, remember it so it's not offered again. */
@@ -647,9 +652,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Saves the checked APK to Downloads/XyperOTA and opens it in Xiaomi's File Manager. */
-    fun installWithFileManager(check: ApkCheck) {
+    private fun installWithFileManager(check: ApkCheck) {
         if (!INSTALL_ENABLED || !check.canInstall) return
-        _apkCheck.value = null
         ApkInstaller.reset()
         viewModelScope.launch {
             val app = getApplication<Application>()
@@ -808,34 +812,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Downloads a newer XyperOTA from the release and hands it to the installer, which checks the signature. */
     fun selfUpdate(rel: com.aadil.novaupdater.tools.AppRelease, done: () -> Unit) {
+        val app = getApplication<Application>()
+        val notify = com.aadil.novaupdater.tools.DownloadNotice(app, "XyperOTA ${rel.version}")
+        val attempt = selection.startLocal(notify::cancel) ?: return done()
         viewModelScope.launch {
-            val app = getApplication<Application>()
-            val dest = java.io.File(app.cacheDir, "dl/self-${rel.sha256}.apk")
-            val notify = com.aadil.novaupdater.tools.DownloadNotice(app, "XyperOTA ${rel.version}")
             val r = withContext(Dispatchers.IO) {
                 runCatching {
                     rel.requireFull(app.packageName, com.aadil.novaupdater.BuildConfig.INSTALL_ENABLED)
                     val expected = com.aadil.novaupdater.core.ReleaseBytes(rel.bytes, rel.sha256)
-                    try {
+                    withApkDownload(app.cacheDir) { dest ->
+                        attempt.ensureCurrent()
                         com.aadil.novaupdater.core.Downloader.downloadChecked(rel.apkUrl, dest, emptyMap(), expected) {
+                            attempt.ensureCurrent()
                             notify.progress(it)
                         }
-                        // The inspector makes its own private copy for review and staging.
-                        ApkInstaller.inspectDownloaded(app, dest, app.packageName).also {
+                        ApkInstaller.inspectDownloaded(app, dest, app.packageName, attempt::ensureCurrent).also {
                             rel.verifyCandidate(it, app.packageName)
                         }
-                    } finally {
-                        dest.delete()
                     }
                 }
             }
-            notify.done(r.isSuccess)
             r.onSuccess { check ->
-                _apkCheckReports.value = null
-                _viaFileManager.value = false
-                _apkCheck.value = check
+                if (selection.present(attempt, check, viaFileManager = false) != null) notify.done(true)
+            }.onFailure {
+                val message = "Couldn't download the update: ${it.message}"
+                if (selection.fail(attempt, message)) {
+                    notify.done(false)
+                    _message.value = message
+                }
             }
-                .onFailure { _message.value = "Couldn't download the update: ${it.message}" }
             done()
         }
     }
@@ -1052,37 +1057,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Check a downloaded APK picked by the user. [expectedPackage] is null for "install any file". */
     fun inspectApk(uri: Uri, expectedPackage: String?) {
+        val attempt = selection.startLocal() ?: return
         _message.value = null
-        _apkCheckReports.value = null
         viewModelScope.launch {
             val r = withContext(Dispatchers.IO) {
-                runCatching { ApkInstaller.inspect(getApplication(), uri, expectedPackage) }
+                runCatching { ApkInstaller.inspect(getApplication(), uri, expectedPackage, attempt::ensureCurrent) }
             }
             r.onSuccess { check ->
-                learnCompat(check)
                 val installed = _apps.value.statuses.firstOrNull { it.app.packageName == check.packageName }?.app
                     ?: _apps.value.untracked.firstOrNull { it.packageName == check.packageName }
-                _viaFileManager.value = com.aadil.novaupdater.core.PublicDownloads.needsFileManager(device.isXiaomiFamily, installed)
-                _apkCheck.value = check
-                if (ReportsConfig.enabled) {
-                    val s = withContext(Dispatchers.IO) {
-                        runCatching { reports.summary(check.packageName, check.newVersionCode) }.getOrNull()
-                    }
-                    _apkCheckReports.value = s
-                }
-            }.onFailure { _message.value = it.message ?: "Couldn't read that file." }
+                val viaManager = com.aadil.novaupdater.core.PublicDownloads.needsFileManager(device.isXiaomiFamily, installed)
+                val shown = selection.present(attempt, check, viaManager) ?: return@launch
+                learnCompat(check)
+                loadReports(shown)
+            }.onFailure {
+                val message = it.message ?: "Couldn't read that file."
+                if (selection.fail(attempt, message)) _message.value = message
+            }
         }
     }
 
-    fun dismissApkCheck() {
-        _apkCheck.value = null
-        _apkCheckReports.value = null
-        advanceQueue(QueueState.SKIPPED, "Not installed")
+    internal fun dismissApkCheck(shown: ApkReview) {
+        if (selection.dismiss(shown)) advanceQueue(QueueState.SKIPPED, "Not installed")
     }
 
-    fun install(check: ApkCheck) {
-        if (!INSTALL_ENABLED || !check.canInstall) return
-        _apkCheck.value = null
+    internal fun confirmApk(shown: ApkReview) {
+        if (!INSTALL_ENABLED || !selection.accept(shown)) return
+        closeDetail()
+        val check = shown.check
+        if (shown.viaFileManager) return installWithFileManager(check)
         if (ROOT_INSTALLER_ENABLED && _installer.value == InstallerChoice.ROOT && _rootAvailable.value) {
             ApkInstaller.reset()
             viewModelScope.launch {
@@ -1095,8 +1098,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun clearInstallState() {
-        val st = ApkInstaller.state.value
+    fun clearInstallState(st: InstallState) {
+        if (st !== ApkInstaller.state.value || st is InstallState.Working || st is InstallState.Idle) return
         ApkInstaller.reset()
         if (st is InstallState.Done) {
             if (queue.isEmpty()) scanApps(force = false)
@@ -1105,7 +1108,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (st) {
             is InstallState.Done -> advanceQueue(QueueState.DONE, "Installed")
             is InstallState.Failed -> advanceQueue(QueueState.FAILED, st.message)
-            else -> advanceQueue(QueueState.SKIPPED, null)
+            else -> Unit
         }
     }
 
