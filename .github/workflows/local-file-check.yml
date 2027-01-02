@@ -1,0 +1,49 @@
+name: Offline XyperOTA download checker
+on:
+  push:
+    branches: [qa/v15-local-file-check]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /qa/file-check/
+            /qa/render_test_index.py
+            /scripts/v15_baseline.py
+            /scripts/archived_apks.json
+            /scripts/v15_downloads.json
+      - name: Check the change list and generate the pinned local file
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base=fb008675a333e12bcb057bc812c3ac0e4d358026
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-only "$base" HEAD | diff -u - <(cat <<'EOF'
+          .github/workflows/local-file-check.yml
+          qa/file-check/build.py
+          qa/file-check/check.cjs
+          qa/file-check/checker.js
+          qa/file-check/index.html.in
+          qa/file-check/render.cjs
+          vercel.json
+          EOF
+          )
+          test -z "$(find . \( -iname '*.apk' -o -iname '*.keystore' -o -iname '*.jks' \) -print -quit)"
+          python3 -B qa/file-check/build.py
+          echo '81f5df215ee588dc8588906455d93475afab41af3704cbc176ba759394ac02da  XyperOTA-Offline-Check.html' | sha256sum -c -
+      - name: Test the lookup and local file logic with synthetic bytes
+        run: node qa/file-check/check.cjs
+      - name: Check three viewport widths with the local document
+        run: |
+          google-chrome --version
+          node qa/file-check/render.cjs

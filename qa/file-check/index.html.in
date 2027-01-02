@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-__SRI__'; style-src 'unsafe-inline'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>XyperOTA · Offline file check</title>
+<style>
+:root{color-scheme:light;--ink:#141d36;--muted:#515e77;--accent:#314bce;--line:#dae1ef;--pale:#f3f6ff;--teal:#116c59;--paper:#fff}
+*{box-sizing:border-box}html{background:#f3f6fc}body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse 480px 290px at 65% 0,#e4e9ff,transparent);min-height:100vh}main{max-width:656px;margin:auto;padding:26px 20px 38px}header,.row,.brand,.badge,.tabs{display:flex;align-items:center;gap:9px}header,.row{justify-content:space-between}header{margin-bottom:32px}.brand{font-size:20px;letter-spacing:-.7px;font-weight:760}.badge{background:#dcf4ea;color:#0f6353;border-radius:50px;padding:5px 12px;font-size:12px;font-weight:700}.badge svg{width:14px;height:14px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,5vw,38px);line-height:1.1;letter-spacing:-1.4px}p{color:var(--muted)}h1+p{margin:11px 0 21px}h2{font-size:21px;letter-spacing:-.45px;line-height:1.18}h3{font-size:15px}button,input{font:inherit}button,.picker-label{cursor:pointer;font-size:15px;font-weight:650;border:0;line-height:1.3}button{color:inherit;background:transparent;border-radius:10px;min-height:44px}button:focus-visible,input:focus-visible,summary:focus-visible,.pick:focus-within{outline:3px solid #139bc1;outline-offset:3px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:0 7px 28px #2738670c;padding:20px}.tabs{border-radius:13px;background:#edf1f8;gap:0;padding:4px;margin-bottom:15px}.tabs button{flex:1;min-height:40px;color:var(--muted)}.tabs button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 4px #10246219}
+.pick{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--pale);border:1.5px dashed #a9b9ee;border-radius:16px;min-height:210px;text-align:center;cursor:pointer;padding:18px}.pick:hover,.pick.drag{border-color:var(--accent);background:#e9edff}.pick input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.picker-label,#lookup{background:var(--accent);color:white;padding:13px 22px;border-radius:12px;box-shadow:0 3px 7px #233ca929}.picker-label{margin-top:3px}.picker-label,#lookup,.tabs button{transition:background .15s}.pick:hover .picker-label,#lookup:hover{background:#223aa9}small,.small{font-size:13px;color:var(--muted)}#paste{padding:6px 1px 9px}#paste label{font-size:15px;font-weight:700}#digest{width:100%;border:1px solid #afbdd6;border-radius:10px;margin:8px 0 6px;padding:12px 10px;font:16px/1.6 ui-monospace,monospace;color:var(--ink)}#lookup{margin-top:14px;width:100%}
+#notice{font-size:14px;font-weight:550;margin-top:12px;color:#38519d}#notice:empty{display:none}#notice[data-error=yes]{color:#982419}#clear{color:var(--accent);font-size:14px;padding:6px 9px;margin-right:-9px}.safety{display:flex;align-items:flex-start;gap:11px;padding:16px 4px 12px;font-size:14px}.safety svg{flex:none;color:var(--teal);margin-top:2px}.safety strong{color:var(--ink)}.context{border-top:1px solid var(--line);margin:8px 0 0;padding:0 4px}summary{cursor:pointer;padding:15px 0;font-size:15px;font-weight:700}.context p{font-size:14px;margin-bottom:10px}.context table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:12px}.context td,.context th{text-align:left;padding:8px 3px;border-bottom:1px solid var(--line)}.context th{font-size:12px;color:var(--muted);font-weight:600}.context td:last-child,.context th:last-child{text-align:right}
+#result{margin-top:14px;scroll-margin-top:14px}#result[hidden],[hidden]{display:none!important}.status{color:#77510a;font-size:12px;font-weight:740;letter-spacing:.08em;text-transform:uppercase}#result[data-tone=stop] .status{color:#a13727}#result[data-tone=unknown] .status{color:var(--muted)}#reason{margin-top:9px;font-size:15px}.result-details{display:grid;grid-template-columns:auto 1fr;column-gap:20px;row-gap:8px;font-size:14px;margin:16px 0}dt{color:var(--muted)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}#fingerprint{background:var(--pale);padding:12px;border-radius:12px}#fingerprint code{display:block;font:13px/1.55 ui-monospace,monospace;word-break:break-all;color:#172e74;user-select:all;margin-top:4px}#boundary{font-size:13px;margin-top:12px}footer{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;border-top:1px solid var(--line);padding:16px 4px;font-size:12px;color:var(--muted)}
+@media(max-width:480px){main{padding:19px 15px 22px}header{margin-bottom:26px}.panel{padding:14px;border-radius:18px}.tabs button{font-size:14px}.pick{min-height:195px;padding:15px}h1+p{font-size:15px}.context table{font-size:13px}.result-details{column-gap:12px;font-size:13px}.brand{font-size:19px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#378cff"/><stop offset="1" stop-color="#6244ea"/></linearGradient></defs><rect width="36" height="36" rx="11" fill="url(#b)"/><path d="M21 4 9 20h8l-2 12 12-17h-8Z" fill="white"/></svg>XyperOTA</div>
+<div class="badge"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="9" width="13" height="9" rx="2"/><path d="M6 9V6a4 4 0 018 0v3"/></svg>Offline check</div>
+</header>
+<h1>Identify your download</h1>
+<p>Match an APK or ZIP against recorded XyperOTA builds. Your file stays on this device.</p>
+<noscript><p>Open this saved file in a browser with JavaScript enabled to run the local check.</p></noscript>
+<section class="panel" aria-label="Check a file or a file hash">
+<div class="tabs" role="group" aria-label="Input method">
+<button id="file-tab" aria-pressed="true" aria-controls="local">Choose a file</button>
+<button id="hash-tab" aria-pressed="false" aria-controls="paste">Paste SHA-256</button>
+</div>
+<div id="local">
+<label class="pick" id="drop">
+<svg width="110" height="77" aria-hidden="true" viewBox="0 0 110 77" fill="none">
+<rect x="16" y="17" width="46" height="51" rx="6" fill="#c7d4ff" transform="rotate(-13 16 17)"/>
+<path d="M38 5h23l15 15v39a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6V11a6 6 0 0 1 6-6Z" fill="white" stroke="#647be1" stroke-width="2.2"/>
+<path d="M61 6v10a4 4 0 0 0 4 4h10" stroke="#647be1" stroke-width="2" fill="#e1e7ff"/>
+<path d="M41 26h21M41 35h14M41 44h9" stroke="#96a5ec" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M83 56 96 69" stroke="#1b3097" stroke-width="8" stroke-linecap="round"/>
+<circle cx="72" cy="46" r="17" fill="#465ddd" stroke="#e8eeff" stroke-width="3"/>
+<path d="m65 46 4.5 4.5 9-10" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
+<span class="picker-label">Select APK or ZIP</span>
+<small>Or drop one file here · Up to 100 MiB</small>
+<input type="file" id="file" aria-label="Select an APK or ZIP from this device">
+</label>
+</div>
+<div id="paste" hidden>
+<label for="digest">File SHA-256</label>
+<input id="digest" placeholder="64 hexadecimal characters" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hint">
+<p id="hint" class="small">Use the file hash. A signing certificate fingerprint cannot identify the download.</p>
+<button type="button" id="lookup">Check file hash</button>
+</div>
+<p role="status" id="notice" aria-live="polite"></p>
+</section>
+<section class="panel" id="result" tabindex="-1" hidden>
+<div class="row"><span class="status" id="status"></span><button id="clear">Clear result</button></div>
+<h2 id="title"></h2>
+<p id="reason"></p>
+<dl class="result-details" id="facts"></dl>
+<div id="fingerprint"><span class="small" id="hash-heading">File SHA-256</span><code id="hash"></code></div>
+<p id="boundary">This check identifies recorded files only. It cannot verify the signer on your phone, test an upgrade or confirm that data will be retained.</p>
+</section>
+<div class="safety"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5Z"/><path d="m8 11 3 3 5-6"/></svg><p><strong>Keep the installed app.</strong> Do not uninstall XyperOTA or clear its data to fix an installer error. This tool never installs anything.</p></div>
+<details class="context"><summary>Why 78.07 MB can mean three builds</summary>
+<p>All three Full files round to the same size. Renaming one or adding “(1)” does not change its SHA-256.</p>
+<table><thead><tr><th>Reference</th><th>Exact bytes</th><th>Code</th></tr></thead><tbody>
+<tr><td>Batch 2a review</td><td>78,068,206</td><td>17</td></tr>
+<tr><td>Batch 1 early</td><td>78,068,209</td><td>15</td></tr>
+<tr><td>Batch 1 · PR #18</td><td>78,068,210</td><td>17*</td></tr>
+</tbody></table><p>* Source version only. The uploaded APK manifest was unavailable.</p></details>
+<details class="context"><summary>What the comparison covers</summary><p>The index uses file SHA-256 values from 175 GitHub release listings and 19 Actions records in AadilGillani/xyperota. Some records refer to identical files. A match cannot prove where you downloaded your copy.</p><p>Selecting a file checks its full hash and length locally. Pasting a hash compares the text alone. No file is opened as an executable, sent to a server or saved by this page.</p></details>
+<footer><span>109 APKs · 3 ZIPs</span><span>Snapshot · 2 January 2027</span></footer>
+</main>
+<script>__SCRIPT__</script>
+</body>
+</html>
