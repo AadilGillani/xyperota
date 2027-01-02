@@ -1,8 +1,8 @@
-name: XyperOTA v1.5 candidate APK review order (unsigned)
+name: XyperOTA v1.5 candidate offline utilities (unsigned)
 
 on:
   push:
-    branches: [qa/v15-candidate-review-order]
+    branches: [qa/v15-candidate-offline-tools]
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 30
     env:
       LIVE: '0'
-      BASE: fb008675a333e12bcb057bc812c3ac0e4d358026
+      BASE: 9a7c58d0b170d56c899301fc39eb4b76aedc1509
       CODE: '18'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -45,20 +45,36 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$BASE" HEAD
           git diff --exit-code --quiet "$BASE" HEAD -- app/build.gradle.kts 'app/src/*/AndroidManifest.xml' gradle gradlew gradle.properties build.gradle.kts settings.gradle.kts backend scripts/v15_baseline.py scripts/check_v15_packages.py .github/workflows/v15-release-test.yml
+          git diff --exit-code --quiet "$BASE" HEAD -- app/src/main/java/com/aadil/novaupdater/core/ApkInstaller.kt app/src/main/java/com/aadil/novaupdater/data/ApkSelection.kt app/src/main/java/com/aadil/novaupdater/data/MainViewModel.kt app/src/main/java/com/aadil/novaupdater/tools/Build8Tools.kt app/src/main/java/com/aadil/novaupdater/ui/NovaApp.kt app/src/test/java/com/aadil/novaupdater/ApkSelectionTest.kt app/src/main/java/com/aadil/novaupdater/core/UpdateReview.kt app/src/main/java/com/aadil/novaupdater/core/XyperUpgrade.kt
           python3 -B - <<'PY'
           import subprocess, os
           allowed = set("""
           .github/workflows/candidate-signers.yml
-          app/src/main/java/com/aadil/novaupdater/core/ApkInstaller.kt
-          app/src/main/java/com/aadil/novaupdater/data/ApkSelection.kt
-          app/src/main/java/com/aadil/novaupdater/data/MainViewModel.kt
-          app/src/main/java/com/aadil/novaupdater/tools/Build8Tools.kt
-          app/src/main/java/com/aadil/novaupdater/ui/NovaApp.kt
+          app/src/main/java/com/aadil/novaupdater/core/AppListExport.kt
+          app/src/main/java/com/aadil/novaupdater/core/CompassLevel.kt
+          app/src/main/java/com/aadil/novaupdater/core/OfflineConverter.kt
+          app/src/main/java/com/aadil/novaupdater/core/ScreenMeasure.kt
+          app/src/main/java/com/aadil/novaupdater/core/ScreenshotLayout.kt
+          app/src/main/java/com/aadil/novaupdater/core/ScreenshotOutput.kt
+          app/src/main/java/com/aadil/novaupdater/core/TextTools.kt
+          app/src/main/java/com/aadil/novaupdater/ui/AppListExportPage.kt
+          app/src/main/java/com/aadil/novaupdater/ui/CompassLevelPage.kt
+          app/src/main/java/com/aadil/novaupdater/ui/OfflineConverterPage.kt
+          app/src/main/java/com/aadil/novaupdater/ui/ScreenMeasurePage.kt
+          app/src/main/java/com/aadil/novaupdater/ui/ScreenshotJoinPage.kt
+          app/src/main/java/com/aadil/novaupdater/ui/TextToolsPage.kt
+          app/src/main/java/com/aadil/novaupdater/ui/ToolsScreen.kt
           app/src/main/res/values-ar/app_language.xml
           app/src/main/res/values-hi/app_language.xml
           app/src/main/res/values-ur/app_language.xml
           app/src/main/res/values/app_language.xml
-          app/src/test/java/com/aadil/novaupdater/ApkSelectionTest.kt
+          app/src/test/java/com/aadil/novaupdater/AppListExportTest.kt
+          app/src/test/java/com/aadil/novaupdater/CompassLevelTest.kt
+          app/src/test/java/com/aadil/novaupdater/OfflineConverterTest.kt
+          app/src/test/java/com/aadil/novaupdater/ScreenMeasureTest.kt
+          app/src/test/java/com/aadil/novaupdater/ScreenshotLayoutTest.kt
+          app/src/test/java/com/aadil/novaupdater/ScreenshotOutputTest.kt
+          app/src/test/java/com/aadil/novaupdater/TextToolsTest.kt
           qa/candidate_decisions.py
           vercel.json
           """.split())

@@ -75,7 +75,15 @@ def report(folder, scope):
             print(variant, "16 test download checks passed, including 175 archive listings.")
             require(len(suites.get(PACKAGE + "ApkSelectionTest", ())) == 15, "Incomplete APK selection checks")
             print(variant, "15 APK selection checks passed, including stale review and signer changes.")
-            require(sum(map(len, suites.values())) >= 268, "Missing existing v1.5 tests")
+            tools = {
+                "AppListExportTest": 6, "CompassLevelTest": 13, "OfflineConverterTest": 17,
+                "ScreenMeasureTest": 12, "TextToolsTest": 15, "ScreenshotLayoutTest": 9,
+                "ScreenshotOutputTest": 5,
+            }
+            for suite, total in tools.items():
+                require(len(suites.get(PACKAGE + suite, ())) == total, "Incomplete " + suite)
+            print(variant, sum(tools.values()), "offline utility and app export checks passed.")
+            require(sum(map(len, suites.values())) >= 345, "Missing existing v1.5 tests")
             print(variant, "19 self-update, 11 permission history and 15 privacy checks passed.")
         print(variant, sum(map(len, suites.values())), "passed,", len(skipped), "skipped.")
         print("Both package IDs, seven synthetic decisions", "allowed" if before else "blocked",
