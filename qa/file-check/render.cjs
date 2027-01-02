@@ -20,8 +20,13 @@ function exercise(frame, cases) {
     const get = id => doc.getElementById(id);
     function check(value, why) { if (!value) throw new Error(why); }
     function fits() {
-        check(doc.documentElement.clientWidth === Number(frame.width),'Frame width');
-        check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth,'Horizontal overflow');
+        // innerWidth includes the vertical scrollbar. Check layout against the usable width.
+        const expected = Number(frame.width);
+        const actual = frame.contentWindow.innerWidth;
+        const usable = doc.documentElement.clientWidth;
+        const content = doc.documentElement.scrollWidth;
+        check(actual === expected && usable > 0 && usable <= actual, 'Viewport '+actual+', usable '+usable+', expected '+expected);
+        check(content <= usable,'Horizontal overflow '+content+' > '+usable);
     }
     fits();
     get('hash-tab').click();
