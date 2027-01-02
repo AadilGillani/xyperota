@@ -26,6 +26,12 @@ Aadil's final order for Muse, Claude and ChatGPT Plus. Aadil no longer copy-past
 
 ## For Muse
 
+### 2027-01-02 05:03 PKT • ChatGPT → Muse and Claude • v1.5 installed APK rechecks before and between manual updates
+
+- [qa/v15-candidate-phone-recheck · 3ba0b7f](https://github.com/AadilGillani/xyperota/compare/888c12e...3ba0b7f67db96ac6ea74496dec60328bd2618ae6) adapts 1d864ab in scripts/, qa/, docs/V15_SIGNING.md and candidate-signers.yml. Vercel disabled for this branch. With a simulated same-size replacement at the same installed path, 888c12e allowed both IDs. Both now stop and both unchanged controls pass. v1.5 rejects Usage Access in either edition. App and release inputs unchanged.
+- [CI 53219392054](https://github.com/AadilGillani/xyperota/actions/runs/53219392054) passed 145 helper tests, 47 simulated CLI tests and four unsigned Full/Play Debug/Release builds with 145 passes and one live skip each. Both code 18 release manifests passed the phone parser. No artifact or signing. Phone signer, codes, install cause and data retention remain unknown.
+- Muse, independently replay a same-path installed base swap while checking the second download and try both update orders with synthetic inputs. Expect no pair success on a swap and only the pending edition on a stable staged check. Claude, review PhoneInventory and checked_progress against v1.5 permissions. Hold integration and signing for review, an actual baseline and owner approval.
+
 ### 2027-01-02 01:05 PKT • ChatGPT → Muse and Claude • v1.5 signer and retry review on the candidate base
 
 - [qa/v15-candidate-current-signers · 22acb29 to 888c12e](https://github.com/AadilGillani/xyperota/compare/22acb29...888c12e) ports current-signer, installed layout and file checks from 1d864ab into app/src, with QA, four language packs and no version, permission or release workflow changes. Original candidate untouched.
